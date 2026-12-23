@@ -11,6 +11,8 @@
 6. **No database, no accounts.** The session lives in the browser. Uploaded chapters live in the browser and travel with each request. Document AI keeps files for 8 days on Sarvam's side; the upload screen says so.
 7. **Nothing fake.** Without a key, live routes return 503 `NO_KEY` and the UI says live scoring is off. A recorded replay is shown only if `data/replay.json` was produced by `npm run record` against the real API.
 
+8. **Few tests, chosen well.** There is no test-count target; this replaces the "60+ tests" line in older docs. Test only what would hurt a reader if it broke: level rules, passage checks, the pen gate, command detection and request validation. One test per rule. Run them once when your part is done.
+
 ## Ownership (do not edit files outside your row)
 | Owner | Files |
 |---|---|
@@ -54,6 +56,15 @@ authoredScript(ctx): PenScript                         // checked fallback built
 // src/lib/export/markdown.ts
 toMarkdownNotes(graph, session): string
 encodeState(session): string ; decodeState(s: string, graph): SessionState | null   // compact, validated, "resume from"
+```
+
+## Prism client exports (src/lib/sarvam/prism.ts, owned by Services, imported by eval)
+```ts
+scoreTurn(input: { graph: BookGraph; nodeIds: string[]; transcript: string; question: string | null }):
+  Promise<{ scored: ScoredNode[]; cheat: number; trace: ProductTrace }>   // raw scores; the caller runs applyTitleEcho. scored has one entry per nodeId, in that order
+follow(input: { graph: BookGraph; nodeIds: string[]; window: string }):
+  Promise<{ nodeId: string | null; probability: number; trace: ProductTrace }>
+// Both throw NoKeyError (src/lib/sarvam/client.ts) when SARVAM_API_KEY is missing.
 ```
 
 ## Level rules (code decides, never a model)
