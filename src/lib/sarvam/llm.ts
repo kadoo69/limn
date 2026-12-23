@@ -14,7 +14,7 @@ import type {
   SocraticAction,
   Topic,
 } from "@/lib/types";
-import { groundGraph } from "@/lib/verify/grounding";
+import { groundGraph, normalizeText } from "@/lib/verify/grounding";
 import {
   callSarvam,
   DEFAULT_TIMEOUTS_MS,
@@ -186,13 +186,16 @@ const SECTION_TOPICS_SYSTEM_PROMPT = [
   "For each topic return: title, question, fromBook, page (from source_pages), points (3 to 6), and edges.",
   "Rules for question:",
   "- One crisp question the tutor can ask out loud.",
-  "- It must not give away any of the topic's points.",
+  "- When the heading is itself a question, use it word for word.",
+  "- It must not give away any of the topic's points, so never list what the answer should cover. Bad: 'How do X and Y differ in terms of speed, cost and safety?' Good: 'How do X and Y differ?'",
   "Rules for every point:",
   "- Points are what a good answer must say: one fact or mechanism each, not headings.",
+  "- Never add an overview point that only sums up the others.",
   "- id: short lowercase snake_case slug unique within this topic.",
   "- title: 2 to 5 words.",
   "- summary: one plain sentence under 25 words.",
-  "- keyMechanism: what a reader must explain to earn credit, not just the title.",
+  "- keyMechanism: the fact itself, stated in full with its reason when the text gives one, using only the text. A marker compares the reader's words with it. Never write an instruction. Bad: 'Explain how the two differ in speed.' Good: 'X is faster than Y because it skips the second step.'",
+  "- summary follows the same rule: it states the fact and never tells the reader what to do.",
   "- commonMisconception: a concrete wrong belief that contradicts this point.",
   "- verbatimPassage: copy 25 to 200 characters word-for-word from one entry in source_pages, preserving language and script. Tables are shown with \" | \" between cells; quote from a single cell or one row.",
   "Rules for edges:",
@@ -561,6 +564,31 @@ function parseQuestionsBatch(content: string): Map<string, ConceptQuestions> | n
     map.set(id, { open, narrower, devil, fresh });
   }
   return map.size > 0 ? map : null;
+}
+
+const INSTRUCTION_START =
+  /^(?:explain|describe|discuss|identify|compare|outline|define|mention|give|list|name|state|understand|know)\s+(?:the|how|why|what|that|when|which|where|examples?|an?|each|both)\b/i;
+
+/** A point must hold the fact itself, because the reader's words are marked against it. */
+export function factFor(point: { title: string; summary: string; keyMechanism: string; verbatimPassage: string }): string {
+  if (!INSTRUCTION_START.test(point.keyMechanism)) return point.keyMechanism;
+  if (!INSTRUCTION_START.test(point.summary)) return point.summary;
+  return `${point.title}: ${point.verbatimPassage.replace(/\s*(?:\||\t)\s*/g, "; ")}`;
+}
+
+/** Drops a tail that lists the answer's parts, which would hand the reader the points. */
+export function withoutHints(question: string): string {
+  return question.replace(/,?\s+(?:in terms of|with respect to|with regard to)\s[^?]*\?\s*$/i, "?");
+}
+
+/** Prefers the book's own question, and only says it is the book's when its words are on the page. */
+function bookQuestion(title: string, question: string, bookText: string): { question: string; fromBook: boolean } {
+  const isInBook = (value: string) => {
+    const words = normalizeText(value);
+    return words.length > 0 && bookText.includes(words);
+  };
+  if (/\?\s*$/.test(title) && isInBook(title)) return { question: title.trim(), fromBook: true };
+  return isInBook(question) ? { question, fromBook: true } : { question: withoutHints(question), fromBook: false };
 }
 
 function slugifyId(raw: string): string {
@@ -975,6 +1003,7 @@ function mergeAndNamespaceTopics(
   pages: BookPage[],
 ): { topics: BuiltTopic[]; totalCandidatePoints: number } {
   const joined: BuiltTopic[] = [];
+  const bookText = normalizeText(pages.map((page) => page.text).join("\n"));
   let totalCandidatePoints = 0;
 
   for (const section of sections) {
@@ -1000,8 +1029,7 @@ function mergeAndNamespaceTopics(
         target = {
           id: topicId,
           title: incoming.title,
-          question: incoming.question,
-          fromBook: incoming.fromBook,
+          ...bookQuestion(incoming.title, incoming.question, bookText),
           page: incoming.page,
           nodes: [],
           edges: [],
@@ -1019,8 +1047,8 @@ function mergeAndNamespaceTopics(
         target.nodes.push({
           id: globalId,
           title: point.title,
-          summary: point.summary,
-          keyMechanism: point.keyMechanism,
+          summary: INSTRUCTION_START.test(point.summary) ? factFor(point) : point.summary,
+          keyMechanism: factFor(point),
           commonMisconception: point.commonMisconception,
           verbatimPassage: normalizeTablePassage(point.verbatimPassage, pages),
           pageNumber: null,
