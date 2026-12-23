@@ -226,6 +226,21 @@ export function extractPageNumber(text: string): number | null {
   return null;
 }
 
+const OPEN_VERBS = new Set<string>([
+  "open", "show", "go", "turn", "see",
+  "kholo", "kholiye", "khol", "dikhao", "dikhaiye", "chalo",
+  "खोलो", "खोलिए", "खोल", "दिखाओ", "दिखाइए", "चलो",
+]);
+
+/** "page 3 kholo", "open page 3", "page 3": short, about a page, and nothing else. */
+function directPage(text: string): number | null {
+  const words = extractWords(text).map((word) => word.toLowerCase());
+  if (words.length > 6) return null;
+  const asksToOpen = words.some((word) => OPEN_VERBS.has(word));
+  if (!asksToOpen && words.length > 3) return null;
+  return extractPageNumber(text);
+}
+
 const NEXT_TOPIC_EDGE_PUNCT_RE = /^[.,!?？！।॥'"`\-:;()[\]]+|[.,!?？！।॥'"`\-:;()[\]]+$/g;
 
 const NEXT_TOPIC_FILLERS = new Set<string>([
@@ -313,6 +328,11 @@ export function resolveDirectAct(
       case "save_state":
         return { handled: true, act: null, probability: 0 };
     }
+  }
+
+  const page = directPage(text);
+  if (page !== null && opts?.book?.pages.some((p) => p.page === page)) {
+    return { handled: true, act: { op: "open_page", page }, probability: 1 };
   }
 
   if (isNextTopicPhrase(text)) {
