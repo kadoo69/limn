@@ -36,6 +36,7 @@ import {
   factFor,
   parseCutJson,
   parseSectionTopics,
+  topicFromTable,
   SECTION_MAX_CHARS,
   splitPagesIntoSections,
   withoutHints,
@@ -740,6 +741,33 @@ describe("points and questions", () => {
       "How do C3 and C4 plants differ?",
     );
     expect(withoutHints("Why do seeds stay dormant?")).toBe("Why do seeds stay dormant?");
+  });
+
+  it("can ask about a table without the model", () => {
+    const rows = [["Feature", "Xylem", "Phloem"], ["Direction", "Upward only", "Both ways"], ["Cells", "Dead and hollow", "Alive, no nucleus"]];
+    let text = "1. Xylem vs phloem\n\n";
+    const start = text.length;
+    const ranges = rows.map((row) => {
+      const cells = row.map((value): [number, number] => {
+        const from = text.length;
+        text += `${value}\t`;
+        return [from, from + value.length];
+      });
+      text = `${text.slice(0, -1)}\n`;
+      return cells;
+    });
+    const page: BookPage = {
+      page: 3,
+      text,
+      blocks: [
+        { kind: "heading", range: [0, 18], level: 2 },
+        { kind: "table", range: [start, text.length - 1], headerRow: true, rows: ranges },
+      ],
+    };
+    const topic = topicFromTable(page, "en-IN");
+    expect(topic?.title).toBe("Xylem vs phloem");
+    expect(topic?.question).toBe("How do Xylem and Phloem differ?");
+    expect(topic?.points.map((p) => p.title)).toEqual(["Direction", "Cells"]);
   });
 
   it("asks again for a heading the model skipped, and keeps book order", async () => {
