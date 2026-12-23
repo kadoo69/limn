@@ -5,7 +5,7 @@ import path from "node:path";
 import type { BookGraph, BookRef, ConceptNode } from "@/lib/types";
 import { groundGraph } from "@/lib/verify/grounding";
 import { HttpError } from "./http";
-import { BookGraphSchema } from "./validate";
+import { BookGraphSchema, sanitizeTopics } from "./validate";
 
 const DEFAULT_SAMPLES_DIR = path.resolve(process.cwd(), "data", "samples");
 const SAMPLE_FILE_RE = /^([a-z0-9][a-z0-9_-]*)\.json$/;
@@ -69,11 +69,27 @@ function regroundBook(book: BookGraph): BookGraph {
     );
   }
 
+  const validIds = new Set(grounded.nodes.map((node) => node.id));
+  const topics = book.topics ? sanitizeTopics(book.topics, validIds) : [];
+  let edges = grounded.edges;
+  if (topics.length > 0) {
+    // Never keep edges that cross topic boundaries.
+    const topicByNode = new Map<string, string>();
+    for (const topic of topics) {
+      for (const nodeId of topic.nodeIds) topicByNode.set(nodeId, topic.id);
+    }
+    edges = edges.filter((edge) => {
+      const fromTopic = topicByNode.get(edge.from);
+      return fromTopic !== undefined && fromTopic === topicByNode.get(edge.to);
+    });
+  }
+
   return {
     ...book,
     sourceType: book.sourceType === "sample" ? "text" : book.sourceType,
     nodes: grounded.nodes,
-    edges: grounded.edges,
+    edges,
+    ...(topics.length > 0 ? { topics } : {}),
     droppedUngroundedCount: grounded.dropped.length,
   };
 }
@@ -131,6 +147,9 @@ export function createSampleBookLoader(samplesDir: string): SampleBookLoader {
             set.add(node.questions.narrower.trim());
             set.add(node.questions.devil.trim());
             set.add(node.questions.fresh.trim());
+          }
+          for (const topic of book.topics ?? []) {
+            set.add(topic.question.trim());
           }
         } catch {
           continue;

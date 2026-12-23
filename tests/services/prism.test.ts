@@ -238,6 +238,58 @@ describe("prism service", () => {
     expect(Object.keys(sent.questions.active_idea.criteria)).toEqual(["none", "n_0"]);
   });
 
+  it("follow() with topicId scopes active_idea to that topic and returns heard noul scores", async () => {
+    const book = makeBook(["p1", "p2", "outside"]);
+    book.topics = [
+      {
+        id: "t1",
+        title: "Neuromuscular Blockers",
+        question: "How do the two blockers differ?",
+        fromBook: true,
+        page: 1,
+        nodeIds: ["p1", "p2"],
+      },
+    ];
+
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: "sarvam-prism",
+          answers: {
+            active_idea: {
+              type: "choice",
+              choice: "n_1",
+              confidence: 0.7,
+              probabilities: { n_0: 0.2, n_1: 0.75, none: 0.05 },
+            },
+            heard_0: { type: "noul", noul: 0.88 },
+            heard_1: { type: "noul", noul: 0.14 },
+          },
+          usage: { input_tokens: 90, output_tokens: 0 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const hit = await follow({ book, window: "first drug competes at receptor", topicId: "t1" });
+    expect(hit.nodeId).toBe("p2");
+    expect(hit.heard).toEqual([
+      { nodeId: "p1", probability: 0.88 },
+      { nodeId: "p2", probability: 0.14 },
+    ]);
+
+    const [, init] = mockFetch.mock.calls[0];
+    const sent = JSON.parse(String(init?.body)) as {
+      questions: Record<string, { type: string; criteria: Record<string, string> }>;
+      state: { ideas: { ref: string }[] };
+    };
+    expect(sent.state.ideas).toHaveLength(2);
+    expect(Object.keys(sent.questions)).toEqual(["active_idea", "heard_0", "heard_1"]);
+    expect(Object.keys(sent.questions.active_idea.criteria)).toEqual(["none", "n_0", "n_1"]);
+    expect(sent.questions.heard_0.type).toBe("noul");
+  });
+
   it("throws NoKeyError without calling fetch when key is unset", async () => {
     delete process.env.SARVAM_API_KEY;
     const mockFetch = vi.fn<typeof fetch>();

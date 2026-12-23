@@ -109,7 +109,7 @@ async function main() {
   fs.writeFileSync(outputPath, `${JSON.stringify(book, null, 2)}\n`, "utf8");
 
   console.log(
-    `Compiled ${book.id}: ${book.nodes.length} nodes, ${book.edges.length} edges, ${book.droppedUngroundedCount} dropped ungrounded.`,
+    `Compiled ${book.id}: ${book.topics?.length ?? 0} topics, ${book.nodes.length} nodes, ${book.edges.length} edges, ${book.droppedUngroundedCount} dropped ungrounded.`,
   );
   for (const t of trace) {
     console.log(`  ${t.product} (${t.model}): ${t.ms}ms, inputTokens=${t.inputTokens ?? "n/a"}`);

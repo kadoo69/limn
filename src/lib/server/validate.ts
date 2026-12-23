@@ -2,6 +2,7 @@ import "server-only";
 
 import path from "node:path";
 import { z } from "zod";
+import type { BookGraph, BookPage, PageBlock, TextRange, Topic } from "@/lib/types";
 import { HttpError } from "./http";
 
 export const MAX_TRANSCRIPT_CHARS = 2_000;
@@ -9,6 +10,10 @@ export const MAX_FOLLOW_WINDOW_CHARS = 2_000;
 export const MAX_CHAPTER_CHARS = 180_000;
 export const MAX_PAGES = 60;
 export const MAX_PARSE_PAGES = 20;
+export const MAX_BLOCKS_PER_PAGE = 200;
+export const MAX_TABLE_CELLS_PER_PAGE = 600;
+export const MAX_TOPICS = 20;
+export const MAX_NODES_PER_BOOK = 100;
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 export const MAX_MULTIPART_BYTES = MAX_FILE_BYTES + 256 * 1024;
 export const MAX_TTS_CHARS = 2_500;
@@ -65,10 +70,134 @@ export const ConceptEdgeSchema = z.object({
   relation: z.enum(["requires", "extends", "contrasts"]),
 });
 
-export const BookPageSchema = z.object({
-  page: z.number().int().min(1).max(MAX_PAGES),
-  text: z.string().max(MAX_CHAPTER_CHARS),
+const TextRangeSchema = z.tuple([z.number().int().min(0), z.number().int().min(0)]);
+
+const HeadingBlockSchema = z.object({
+  kind: z.literal("heading"),
+  range: TextRangeSchema,
+  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
 });
+
+const TextBlockSchema = z.object({
+  kind: z.literal("text"),
+  range: TextRangeSchema,
+});
+
+const ListBlockSchema = z.object({
+  kind: z.literal("list"),
+  range: TextRangeSchema,
+  items: z.array(TextRangeSchema).min(1).max(MAX_BLOCKS_PER_PAGE),
+});
+
+const TableBlockSchema = z.object({
+  kind: z.literal("table"),
+  range: TextRangeSchema,
+  rows: z.array(z.array(TextRangeSchema).min(1).max(50)).min(1).max(200),
+  headerRow: z.boolean(),
+});
+
+const RawPageBlockSchema = z.union([
+  HeadingBlockSchema,
+  TextBlockSchema,
+  ListBlockSchema,
+  TableBlockSchema,
+]);
+
+function isRangeWithin(range: TextRange, min: number, max: number): boolean {
+  return range[0] >= min && range[1] >= range[0] && range[1] <= max;
+}
+
+function areOrderedInside(ranges: TextRange[], min: number, max: number): boolean {
+  let prevEnd = min;
+  for (const range of ranges) {
+    if (range[0] < prevEnd || range[1] < range[0] || range[1] > max) return false;
+    prevEnd = range[1];
+  }
+  return true;
+}
+
+/** Keeps only ordered, non-overlapping blocks inside text bounds; drops bad blocks instead of rejecting the chapter. */
+export function sanitizePageBlocks(text: string, rawBlocks: unknown[] | undefined): PageBlock[] {
+  if (!rawBlocks || rawBlocks.length === 0) return [];
+  const kept: PageBlock[] = [];
+  let prevEnd = 0;
+  let totalTableCells = 0;
+
+  for (const raw of rawBlocks) {
+    if (kept.length >= MAX_BLOCKS_PER_PAGE) break;
+    const parsed = RawPageBlockSchema.safeParse(raw);
+    if (!parsed.success) continue;
+    const block = parsed.data;
+    if (!isRangeWithin(block.range, prevEnd, text.length)) continue;
+
+    if (block.kind === "list") {
+      if (!areOrderedInside(block.items, block.range[0], block.range[1])) continue;
+    } else if (block.kind === "table") {
+      const cellCount = block.rows.reduce((sum, row) => sum + row.length, 0);
+      if (totalTableCells + cellCount > MAX_TABLE_CELLS_PER_PAGE) continue;
+      if (!areOrderedInside(block.rows.flat(), block.range[0], block.range[1])) continue;
+      totalTableCells += cellCount;
+    }
+
+    kept.push(block);
+    prevEnd = block.range[1];
+  }
+
+  return kept;
+}
+
+export const TopicSchema = z.object({
+  id: z.string().min(1).max(120),
+  title: z.string().min(1).max(200),
+  question: z.string().min(1).max(500),
+  fromBook: z.boolean(),
+  page: z.number().int().min(1).max(MAX_PAGES),
+  nodeIds: z.array(z.string().min(1).max(120)).min(1).max(20),
+});
+
+/** Filters topics to existing unique nodeIds and drops invalid or empty topics instead of rejecting the chapter. */
+export function sanitizeTopics(rawTopics: unknown[] | undefined, validNodeIds: Set<string>): Topic[] {
+  if (!rawTopics || rawTopics.length === 0) return [];
+  const kept: Topic[] = [];
+  const seenTopics = new Set<string>();
+  const claimedNodes = new Set<string>();
+
+  for (const raw of rawTopics) {
+    if (kept.length >= MAX_TOPICS) break;
+    const parsed = TopicSchema.safeParse(raw);
+    if (!parsed.success) continue;
+    const topic = parsed.data;
+    if (seenTopics.has(topic.id)) continue;
+
+    const nodeIds: string[] = [];
+    for (const id of topic.nodeIds) {
+      if (!validNodeIds.has(id) || claimedNodes.has(id)) continue;
+      claimedNodes.add(id);
+      nodeIds.push(id);
+    }
+    if (nodeIds.length === 0) continue;
+
+    seenTopics.add(topic.id);
+    kept.push({ ...topic, nodeIds });
+  }
+
+  return kept;
+}
+
+export const BookPageSchema = z
+  .object({
+    page: z.number().int().min(1).max(MAX_PAGES),
+    text: z.string().max(MAX_CHAPTER_CHARS),
+    blocks: z.array(z.unknown()).max(500).optional(),
+  })
+  .transform((page): BookPage => {
+    const blocks = sanitizePageBlocks(page.text, page.blocks);
+    return {
+      page: page.page,
+      text: page.text,
+      ...(blocks.length > 0 ? { blocks } : {}),
+    };
+  });
 
 export const PagesSchema = z
   .array(BookPageSchema)
@@ -79,21 +208,27 @@ export const PagesSchema = z
     { message: "Chapter text must be 180,000 characters or fewer." },
   );
 
-export const BookGraphSchema = z.object({
-  id: z.string().min(1).max(120),
-  title: z.string().min(1).max(200),
-  chapter: z.string().min(1).max(200),
-  author: z.string().max(200).optional(),
-  year: z.string().max(40).optional(),
-  sourceType: z.enum(["sample", "pdf", "photo", "text"]),
-  sourceNote: z.string().max(500).optional(),
-  mapAuthor: z.string().max(120),
-  language: LangSchema,
-  pages: PagesSchema,
-  nodes: z.array(ConceptNodeSchema).min(1).max(40),
-  edges: z.array(ConceptEdgeSchema).max(120),
-  droppedUngroundedCount: z.number().int().min(0).max(1000),
-});
+export const BookGraphSchema = z
+  .object({
+    id: z.string().min(1).max(120),
+    title: z.string().min(1).max(200),
+    chapter: z.string().min(1).max(200),
+    author: z.string().max(200).optional(),
+    year: z.string().max(40).optional(),
+    sourceType: z.enum(["sample", "pdf", "photo", "text"]),
+    sourceNote: z.string().max(500).optional(),
+    mapAuthor: z.string().max(120),
+    language: LangSchema,
+    pages: PagesSchema,
+    nodes: z.array(ConceptNodeSchema).min(1).max(MAX_NODES_PER_BOOK),
+    edges: z.array(ConceptEdgeSchema).max(300),
+    topics: z.array(z.unknown()).max(60).optional(),
+    droppedUngroundedCount: z.number().int().min(0).max(1000),
+  })
+  .transform(({ topics: rawTopics, ...book }): BookGraph => {
+    const topics = rawTopics ? sanitizeTopics(rawTopics, new Set(book.nodes.map((node) => node.id))) : [];
+    return topics.length > 0 ? { ...book, topics } : book;
+  });
 
 export const BookRefSchema = z.union([
   z.object({ bookId: BookIdSchema }),
@@ -165,9 +300,9 @@ export const TurnRecordSchema = z.object({
   source: z.enum(["speech", "typed", "example"]),
   action: SocraticActionSchema,
   targetNodeId: z.string().max(120).nullable(),
-  scored: z.array(ScoredNodeSchema).max(40),
+  scored: z.array(ScoredNodeSchema).max(MAX_NODES_PER_BOOK),
   cheatBlocked: z.boolean(),
-  levelChanges: z.array(LevelChangeSchema).max(40),
+  levelChanges: z.array(LevelChangeSchema).max(MAX_NODES_PER_BOOK),
   prismMs: z.number().min(0).nullable(),
 });
 
@@ -178,6 +313,8 @@ export const SessionStateSchema = z.object({
   beliefs: z.record(z.string(), NodeBeliefSchema),
   currentAction: SocraticActionSchema,
   currentNodeId: z.string().max(120).nullable(),
+  topicId: z.string().min(1).max(120).nullable().optional(),
+  topicTurns: z.number().int().min(0).max(1_000).optional(),
   turnsSinceReview: z.number().int().min(0).max(10_000),
   history: z.array(TurnRecordSchema).max(200),
 });
@@ -204,6 +341,7 @@ export const FollowRequestSchema = z.object({
   window: z
     .string()
     .max(MAX_FOLLOW_WINDOW_CHARS, "Window text must be 2,000 characters or fewer."),
+  topicId: z.string().min(1).max(120).nullable().optional(),
 });
 
 export const ActRequestSchema = z.object({
@@ -212,6 +350,7 @@ export const ActRequestSchema = z.object({
     .string()
     .max(MAX_TRANSCRIPT_CHARS, "Text must be 2,000 characters or fewer."),
   currentNodeId: z.string().min(1).max(120).nullable(),
+  topicId: z.string().min(1).max(120).nullable().optional(),
 });
 
 export const ExplainRequestSchema = z.object({
