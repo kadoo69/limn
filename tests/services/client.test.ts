@@ -4,6 +4,7 @@ import {
   hasApiKey,
   mapSarvamError,
   NoKeyError,
+  prismTokens,
   OutOfCreditError,
   requireApiKey,
   SarvamRequestError,
@@ -64,7 +65,7 @@ describe("sarvam client", () => {
         product: "Sarvam Prism",
         model: "sarvam-prism",
         retryDelayMs: 0,
-        inputTokens: (r) => r.usage.input_tokens,
+        inputTokens: prismTokens,
       },
       (client) =>
         client.decisions.create({

@@ -3,7 +3,7 @@ import "server-only";
 import type { SarvamAI } from "sarvamai";
 import type { BookGraph, ConceptNode, ProductTrace, ScoredNode, SessionState } from "@/lib/types";
 import { isVerbatim, splitSentences } from "@/lib/verify/quotes";
-import { callSarvam, DEFAULT_TIMEOUTS_MS, SARVAM_MODELS, SarvamRequestError } from "./client";
+import { callSarvam, DEFAULT_TIMEOUTS_MS, SARVAM_MODELS, SarvamRequestError, prismTokens } from "./client";
 
 const CHEAT_QUESTION_KEY = "cheat";
 const FOLLOW_QUESTION_KEY = "active_idea";
@@ -209,7 +209,7 @@ export async function scoreTurn(input: ScoreTurnInput): Promise<ScoreTurnResult>
       model: SARVAM_MODELS.prism,
       timeoutMs: DEFAULT_TIMEOUTS_MS.prism,
       retryDelayMs: input.retryDelayMs,
-      inputTokens: (r) => r.usage?.input_tokens,
+      inputTokens: prismTokens,
     },
     (client) => client.decisions.create(built.request),
   );
@@ -336,7 +336,7 @@ export async function follow(input: FollowInput): Promise<FollowResult> {
       model: SARVAM_MODELS.prism,
       timeoutMs: DEFAULT_TIMEOUTS_MS.follow,
       retryDelayMs: input.retryDelayMs,
-      inputTokens: (r) => r.usage?.input_tokens,
+      inputTokens: prismTokens,
     },
     (client) => client.decisions.create(request),
   );
@@ -425,7 +425,7 @@ export async function matchPassageNode(input: MatchPassageInput): Promise<{
       model: SARVAM_MODELS.prism,
       timeoutMs: DEFAULT_TIMEOUTS_MS.prism,
       retryDelayMs: input.retryDelayMs,
-      inputTokens: (r) => r.usage?.input_tokens,
+      inputTokens: prismTokens,
     },
     (client) => client.decisions.create(request),
   );
