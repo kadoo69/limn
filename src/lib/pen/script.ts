@@ -339,6 +339,38 @@ function trimWordsToLimit(text: string, maxWords: number): string {
   return parts.slice(0, maxWords).join(" ");
 }
 
+const MAX_READER_QUOTE_WORDS = 18;
+
+/** True right after an answer that contradicts the book. The book opens at the line, so no planner is needed. */
+export function isCaught(ctx: PenContext): boolean {
+  return (
+    Boolean(ctx.session.topicId) &&
+    ctx.action === "next_bottleneck" &&
+    ctx.nodeId !== null &&
+    ctx.session.beliefs[ctx.nodeId]?.status === "misconception"
+  );
+}
+
+function caughtScript(node: ConceptNode, readerWords: string | undefined, isHindi: boolean): PenScript {
+  const said = trimWordsToLimit((readerWords ?? "").replace(/["“”?？]/g, ""), MAX_READER_QUOTE_WORDS)
+    .replace(/[.।,;\s]+$/u, "")
+    .trim();
+  const text = isHindi
+    ? `${said ? `आपने कहा, “${said}”। ` : ""}किताब की यह पंक्ति देखिए। अब आप क्या बदलेंगे?`
+    : `${said ? `You said, “${said}”. ` : ""}Look at this line in your book. What would you change?`;
+  return {
+    commands: [
+      { op: "strike", nodeId: node.id },
+      { op: "open", nodeId: node.id },
+      { op: "underline", nodeId: node.id, quote: pickPassageQuote(node), tone: "red" },
+      { op: "say", text },
+      { op: "rest" },
+    ],
+    rejected: [],
+    author: "authored",
+  };
+}
+
 export function authoredScript(ctx: PenContext): PenScript {
   const isHindi = ctx.graph.language === "hi-IN";
   const activeTopic = ctx.session.topicId ? findTopic(ctx.graph, ctx.session.topicId) : null;
@@ -402,6 +434,8 @@ export function authoredScript(ctx: PenContext): PenScript {
 
   const belief = ctx.session.beliefs[node.id];
   const isMisconception = belief?.status === "misconception";
+  if (isCaught(ctx)) return caughtScript(node, belief?.misconceptionSpan, isHindi);
+
   const quote = pickPassageQuote(node);
   const commands: PenCommand[] = [];
 

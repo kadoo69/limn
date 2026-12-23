@@ -198,6 +198,22 @@ describe("topic-scoped engine, pen, and act", () => {
     expect(res.next.nodeId).toBe("n_attention");
   });
 
+  it("opens the book at the line, beside the reader's words, right after a wrong answer", () => {
+    const book = createTwoTopicBook();
+    const session = openTopic(book, newSession(book), "t_mechanism");
+    session.beliefs.n_attention = {
+      ...session.beliefs.n_attention,
+      status: "misconception",
+      misconceptionSpan: "Habit needs more attention every time.",
+    };
+    const script = authoredScript({ graph: book, session, action: "next_bottleneck", nodeId: "n_attention" });
+    expect(script.commands.map((c) => c.op)).toEqual(["strike", "open", "underline", "say", "rest"]);
+    const say = script.commands.find((c) => c.op === "say");
+    expect(say && say.op === "say" ? say.text : "").toBe(
+      "You said, “Habit needs more attention every time”. Look at this line in your book. What would you change?",
+    );
+  });
+
   it("uses topic question on diagnostic, plain non-question on complete, and opens next/named topics in act", () => {
     const book = createTwoTopicBook();
     const s0 = openTopic(book, newSession(book), "t_mechanism");

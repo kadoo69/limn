@@ -91,6 +91,7 @@ vi.mock("@/lib/socratic/engine", () => ({
 }));
 
 vi.mock("@/lib/pen/script", () => ({
+  isCaught: vi.fn(() => false),
   authoredScript: vi.fn(() => ({
     commands: [
       { op: "circle", nodeId: "attention" },
