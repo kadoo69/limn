@@ -4,7 +4,8 @@ import { assertRateLimit } from "@/lib/server/rateLimit";
 import { CompileRequestSchema, parseOrThrow } from "@/lib/server/validate";
 import type { CompileResponse } from "@/lib/types";
 
-const MAX_BODY_BYTES = 512 * 1024;
+// 180,000 Devanagari characters need ~540 KB in UTF-8 JSON plus wrapper overhead.
+const MAX_BODY_BYTES = 1536 * 1024;
 
 export const maxDuration = 120;
 

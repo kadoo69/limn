@@ -2,9 +2,9 @@ import "server-only";
 
 import type { SarvamAI } from "sarvamai";
 import type { BookPage, IngestStatusResponse, Lang, ProductTrace } from "@/lib/types";
+import { MAX_PARSE_PAGES } from "@/lib/server/validate";
 import { callSarvam, DEFAULT_TIMEOUTS_MS, SARVAM_MODELS } from "./client";
 
-const MAX_INGEST_PAGES = 20;
 const TERMINAL_SUCCESS = new Set(["completed", "partially_completed"]);
 const TERMINAL_FAILURE = new Set(["failed", "rejected"]);
 
@@ -132,10 +132,10 @@ export async function getParseJobStatus(
   }
 
   const { pages, rawPageCount } = extractPages(results);
-  if (rawPageCount > MAX_INGEST_PAGES || pages.length > MAX_INGEST_PAGES) {
+  if (rawPageCount > MAX_PARSE_PAGES || pages.length > MAX_PARSE_PAGES) {
     return {
       status: "failed",
-      message: "Uploaded chapters must be 20 pages or fewer.",
+      message: "Each file part must be 20 pages or fewer.",
     };
   }
   if (pages.length === 0) {

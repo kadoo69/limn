@@ -28,7 +28,8 @@ vi.mock("@/lib/verify/grounding", () => {
   };
 });
 
-import { compileGraph } from "@/lib/sarvam/llm";
+import { compileGraph, SINGLE_SECTION_MAX_CHARS, splitPagesIntoSections } from "@/lib/sarvam/llm";
+import { transcribeAudio } from "@/lib/sarvam/saaras";
 import { checkRateLimit, RATE_LIMITS, resetRateLimits } from "@/lib/server/rateLimit";
 import { createSampleBookLoader } from "@/lib/server/resolveBook";
 import {
@@ -38,6 +39,7 @@ import {
   MAX_CHAPTER_CHARS,
   MAX_FILE_BYTES,
   MAX_PAGES,
+  MAX_PARSE_PAGES,
   MAX_TRANSCRIPT_CHARS,
   MAX_TRANSLATE_CHARS,
   MAX_TTS_CHARS,
@@ -134,26 +136,39 @@ describe("validation limits", () => {
     ).toBe(false);
   });
 
-  it("enforces 20-page and 60,000-character chapter limits", () => {
-    const twentyPages = Array.from({ length: MAX_PAGES }, (_, i) => ({ page: i + 1, text: "hi" }));
+  it("enforces separate parse-page, chapter-page, and chapter-character limits", () => {
+    expect(MAX_PARSE_PAGES).toBe(20);
+    expect(MAX_PAGES).toBe(60);
+    expect(MAX_CHAPTER_CHARS).toBe(180_000);
+
+    const sixtyPages = Array.from({ length: MAX_PAGES }, (_, i) => ({ page: i + 1, text: "hi" }));
     expect(
       CompileRequestSchema.safeParse({
         title: "Book",
-        pages: twentyPages,
+        pages: sixtyPages,
         language: "en-IN",
         sourceType: "pdf",
       }).success,
     ).toBe(true);
 
-    const twentyOne = [...twentyPages, { page: 21, text: "extra" }];
+    const sixtyOne = [...sixtyPages, { page: 61, text: "extra" }];
     expect(
       CompileRequestSchema.safeParse({
         title: "Book",
-        pages: twentyOne,
+        pages: sixtyOne,
         language: "en-IN",
         sourceType: "pdf",
       }).success,
     ).toBe(false);
+
+    expect(
+      CompileRequestSchema.safeParse({
+        title: "Book",
+        pages: [{ page: 1, text: "a".repeat(MAX_CHAPTER_CHARS) }],
+        language: "en-IN",
+        sourceType: "text",
+      }).success,
+    ).toBe(true);
 
     expect(
       CompileRequestSchema.safeParse({
@@ -265,6 +280,9 @@ describe("rateLimit", () => {
     expect(RATE_LIMITS.ask.limit).toBe(40);
     expect(RATE_LIMITS.follow.limit).toBe(120);
     expect(RATE_LIMITS.speak.limit).toBe(60);
+    expect(RATE_LIMITS.transcribe.limit).toBe(150);
+    expect(RATE_LIMITS.ingestStart.limit).toBe(18);
+    expect(RATE_LIMITS.ingestStatus.limit).toBe(300);
     expect(RATE_LIMITS.compile.limit).toBe(5);
 
     const t0 = 1_700_000_000_000;
@@ -443,5 +461,184 @@ describe("compileGraph two-stage pipeline", () => {
         retryDelayMs: 0,
       }),
     ).rejects.toMatchObject({ code: "UNGROUNDED_GRAPH", status: 422 });
+  });
+
+  it("splits long chapters on page boundaries and falls back to earliest section ideas when merge fails", async () => {
+    const shortPages: BookPage[] = [
+      { page: 1, text: "a".repeat(30_000) },
+      { page: 2, text: "b".repeat(30_000) },
+    ];
+    expect(splitPagesIntoSections(shortPages, SINGLE_SECTION_MAX_CHARS)).toHaveLength(1);
+
+    const longPages: BookPage[] = [
+      { page: 1, text: "a".repeat(35_000) },
+      { page: 2, text: "b".repeat(35_000) },
+      { page: 3, text: "c".repeat(10_000) },
+      { page: 4, text: "d".repeat(65_000) },
+    ];
+    const sections = splitPagesIntoSections(longPages, SINGLE_SECTION_MAX_CHARS);
+    expect(sections.map((s) => s.map((p) => p.page))).toEqual([[1], [2, 3], [4]]);
+
+    process.env.SARVAM_API_KEY = "sk-test-long";
+    const s1Passages = Array.from(
+      { length: 4 },
+      (_, i) => `Section one passage ${i} describes a verified mechanism from page one.`,
+    );
+    const s2Passages = Array.from(
+      { length: 4 },
+      (_, i) => `Section two passage ${i} describes a verified mechanism from page two.`,
+    );
+    const chapterPages: BookPage[] = [
+      { page: 1, text: `${s1Passages.join(" ")} ${"x".repeat(40_000)}` },
+      { page: 2, text: `${s2Passages.join(" ")} ${"y".repeat(40_000)}` },
+    ];
+
+    let mergePayloadKeys: string[] = [];
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as {
+        response_format: { json_schema: { name: string } };
+        messages: { role: string; content: string }[];
+      };
+      const schemaName = body.response_format.json_schema.name;
+      if (schemaName === "book_section_outline") {
+        const reqPayload = JSON.parse(body.messages[1].content) as { section: number };
+        const passages = reqPayload.section === 1 ? s1Passages : s2Passages;
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    chapter: "Long Chapter",
+                    author: "Author",
+                    year: "2024",
+                    nodes: passages.map((p, i) => ({
+                      id: `idea_${i}`,
+                      title: `S${reqPayload.section} Idea ${i}`,
+                      summary: `Summary for section ${reqPayload.section} idea ${i}.`,
+                      keyMechanism: `Mechanism for section ${reqPayload.section} idea ${i}.`,
+                      commonMisconception: `Misconception for section ${reqPayload.section} idea ${i}.`,
+                      verbatimPassage: p,
+                    })),
+                    edges: [{ from: "idea_0", to: "idea_1", relation: "requires" }],
+                  }),
+                },
+              },
+            ],
+            usage: { prompt_tokens: 50 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+
+      if (schemaName === "book_concept_merge") {
+        const mergePayload = JSON.parse(body.messages[1].content) as {
+          ideas: Record<string, unknown>[];
+        };
+        mergePayloadKeys = Object.keys(mergePayload.ideas[0] ?? {}).sort();
+        return new Response(JSON.stringify({ error: { code: "err", message: "merge down" } }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      const qPayload = JSON.parse(body.messages[1].content) as { ideas: { id: string }[] };
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  items: qPayload.ideas.map((item) => ({
+                    id: item.id,
+                    open: `Open ${item.id}?`,
+                    narrower: `Narrower ${item.id}?`,
+                    devil: `Devil ${item.id}?`,
+                    fresh: `Fresh ${item.id}?`,
+                  })),
+                }),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 20 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const compiled = await compileGraph({
+      title: "Long Book",
+      pages: chapterPages,
+      language: "en-IN",
+      sourceType: "pdf",
+      retryDelayMs: 0,
+    });
+
+    expect(mergePayloadKeys).toEqual(["id", "keyMechanism", "title"]);
+    expect(compiled.book.nodes).toHaveLength(8);
+    expect(compiled.book.nodes.some((n) => n.id === "s1_idea_0" && n.pageNumber === 1)).toBe(true);
+    expect(compiled.book.nodes.some((n) => n.id === "s2_idea_0" && n.pageNumber === 2)).toBe(true);
+    expect(compiled.book.edges).toEqual(
+      expect.arrayContaining([
+        { from: "s1_idea_0", to: "s1_idea_1", relation: "requires" },
+        { from: "s2_idea_0", to: "s2_idea_1", relation: "requires" },
+      ]),
+    );
+  });
+});
+
+describe("saaras empty-transcript retry", () => {
+  it("retries once with language_code unknown when transcript is empty", async () => {
+    process.env.SARVAM_API_KEY = "sk-test-stt";
+    const seenLangs: string[] = [];
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const form = init?.body as FormData;
+      seenLangs.push(String(form.get("language_code")));
+      const transcript = seenLangs.length === 2 ? "Detected speech." : "   ";
+      return new Response(
+        JSON.stringify({ transcript, language_code: "en-IN" }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const res = await transcribeAudio({
+      file: Buffer.from("audio"),
+      filename: "clip.wav",
+      contentType: "audio/wav",
+      lang: "hi-IN",
+      retryDelayMs: 0,
+    });
+
+    expect(seenLangs).toEqual(["hi-IN", "unknown"]);
+    expect(res.transcript).toBe("Detected speech.");
+    expect(res.traces).toHaveLength(2);
+
+    // Stops after one retry even if the second attempt is also empty.
+    const emptyLangs: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+        const form = init?.body as FormData;
+        emptyLangs.push(String(form.get("language_code")));
+        return new Response(
+          JSON.stringify({ transcript: "", language_code: "unknown" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }),
+    );
+
+    const stillEmpty = await transcribeAudio({
+      file: Buffer.from("audio"),
+      filename: "clip.wav",
+      contentType: "audio/wav",
+      lang: "ta-IN",
+      retryDelayMs: 0,
+    });
+
+    expect(emptyLangs).toEqual(["ta-IN", "unknown"]);
+    expect(stillEmpty.transcript).toBe("");
+    expect(stillEmpty.traces).toHaveLength(2);
   });
 });
