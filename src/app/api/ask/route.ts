@@ -33,7 +33,11 @@ export async function POST(req: Request) {
       nodeId: body.session.currentNodeId,
     };
 
-    if (!hasApiKey()) {
+    if (
+      !hasApiKey() ||
+      body.session.currentAction === "diagnostic" ||
+      body.session.currentAction === "complete"
+    ) {
       return jsonOk<AskResponse>({
         script: authoredScript(ctx),
         trace: [],
