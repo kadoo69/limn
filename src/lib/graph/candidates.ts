@@ -1,8 +1,10 @@
 import type { BookGraph, ConceptNode, Lang, SessionState } from "../types";
 import { extractContentWords } from "../verify/text";
 import { childrenOf, parentsOf } from "./dag";
+import { findTopic } from "./topics";
 
 const CROSS_SCRIPT_LIMIT = 20;
+const MAX_TOPIC_CANDIDATES = 8;
 
 type ScriptName =
   | "latin"
@@ -125,6 +127,23 @@ export function pickCandidates(
   }
 
   const nodeIds = new Set<string>(graph.nodes.map((n) => n.id));
+
+  // Inside a topic, score all of that topic's points at once (never more than 8) instead of lexical filtering.
+  if (session.topicId) {
+    const topic = findTopic(graph, session.topicId);
+    if (topic) {
+      const topicIds: string[] = [];
+      const seenTopic = new Set<string>();
+      for (const id of topic.nodeIds) {
+        if (seenTopic.has(id) || !nodeIds.has(id)) continue;
+        seenTopic.add(id);
+        topicIds.push(id);
+        if (topicIds.length >= MAX_TOPIC_CANDIDATES) break;
+      }
+      return topicIds;
+    }
+  }
+
   const selected: string[] = [];
   const seen = new Set<string>();
 

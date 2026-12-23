@@ -14,6 +14,12 @@ import type {
 import { initBeliefs, updateBeliefs } from "../graph/bayesian";
 import { selectBottleneck } from "../graph/bottleneck";
 import { descendantsWithDistance } from "../graph/dag";
+import {
+  findTopic,
+  MAX_TOPIC_TURNS,
+  topicProgress,
+  topicView,
+} from "../graph/topics";
 import { applyTitleEcho, CHEAT_THRESHOLD } from "../verify/antiCheat";
 import { normalizeText } from "../verify/grounding";
 import { isVerbatim } from "../verify/quotes";
@@ -409,7 +415,197 @@ export function detectCommand(transcript: string): Command | null {
   return PHRASE_TO_COMMAND.get(trimmed) ?? null;
 }
 
+function pickTopicFollowUp(
+  view: BookGraph,
+  beliefs: Record<string, NodeBelief>,
+  excludeIds?: readonly string[]
+): Bottleneck | null {
+  const excluded = new Set<string>(excludeIds ?? []);
+
+  const pickFrom = (skipExcluded: boolean): Bottleneck | null => {
+    let bestIndex = -1;
+    let bestDisputed = false;
+    let bestDepth = Number.POSITIVE_INFINITY;
+    let bestUnlocks = -1;
+    let bestNodeId = "";
+
+    for (let i = 0; i < view.nodes.length; i += 1) {
+      const node = view.nodes[i];
+      if (skipExcluded && excluded.has(node.id)) continue;
+
+      const b = beliefs[node.id];
+      const level = b?.level ?? 0;
+      const status = b?.status ?? "unknown";
+      const isDisputed = status === "misconception";
+      if (!isDisputed && level >= 3) continue;
+
+      const unlocks = descendantsWithDistance(view, node.id).filter(({ nodeId }) => {
+        const db = beliefs[nodeId];
+        return db?.status === "misconception" || (db?.level ?? 0) < 3;
+      }).length;
+
+      // Priority: disputed first, then most fundamental (lowest depth, then more uncovered descendants), then book order.
+      const isBetter =
+        bestIndex === -1 ||
+        (isDisputed !== bestDisputed && isDisputed) ||
+        (isDisputed === bestDisputed &&
+          (node.depth < bestDepth ||
+            (node.depth === bestDepth &&
+              (unlocks > bestUnlocks || (unlocks === bestUnlocks && i < bestIndex)))));
+
+      if (isBetter) {
+        bestIndex = i;
+        bestDisputed = isDisputed;
+        bestDepth = node.depth;
+        bestUnlocks = unlocks;
+        bestNodeId = node.id;
+      }
+    }
+
+    if (bestIndex === -1) return null;
+
+    const beliefVal = beliefs[bestNodeId]?.belief ?? 0.1;
+    const score = (1 - beliefVal) * (bestDisputed ? 1.8 : 1.0);
+    const reason = bestDisputed
+      ? "Clearing up this disputed point comes first."
+      : "This point in the topic has not been covered yet.";
+
+    return {
+      nodeId: bestNodeId,
+      score,
+      unlocks: bestUnlocks,
+      reason,
+    };
+  };
+
+  return pickFrom(true) ?? pickFrom(false);
+}
+
 export function advance(
+  graph: BookGraph,
+  session: SessionState,
+  input: AdvanceInput
+): AdvanceResult {
+  if (session.topicId) {
+    const topic = findTopic(graph, session.topicId);
+    if (topic) {
+      return advanceInTopic(graph, session, input, topic.id);
+    }
+  }
+  return advanceBook(graph, session, input);
+}
+
+function advanceInTopic(
+  graph: BookGraph,
+  session: SessionState,
+  input: AdvanceInput,
+  topicId: string
+): AdvanceResult {
+  const fullBeliefs = cloneBeliefsMap(graph, session.beliefs);
+  const view = topicView(graph, topicId);
+  const scopedBeliefs: Record<string, NodeBelief> = {};
+  for (const node of view.nodes) {
+    scopedBeliefs[node.id] = { ...fullBeliefs[node.id] };
+  }
+
+  const scopedSession: SessionState = {
+    ...session,
+    beliefs: scopedBeliefs,
+  };
+
+  const scopedResult = advanceBook(view, scopedSession, input);
+
+  // Merge only this topic's updated beliefs back so beliefs outside the topic are never lost.
+  const mergedBeliefs: Record<string, NodeBelief> = { ...fullBeliefs };
+  for (const node of view.nodes) {
+    const updated = scopedResult.session.beliefs[node.id];
+    if (updated) {
+      mergedBeliefs[node.id] = { ...updated };
+    }
+  }
+
+  const isRealAnswer =
+    !scopedResult.cheatBlocked &&
+    input.command === null &&
+    input.transcript.trim().length > 0;
+
+  const nextTopicTurns = isRealAnswer
+    ? (session.topicTurns ?? 0) + 1
+    : (session.topicTurns ?? 0);
+
+  let nextAction = scopedResult.next.action;
+  let nextNodeId = scopedResult.next.nodeId;
+  let nextBottleneck = scopedResult.next.bottleneck;
+
+  if (isRealAnswer) {
+    const progress = topicProgress(
+      graph,
+      { ...scopedResult.session, beliefs: mergedBeliefs },
+      topicId
+    );
+    const inMissRecovery =
+      nextAction === "probe_narrower" ||
+      nextAction === "point_to_passage" ||
+      nextAction === "reveal_and_retest";
+
+    if (progress.done || (nextTopicTurns >= MAX_TOPIC_TURNS && !inMissRecovery)) {
+      nextAction = "complete";
+      nextNodeId = null;
+      nextBottleneck = null;
+    } else if (!inMissRecovery) {
+      const excludeIds: string[] = [];
+      if (
+        session.currentNodeId !== null &&
+        (session.currentAction === "reveal_and_retest" ||
+          (mergedBeliefs[session.currentNodeId]?.status !== "misconception" &&
+            (mergedBeliefs[session.currentNodeId]?.level ?? 0) >= 3))
+      ) {
+        excludeIds.push(session.currentNodeId);
+      }
+      const chosen = pickTopicFollowUp(view, mergedBeliefs, excludeIds);
+      if (chosen !== null) {
+        nextAction = "next_bottleneck";
+        nextNodeId = chosen.nodeId;
+        nextBottleneck = chosen;
+      } else {
+        nextAction = "complete";
+        nextNodeId = null;
+        nextBottleneck = null;
+      }
+    }
+  } else if (
+    input.command === "just_tell_me" &&
+    session.currentNodeId === null &&
+    nextAction === "next_bottleneck"
+  ) {
+    const chosen = pickTopicFollowUp(view, mergedBeliefs);
+    if (chosen !== null) {
+      nextNodeId = chosen.nodeId;
+      nextBottleneck = chosen;
+    }
+  }
+
+  const nextSession: SessionState = {
+    ...scopedResult.session,
+    beliefs: mergedBeliefs,
+    topicId,
+    topicTurns: nextTopicTurns,
+    currentAction: nextAction,
+    currentNodeId: nextNodeId,
+  };
+
+  return {
+    ...scopedResult,
+    session: nextSession,
+    next: {
+      action: nextAction,
+      nodeId: nextNodeId,
+      bottleneck: nextBottleneck,
+    },
+  };
+}
+
+function advanceBook(
   graph: BookGraph,
   session: SessionState,
   input: AdvanceInput

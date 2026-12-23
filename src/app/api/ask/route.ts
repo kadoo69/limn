@@ -1,3 +1,4 @@
+import { topicView } from "@/lib/graph/topics";
 import { authoredScript, gateScript } from "@/lib/pen/script";
 import { hasApiKey, NoKeyError } from "@/lib/sarvam/client";
 import { planPen } from "@/lib/sarvam/llm";
@@ -11,7 +12,7 @@ import {
 import { assertRateLimit } from "@/lib/server/rateLimit";
 import { resolveBook } from "@/lib/server/resolveBook";
 import { AskRequestSchema, parseOrThrow } from "@/lib/server/validate";
-import type { AskResponse } from "@/lib/types";
+import type { AskRequest, AskResponse } from "@/lib/types";
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -19,15 +20,19 @@ export async function POST(req: Request) {
   try {
     assertRateLimit(req, "ask");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
-    const body = parseOrThrow(AskRequestSchema, raw);
+    const body: AskRequest = parseOrThrow(AskRequestSchema, raw);
     const book = resolveBook(body.ref);
 
     if (body.session.bookId !== book.id) {
       throw new HttpError(400, "BOOK_MISMATCH", "Session state does not match the selected book.");
     }
 
+    // Scope planner and gate to the active topic so pen marks never leak outside it.
+    const scopedBook = body.session.topicId ? topicView(book, body.session.topicId) : book;
+    const effectiveBook = scopedBook.nodes.length > 0 ? scopedBook : book;
+
     const ctx = {
-      graph: book,
+      graph: effectiveBook,
       session: body.session,
       action: body.session.currentAction,
       nodeId: body.session.currentNodeId,
@@ -46,7 +51,7 @@ export async function POST(req: Request) {
 
     try {
       const { raw: planRaw, trace } = await planPen({
-        book,
+        book: effectiveBook,
         session: body.session,
         lang: body.lang,
       });

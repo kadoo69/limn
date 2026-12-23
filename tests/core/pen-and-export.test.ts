@@ -335,9 +335,10 @@ describe("export: encodeState, decodeState, and toMarkdownNotes", () => {
 
     const md = toMarkdownNotes(graph, session);
     expect(md).not.toContain("\u2014");
-    expect(md).toContain("## Mastered ideas");
-    expect(md).toContain("## Misconceptions to review");
-    expect(md).toContain("## Ideas still in progress");
+    expect(md).toContain("## Organic Plasticity (p. 1)");
+    expect(md).toContain(`> ${graph.nodes[0].questions.open}`);
+    expect(md).toContain("Living tissue yields and holds new form (स्थायी रूप).");
+    expect(md).toContain("Attention always increases with habit.");
     expect(md).toContain("## Resume from");
     expect(md).toContain(token);
   });

@@ -8,6 +8,7 @@ import type {
   SocraticAction,
 } from "../types";
 import { initBeliefs } from "../graph/bayesian";
+import { findTopic, topicsOf } from "../graph/topics";
 
 const STATE_PREFIX = "DR1";
 const TOKEN_RE = /^DR1\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/;
@@ -180,6 +181,8 @@ interface CompactPayload {
   c: string | null;
   w: number;
   n: CompactNodeTuple[];
+  tp?: string | null;
+  tt?: number;
 }
 
 export function encodeState(session: SessionState): string {
@@ -213,6 +216,8 @@ export function encodeState(session: SessionState): string {
     c: session.currentNodeId,
     w: session.turnsSinceReview,
     n: entries,
+    ...(session.topicId !== undefined ? { tp: session.topicId } : {}),
+    ...(session.topicTurns !== undefined ? { tt: session.topicTurns } : {}),
   };
 
   const json = JSON.stringify(payload);
@@ -338,6 +343,20 @@ export function decodeState(s: string, graph: BookGraph): SessionState | null {
     beliefs[nodeId] = entry;
   }
 
+  let topicId: string | null | undefined;
+  if (obj.tp !== undefined) {
+    if (obj.tp !== null && (typeof obj.tp !== "string" || !findTopic(graph, obj.tp))) {
+      return null;
+    }
+    topicId = obj.tp;
+  }
+
+  let topicTurns: number | undefined;
+  if (obj.tt !== undefined) {
+    if (!isNonNegativeInt(obj.tt)) return null;
+    topicTurns = obj.tt;
+  }
+
   return {
     bookId: obj.b,
     turn: obj.t,
@@ -345,6 +364,8 @@ export function decodeState(s: string, graph: BookGraph): SessionState | null {
     beliefs,
     currentAction,
     currentNodeId: obj.c,
+    ...(topicId !== undefined ? { topicId } : {}),
+    ...(topicTurns !== undefined ? { topicTurns } : {}),
     turnsSinceReview: obj.w,
     history: [],
   };
@@ -366,58 +387,45 @@ export function toMarkdownNotes(graph: BookGraph, session: SessionState): string
     lines.push("", metaParts.join(". "));
   }
 
-  const masteredNodes: { node: ConceptNode; belief: NodeBelief | undefined }[] = [];
-  const misconceptionNodes: { node: ConceptNode; belief: NodeBelief | undefined }[] = [];
-  const openNodes: { node: ConceptNode; belief: NodeBelief | undefined }[] = [];
-
+  const nodeById = new Map<string, ConceptNode>(graph.nodes.map((node) => [node.id, node]));
+  const topics = topicsOf(graph);
+  let coveredTotal = 0;
   for (const node of graph.nodes) {
     const b = session.beliefs[node.id];
-    const level = b?.level ?? 0;
-    const status = b?.status ?? "unknown";
-    if (status === "misconception") {
-      misconceptionNodes.push({ node, belief: b });
-    } else if (level >= 4) {
-      masteredNodes.push({ node, belief: b });
-    } else {
-      openNodes.push({ node, belief: b });
+    if (b && b.status !== "misconception" && b.level >= 3) {
+      coveredTotal += 1;
     }
   }
 
   lines.push(
     "",
-    `Mastered (level 4 or higher): ${masteredNodes.length} of ${graph.nodes.length} ideas. Turns: ${session.turn}. Rigor: ${session.rigor}.`
+    `Covered (level 3 or higher): ${coveredTotal} of ${graph.nodes.length} points across ${topics.length} ${topics.length === 1 ? "topic" : "topics"}. Turns: ${session.turn}. Rigor: ${session.rigor}.`
   );
 
-  if (masteredNodes.length > 0) {
-    lines.push("", "## Mastered ideas");
-    for (const { node, belief } of masteredNodes) {
-      const level = belief?.level ?? 4;
-      lines.push(`- **${node.title}** (Level ${level}/5, ${pageLabel(node.pageNumber)}): ${node.summary}`);
+  for (const topic of topics) {
+    lines.push("", `## ${topic.title} (p. ${topic.page})`);
+    if (topic.question.trim().length > 0) {
+      lines.push("", `> ${topic.question.trim()}`);
+    }
+    lines.push("");
+    for (const nodeId of topic.nodeIds) {
+      const node = nodeById.get(nodeId);
+      if (!node) continue;
+      const belief = session.beliefs[node.id];
+      const level = belief?.level ?? 0;
+      const status = belief?.status ?? "unknown";
+      lines.push(
+        `- **${node.title}** (Level ${level}/5, ${status}, ${pageLabel(node.pageNumber)}): ${node.summary}`
+      );
       if (belief?.evidenceSpan) {
         lines.push(`  - Your words: "${belief.evidenceSpan}"`);
       }
-    }
-  }
-
-  if (misconceptionNodes.length > 0) {
-    lines.push("", "## Misconceptions to review");
-    for (const { node, belief } of misconceptionNodes) {
-      const level = belief?.level ?? 0;
-      lines.push(`- **${node.title}** (Level ${level}/5, ${pageLabel(node.pageNumber)}): ${node.summary}`);
       if (belief?.misconceptionSpan) {
         lines.push(`  - What you said: "${belief.misconceptionSpan}"`);
       }
-      lines.push(`  - From the book: "${node.verbatimPassage}"`);
-    }
-  }
-
-  if (openNodes.length > 0) {
-    lines.push("", "## Ideas still in progress");
-    for (const { node, belief } of openNodes) {
-      const level = belief?.level ?? 0;
-      const status = belief?.status ?? "unknown";
-      lines.push(`- **${node.title}** (Level ${level}/5, ${status}, ${pageLabel(node.pageNumber)}): ${node.summary}`);
-      lines.push(`  - From the book: "${node.verbatimPassage}"`);
+      if (status === "misconception" || level < 3) {
+        lines.push(`  - From the book: "${node.verbatimPassage}"`);
+      }
     }
   }
 

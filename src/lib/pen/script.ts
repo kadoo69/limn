@@ -8,6 +8,7 @@ import type {
 } from "../types";
 import { selectBottleneck } from "../graph/bottleneck";
 import { parentsOf } from "../graph/dag";
+import { findTopic } from "../graph/topics";
 import { findPassage, normalizeText } from "../verify/grounding";
 import { splitSentences } from "../verify/quotes";
 import { extractContentWords, extractWords } from "../verify/text";
@@ -340,16 +341,18 @@ function trimWordsToLimit(text: string, maxWords: number): string {
 
 export function authoredScript(ctx: PenContext): PenScript {
   const isHindi = ctx.graph.language === "hi-IN";
+  const activeTopic = ctx.session.topicId ? findTopic(ctx.graph, ctx.session.topicId) : null;
 
   if (ctx.action === "diagnostic") {
+    const text =
+      activeTopic && activeTopic.question.trim().length > 0
+        ? ensureQuestion(activeTopic.question)
+        : isHindi
+          ? "किताब बंद रखकर अपने शब्दों में बताइए, इस अध्याय के मुख्य विचार क्या हैं?"
+          : "In your own words, what are the main ideas you remember from this chapter?";
     return {
       commands: [
-        {
-          op: "say",
-          text: isHindi
-            ? "किताब बंद रखकर अपने शब्दों में बताइए, इस अध्याय के मुख्य विचार क्या हैं?"
-            : "In your own words, what are the main ideas you remember from this chapter?",
-        },
+        { op: "say", text },
         { op: "rest" },
       ],
       rejected: [],
@@ -358,6 +361,19 @@ export function authoredScript(ctx: PenContext): PenScript {
   }
 
   if (ctx.action === "complete") {
+    if (activeTopic) {
+      return {
+        commands: [
+          {
+            op: "say",
+            text: isHindi ? "यह विषय पूरा हो गया है।" : "This topic is finished.",
+          },
+          { op: "rest" },
+        ],
+        rejected: [],
+        author: "authored",
+      };
+    }
     return buildCompleteScript(ctx, isHindi);
   }
 
