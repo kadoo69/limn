@@ -1,5 +1,7 @@
-import type { BookGraph, Lang, ReaderAct } from "@/lib/types";
-import { detectCommand } from "@/lib/socratic/engine";
+import type { BookGraph, Lang, ReaderAct, SessionState } from "@/lib/types";
+import { nextTopic, topicsOf } from "@/lib/graph/topics";
+import { detectCommand, newSession } from "@/lib/socratic/engine";
+import { normalizeText } from "@/lib/verify/grounding";
 import { extractWords } from "@/lib/verify/text";
 
 export const MAX_ACT_WORDS = 25;
@@ -26,6 +28,7 @@ export type ActKind =
   | "answer_about_chapter"
   | "show_idea"
   | "open_page"
+  | "open_topic"
   | "what_comes_before"
   | "read_in"
   | "none";
@@ -37,6 +40,8 @@ export interface PrismActDecision {
   ideaProbability: number;
   language: string; // Lang value or "none"
   languageProbability: number;
+  topic?: string; // topicId or "none"
+  topicProbability?: number;
 }
 
 export type DirectActResult =
@@ -221,34 +226,120 @@ export function extractPageNumber(text: string): number | null {
   return null;
 }
 
-export function resolveDirectAct(text: string): DirectActResult {
+const NEXT_TOPIC_EDGE_PUNCT_RE = /^[.,!?？！।॥'"`\-:;()[\]]+|[.,!?？！।॥'"`\-:;()[\]]+$/g;
+
+const NEXT_TOPIC_FILLERS = new Set<string>([
+  "please",
+  "pls",
+  "ok",
+  "okay",
+  "yaar",
+  "bhai",
+  "ji",
+  "कृपया",
+  "प्लीज",
+  "प्लीज़",
+  "यार",
+  "जी",
+]);
+
+const NEXT_TOPIC_PHRASES = new Set<string>(
+  [
+    "next question",
+    "next topic",
+    "next",
+    "skip",
+    "skip this",
+    "skip question",
+    "skip topic",
+    "move on",
+    "agla sawaal",
+    "agla sawal",
+    "agla topic",
+    "agla",
+    "aage badho",
+    "skip karo",
+    "अगला सवाल",
+    "अगला प्रश्न",
+    "अगला विषय",
+    "अगला टॉपिक",
+    "आगे बढ़ो",
+    "स्किप करो",
+  ].map((phrase) => normalizeText(phrase))
+);
+
+function isNextTopicPhrase(text: string): boolean {
+  const cleaned = normalizeText(text).replace(NEXT_TOPIC_EDGE_PUNCT_RE, "").trim();
+  if (cleaned.length === 0) return false;
+  if (NEXT_TOPIC_PHRASES.has(cleaned)) return true;
+
+  const parts = cleaned.split(" ").filter((p) => p.length > 0);
+  if (parts.length <= 1) return false;
+
+  let start = 0;
+  let end = parts.length;
+  if (start < end && NEXT_TOPIC_FILLERS.has(parts[start])) start += 1;
+  if (end > start && NEXT_TOPIC_FILLERS.has(parts[end - 1])) end -= 1;
+  if (start === 0 && end === parts.length) return false;
+
+  const trimmed = parts.slice(start, end).join(" ").replace(NEXT_TOPIC_EDGE_PUNCT_RE, "").trim();
+  return NEXT_TOPIC_PHRASES.has(trimmed);
+}
+
+export function resolveDirectAct(
+  text: string,
+  opts?: {
+    book?: BookGraph;
+    topicId?: string | null;
+    session?: SessionState;
+  }
+): DirectActResult {
   const words = extractWords(text);
   if (words.length === 0 || words.length > MAX_ACT_WORDS) {
     return { handled: true, act: null, probability: 0 };
   }
 
   const command = detectCommand(text);
-  if (command === null) {
-    return { handled: false };
+  if (command !== null) {
+    switch (command) {
+      case "just_tell_me":
+        return { handled: true, act: { op: "just_tell_me" }, probability: 1 };
+      case "harder":
+        return { handled: true, act: { op: "harder" }, probability: 1 };
+      case "easier":
+        return { handled: true, act: { op: "easier" }, probability: 1 };
+      case "show_progress":
+        return { handled: true, act: { op: "finish" }, probability: 1 };
+      case "save_state":
+        return { handled: true, act: null, probability: 0 };
+    }
   }
 
-  switch (command) {
-    case "just_tell_me":
-      return { handled: true, act: { op: "just_tell_me" }, probability: 1 };
-    case "harder":
-      return { handled: true, act: { op: "harder" }, probability: 1 };
-    case "easier":
-      return { handled: true, act: { op: "easier" }, probability: 1 };
-    case "show_progress":
-      return { handled: true, act: { op: "finish" }, probability: 1 };
-    case "save_state":
+  if (isNextTopicPhrase(text)) {
+    if (!opts?.book) {
       return { handled: true, act: null, probability: 0 };
+    }
+    const effectiveSession: SessionState = opts.session ?? {
+      ...newSession(opts.book),
+      topicId: opts.topicId ?? null,
+    };
+    const next = nextTopic(opts.book, effectiveSession);
+    if (!next) {
+      return { handled: true, act: null, probability: 0 };
+    }
+    return {
+      handled: true,
+      act: { op: "open_topic", topicId: next.id },
+      probability: 1,
+    };
   }
+
+  return { handled: false };
 }
 
 export function resolvePrismAct(input: {
   text: string;
-  book: Pick<BookGraph, "nodes" | "pages">;
+  book: BookGraph;
   currentNodeId: string | null;
   decision: PrismActDecision;
 }): { act: ReaderAct | null; probability: number } {
@@ -270,6 +361,21 @@ export function resolvePrismAct(input: {
       }
       return {
         act: { op: "open_page", page },
+        probability: decision.kindProbability,
+      };
+    }
+
+    case "open_topic": {
+      const topicProb = decision.topicProbability ?? 0;
+      const topicChoice = decision.topic ?? "none";
+      if (topicProb < ACT_ARG_THRESHOLD || topicChoice === "none") {
+        return { act: null, probability: 0 };
+      }
+      if (!topicsOf(book).some((t) => t.id === topicChoice)) {
+        return { act: null, probability: 0 };
+      }
+      return {
+        act: { op: "open_topic", topicId: topicChoice },
         probability: decision.kindProbability,
       };
     }

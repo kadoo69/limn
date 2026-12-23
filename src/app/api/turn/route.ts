@@ -1,21 +1,23 @@
 import { pickCandidates } from "@/lib/graph/candidates";
+import { findTopic } from "@/lib/graph/topics";
 import { scoreTurn } from "@/lib/sarvam/prism";
 import { advance, detectCommand } from "@/lib/socratic/engine";
 import { handleRouteError, HttpError, jsonOk, readJsonBody } from "@/lib/server/http";
 import { assertRateLimit } from "@/lib/server/rateLimit";
 import { resolveBook } from "@/lib/server/resolveBook";
 import { parseOrThrow, TurnRequestSchema } from "@/lib/server/validate";
-import type { ScoredNode, TurnResponse } from "@/lib/types";
+import type { ScoredNode, TurnRequest, TurnResponse } from "@/lib/types";
 import { applyTitleEcho } from "@/lib/verify/antiCheat";
 import { isVerbatim } from "@/lib/verify/quotes";
 
 const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_TOPIC_POINTS = 8;
 
 export async function POST(req: Request) {
   try {
     assertRateLimit(req, "turn");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
-    const body = parseOrThrow(TurnRequestSchema, raw);
+    const body: TurnRequest = parseOrThrow(TurnRequestSchema, raw);
     const book = resolveBook(body.ref);
 
     if (body.session.bookId !== book.id) {
@@ -45,7 +47,11 @@ export async function POST(req: Request) {
       return jsonOk(response);
     }
 
-    const candidateIds = pickCandidates(book, body.session, body.transcript);
+    // Inside a topic, score all of its points at once (capped at 8) rather than lexical candidates.
+    const activeTopic = body.session.topicId ? findTopic(book, body.session.topicId) : null;
+    const candidateIds = activeTopic
+      ? activeTopic.nodeIds.slice(0, MAX_TOPIC_POINTS)
+      : pickCandidates(book, body.session, body.transcript);
     if (candidateIds.length === 0) {
       const result = advance(book, body.session, {
         transcript: body.transcript,
