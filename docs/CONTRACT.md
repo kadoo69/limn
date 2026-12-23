@@ -81,7 +81,17 @@ OPEN <nodeId>
 REST
 ```
 Gate, per line: the op is on the list; the node or edge exists; a quote is found in that node's passage; at most 8 commands and 60 spoken words.
-Gate, per script: except for reveal_and_retest and complete, exactly one question mark across all SAY lines and it ends the last SAY; no praise ("great", "awesome", "good job", "well done", "bahut badhiya", "शाबाश"); a SAY must not share a run of 6 content words, or 60% of content words, with keyMechanism (that would give the answer away); UNDERLINE is allowed only on point_to_passage, reveal_and_retest and misconceptions. If a script fails, use authoredScript for the same action.
+Gate, per script: except for complete, exactly one question mark (a reveal explains in at most two sentences, then retests with one fresh question) across all SAY lines and it ends the last SAY; no praise ("great", "awesome", "good job", "well done", "bahut badhiya", "शाबाश"); a SAY must not share a run of 6 content words, or 60% of content words, with keyMechanism (that would give the answer away); UNDERLINE is allowed only on point_to_passage, reveal_and_retest and misconceptions. If a script fails, use authoredScript for the same action.
+
+## How the pen behaves in the browser
+Constants follow what we measured in Freefall's source (MIT); the code is ours.
+- **Yield.** A press, wheel, touch or key clears the queue within one frame. Pointer movement counts only at 3 events in 0.25 s with 48 px of travel. The pen may start again after 1.5 s of quiet, and dropped lines are never replayed.
+- **Stale guard.** Each script is stamped with its turn number and idea id. Only one script runs. The target is looked up again just before each command, and a script whose stamp no longer matches is dropped.
+- **Speech tether.** Drawing lines after a SAY start when its audio starts. The next SAY waits for the clip to end. Without audio, allow about 0.35 s a word.
+- **Motion.** Quadratic curve with lift min(0.22 d, 110) px; flight time clamp(d / 900, 0.55, 1.2) s; cubic ease in and out; ink drawn at 900 px/s within 0.2 to 6 s. Reduced motion: no flight, marks appear in place.
+- **Log.** Keep { time, turn, line, result: "ran" | "rejected" | "yielded" | "stale" } and show it in the "How this was checked" panel.
+- **Follow calls are hints.** One scoring call per turn changes levels. /api/follow only moves the pen.
+- **Ending.** complete shows every level, the three weakest ideas with their pages, and one question that links two ideas.
 
 ## Server rules
 - Validate every body with zod. Reject transcripts over 2,000 characters, chapters over 60,000 characters or 20 pages, files over 4 MB.
