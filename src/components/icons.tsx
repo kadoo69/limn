@@ -1,0 +1,43 @@
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+export function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...line}>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8" />
+    </svg>
+  );
+}
+
+export function SoundIcon({ off }: { off: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...line}>
+      <path d="M4.5 9.8v4.4h3l4.3 3.6V6.2L7.500 9.800z" />
+      {off ? <path d="m15.500 9.700 4.600 4.600m0-4.600-4.600 4.600" /> : <path d="M15.300 9.300a4 4 0 0 1 0 5.400M17.900 6.900a7.400 7.400 0 0 1 0 10.200" />}
+    </svg>
+  );
+}
+
+export function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...line}>
+      <path d="M12 19V5.500M6 11.300l6-6 6 6" />
+    </svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...line}>
+      <path d="m6.500 6.500 11 11m0-11-11 11" />
+    </svg>
+  );
+}
+
+export function MoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...line}>
+      <path d="M5 8.500h9M18 8.500h1M5 15.500h1M10 15.500h9" /><circle cx="16" cy="8.500" r="2" /><circle cx="8" cy="15.500" r="2" />
+    </svg>
+  );
+}
