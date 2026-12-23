@@ -1,3 +1,4 @@
+import type { BookGraph } from "@/lib/types";
 import { describe, expect, it } from "vitest";
 import {
   extractPageNumber,
@@ -27,6 +28,15 @@ describe("voice act pure rules", () => {
       act: null,
       probability: 0,
     });
+  });
+
+  it("opens a page by number without a model, but leaves answers alone", () => {
+    const book = { pages: [{ page: 3, text: "x" }], nodes: [], edges: [] } as unknown as BookGraph;
+    for (const phrase of ["page 3 kholo", "open page 3", "Go to page three.", "पेज 3 खोलो"]) {
+      expect(resolveDirectAct(phrase, { book })).toEqual({ handled: true, act: { op: "open_page", page: 3 }, probability: 1 });
+    }
+    expect(resolveDirectAct("page 9 kholo", { book })).toEqual({ handled: false });
+    expect(resolveDirectAct("On page 3 he says habit saves effort", { book })).toEqual({ handled: false });
   });
 
   it("maps detectCommand shortcuts straight to acts and returns null for save_state", () => {
