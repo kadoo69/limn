@@ -60,10 +60,10 @@ encodeState(session): string ; decodeState(s: string, graph): SessionState | nul
 
 ## Prism client exports (src/lib/sarvam/prism.ts, owned by Services, imported by eval)
 ```ts
-scoreTurn(input: { graph: BookGraph; nodeIds: string[]; transcript: string; question: string | null }):
-  Promise<{ scored: ScoredNode[]; cheat: number; trace: ProductTrace }>   // raw scores; the caller runs applyTitleEcho. scored has one entry per nodeId, in that order
-follow(input: { graph: BookGraph; nodeIds: string[]; window: string }):
-  Promise<{ nodeId: string | null; probability: number; trace: ProductTrace }>
+scoreTurn(input: { book: BookGraph; session: SessionState; candidateIds: string[]; transcript: string }):
+  Promise<{ scored: ScoredNode[]; cheat: number; trace: ProductTrace }>   // raw scores; the caller runs applyTitleEcho. scored has one entry per candidate id, in that order; the question comes from the session
+follow(input: { book: BookGraph; window: string }):
+  Promise<{ nodeId: string | null; probability: number; trace: ProductTrace[] }>
 // Both throw NoKeyError (src/lib/sarvam/client.ts) when SARVAM_API_KEY is missing.
 ```
 

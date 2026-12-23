@@ -77,9 +77,10 @@ async function main() {
     const graph = book(item.bookId);
     const node = graph.nodes.find((n) => n.id === item.nodeId);
     if (!node) throw new Error(`unknown idea ${item.nodeId} in ${item.bookId}`);
-    const nodeIds = pickCandidates(graph, newSession(graph), item.text);
+    const session = { ...newSession(graph), currentAction: "next_bottleneck" as const, currentNodeId: node.id };
+    const nodeIds = pickCandidates(graph, session, item.text);
     if (!nodeIds.includes(node.id)) nodeIds.push(node.id);
-    const result = await scoreTurn({ graph, nodeIds, transcript: item.text, question: node.questions.open });
+    const result = await scoreTurn({ book: graph, session, candidateIds: nodeIds, transcript: item.text });
     latencies.push(result.trace.ms);
     model = result.trace.model;
     const scored = result.scored.map((s) => {
