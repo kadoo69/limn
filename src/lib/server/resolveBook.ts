@@ -1,0 +1,166 @@
+import "server-only";
+
+import fs from "node:fs";
+import path from "node:path";
+import type { BookGraph, BookRef, ConceptNode } from "@/lib/types";
+import { groundGraph } from "@/lib/verify/grounding";
+import { HttpError } from "./http";
+import { BookGraphSchema } from "./validate";
+
+const DEFAULT_SAMPLES_DIR = path.resolve(process.cwd(), "data", "samples");
+const SAMPLE_FILE_RE = /^([a-z0-9][a-z0-9_-]*)\.json$/;
+
+export interface SampleBookLoader {
+  listIds(): string[];
+  loadSample(bookId: string): BookGraph;
+  resolve(ref: BookRef): BookGraph;
+  isAuthoredQuestion(text: string): boolean;
+}
+
+function buildAllowList(samplesDir: string): Map<string, string> {
+  const allowList = new Map<string, string>();
+  let realDir: string;
+  try {
+    realDir = fs.realpathSync(samplesDir);
+  } catch {
+    return allowList;
+  }
+
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(realDir);
+  } catch {
+    return allowList;
+  }
+
+  const prefix = realDir + path.sep;
+  for (const entry of entries) {
+    const match = SAMPLE_FILE_RE.exec(entry);
+    if (!match) continue;
+    const id = match[1];
+    const candidate = path.resolve(realDir, entry);
+    try {
+      const realPath = fs.realpathSync(candidate);
+      if (!realPath.startsWith(prefix)) continue;
+      if (!fs.statSync(realPath).isFile()) continue;
+      allowList.set(id, realPath);
+    } catch {
+      continue;
+    }
+  }
+  return allowList;
+}
+
+function regroundBook(book: BookGraph): BookGraph {
+  // Never trust grounded, pageNumber, or depth sent by the browser.
+  const strippedNodes: ConceptNode[] = book.nodes.map((node) => ({
+    ...node,
+    grounded: false,
+    pageNumber: null,
+    depth: 0,
+  }));
+
+  const grounded = groundGraph({ nodes: strippedNodes, edges: book.edges }, book.pages);
+  if (grounded.nodes.length === 0) {
+    throw new HttpError(
+      422,
+      "UNGROUNDED_BOOK",
+      "None of this chapter's ideas matched verbatim text in its pages.",
+    );
+  }
+
+  return {
+    ...book,
+    sourceType: book.sourceType === "sample" ? "text" : book.sourceType,
+    nodes: grounded.nodes,
+    edges: grounded.edges,
+    droppedUngroundedCount: grounded.dropped.length,
+  };
+}
+
+export function createSampleBookLoader(samplesDir: string): SampleBookLoader {
+  const allowList = buildAllowList(samplesDir);
+  const parsedCache = new Map<string, BookGraph>();
+  let authoredQuestions: Set<string> | null = null;
+
+  function loadSample(bookId: string): BookGraph {
+    // Only entries discovered from readdir can be read; user input never touches the path.
+    const safePath = allowList.get(bookId);
+    if (!safePath) {
+      throw new HttpError(404, "BOOK_NOT_FOUND", "That sample book was not found.");
+    }
+
+    const cached = parsedCache.get(bookId);
+    if (cached) return cached;
+
+    let raw: unknown;
+    try {
+      raw = JSON.parse(fs.readFileSync(safePath, "utf8")) as unknown;
+    } catch {
+      throw new HttpError(500, "SAMPLE_UNREADABLE", "Could not read that sample book.");
+    }
+
+    const parsed = BookGraphSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new HttpError(500, "SAMPLE_INVALID", "That sample book file is invalid.");
+    }
+
+    parsedCache.set(bookId, parsed.data);
+    return parsed.data;
+  }
+
+  function listIds(): string[] {
+    return [...allowList.keys()].sort();
+  }
+
+  function resolve(ref: BookRef): BookGraph {
+    if ("bookId" in ref) {
+      return loadSample(ref.bookId);
+    }
+    return regroundBook(ref.book);
+  }
+
+  function isAuthoredQuestion(text: string): boolean {
+    if (!authoredQuestions) {
+      const set = new Set<string>();
+      for (const id of allowList.keys()) {
+        try {
+          const book = loadSample(id);
+          for (const node of book.nodes) {
+            set.add(node.questions.open.trim());
+            set.add(node.questions.narrower.trim());
+            set.add(node.questions.devil.trim());
+            set.add(node.questions.fresh.trim());
+          }
+        } catch {
+          continue;
+        }
+      }
+      authoredQuestions = set;
+    }
+    return authoredQuestions.has(text.trim());
+  }
+
+  return { listIds, loadSample, resolve, isAuthoredQuestion };
+}
+
+let defaultLoader: SampleBookLoader | null = null;
+
+function getDefaultLoader(): SampleBookLoader {
+  if (!defaultLoader) {
+    defaultLoader = createSampleBookLoader(DEFAULT_SAMPLES_DIR);
+  }
+  return defaultLoader;
+}
+
+export function listSampleIds(): string[] {
+  return getDefaultLoader().listIds();
+}
+
+export function resolveBook(ref: BookRef): BookGraph {
+  return getDefaultLoader().resolve(ref);
+}
+
+export function isSampleAuthoredQuestion(text: string): boolean {
+  return getDefaultLoader().isAuthoredQuestion(text);
+}
