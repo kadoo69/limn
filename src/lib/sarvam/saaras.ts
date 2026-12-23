@@ -75,7 +75,7 @@ export async function transcribeAudio(input: TranscribeInput): Promise<Transcrib
   traces.push(result.trace);
 
   // Retry once with auto-detect if the requested language returned nothing.
-  if (!(result.data.transcript ?? "").trim() && languageCode !== "unknown") {
+  if (!(result.data.transcript ?? "").trim()) {
     result = await runTranscribe("unknown");
     traces.push(result.trace);
   }

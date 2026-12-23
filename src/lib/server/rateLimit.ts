@@ -17,7 +17,7 @@ export const RATE_LIMITS = {
   translate: { limit: 60, windowMs: TEN_MINUTES_MS },
   ingestStart: { limit: 18, windowMs: ONE_HOUR_MS },
   ingestStatus: { limit: 300, windowMs: TEN_MINUTES_MS },
-  compile: { limit: 5, windowMs: ONE_HOUR_MS },
+  compile: { limit: 12, windowMs: ONE_HOUR_MS },
 } as const;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
