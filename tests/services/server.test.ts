@@ -34,6 +34,7 @@ import {
   compileGraph,
   formatPageTextForModel,
   factFor,
+  parseCutJson,
   parseSectionTopics,
   SECTION_MAX_CHARS,
   splitPagesIntoSections,
@@ -699,18 +700,39 @@ describe("saaras empty-transcript retry", () => {
 });
 
 describe("points and questions", () => {
-  it("marks against the fact, never an instruction", () => {
-    const point = {
-      title: "Direction of flow",
-      summary: "Xylem flows up only, while phloem flows both ways.",
-      keyMechanism: "Explain the direction of transport in xylem and phloem.",
-      verbatimPassage: "Upward only, from roots to leaves | Both ways, from source to sink",
-    };
-    expect(factFor(point)).toBe(point.summary);
-    expect(factFor({ ...point, summary: "Describe the direction of flow." })).toBe(
-      "Direction of flow: Upward only, from roots to leaves; Both ways, from source to sink",
-    );
-    expect(factFor({ ...point, keyMechanism: "State capacity grew with taxes." })).toBe("State capacity grew with taxes.");
+  it("marks against the book's own fact, never an instruction or outside knowledge", () => {
+    const text = "Feature\tXylem\tPhloem\nDirection\tUpward only\tBoth ways";
+    const pages: BookPage[] = [
+      {
+        page: 1,
+        text,
+        blocks: [
+          {
+            kind: "table",
+            range: [0, text.length],
+            headerRow: true,
+            rows: [
+              [[0, 7], [8, 13], [14, 20]],
+              [[21, 30], [31, 42], [43, 52]],
+            ],
+          },
+        ],
+      },
+    ];
+    const row = { title: "Direction", keyMechanism: "Pressure flow.", verbatimPassage: "Upward only\tBoth ways" };
+    expect(factFor(row, pages)).toBe("Direction. Xylem: Upward only. Phloem: Both ways.");
+
+    const line = "Water shortage closes the stomata, which cuts off the supply of carbon dioxide.";
+    const point = { title: "Water", verbatimPassage: line };
+    expect(factFor({ ...point, keyMechanism: "Explain how water limits the rate." })).toBe(line);
+    expect(factFor({ ...point, keyMechanism: "It slows the Calvin cycle in chloroplasts." })).toBe(line);
+    const own = "Water shortage closes stomata, cutting off carbon dioxide.";
+    expect(factFor({ ...point, keyMechanism: own })).toBe(own);
+  });
+
+  it("keeps the finished topics when a reply is cut off", () => {
+    const cut = parseCutJson('{"chapter":"A","topics":[{"title":"One","points":[{"id":"a"}]},{"title":"Tw');
+    expect(cut).toEqual({ value: { chapter: "A", topics: [{ title: "One", points: [{ id: "a" }] }] }, cut: true });
   });
 
   it("does not hand over the points in the question", () => {
