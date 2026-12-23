@@ -6,6 +6,8 @@ import type { CompileResponse } from "@/lib/types";
 
 const MAX_BODY_BYTES = 512 * 1024;
 
+export const maxDuration = 120;
+
 export async function POST(req: Request) {
   try {
     assertRateLimit(req, "compile");

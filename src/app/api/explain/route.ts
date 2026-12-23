@@ -3,7 +3,12 @@ import { hasApiKey, NoKeyError } from "@/lib/sarvam/client";
 import { explainPassage } from "@/lib/sarvam/llm";
 import { matchPassageNode } from "@/lib/sarvam/prism";
 import { newSession } from "@/lib/socratic/engine";
-import { handleRouteError, jsonOk, readJsonBody } from "@/lib/server/http";
+import {
+  handleRouteError,
+  jsonOk,
+  readJsonBody,
+  upstreamFallbackReason,
+} from "@/lib/server/http";
 import { assertRateLimit } from "@/lib/server/rateLimit";
 import { resolveBook } from "@/lib/server/resolveBook";
 import { ExplainRequestSchema, parseOrThrow } from "@/lib/server/validate";
@@ -76,22 +81,38 @@ export async function POST(req: Request) {
 
     if (!hasApiKey()) {
       const relatedNodeId = findNodeByQuote(book, body.quote);
-      const response: ExplainResponse = {
+      return jsonOk<ExplainResponse>({
         script: buildDirectFallbackScript(book, relatedNodeId),
         relatedNodeId,
         wantsQuiz: false,
         trace: [],
-      };
-      return jsonOk(response);
+      });
     }
 
+    let match: Awaited<ReturnType<typeof matchPassageNode>>;
     try {
-      const match = await matchPassageNode({
+      match = await matchPassageNode({
         book,
         quote: body.quote,
         question: body.question,
       });
-      const explained = await explainPassage({
+    } catch (err) {
+      const relatedNodeId = findNodeByQuote(book, body.quote);
+      const rejected =
+        err instanceof NoKeyError
+          ? []
+          : [{ line: "", reason: upstreamFallbackReason(err, "Explainer") }];
+      return jsonOk<ExplainResponse>({
+        script: buildDirectFallbackScript(book, relatedNodeId, rejected),
+        relatedNodeId,
+        wantsQuiz: false,
+        trace: [],
+      });
+    }
+
+    let explained: Awaited<ReturnType<typeof explainPassage>>;
+    try {
+      explained = await explainPassage({
         book,
         quote: body.quote,
         question: body.question,
@@ -99,40 +120,54 @@ export async function POST(req: Request) {
         relatedNodeId: match.relatedNodeId,
         wantsQuiz: match.wantsQuiz,
       });
-
-      const session = newSession(book);
-      // reveal_and_retest lets gateScript allow UNDERLINE and a direct statement when wantsQuiz is false.
-      const gated = gateScript(explained.raw, {
-        graph: book,
-        session,
-        action: match.wantsQuiz ? "next_bottleneck" : "reveal_and_retest",
-        nodeId: match.relatedNodeId,
-      });
-
-      const script =
-        !match.wantsQuiz && gated.author === "authored"
-          ? buildDirectFallbackScript(book, match.relatedNodeId, gated.rejected)
-          : gated;
-
-      const response: ExplainResponse = {
-        script,
+    } catch (err) {
+      const rejected =
+        err instanceof NoKeyError
+          ? []
+          : [{ line: "", reason: upstreamFallbackReason(err, "Explainer") }];
+      return jsonOk<ExplainResponse>({
+        script: buildDirectFallbackScript(book, match.relatedNodeId, rejected),
         relatedNodeId: match.relatedNodeId,
         wantsQuiz: match.wantsQuiz,
-        trace: [match.trace, explained.trace],
-      };
-      return jsonOk(response);
-    } catch (err) {
-      if (err instanceof NoKeyError) {
-        const relatedNodeId = findNodeByQuote(book, body.quote);
-        return jsonOk<ExplainResponse>({
-          script: buildDirectFallbackScript(book, relatedNodeId),
-          relatedNodeId,
-          wantsQuiz: false,
-          trace: [],
-        });
-      }
-      throw err;
+        trace: [],
+      });
     }
+
+    if (!explained.raw.trim()) {
+      return jsonOk<ExplainResponse>({
+        script: buildDirectFallbackScript(book, match.relatedNodeId, [
+          { line: "", reason: "Explainer returned no commands, so the checked fallback was used." },
+        ]),
+        relatedNodeId: match.relatedNodeId,
+        wantsQuiz: match.wantsQuiz,
+        trace: [],
+      });
+    }
+
+    const session = newSession(book);
+    // mode: "explain" tells the gate no question mark is required and UNDERLINE is allowed.
+    const gateCtx = match.wantsQuiz
+      ? { graph: book, session, action: "next_bottleneck" as const, nodeId: match.relatedNodeId }
+      : {
+          graph: book,
+          session,
+          action: "complete" as const,
+          nodeId: match.relatedNodeId,
+          mode: "explain" as const,
+        };
+    const gated = gateScript(explained.raw, gateCtx);
+
+    const script =
+      !match.wantsQuiz && gated.author === "authored"
+        ? buildDirectFallbackScript(book, match.relatedNodeId, gated.rejected)
+        : gated;
+
+    return jsonOk<ExplainResponse>({
+      script,
+      relatedNodeId: match.relatedNodeId,
+      wantsQuiz: match.wantsQuiz,
+      trace: [match.trace, explained.trace],
+    });
   } catch (err) {
     return handleRouteError(err);
   }

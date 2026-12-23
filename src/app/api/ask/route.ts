@@ -1,7 +1,13 @@
 import { authoredScript, gateScript } from "@/lib/pen/script";
 import { hasApiKey, NoKeyError } from "@/lib/sarvam/client";
 import { planPen } from "@/lib/sarvam/llm";
-import { handleRouteError, HttpError, jsonOk, readJsonBody } from "@/lib/server/http";
+import {
+  handleRouteError,
+  HttpError,
+  jsonOk,
+  readJsonBody,
+  upstreamFallbackReason,
+} from "@/lib/server/http";
 import { assertRateLimit } from "@/lib/server/rateLimit";
 import { resolveBook } from "@/lib/server/resolveBook";
 import { AskRequestSchema, parseOrThrow } from "@/lib/server/validate";
@@ -28,11 +34,10 @@ export async function POST(req: Request) {
     };
 
     if (!hasApiKey()) {
-      const response: AskResponse = {
+      return jsonOk<AskResponse>({
         script: authoredScript(ctx),
         trace: [],
-      };
-      return jsonOk(response);
+      });
     }
 
     try {
@@ -41,9 +46,21 @@ export async function POST(req: Request) {
         session: body.session,
         lang: body.lang,
       });
+      if (!planRaw.trim()) {
+        const fallback = authoredScript(ctx);
+        return jsonOk<AskResponse>({
+          script: {
+            ...fallback,
+            rejected: [
+              ...fallback.rejected,
+              { line: "", reason: "Planner returned no commands, so the checked fallback was used." },
+            ],
+          },
+          trace: [],
+        });
+      }
       const script = gateScript(planRaw, ctx);
-      const response: AskResponse = { script, trace: [trace] };
-      return jsonOk(response);
+      return jsonOk<AskResponse>({ script, trace: [trace] });
     } catch (err) {
       if (err instanceof NoKeyError) {
         return jsonOk<AskResponse>({
@@ -51,7 +68,17 @@ export async function POST(req: Request) {
           trace: [],
         });
       }
-      throw err;
+      const fallback = authoredScript(ctx);
+      return jsonOk<AskResponse>({
+        script: {
+          ...fallback,
+          rejected: [
+            ...fallback.rejected,
+            { line: "", reason: upstreamFallbackReason(err, "Planner") },
+          ],
+        },
+        trace: [],
+      });
     }
   } catch (err) {
     return handleRouteError(err);

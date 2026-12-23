@@ -95,6 +95,28 @@ export async function readMultipartForm(req: Request, maxBytes: number): Promise
   }
 }
 
+export function upstreamFallbackReason(err: unknown, label: "Planner" | "Explainer"): string {
+  if (err instanceof SarvamTimeoutError) {
+    return `${label} timed out, so the checked fallback was used.`;
+  }
+  if (err instanceof OutOfCreditError) {
+    return `Sarvam credits are empty, so the checked fallback was used.`;
+  }
+  if (err instanceof SarvamRequestError) {
+    if (err.status === 429) {
+      return `${label} was rate limited, so the checked fallback was used.`;
+    }
+    if (err.code === "INVALID_MODEL_OUTPUT") {
+      return `${label} returned unusable output, so the checked fallback was used.`;
+    }
+    if (err.status >= 500) {
+      return `${label} was unavailable, so the checked fallback was used.`;
+    }
+    return `${label} could not run, so the checked fallback was used.`;
+  }
+  return `${label} failed, so the checked fallback was used.`;
+}
+
 export function handleRouteError(err: unknown): NextResponse {
   if (err instanceof HttpError) {
     return jsonError(err.status, err.code, err.message, err.headers);
