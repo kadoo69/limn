@@ -38,7 +38,31 @@ export interface ConceptEdge {
   relation: "requires" | "extends" | "contrasts";
 }
 
-export interface BookPage { page: number; text: string }
+/**
+ * How a page is laid out. Every range is [start, end) into BookPage.text, so a quote found in the
+ * text can always be shown in place, inside a table cell too. Blocks run in order and never overlap.
+ */
+export type TextRange = [start: number, end: number];
+export type PageBlock =
+  | { kind: "heading"; range: TextRange; level: 1 | 2 | 3 }
+  | { kind: "text"; range: TextRange }
+  | { kind: "list"; range: TextRange; items: TextRange[] }
+  | { kind: "table"; range: TextRange; rows: TextRange[][]; headerRow: boolean };
+
+export interface BookPage { page: number; text: string; blocks?: PageBlock[] }
+
+/** One question's worth of a chapter: what Limn asks, and the three to six points it listens for. */
+export interface Topic {
+  id: string;
+  title: string;
+  /** The question asked out loud. Must not contain any of the points. */
+  question: string;
+  /** True when the book itself asks this question or uses it as a heading. */
+  fromBook: boolean;
+  page: number;
+  /** Ids of the ideas (ConceptNode) to cover, in the order the book gives them. */
+  nodeIds: string[];
+}
 
 export interface BookGraph {
   id: string;
@@ -55,6 +79,8 @@ export interface BookGraph {
   pages: BookPage[];
   nodes: ConceptNode[];
   edges: ConceptEdge[];
+  /** In book order. Every node belongs to exactly one topic. Absent only on chapters saved before topics. */
+  topics?: Topic[];
   droppedUngroundedCount: number;
 }
 
@@ -108,6 +134,10 @@ export interface SessionState {
   beliefs: Record<string, NodeBelief>;
   currentAction: SocraticAction;
   currentNodeId: string | null;
+  /** The topic being asked about. Scoring and the next question stay inside it. */
+  topicId?: string | null;
+  /** Answers given on this topic. It closes after MAX_TOPIC_TURNS even if points are missing. */
+  topicTurns?: number;
   turnsSinceReview: number;
   history: TurnRecord[];
 }
@@ -179,8 +209,14 @@ export interface AskRequest { ref: BookRef; session: SessionState; lang: Lang }
 export interface AskResponse { script: PenScript; trace: ProductTrace[] }
 
 /** While the reader is still talking: which idea are they on? Moves the pen, never changes a level. */
-export interface FollowRequest { ref: BookRef; window: string }
-export interface FollowResponse { nodeId: string | null; probability: number; trace: ProductTrace[] }
+export interface FollowRequest { ref: BookRef; window: string; topicId?: string | null }
+export interface FollowResponse {
+  nodeId: string | null;
+  probability: number;
+  /** With a topic: how sure Prism is that each point has been explained so far. A preview, never a level. */
+  heard?: { nodeId: string; probability: number }[];
+  trace: ProductTrace[];
+}
 
 /** Highlight and ask, before closing the book. A direct answer, not a quiz. */
 export interface ExplainRequest { ref: BookRef; quote: string; question: string; lang: Lang }
@@ -217,6 +253,7 @@ export interface HealthResponse { live: boolean }
 export type ReaderAct =
   | { op: "show_idea"; nodeId: string }          // open the book at that idea's line
   | { op: "open_page"; page: number }
+  | { op: "open_topic"; topicId: string }        // "next question" or a topic by name
   | { op: "what_comes_before"; nodeId: string }  // trace the ideas this one rests on
   | { op: "read_in"; lang: Lang }                // show the open line in another language
   | { op: "just_tell_me" }
@@ -224,6 +261,6 @@ export type ReaderAct =
   | { op: "easier" }
   | { op: "finish" };
 
-export interface ActRequest { ref: BookRef; text: string; currentNodeId: string | null }
+export interface ActRequest { ref: BookRef; text: string; currentNodeId: string | null; topicId?: string | null }
 /** act is null when the words are an answer about the chapter, or when Limn is not sure. */
 export interface ActResponse { act: ReaderAct | null; probability: number; trace: ProductTrace[] }
