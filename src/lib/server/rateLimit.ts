@@ -1,0 +1,100 @@
+import "server-only";
+
+import { getClientIp, HttpError } from "./http";
+
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+const ONE_HOUR_MS = 60 * 60 * 1000;
+const MAX_TRACKED_KEYS = 2_000;
+
+export const RATE_LIMITS = {
+  turn: { limit: 40, windowMs: TEN_MINUTES_MS },
+  ask: { limit: 40, windowMs: TEN_MINUTES_MS },
+  follow: { limit: 120, windowMs: TEN_MINUTES_MS },
+  explain: { limit: 40, windowMs: TEN_MINUTES_MS },
+  speak: { limit: 60, windowMs: TEN_MINUTES_MS },
+  transcribe: { limit: 60, windowMs: TEN_MINUTES_MS },
+  translate: { limit: 60, windowMs: TEN_MINUTES_MS },
+  ingestStart: { limit: 5, windowMs: ONE_HOUR_MS },
+  ingestStatus: { limit: 120, windowMs: TEN_MINUTES_MS },
+  compile: { limit: 5, windowMs: ONE_HOUR_MS },
+} as const;
+
+export type RateLimitBucket = keyof typeof RATE_LIMITS;
+
+interface WindowEntry {
+  timestamps: number[];
+  windowMs: number;
+}
+
+const buckets = new Map<string, WindowEntry>();
+
+function pruneExpired(now: number): void {
+  for (const [key, entry] of buckets.entries()) {
+    const cutoff = now - entry.windowMs;
+    const kept = entry.timestamps.filter((t) => t > cutoff);
+    if (kept.length === 0) {
+      buckets.delete(key);
+    } else {
+      entry.timestamps = kept;
+    }
+  }
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+}
+
+export function checkRateLimit(
+  bucket: RateLimitBucket,
+  ip: string,
+  now = Date.now(),
+): RateLimitResult {
+  const rule = RATE_LIMITS[bucket];
+  const key = `${bucket}:${ip || "unknown"}`;
+
+  if (buckets.size > MAX_TRACKED_KEYS) {
+    pruneExpired(now);
+  }
+
+  const cutoff = now - rule.windowMs;
+  const existing = buckets.get(key);
+  const timestamps = existing ? existing.timestamps.filter((t) => t > cutoff) : [];
+
+  if (timestamps.length >= rule.limit) {
+    const oldest = timestamps[0] ?? now;
+    const retryMs = Math.max(1_000, oldest + rule.windowMs - now);
+    buckets.set(key, { timestamps, windowMs: rule.windowMs });
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: Math.ceil(retryMs / 1000),
+    };
+  }
+
+  timestamps.push(now);
+  buckets.set(key, { timestamps, windowMs: rule.windowMs });
+  return {
+    allowed: true,
+    remaining: rule.limit - timestamps.length,
+    retryAfterSeconds: 0,
+  };
+}
+
+export function assertRateLimit(req: Request, bucket: RateLimitBucket): void {
+  const ip = getClientIp(req);
+  const result = checkRateLimit(bucket, ip);
+  if (!result.allowed) {
+    throw new HttpError(
+      429,
+      "RATE_LIMITED",
+      "Too many requests. Please wait a moment and try again.",
+      { "Retry-After": String(result.retryAfterSeconds) },
+    );
+  }
+}
+
+export function resetRateLimits(): void {
+  buckets.clear();
+}

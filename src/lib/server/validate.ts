@@ -1,0 +1,358 @@
+import "server-only";
+
+import path from "node:path";
+import { z } from "zod";
+import { HttpError } from "./http";
+
+export const MAX_TRANSCRIPT_CHARS = 2_000;
+export const MAX_FOLLOW_WINDOW_CHARS = 2_000;
+export const MAX_CHAPTER_CHARS = 60_000;
+export const MAX_PAGES = 20;
+export const MAX_FILE_BYTES = 4 * 1024 * 1024;
+export const MAX_MULTIPART_BYTES = MAX_FILE_BYTES + 256 * 1024;
+export const MAX_TTS_CHARS = 2_500;
+export const MAX_TRANSLATE_CHARS = 1_000;
+export const MAX_EXPLAIN_QUOTE_CHARS = 2_000;
+export const MAX_EXPLAIN_QUESTION_CHARS = 1_000;
+export const MAX_KEYTERMS = 50;
+
+export const LANG_VALUES = [
+  "en-IN",
+  "hi-IN",
+  "ta-IN",
+  "te-IN",
+  "ml-IN",
+  "kn-IN",
+  "bn-IN",
+  "mr-IN",
+  "gu-IN",
+  "pa-IN",
+  "od-IN",
+] as const;
+
+export const SPEECH_LANG_VALUES = [...LANG_VALUES, "hinglish"] as const;
+
+export const LangSchema = z.enum(LANG_VALUES);
+export const SpeechLangSchema = z.enum(SPEECH_LANG_VALUES);
+export const BookIdSchema = z.string().min(1).max(80).regex(/^[a-z0-9][a-z0-9_-]*$/);
+export const JobIdSchema = z.string().min(6).max(128).regex(/^[A-Za-z0-9_-]+$/);
+export const KeytermsSchema = z.array(z.string().trim().min(1).max(64)).max(MAX_KEYTERMS);
+
+export const ConceptQuestionsSchema = z.object({
+  open: z.string().max(600),
+  narrower: z.string().max(600),
+  devil: z.string().max(600),
+  fresh: z.string().max(600),
+});
+
+export const ConceptNodeSchema = z.object({
+  id: z.string().min(1).max(120),
+  title: z.string().min(1).max(160),
+  summary: z.string().max(1_000),
+  keyMechanism: z.string().max(1_500),
+  commonMisconception: z.string().max(1_000),
+  verbatimPassage: z.string().min(1).max(2_000),
+  pageNumber: z.number().int().min(1).max(MAX_PAGES).nullable(),
+  grounded: z.boolean(),
+  depth: z.number().int().min(0).max(100),
+  questions: ConceptQuestionsSchema,
+});
+
+export const ConceptEdgeSchema = z.object({
+  from: z.string().min(1).max(120),
+  to: z.string().min(1).max(120),
+  relation: z.enum(["requires", "extends", "contrasts"]),
+});
+
+export const BookPageSchema = z.object({
+  page: z.number().int().min(1).max(MAX_PAGES),
+  text: z.string().max(MAX_CHAPTER_CHARS),
+});
+
+export const PagesSchema = z
+  .array(BookPageSchema)
+  .min(1, "At least one page is required.")
+  .max(MAX_PAGES, "Chapters must be 20 pages or fewer.")
+  .refine(
+    (pages) => pages.reduce((sum, page) => sum + page.text.length, 0) <= MAX_CHAPTER_CHARS,
+    { message: "Chapter text must be 60,000 characters or fewer." },
+  );
+
+export const BookGraphSchema = z.object({
+  id: z.string().min(1).max(120),
+  title: z.string().min(1).max(200),
+  chapter: z.string().min(1).max(200),
+  author: z.string().max(200).optional(),
+  year: z.string().max(40).optional(),
+  sourceType: z.enum(["sample", "pdf", "photo", "text"]),
+  sourceNote: z.string().max(500).optional(),
+  mapAuthor: z.string().max(120),
+  language: LangSchema,
+  pages: PagesSchema,
+  nodes: z.array(ConceptNodeSchema).min(1).max(40),
+  edges: z.array(ConceptEdgeSchema).max(120),
+  droppedUngroundedCount: z.number().int().min(0).max(1000),
+});
+
+export const BookRefSchema = z.union([
+  z.object({ bookId: BookIdSchema }),
+  z.object({ book: BookGraphSchema }),
+]);
+
+export const MasteryLevelSchema = z.union([
+  z.literal(0),
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+  z.literal(5),
+]);
+
+export const NodeStatusSchema = z.enum([
+  "unknown",
+  "mentioned",
+  "partial",
+  "mastered",
+  "misconception",
+]);
+
+export const SocraticActionSchema = z.enum([
+  "diagnostic",
+  "next_bottleneck",
+  "probe_narrower",
+  "point_to_passage",
+  "reveal_and_retest",
+  "devils_advocate",
+  "interleaved_review",
+  "complete",
+]);
+
+export const NodeBeliefSchema = z.object({
+  nodeId: z.string().min(1).max(120),
+  belief: z.number().min(0).max(1),
+  level: MasteryLevelSchema,
+  status: NodeStatusSchema,
+  independentChecks: z.number().int().min(0).max(1000),
+  passedDevilsAdvocate: z.boolean(),
+  attempts: z.number().int().min(0).max(3),
+  lastRevealTurn: z.number().int().min(0).nullable(),
+  lastCheckedTurn: z.number().int().min(0).nullable(),
+  evidenceSpan: z.string().max(MAX_TRANSCRIPT_CHARS).optional(),
+  misconceptionSpan: z.string().max(MAX_TRANSCRIPT_CHARS).optional(),
+});
+
+export const ScoredNodeSchema = z.object({
+  nodeId: z.string().min(1).max(120),
+  explained: z.number().min(0).max(1),
+  mentioned: z.number().min(0).max(1),
+  contradicted: z.number().min(0).max(1),
+  absent: z.number().min(0).max(1),
+  evidence: z.string().max(MAX_TRANSCRIPT_CHARS).optional(),
+  capped: z.boolean().optional(),
+});
+
+export const LevelChangeSchema = z.object({
+  nodeId: z.string().min(1).max(120),
+  from: MasteryLevelSchema,
+  to: MasteryLevelSchema,
+  reason: z.string().max(400),
+});
+
+export const TurnRecordSchema = z.object({
+  turn: z.number().int().min(0),
+  transcript: z.string().max(MAX_TRANSCRIPT_CHARS),
+  source: z.enum(["speech", "typed", "example"]),
+  action: SocraticActionSchema,
+  targetNodeId: z.string().max(120).nullable(),
+  scored: z.array(ScoredNodeSchema).max(40),
+  cheatBlocked: z.boolean(),
+  levelChanges: z.array(LevelChangeSchema).max(40),
+  prismMs: z.number().min(0).nullable(),
+});
+
+export const SessionStateSchema = z.object({
+  bookId: z.string().min(1).max(120),
+  turn: z.number().int().min(0).max(10_000),
+  rigor: z.enum(["easier", "normal", "harder"]),
+  beliefs: z.record(z.string(), NodeBeliefSchema),
+  currentAction: SocraticActionSchema,
+  currentNodeId: z.string().max(120).nullable(),
+  turnsSinceReview: z.number().int().min(0).max(10_000),
+  history: z.array(TurnRecordSchema).max(200),
+});
+
+export const TurnRequestSchema = z.object({
+  ref: BookRefSchema,
+  session: SessionStateSchema,
+  transcript: z
+    .string()
+    .trim()
+    .min(1, "Transcript cannot be empty.")
+    .max(MAX_TRANSCRIPT_CHARS, "Transcript must be 2,000 characters or fewer."),
+  source: z.enum(["speech", "typed", "example"]),
+});
+
+export const AskRequestSchema = z.object({
+  ref: BookRefSchema,
+  session: SessionStateSchema,
+  lang: LangSchema,
+});
+
+export const FollowRequestSchema = z.object({
+  ref: BookRefSchema,
+  window: z
+    .string()
+    .max(MAX_FOLLOW_WINDOW_CHARS, "Window text must be 2,000 characters or fewer."),
+});
+
+export const ExplainRequestSchema = z.object({
+  ref: BookRefSchema,
+  quote: z
+    .string()
+    .trim()
+    .min(1, "Highlighted quote cannot be empty.")
+    .max(MAX_EXPLAIN_QUOTE_CHARS, "Quote must be 2,000 characters or fewer."),
+  question: z
+    .string()
+    .trim()
+    .min(1, "Question cannot be empty.")
+    .max(MAX_EXPLAIN_QUESTION_CHARS, "Question must be 1,000 characters or fewer."),
+  lang: LangSchema,
+});
+
+export const SpeakRequestSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Text cannot be empty.")
+    .max(MAX_TTS_CHARS, "Speech text must be 2,500 characters or fewer."),
+  lang: LangSchema,
+});
+
+export const TranslateRequestSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Text cannot be empty.")
+    .max(MAX_TRANSLATE_CHARS, "Translation text must be 1,000 characters or fewer."),
+  from: LangSchema,
+  to: LangSchema,
+});
+
+export const CompileRequestSchema = z.object({
+  title: z.string().trim().min(1, "Title is required.").max(200),
+  pages: PagesSchema,
+  language: LangSchema,
+  sourceType: z.enum(["pdf", "photo", "text"]),
+});
+
+export function parseOrThrow<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    const first = result.error.issues[0];
+    const location = first?.path.length ? `${first.path.join(".")}: ` : "";
+    const message = first ? `${location}${first.message}` : "Invalid request body.";
+    throw new HttpError(400, "INVALID_INPUT", message);
+  }
+  return result.data;
+}
+
+const DOC_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/tiff",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+const DOC_EXTENSIONS = new Map<string, string>([
+  [".pdf", "application/pdf"],
+  [".png", "image/png"],
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".tif", "image/tiff"],
+  [".tiff", "image/tiff"],
+  [".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+]);
+
+const AUDIO_EXTENSIONS = new Map<string, string>([
+  [".wav", "audio/wav"],
+  [".mp3", "audio/mpeg"],
+  [".m4a", "audio/mp4"],
+  [".mp4", "audio/mp4"],
+  [".ogg", "audio/ogg"],
+  [".opus", "audio/opus"],
+  [".webm", "audio/webm"],
+  [".flac", "audio/flac"],
+  [".aac", "audio/aac"],
+  [".pcm", "audio/pcm"],
+]);
+
+function baseMime(raw: string): string {
+  return raw.split(";")[0]?.trim().toLowerCase() ?? "";
+}
+
+function sanitizeFilename(rawName: string, fallback: string): string {
+  const base = path.basename(rawName || fallback);
+  const cleaned = base.replace(/[^A-Za-z0-9._-]/g, "_");
+  return cleaned.length > 0 ? cleaned.slice(0, 120) : fallback;
+}
+
+export async function validateUploadFile(
+  value: FormDataEntryValue | null,
+  kind: "document" | "audio",
+): Promise<{ buffer: Buffer; filename: string; contentType: string }> {
+  if (!(value instanceof File)) {
+    throw new HttpError(400, "MISSING_FILE", "Attach a file in the file field.");
+  }
+  if (value.size === 0) {
+    throw new HttpError(400, "EMPTY_FILE", "The uploaded file is empty.");
+  }
+  if (value.size > MAX_FILE_BYTES) {
+    throw new HttpError(413, "FILE_TOO_LARGE", "Files must be 4 MB or smaller.");
+  }
+
+  const fallbackName = kind === "document" ? "chapter.pdf" : "audio.wav";
+  const filename = sanitizeFilename(value.name, fallbackName);
+  const ext = path.extname(filename).toLowerCase();
+  const mime = baseMime(value.type);
+
+  let contentType = mime;
+  if (kind === "document") {
+    if (!DOC_MIME_TYPES.has(mime)) {
+      const inferred = (mime === "" || mime === "application/octet-stream") ? DOC_EXTENSIONS.get(ext) : undefined;
+      if (!inferred) {
+        throw new HttpError(
+          415,
+          "UNSUPPORTED_FILE_TYPE",
+          "Upload a PDF, PNG, JPEG, TIFF, or DOCX file.",
+        );
+      }
+      contentType = inferred;
+    } else if (mime === "image/jpg") {
+      contentType = "image/jpeg";
+    }
+  } else {
+    const isAllowedAudioMime =
+      mime.startsWith("audio/") || mime === "video/webm" || mime === "video/mp4";
+    if (!isAllowedAudioMime) {
+      const inferred = (mime === "" || mime === "application/octet-stream") ? AUDIO_EXTENSIONS.get(ext) : undefined;
+      if (!inferred) {
+        throw new HttpError(
+          415,
+          "UNSUPPORTED_FILE_TYPE",
+          "Upload a supported audio clip (WAV, MP3, M4A, OGG, Opus, WebM, FLAC, AAC, or PCM).",
+        );
+      }
+      contentType = inferred;
+    }
+  }
+
+  const arrayBuffer = await value.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+  if (buffer.byteLength > MAX_FILE_BYTES) {
+    throw new HttpError(413, "FILE_TOO_LARGE", "Files must be 4 MB or smaller.");
+  }
+  return { buffer, filename, contentType };
+}
