@@ -75,7 +75,7 @@ function Listening({ state: { marks, heard, current, settled } }: { state: TrySt
       <p>Listening for</p>
       <ol>
         {marks.map(({ node, verdict }, i) => {
-          const counted = verdict === "clear" || verdict === "named";
+          const counted = verdict === "clear" || verdict === "partly" || verdict === "named";
           const how = counted ? "ink" : verdict === "differs" ? "pen" : heard.includes(node.id) ? "light" : "blank";
           return (
             <li key={node.id} data-how={how} data-current={!settled && node.id === current}>
