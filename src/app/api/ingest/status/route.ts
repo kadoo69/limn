@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { connection, type NextRequest } from "next/server";
 import { getParseJobStatus } from "@/lib/sarvam/documentAi";
 import { handleRouteError, jsonOk } from "@/lib/server/http";
 import { assertRateLimit } from "@/lib/server/rateLimit";
@@ -6,6 +6,8 @@ import { JobIdSchema, parseOrThrow } from "@/lib/server/validate";
 import type { IngestStatusResponse } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
+  // Outside the try block: Next.js uses a thrown signal here while building.
+  await connection();
   try {
     assertRateLimit(req, "ingestStatus");
     const rawJobId = req.nextUrl.searchParams.get("jobId");
