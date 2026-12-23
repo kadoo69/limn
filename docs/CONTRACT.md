@@ -56,6 +56,15 @@ toMarkdownNotes(graph, session): string
 encodeState(session): string ; decodeState(s: string, graph): SessionState | null   // compact, validated, "resume from"
 ```
 
+## Prism client exports (src/lib/sarvam/prism.ts, owned by Services, imported by eval)
+```ts
+scoreTurn(input: { graph: BookGraph; nodeIds: string[]; transcript: string; question: string | null }):
+  Promise<{ scored: ScoredNode[]; cheat: number; trace: ProductTrace }>   // raw scores; the caller runs applyTitleEcho. scored has one entry per nodeId, in that order
+follow(input: { graph: BookGraph; nodeIds: string[]; window: string }):
+  Promise<{ nodeId: string | null; probability: number; trace: ProductTrace }>
+// Both throw NoKeyError (src/lib/sarvam/client.ts) when SARVAM_API_KEY is missing.
+```
+
 ## Level rules (code decides, never a model)
 - Mention only (mentioned >= 0.65, or title echo): at most level 1.
 - Explained >= 0.68: independentChecks +1 unless the idea was revealed on the previous turn. First check gives level 2; level 3 if it answered an open question with no miss.
