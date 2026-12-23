@@ -25,4 +25,16 @@ Each point was checked against the published docs and the source of `sarvamai` 1
 
 ## From live use
 
-*(To be filled from the smoke test and real sessions.)*
+First live check, 24 December about 02:00 IST, from a laptop in India. One call per product, so these are single measurements and not averages.
+
+| Product | Model | Result | Round trip |
+|---|---|---|---|
+| Bulbul | `bulbul:v4-flash` | 187 KB of WAV | 884 ms |
+| Saaras | `saaras:v4` | transcribed Bulbul's sentence word for word | 503 ms |
+| Sarvam Prism | `sarvam-prism` | 2 ideas and 1 cheat check, 862 tokens | 124 ms |
+| Sarvam 105B | `sarvam-105b` | valid JSON for the schema | 199 ms |
+| Sarvam 105B Conversations | `sarvam-105b-conversations` | 4 pen lines | 222 ms |
+| Mayura | `mayura:v1` | fluent Hindi | 716 ms |
+| Document AI | `sarvam-vision-v1` | 1-page PDF, text exact | 3.4 s, including polling |
+
+*(Notes from full sessions to follow.)*
