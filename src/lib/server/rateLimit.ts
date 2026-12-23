@@ -12,10 +12,10 @@ export const RATE_LIMITS = {
   follow: { limit: 120, windowMs: TEN_MINUTES_MS },
   explain: { limit: 40, windowMs: TEN_MINUTES_MS },
   speak: { limit: 60, windowMs: TEN_MINUTES_MS },
-  transcribe: { limit: 60, windowMs: TEN_MINUTES_MS },
+  transcribe: { limit: 150, windowMs: TEN_MINUTES_MS },
   translate: { limit: 60, windowMs: TEN_MINUTES_MS },
-  ingestStart: { limit: 5, windowMs: ONE_HOUR_MS },
-  ingestStatus: { limit: 120, windowMs: TEN_MINUTES_MS },
+  ingestStart: { limit: 18, windowMs: ONE_HOUR_MS },
+  ingestStatus: { limit: 300, windowMs: TEN_MINUTES_MS },
   compile: { limit: 5, windowMs: ONE_HOUR_MS },
 } as const;
 

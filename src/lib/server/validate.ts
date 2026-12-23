@@ -6,8 +6,9 @@ import { HttpError } from "./http";
 
 export const MAX_TRANSCRIPT_CHARS = 2_000;
 export const MAX_FOLLOW_WINDOW_CHARS = 2_000;
-export const MAX_CHAPTER_CHARS = 60_000;
-export const MAX_PAGES = 20;
+export const MAX_CHAPTER_CHARS = 180_000;
+export const MAX_PAGES = 60;
+export const MAX_PARSE_PAGES = 20;
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 export const MAX_MULTIPART_BYTES = MAX_FILE_BYTES + 256 * 1024;
 export const MAX_TTS_CHARS = 2_500;
@@ -72,10 +73,10 @@ export const BookPageSchema = z.object({
 export const PagesSchema = z
   .array(BookPageSchema)
   .min(1, "At least one page is required.")
-  .max(MAX_PAGES, "Chapters must be 20 pages or fewer.")
+  .max(MAX_PAGES, "Chapters must be 60 pages or fewer.")
   .refine(
     (pages) => pages.reduce((sum, page) => sum + page.text.length, 0) <= MAX_CHAPTER_CHARS,
-    { message: "Chapter text must be 60,000 characters or fewer." },
+    { message: "Chapter text must be 180,000 characters or fewer." },
   );
 
 export const BookGraphSchema = z.object({

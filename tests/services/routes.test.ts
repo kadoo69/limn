@@ -277,7 +277,7 @@ describe("API routes", () => {
     ).json();
     expect(tr).toEqual({ text: "Hello", trace: [] });
 
-    const tooManyPages = Array.from({ length: 21 }, (_, i) => ({ page: i + 1, text: "page" }));
+    const tooManyPages = Array.from({ length: 61 }, (_, i) => ({ page: i + 1, text: "page" }));
     const comp = await compilePost(
       postJson("http://localhost/api/compile", {
         title: "Too long",

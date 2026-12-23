@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const response: TranscribeResponse = {
       transcript: result.transcript,
       languageCode: result.languageCode,
-      trace: [result.trace],
+      trace: result.traces,
     };
     return jsonOk(response);
   } catch (err) {

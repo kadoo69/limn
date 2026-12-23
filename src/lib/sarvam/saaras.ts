@@ -20,6 +20,7 @@ export interface TranscribeResult {
   transcript: string;
   languageCode: string | null;
   trace: ProductTrace;
+  traces: ProductTrace[];
 }
 
 function cleanKeyterms(raw: string[] | undefined): string[] {
@@ -46,31 +47,43 @@ export async function transcribeAudio(input: TranscribeInput): Promise<Transcrib
   const keyterms = cleanKeyterms(input.keyterms);
   const rawPcm = isRawPcm(input.contentType, input.filename);
 
-  const { data: response, trace } = await callSarvam(
-    {
-      product: "Saaras",
-      model: SARVAM_MODELS.stt,
-      timeoutMs: DEFAULT_TIMEOUTS_MS.stt,
-      retryDelayMs: input.retryDelayMs,
-    },
-    (client) =>
-      client.speechToText.transcribe({
-        file: {
-          data: input.file,
-          filename: input.filename,
-          contentType: input.contentType,
-        },
+  const runTranscribe = (targetLang: SarvamAI.SpeechToTextLanguage) =>
+    callSarvam(
+      {
+        product: "Saaras",
         model: SARVAM_MODELS.stt,
-        mode,
-        language_code: languageCode,
-        ...(rawPcm ? { input_audio_codec: "pcm_s16le" as const } : {}),
-        ...(keyterms.length > 0 ? { keyterms } : {}),
-      }),
-  );
+        timeoutMs: DEFAULT_TIMEOUTS_MS.stt,
+        retryDelayMs: input.retryDelayMs,
+      },
+      (client) =>
+        client.speechToText.transcribe({
+          file: {
+            data: input.file,
+            filename: input.filename,
+            contentType: input.contentType,
+          },
+          model: SARVAM_MODELS.stt,
+          mode,
+          language_code: targetLang,
+          ...(rawPcm ? { input_audio_codec: "pcm_s16le" as const } : {}),
+          ...(keyterms.length > 0 ? { keyterms } : {}),
+        }),
+    );
+
+  const traces: ProductTrace[] = [];
+  let result = await runTranscribe(languageCode);
+  traces.push(result.trace);
+
+  // Retry once with auto-detect if the requested language returned nothing.
+  if (!(result.data.transcript ?? "").trim() && languageCode !== "unknown") {
+    result = await runTranscribe("unknown");
+    traces.push(result.trace);
+  }
 
   return {
-    transcript: response.transcript ?? "",
-    languageCode: response.language_code ?? null,
-    trace,
+    transcript: result.data.transcript ?? "",
+    languageCode: result.data.language_code ?? null,
+    trace: result.trace,
+    traces,
   };
 }
