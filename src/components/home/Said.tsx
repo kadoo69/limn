@@ -3,7 +3,7 @@ import type { ProductTrace } from "@/lib/types";
 import s from "./Said.module.css";
 import type { Mark, TryState, Verdict } from "./tryout";
 
-export const VERDICTS: Record<Verdict, string> = { clear: "You have it", named: "Only named", missed: "Not yet", differs: "The page disagrees" };
+export const VERDICTS: Record<Verdict, string> = { clear: "You have it", partly: "Nearly there", named: "Only named", missed: "Not yet", differs: "The page disagrees" };
 
 /** The left page once the book is open again: the reader's own words, and a line for each point. */
 export function Said({ state, onLook }: { state: TryState; onLook: (id: string) => void }) {
@@ -39,6 +39,7 @@ function Finding({ mark, said }: { mark: Mark | null; said: string }) {
   const words = <q data-thread-from>{mark.words ?? said}</q>;
   const notes: Record<Verdict, ReactNode> = {
     differs: <>{words}<p data-pen>The page says something else. Read this line again.</p></>,
+    partly: <>{words}<p>You have part of it. The page says a little more.</p></>,
     named: <>{words}<p>You named it. Now say how it works.</p></>,
     missed: <><strong data-thread-from>You left this one out.</strong><p>Read this one line again, not the whole page.</p></>,
     clear: <>{words}<p>The page agrees.</p></>,

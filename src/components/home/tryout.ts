@@ -5,7 +5,10 @@ import { advance, newSession } from "@/lib/socratic/engine";
 import type { BookGraph, ConceptNode, MasteryLevel, ProductTrace, SessionState, SpeechLang } from "@/lib/types";
 import { EXAMPLE } from "./passage";
 
-export type Verdict = "clear" | "named" | "missed" | "differs";
+/** Prism gives this much weight to an explanation that has the what but not the why. */
+const PARTLY = 0.2;
+
+export type Verdict = "clear" | "partly" | "named" | "missed" | "differs";
 export interface Mark { node: ConceptNode; verdict: Verdict; level: MasteryLevel; words: string | null }
 
 export interface TryState {
@@ -53,18 +56,22 @@ const MIC_WORDS: Record<MicError["kind"], string> = {
 export function marksOf(book: BookGraph, session: SessionState): Mark[] {
   return book.nodes.map((node) => {
     const belief = session.beliefs[node.id];
-    const latest = [...session.history].reverse().flatMap((t) => t.scored.filter((s) => s.nodeId === node.id && s.evidence))[0]?.evidence;
+    const scores = [...session.history].reverse().flatMap((t) => t.scored.filter((s) => s.nodeId === node.id));
+    const latest = scores.find((s) => s.evidence)?.evidence;
     const level = belief?.level ?? 0;
     if (belief?.status === "misconception") return { node, level, verdict: "differs", words: belief.misconceptionSpan ?? latest ?? null };
     if (level >= 2) return { node, level, verdict: "clear", words: belief.evidenceSpan ?? latest ?? null };
-    if (level === 1) return { node, level, verdict: "named", words: latest ?? null };
+    if (level === 1) {
+      const partly = scores.some((s) => s.explained >= PARTLY && !s.capped);
+      return { node, level, verdict: partly ? "partly" : "named", words: latest ?? null };
+    }
     return { node, level, verdict: "missed", words: null };
   });
 }
 
 /** The line to open the book at: a disagreement first, then a gap, then an idea that was only named. */
 function whereToLook(marks: Mark[]): string | null {
-  for (const verdict of ["differs", "missed", "named"] as const) {
+  for (const verdict of ["differs", "missed", "named", "partly"] as const) {
     const mark = marks.find((m) => m.verdict === verdict);
     if (mark) return mark.node.id;
   }
