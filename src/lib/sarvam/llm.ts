@@ -195,13 +195,13 @@ const SECTION_TOPICS_SYSTEM_PROMPT = [
   "Rules for question:",
   "- One crisp question the tutor can ask out loud.",
   "- When the heading is itself a question, use it word for word.",
-  "- It must not give away any of the topic's points, so never list what the answer should cover. Bad: 'How do X and Y differ in terms of speed, cost and safety?' Good: 'How do X and Y differ?'",
+  "- It must not give away any of the topic's points, so never list what the answer should cover (no 'in terms of speed, cost and safety'). Name the real subject from the text.",
   "Rules for every point:",
   "- Points are what a good answer must say: one fact or mechanism each, not headings.",
   "- Never add an overview point that only sums up the others.",
   "- id: short lowercase snake_case slug unique within this topic.",
   "- title: 2 to 5 words.",
-  "- keyMechanism: the fact itself in one sentence under 30 words, using only what verbatimPassage says. Never add a reason, term or example that is not in the text, even a correct one. Never write an instruction. Bad: 'Explain how the two differ in speed.' Good: 'X is faster than Y because it skips the second step.'",
+  "- keyMechanism: the fact itself in one sentence under 30 words, using only what verbatimPassage says. Never add a reason, term or example that is not in the text, even a correct one. Never write an instruction that starts with a word like Explain or Describe.",
   "- commonMisconception: a concrete wrong belief that contradicts this point, under 20 words.",
   "- verbatimPassage: copy 25 to 200 characters word-for-word from one entry in source_pages, preserving language and script. Tables are shown with \" | \" between cells; quote from a single cell or one row.",
   "Rules for edges:",
@@ -659,6 +659,8 @@ export function withoutHints(question: string): string {
 
 /** Prefers the book's own question, and only says it is the book's when its words are on the page. */
 function bookQuestion(title: string, question: string, bookText: string): { question: string; fromBook: boolean } {
+  // A placeholder in place of the subject means the model copied a pattern.
+  if (/\bX\b.*\bY\b/.test(question) && !/\bX\b/.test(title)) question = `What does the text say about ${title}?`;
   const isInBook = (value: string) => {
     const words = normalizeText(value);
     return words.length > 0 && bookText.includes(words);
