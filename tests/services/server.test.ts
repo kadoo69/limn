@@ -299,7 +299,7 @@ describe("rateLimit", () => {
     // After 10 minutes, window resets.
     expect(checkRateLimit("turn", "1.2.3.4", t0 + 10 * 60 * 1000 + 1).allowed).toBe(true);
 
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 12; i += 1) {
       expect(checkRateLimit("compile", "1.2.3.4", t0).allowed).toBe(true);
     }
     expect(checkRateLimit("compile", "1.2.3.4", t0).allowed).toBe(false);
