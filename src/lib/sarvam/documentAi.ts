@@ -45,6 +45,8 @@ const LEVEL_3_TAGS = new Set([
 ]);
 const LIST_TAGS = new Set(["list", "list-item", "bullet", "bullet-list", "numbered-list", "ordered-list"]);
 
+const BULLET = /^\s*[-•*]\s+/;
+
 const NAMED_ENTITIES: Record<string, string> = {
   nbsp: " ",
   lt: "<",
@@ -308,6 +310,16 @@ export function buildPageLayout(rawBlocks: RawDocBlock[]): { text: string; block
         pendingListItems.push(...items);
         continue;
       }
+    }
+
+    // Bullets often arrive as plain paragraphs that still carry the marker.
+    if (tag !== "table" && headingLevelFor(tag) === null && !rawText.includes("<") && BULLET.test(rawText)) {
+      const items = mergeHyphenatedBreaks(rawText)
+        .split(/\n(?=\s*[-•*]\s)/)
+        .map((item) => item.replace(BULLET, "").replace(/\s+/g, " ").trim())
+        .filter((item) => item.length > 0);
+      pendingListItems.push(...items);
+      continue;
     }
 
     flushList();
