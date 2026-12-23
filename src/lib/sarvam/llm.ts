@@ -31,8 +31,8 @@ const FILL_ROUNDS = 2;
 const MAX_MISSED_PARTS = 24;
 const SKIPPED_PART = /^\s*(?:contents|table of contents|references|bibliography|index|acknowledge?ments?)\b/i;
 export const SINGLE_SECTION_MAX_CHARS = SECTION_MAX_CHARS;
-const MAX_TOPICS = 20;
-const MAX_TOTAL_POINTS = 90;
+const MAX_TOPICS = 40;
+const MAX_TOTAL_POINTS = 180;
 const MIN_TOPIC_POINTS = 2;
 const MAX_TOPIC_POINTS = 6;
 const MAX_JOINED_TOPIC_POINTS = 8;
@@ -1187,7 +1187,7 @@ async function fillMissedParts(
   const kept = placed
     .filter((item) => !item.located || (again.get(item.part)?.length ?? 0) === 0)
     .map((item) => ({ part: item.part, result: { ...item.section, topics: [item.topic], traces: [] } }));
-  const added = [...again].flatMap(([part, results]) => results.map((result) => ({ part, result })));
+  const added = [...again].flatMap(([part, results]) => results.map((result) => ({ part, result: { ...result, chapter: "" } })));
   const ordered = [...kept, ...added].sort((a, b) => a.part - b.part).map((item) => item.result);
   // Keep the first pass's traces, so the panel shows every call that was made.
   return [...sections.map((section) => ({ ...section, topics: [] })), ...ordered];
