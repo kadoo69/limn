@@ -1,0 +1,15 @@
+/* A chapter the reader added is bound in paper. The drawing on it is made from its own sentences. */
+.cover {
+  position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; container-type: inline-size; overflow: hidden; border-radius: 2px 4px 4px 2px; color: var(--ink);
+  background:
+    linear-gradient(90deg, rgb(var(--shade) / 0.2), rgb(var(--shade) / 0.03) 3.5%, rgb(255 255 255 / 0.55) 5%, rgb(var(--shade) / 0.13) 7%, transparent 9.500%),
+    linear-gradient(160deg, #fbf3e8, #f3e5d5 70%, #ecdac7);
+  box-shadow: 0 1px 2px rgb(var(--shade) / 0.18), 0 22px 34px -20px rgb(var(--shade) / 0.5);
+}
+.title { padding: 13cqw 11cqw 0 16cqw; font: 300 10.200cqw/1.12 var(--book); letter-spacing: -0.022em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.plate { display: block; width: 73cqw; margin: auto 11cqw 12cqw 16cqw; overflow: visible; }
+.under { fill: #f3e6d7; stroke: none; }
+.line, .red { fill: none; stroke: var(--ink); stroke-width: 0.9; stroke-linejoin: round; }
+.red { stroke: var(--pen); stroke-width: 1.300; }
+.light { transition: opacity 900ms; }
+.dot { fill: var(--light); }
