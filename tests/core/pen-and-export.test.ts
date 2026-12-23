@@ -177,12 +177,14 @@ describe("pen script parser and gate", () => {
     const longWords = Array.from({ length: 62 }, (_, i) => `term${i}`).join(" ");
     expect(gateScript(`CIRCLE n_plasticity\nSAY ${longWords}?`, ctx).author).toBe("authored");
 
-    // UNDERLINE disallowed on next_bottleneck without misconception -> fallback.
+    // UNDERLINE disallowed on next_bottleneck without misconception -> dropped on its own without failing the script.
     const illegalUnderline = gateScript(
       'CIRCLE n_plasticity\nUNDERLINE n_plasticity "organic materials"\nSAY Why does tissue hold shape?',
       ctx
     );
-    expect(illegalUnderline.author).toBe("authored");
+    expect(illegalUnderline.author).toBe("planner");
+    expect(illegalUnderline.commands.some((c) => c.op === "underline")).toBe(false);
+    expect(illegalUnderline.rejected).toHaveLength(1);
 
     // UNDERLINE allowed on point_to_passage and maps OCR line break to exact verbatim slice!
     const legalUnderline = gateScript(

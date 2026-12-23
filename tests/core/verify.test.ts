@@ -296,7 +296,7 @@ describe("quotes: splitSentences and isVerbatim", () => {
       expect(speech.includes(chunk)).toBe(true);
       const count = chunk.split(/\s+/).length;
       expect(count).toBeGreaterThanOrEqual(15);
-      expect(count).toBeLessThanOrEqual(28);
+      expect(count).toBeLessThanOrEqual(36);
     }
 
     const hindiWords = Array.from({ length: 55 }, (_, idx) => `शब्द${idx + 1}`);

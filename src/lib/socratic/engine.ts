@@ -343,6 +343,25 @@ function pickInterleavedReviewNode(
   return bestId;
 }
 
+function lastDevilsAdvocateTurn(
+  history: readonly TurnRecord[],
+  currentAction: SocraticAction,
+  currentNodeId: string | null,
+  currentTurn: number,
+  nodeId: string
+): number | null {
+  if (currentAction === "devils_advocate" && currentNodeId === nodeId) {
+    return currentTurn;
+  }
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const rec = history[i];
+    if (!rec.cheatBlocked && rec.action === "devils_advocate" && rec.targetNodeId === nodeId) {
+      return rec.turn;
+    }
+  }
+  return null;
+}
+
 export function newSession(graph: BookGraph): SessionState {
   return {
     bookId: graph.id,
@@ -732,21 +751,25 @@ export function advance(
         }
       }
     } else if (session.currentAction === "devils_advocate") {
-      if (!targetExplained && targetContradicted && currTarget.level < 4) {
-        currTarget.attempts = 1;
-        nextAction = "probe_narrower";
-        nextNodeId = targetId;
+      if (!targetExplained) {
+        currTarget.lastCheckedTurn = nextTurn;
+        if (targetContradicted && currTarget.level < 4) {
+          currTarget.attempts = 1;
+          nextAction = "probe_narrower";
+          nextNodeId = targetId;
+        }
       }
+    } else if (session.currentAction === "reveal_and_retest") {
+      // Always move on after a reveal_and_retest turn so a stuck reader never loops on one idea.
+      currTarget.attempts = 0;
+      currTarget.lastCheckedTurn = nextTurn;
     } else if (
       session.currentAction === "next_bottleneck" ||
       session.currentAction === "probe_narrower" ||
-      session.currentAction === "point_to_passage" ||
-      session.currentAction === "reveal_and_retest"
+      session.currentAction === "point_to_passage"
     ) {
       if (!targetExplained) {
-        const baseAttempts =
-          session.currentAction === "reveal_and_retest" ? 0 : prevTarget.attempts;
-        const nextAttempts = Math.min(3, baseAttempts + 1);
+        const nextAttempts = Math.min(3, prevTarget.attempts + 1);
         currTarget.attempts = nextAttempts;
         currTarget.lastCheckedTurn = nextTurn;
         if (nextAttempts === 1) {
@@ -775,6 +798,7 @@ export function advance(
   }
 
   // 8. Select next action if not locked into miss recovery.
+  let chosenBottleneck: Bottleneck | null = null;
   if (nextAction === null) {
     if (allMastered(graph, updatedBeliefs)) {
       nextAction = "complete";
@@ -795,17 +819,47 @@ export function advance(
       } else if (nextTurnsSinceReview >= REVIEW_INTERVAL_TURNS) {
         const reviewId = pickInterleavedReviewNode(graph, updatedBeliefs, nextTurn);
         if (reviewId !== null) {
-          nextAction = "interleaved_review";
+          const reviewBelief = updatedBeliefs[reviewId];
+          const lastDa = lastDevilsAdvocateTurn(
+            session.history,
+            session.currentAction,
+            session.currentNodeId,
+            nextTurn,
+            reviewId
+          );
+          const promoteToDa =
+            reviewBelief !== undefined &&
+            reviewBelief.level === 4 &&
+            !reviewBelief.passedDevilsAdvocate &&
+            (lastDa === null || nextTurn - lastDa >= REVIEW_INTERVAL_TURNS);
+          nextAction = promoteToDa ? "devils_advocate" : "interleaved_review";
           nextNodeId = reviewId;
           nextTurnsSinceReview = 0;
         }
       }
 
       if (nextAction === null) {
-        const chosen = selectBottleneck(graph, updatedBeliefs);
-        if (chosen !== null) {
+        // Avoid repeating an idea just answered after a successful explanation or reveal_and_retest.
+        const excludeSet = new Set<string>();
+        if (
+          targetId !== null &&
+          (targetExplained || session.currentAction === "reveal_and_retest")
+        ) {
+          excludeSet.add(targetId);
+        } else if (session.currentAction === "diagnostic") {
+          for (const s of effectiveScored) {
+            if (s.explained >= explainedThreshold && s.contradicted < CONTRADICTED_THRESHOLD) {
+              excludeSet.add(s.nodeId);
+            }
+          }
+        }
+        const excludeIds = excludeSet.size > 0 ? Array.from(excludeSet) : undefined;
+        chosenBottleneck =
+          (excludeIds ? selectBottleneck(graph, updatedBeliefs, { exclude: excludeIds }) : null) ??
+          selectBottleneck(graph, updatedBeliefs);
+        if (chosenBottleneck !== null) {
           nextAction = "next_bottleneck";
-          nextNodeId = chosen.nodeId;
+          nextNodeId = chosenBottleneck.nodeId;
         } else {
           nextAction = "complete";
           nextNodeId = null;
@@ -836,7 +890,10 @@ export function advance(
     history: [...session.history, record],
   };
 
-  const bottleneck = nextAction === "complete" ? null : selectBottleneck(graph, updatedBeliefs);
+  const bottleneck =
+    nextAction === "complete"
+      ? null
+      : chosenBottleneck ?? selectBottleneck(graph, updatedBeliefs);
 
   return {
     session: nextSession,
