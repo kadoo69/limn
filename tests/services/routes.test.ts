@@ -113,6 +113,7 @@ import { POST as speakPost } from "@/app/api/speak/route";
 import { POST as translatePost } from "@/app/api/translate/route";
 import { POST as compilePost } from "@/app/api/compile/route";
 import { GET as ingestStatusGet } from "@/app/api/ingest/status/route";
+import { gateScript } from "@/lib/pen/script";
 import { clearSpeechCache } from "@/lib/sarvam/bulbul";
 import { resetRateLimits } from "@/lib/server/rateLimit";
 
@@ -291,5 +292,122 @@ describe("API routes", () => {
       new NextRequest("http://localhost/api/ingest/status?jobId=..%2Fsecret"),
     );
     expect(badStatus.status).toBe(400);
+  });
+
+  it("returns checked fallback with empty trace and a reason when planner or explainer fails upstream", async () => {
+    process.env.SARVAM_API_KEY = "sk-live-test";
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(async (url) => {
+      if (String(url).includes("/v2/systemone")) {
+        return new Response(
+          JSON.stringify({
+            model: "sarvam-prism",
+            answers: {
+              wants_quiz: { type: "noul", noul: 0.1 },
+              related_idea: {
+                type: "choice",
+                choice: "n_0",
+                confidence: 0.8,
+                probabilities: { n_0: 0.9, none: 0.1 },
+              },
+            },
+            usage: { input_tokens: 40, output_tokens: 0 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ error: { code: "insufficient_quota_error", message: "No credits." } }),
+        { status: 402, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const askRes = await askPost(
+      postJson("http://localhost/api/ask", {
+        ref: { bookId: "habit_sample" },
+        session: makeSession(),
+        lang: "en-IN",
+      }),
+    );
+    expect(askRes.status).toBe(200);
+    const askData = await askRes.json();
+    expect(askData.script.author).toBe("authored");
+    expect(askData.trace).toEqual([]);
+    expect(askData.script.rejected).toHaveLength(1);
+    expect(askData.script.rejected[0].line).toBe("");
+    expect(askData.script.rejected[0].reason.length).toBeGreaterThan(0);
+
+    const explainRes = await explainPost(
+      postJson("http://localhost/api/explain", {
+        ref: { bookId: "habit_sample" },
+        quote: "completely unrelated quote snippet",
+        question: "What does this mean?",
+        lang: "en-IN",
+      }),
+    );
+    expect(explainRes.status).toBe(200);
+    const explainData = await explainRes.json();
+    expect(explainData.script.author).toBe("authored");
+    expect(explainData.relatedNodeId).toBe("attention");
+    expect(explainData.wantsQuiz).toBe(false);
+    expect(explainData.trace).toEqual([]);
+    expect(explainData.script.rejected).toHaveLength(1);
+    expect(explainData.script.rejected[0].line).toBe("");
+  });
+
+  it("POST /api/explain calls gateScript with action complete and mode explain for direct answers", async () => {
+    process.env.SARVAM_API_KEY = "sk-live-test";
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(async (url) => {
+      if (String(url).includes("/v2/systemone")) {
+        return new Response(
+          JSON.stringify({
+            model: "sarvam-prism",
+            answers: {
+              wants_quiz: { type: "noul", noul: 0.05 },
+              related_idea: {
+                type: "choice",
+                choice: "n_0",
+                confidence: 0.9,
+                probabilities: { n_0: 0.95, none: 0.05 },
+              },
+            },
+            usage: { input_tokens: 40, output_tokens: 0 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: "CIRCLE attention\nSAY Repetition moves control out of conscious effort.",
+              },
+            },
+          ],
+          usage: { prompt_tokens: 55 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const res = await explainPost(
+      postJson("http://localhost/api/explain", {
+        ref: { bookId: "habit_sample" },
+        quote: "Habit reduces the conscious attention",
+        question: "What does this mean?",
+        lang: "en-IN",
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(gateScript).toHaveBeenCalledWith(
+      "CIRCLE attention\nSAY Repetition moves control out of conscious effort.",
+      expect.objectContaining({
+        action: "complete",
+        mode: "explain",
+        nodeId: "attention",
+      }),
+    );
   });
 });

@@ -28,6 +28,7 @@ vi.mock("@/lib/verify/grounding", () => {
   };
 });
 
+import { compileGraph } from "@/lib/sarvam/llm";
 import { checkRateLimit, RATE_LIMITS, resetRateLimits } from "@/lib/server/rateLimit";
 import { createSampleBookLoader } from "@/lib/server/resolveBook";
 import {
@@ -83,6 +84,8 @@ const tempDirs: string[] = [];
 
 afterEach(() => {
   resetRateLimits();
+  vi.unstubAllGlobals();
+  delete process.env.SARVAM_API_KEY;
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -282,5 +285,163 @@ describe("rateLimit", () => {
       expect(checkRateLimit("compile", "1.2.3.4", t0).allowed).toBe(true);
     }
     expect(checkRateLimit("compile", "1.2.3.4", t0).allowed).toBe(false);
+  });
+});
+
+describe("compileGraph two-stage pipeline", () => {
+  it("splits outline and batched questions, retries a failing batch once, drops dangling edges, and fails below 6", async () => {
+    process.env.SARVAM_API_KEY = "sk-test-compile";
+    const passages = Array.from(
+      { length: 11 },
+      (_, i) => `Passage number ${i} states a distinct verified mechanism from the chapter text.`,
+    );
+    const pageText = passages.join(" ");
+    const makeOutlineNode = (i: number) => ({
+      id: `idea_${i}`,
+      title: `Idea ${i}`,
+      summary: `Concise summary for concept number ${i} in the chapter.`,
+      keyMechanism: `Mechanism explaining how idea ${i} produces its effect.`,
+      commonMisconception: `Wrong belief about how idea ${i} works.`,
+      verbatimPassage: passages[i],
+    });
+    const outlineNodes = Array.from({ length: 11 }, (_, i) => makeOutlineNode(i));
+    const outlineEdges = [
+      { from: "idea_0", to: "idea_1", relation: "requires" as const },
+      { from: "idea_0", to: "idea_10", relation: "extends" as const },
+      { from: "idea_10", to: "idea_5", relation: "requires" as const },
+    ];
+
+    const makeBatchReply = (ids: string[]) => ({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              items: ids.map((id) => ({
+                id,
+                open: `Open question about ${id}?`,
+                narrower: `Narrower question about ${id}?`,
+                devil: `Devil question about ${id}?`,
+                fresh: `Fresh question about ${id}?`,
+              })),
+            }),
+          },
+        },
+      ],
+      usage: { prompt_tokens: 40 },
+    });
+
+    const batchAttempts = new Map<string, number>();
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as {
+        response_format: { json_schema: { name: string } };
+        messages: { role: string; content: string }[];
+      };
+      const schemaName = body.response_format.json_schema.name;
+      if (schemaName === "book_concept_outline") {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    chapter: "Chapter 1",
+                    author: "William James",
+                    year: "1890",
+                    nodes: outlineNodes,
+                    edges: outlineEdges,
+                  }),
+                },
+              },
+            ],
+            usage: { prompt_tokens: 100 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+
+      const payload = JSON.parse(body.messages[1].content) as { ideas: { id: string }[] };
+      const ids = payload.ideas.map((item) => item.id);
+      expect(ids.length).toBeLessThanOrEqual(5);
+      const key = ids.join(",");
+      const attempt = (batchAttempts.get(key) ?? 0) + 1;
+      batchAttempts.set(key, attempt);
+
+      // Second batch fails once then succeeds; final single-node batch fails both times.
+      if (ids[0] === "idea_5" && attempt === 1) {
+        return new Response(JSON.stringify({ error: { code: "err", message: "boom" } }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (ids[0] === "idea_10") {
+        return new Response(JSON.stringify({ error: { code: "err", message: "bad batch" } }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify(makeBatchReply(ids)), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const compiled = await compileGraph({
+      title: "Habit",
+      pages: [{ page: 1, text: pageText }],
+      language: "en-IN",
+      sourceType: "text",
+      retryDelayMs: 0,
+    });
+
+    expect(batchAttempts.get("idea_0,idea_1,idea_2,idea_3,idea_4")).toBe(1);
+    expect(batchAttempts.get("idea_5,idea_6,idea_7,idea_8,idea_9")).toBe(2);
+    expect(batchAttempts.get("idea_10")).toBe(2);
+    expect(compiled.book.nodes).toHaveLength(10);
+    expect(compiled.book.droppedUngroundedCount).toBe(1);
+    expect(compiled.book.edges).toEqual([{ from: "idea_0", to: "idea_1", relation: "requires" }]);
+
+    // When all question batches fail, fewer than 6 ideas survive so compileGraph rejects.
+    const failAllFetch = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as {
+        response_format: { json_schema: { name: string } };
+      };
+      if (body.response_format.json_schema.name === "book_concept_outline") {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    chapter: "Chapter 1",
+                    author: "William James",
+                    year: "1890",
+                    nodes: outlineNodes,
+                    edges: outlineEdges,
+                  }),
+                },
+              },
+            ],
+            usage: { prompt_tokens: 100 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ error: { code: "err", message: "down" } }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", failAllFetch);
+
+    await expect(
+      compileGraph({
+        title: "Habit",
+        pages: [{ page: 1, text: pageText }],
+        language: "en-IN",
+        sourceType: "text",
+        retryDelayMs: 0,
+      }),
+    ).rejects.toMatchObject({ code: "UNGROUNDED_GRAPH", status: 422 });
   });
 });
