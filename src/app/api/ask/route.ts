@@ -1,5 +1,5 @@
 import { topicView } from "@/lib/graph/topics";
-import { authoredScript, gateScript } from "@/lib/pen/script";
+import { authoredScript, gateScript, isCaught } from "@/lib/pen/script";
 import { hasApiKey, NoKeyError } from "@/lib/sarvam/client";
 import { planPen } from "@/lib/sarvam/llm";
 import {
@@ -41,7 +41,8 @@ export async function POST(req: Request) {
     if (
       !hasApiKey() ||
       body.session.currentAction === "diagnostic" ||
-      body.session.currentAction === "complete"
+      body.session.currentAction === "complete" ||
+      isCaught(ctx)
     ) {
       return jsonOk<AskResponse>({
         script: authoredScript(ctx),
