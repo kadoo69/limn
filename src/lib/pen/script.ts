@@ -503,6 +503,13 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
         rejected.push({ line, reason: "Node does not exist in the graph." });
         continue;
       }
+      if (command.op === "open" && !underlineAllowed(ctx, command.nodeId)) {
+        rejected.push({
+          line,
+          reason: "OPEN is only allowed on point_to_passage, reveal_and_retest, misconceptions, or explain mode.",
+        });
+        continue;
+      }
       accepted.push({ line, command });
       continue;
     }
@@ -629,8 +636,41 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
     };
   }
 
+  const commands = accepted.map((item) => item.command);
+
+  // Ensure a question about a target idea visually marks it on the graph.
+  if (
+    ctx.mode !== "explain" &&
+    ctx.action !== "diagnostic" &&
+    ctx.action !== "complete" &&
+    ctx.nodeId !== null &&
+    nodeMap.has(ctx.nodeId)
+  ) {
+    const targetId = ctx.nodeId;
+    const marksTarget = commands.some(
+      (cmd) =>
+        (cmd.op === "circle" && cmd.nodeId === targetId) ||
+        (cmd.op === "strike" && cmd.nodeId === targetId) ||
+        (cmd.op === "trace" && cmd.to === targetId) ||
+        (cmd.op === "underline" && cmd.nodeId === targetId)
+    );
+    if (!marksTarget) {
+      commands.unshift({ op: "circle", nodeId: targetId });
+      if (commands.length > MAX_COMMANDS) {
+        let dropIdx = -1;
+        for (let i = commands.length - 1; i >= 1; i -= 1) {
+          if (commands[i].op !== "say") {
+            dropIdx = i;
+            break;
+          }
+        }
+        commands.splice(dropIdx !== -1 ? dropIdx : commands.length - 1, 1);
+      }
+    }
+  }
+
   return {
-    commands: accepted.map((item) => item.command),
+    commands,
     rejected,
     author: "planner",
   };

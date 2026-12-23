@@ -20,6 +20,7 @@ import { isVerbatim } from "../verify/quotes";
 
 const CONTRADICTED_THRESHOLD = 0.72;
 const MENTIONED_THRESHOLD = 0.65;
+const TARGET_ADDRESSED_THRESHOLD = 0.5;
 const MASTERED_BELIEF_THRESHOLD = 0.75;
 const DEVILS_ADVOCATE_MIN_DESCENDANTS = 2;
 const REVIEW_INTERVAL_TURNS = 4;
@@ -675,7 +676,7 @@ export function advance(
           }
         }
       }
-    } else if (s.mentioned >= MENTIONED_THRESHOLD || s.capped === true) {
+    } else if (s.explained + s.mentioned >= MENTIONED_THRESHOLD || s.capped === true) {
       if (prev.level === 0) {
         curr.level = 1;
         curr.status = prev.status === "misconception" ? "misconception" : "mentioned";
@@ -722,7 +723,40 @@ export function advance(
     const prevTarget = baseBeliefs[targetId];
     const currTarget = updatedBeliefs[targetId];
 
-    if (session.currentAction === "interleaved_review") {
+    const targetAddressed =
+      targetScore !== null &&
+      targetScore.explained + targetScore.mentioned + targetScore.contradicted >=
+        TARGET_ADDRESSED_THRESHOLD;
+
+    let strongestOtherContradiction: ScoredNode | null = null;
+    for (const s of effectiveScored) {
+      if (s.nodeId === targetId) continue;
+      if (s.contradicted < CONTRADICTED_THRESHOLD) continue;
+      if (
+        strongestOtherContradiction === null ||
+        s.contradicted > strongestOtherContradiction.contradicted
+      ) {
+        strongestOtherContradiction = s;
+      }
+    }
+
+    if (session.currentAction === "reveal_and_retest") {
+      // Always move on after a reveal_and_retest turn so a stuck reader never loops on one idea.
+      currTarget.attempts = 0;
+      currTarget.lastCheckedTurn = nextTurn;
+    } else if (
+      session.currentAction !== "diagnostic" &&
+      session.currentAction !== "complete" &&
+      !targetAddressed &&
+      strongestOtherContradiction !== null &&
+      updatedBeliefs[strongestOtherContradiction.nodeId]
+    ) {
+      // Target was ignored while contradicting another idea: probe the contradiction with no miss on target.
+      const otherId = strongestOtherContradiction.nodeId;
+      updatedBeliefs[otherId].attempts = 1;
+      nextAction = "probe_narrower";
+      nextNodeId = otherId;
+    } else if (session.currentAction === "interleaved_review") {
       if (!targetExplained) {
         if (!targetContradicted) {
           const prevLvl = prevTarget.level;
@@ -759,10 +793,6 @@ export function advance(
           nextNodeId = targetId;
         }
       }
-    } else if (session.currentAction === "reveal_and_retest") {
-      // Always move on after a reveal_and_retest turn so a stuck reader never loops on one idea.
-      currTarget.attempts = 0;
-      currTarget.lastCheckedTurn = nextTurn;
     } else if (
       session.currentAction === "next_bottleneck" ||
       session.currentAction === "probe_narrower" ||

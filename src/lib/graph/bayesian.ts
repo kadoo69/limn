@@ -104,7 +104,7 @@ export function updateBeliefs(
       } else {
         curr.status = "partial";
       }
-    } else if (s.mentioned >= MENTIONED_THRESHOLD) {
+    } else if (s.explained + s.mentioned >= MENTIONED_THRESHOLD) {
       const updatedOdds = odds * MENTIONED_LR;
       curr.belief = clamp(updatedOdds / (1 + updatedOdds), MIN_BELIEF, MAX_BELIEF);
       if (curr.status === "unknown") {
