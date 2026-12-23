@@ -317,7 +317,7 @@ describe("socratic engine: level rules, anti-cheat, misses, review, and purity",
     expect(afterReveal.session.beliefs.n_plasticity.independentChecks).toBe(0);
     expect(afterReveal.session.beliefs.n_plasticity.level).toBe(0);
 
-    // Missing the fresh question on reveal_and_retest starts fresh at attempts = 1 (probe_narrower).
+    // Missing the fresh question on reveal_and_retest moves on to another idea instead of looping.
     const missAfterReveal = advance(graph, m3.session, {
       transcript: "I still cannot explain the fresh example.",
       source: "typed",
@@ -326,8 +326,32 @@ describe("socratic engine: level rules, anti-cheat, misses, review, and purity",
       command: null,
       prismMs: 40,
     });
-    expect(missAfterReveal.session.beliefs.n_plasticity.attempts).toBe(1);
-    expect(missAfterReveal.next.action).toBe("probe_narrower");
+    expect(missAfterReveal.session.beliefs.n_plasticity.attempts).toBe(0);
+    expect(missAfterReveal.next.action).toBe("next_bottleneck");
+    expect(missAfterReveal.next.nodeId).not.toBe("n_plasticity");
+  });
+
+  it("moves on after reveal so a reader who misses ten times in a row meets at least two different ideas", () => {
+    const graph = createSampleGraph();
+    let session = newSession(graph);
+    const seenNodeIds = new Set<string>();
+
+    for (let i = 0; i < 10; i += 1) {
+      const res = advance(graph, session, {
+        transcript: "I do not recall how this idea works in the chapter.",
+        source: "typed",
+        scored: [],
+        cheat: 0,
+        command: null,
+        prismMs: 40,
+      });
+      session = res.session;
+      if (res.next.nodeId !== null) {
+        seenNodeIds.add(res.next.nodeId);
+      }
+    }
+
+    expect(seenNodeIds.size).toBeGreaterThanOrEqual(2);
   });
 
   it("handles commands (just_tell_me not a miss, harder/easier thresholds, command with no current idea) and empty transcript", () => {
@@ -424,6 +448,19 @@ describe("socratic engine: level rules, anti-cheat, misses, review, and purity",
       turnsSinceReview: 3,
       currentAction: "next_bottleneck" as const,
       currentNodeId: "n_flywheel",
+      history: [
+        {
+          turn: 4,
+          transcript: "Recent devil's advocate attempt.",
+          source: "typed" as const,
+          action: "devils_advocate" as const,
+          targetNodeId: "n_plasticity",
+          scored: [],
+          cheatBlocked: false,
+          levelChanges: [],
+          prismMs: 40,
+        },
+      ],
       beliefs: {
         ...base.beliefs,
         n_plasticity: {

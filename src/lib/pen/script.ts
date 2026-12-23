@@ -17,6 +17,7 @@ export interface PenContext {
   session: SessionState;
   action: SocraticAction;
   nodeId: string | null;
+  mode?: "explain";
 }
 
 const MAX_COMMANDS = 8;
@@ -184,6 +185,9 @@ function endsWithQuestionMark(text: string): boolean {
 }
 
 function underlineAllowed(ctx: PenContext, targetNodeId: string): boolean {
+  if (ctx.mode === "explain") {
+    return true;
+  }
   if (ctx.action === "point_to_passage" || ctx.action === "reveal_and_retest") {
     return true;
   }
@@ -194,6 +198,115 @@ function underlineAllowed(ctx: PenContext, targetNodeId: string): boolean {
     return true;
   }
   return false;
+}
+
+type QuestionKind = "open" | "fresh" | "narrower" | "devil";
+
+function lastAskedQuestionForNode(session: SessionState, nodeId: string): QuestionKind | null {
+  let lastKind: QuestionKind | null = null;
+  let checksSoFar = 0;
+  let revealedBefore = false;
+  const revealTurn = session.beliefs[nodeId]?.lastRevealTurn ?? null;
+
+  for (const rec of session.history) {
+    if (rec.cheatBlocked) continue;
+
+    if (rec.targetNodeId === nodeId) {
+      if (rec.action === "next_bottleneck") {
+        const preferred: "open" | "fresh" =
+          checksSoFar >= 1 || revealedBefore ? "fresh" : "open";
+        lastKind =
+          lastKind === preferred ? (preferred === "fresh" ? "open" : "fresh") : preferred;
+      } else if (rec.action === "interleaved_review") {
+        lastKind = lastKind === "fresh" ? "open" : "fresh";
+      } else if (rec.action === "reveal_and_retest") {
+        lastKind = "fresh";
+      } else if (rec.action === "probe_narrower" || rec.action === "point_to_passage") {
+        lastKind = "narrower";
+      } else if (rec.action === "devils_advocate") {
+        lastKind = "devil";
+      }
+    }
+
+    if (rec.targetNodeId === nodeId && rec.action === "reveal_and_retest") {
+      revealedBefore = true;
+    }
+    if (revealTurn !== null && rec.turn >= revealTurn) {
+      revealedBefore = true;
+    }
+    const change = rec.levelChanges.find((c) => c.nodeId === nodeId);
+    if (change && change.to > change.from && change.to >= 2) {
+      checksSoFar += 1;
+    } else if (
+      rec.action !== "reveal_and_retest" &&
+      rec.scored.some((s) => s.nodeId === nodeId && s.explained >= 0.6 && s.contradicted < 0.72)
+    ) {
+      checksSoFar += 1;
+    }
+  }
+
+  return lastKind;
+}
+
+function chooseNonRepeatingQuestion(
+  session: SessionState,
+  node: ConceptNode,
+  preferFresh: boolean
+): string {
+  const preferred: "open" | "fresh" = preferFresh ? "fresh" : "open";
+  const lastKind = lastAskedQuestionForNode(session, node.id);
+  const chosen: "open" | "fresh" =
+    lastKind === preferred ? (preferred === "fresh" ? "open" : "fresh") : preferred;
+  return chosen === "fresh" ? node.questions.fresh : node.questions.open;
+}
+
+function buildCompleteScript(ctx: PenContext, isHindi: boolean): PenScript {
+  const nodeMap = new Map(ctx.graph.nodes.map((n) => [n.id, n]));
+  const validEdges = ctx.graph.edges.filter(
+    (e) => nodeMap.has(e.from) && nodeMap.has(e.to) && e.from !== e.to
+  );
+  const linkEdge =
+    validEdges.find((e) => e.relation === "requires") ?? validEdges[0] ?? null;
+
+  const commands: PenCommand[] = [];
+
+  const fromNode = linkEdge ? nodeMap.get(linkEdge.from) : undefined;
+  const toNode = linkEdge ? nodeMap.get(linkEdge.to) : undefined;
+
+  if (fromNode && toNode) {
+    commands.push({ op: "trace", from: fromNode.id, to: toNode.id });
+    commands.push({
+      op: "say",
+      text: isHindi
+        ? `आपने इस अध्याय के हर विचार पर पकड़ बना ली है। ${fromNode.title} और ${toNode.title} आपस में कैसे जुड़ते हैं?`
+        : `You have reached independent mastery on every idea in this chapter. How do ${fromNode.title} and ${toNode.title} connect across the chapter?`,
+    });
+    commands.push({ op: "rest" });
+  } else if (ctx.graph.nodes.length >= 2) {
+    const first = ctx.graph.nodes[0];
+    const second = ctx.graph.nodes[1];
+    commands.push({
+      op: "say",
+      text: isHindi
+        ? `आपने इस अध्याय के हर विचार पर पकड़ बना ली है। ${first.title} और ${second.title} आपस में कैसे जुड़ते हैं?`
+        : `You have reached independent mastery on every idea in this chapter. How do ${first.title} and ${second.title} connect across the chapter?`,
+    });
+    commands.push({ op: "rest" });
+  } else {
+    commands.push({
+      op: "say",
+      text: isHindi
+        ? "आपने इस अध्याय के हर विचार पर पकड़ बना ली है। आप इसे अपने शब्दों में किसी और को कैसे समझाएंगे?"
+        : "You have reached independent mastery on every idea in this chapter. How would you explain it to someone else in your own words?",
+    });
+    commands.push({ op: "rest" });
+  }
+
+  return {
+    commands,
+    rejected: [],
+    author: "authored",
+  };
 }
 
 function ensureQuestion(text: string): string {
@@ -226,12 +339,16 @@ function trimWordsToLimit(text: string, maxWords: number): string {
 }
 
 export function authoredScript(ctx: PenContext): PenScript {
+  const isHindi = ctx.graph.language === "hi-IN";
+
   if (ctx.action === "diagnostic") {
     return {
       commands: [
         {
           op: "say",
-          text: "In your own words, what are the main ideas you remember from this chapter?",
+          text: isHindi
+            ? "किताब बंद रखकर अपने शब्दों में बताइए, इस अध्याय के मुख्य विचार क्या हैं?"
+            : "In your own words, what are the main ideas you remember from this chapter?",
         },
         { op: "rest" },
       ],
@@ -241,17 +358,7 @@ export function authoredScript(ctx: PenContext): PenScript {
   }
 
   if (ctx.action === "complete") {
-    return {
-      commands: [
-        {
-          op: "say",
-          text: "You have reached independent mastery on every idea in this chapter.",
-        },
-        { op: "rest" },
-      ],
-      rejected: [],
-      author: "authored",
-    };
+    return buildCompleteScript(ctx, isHindi);
   }
 
   const nodeMap = new Map(ctx.graph.nodes.map((n) => [n.id, n]));
@@ -264,7 +371,12 @@ export function authoredScript(ctx: PenContext): PenScript {
   if (node === null) {
     return {
       commands: [
-        { op: "say", text: "What is the main idea you remember from this chapter?" },
+        {
+          op: "say",
+          text: isHindi
+            ? "इस अध्याय से आपको सबसे मुख्य विचार क्या याद है?"
+            : "What is the main idea you remember from this chapter?",
+        },
         { op: "rest" },
       ],
       rejected: [],
@@ -286,9 +398,10 @@ export function authoredScript(ctx: PenContext): PenScript {
         commands.push({ op: "trace", from: masteredParent, to: node.id });
       }
       commands.push({ op: "circle", nodeId: node.id });
-      const q = belief?.lastRevealTurn !== null && belief?.lastRevealTurn !== undefined
-        ? node.questions.fresh
-        : node.questions.open;
+      const preferFresh =
+        (belief?.independentChecks ?? 0) >= 1 ||
+        (belief?.lastRevealTurn !== null && belief?.lastRevealTurn !== undefined);
+      const q = chooseNonRepeatingQuestion(ctx.session, node, preferFresh);
       commands.push({ op: "say", text: ensureQuestion(q) });
       break;
     }
@@ -346,7 +459,8 @@ export function authoredScript(ctx: PenContext): PenScript {
 
     case "interleaved_review": {
       commands.push({ op: "circle", nodeId: node.id });
-      commands.push({ op: "say", text: ensureQuestion(node.questions.fresh) });
+      const q = chooseNonRepeatingQuestion(ctx.session, node, true);
+      commands.push({ op: "say", text: ensureQuestion(q) });
       break;
     }
   }
@@ -413,7 +527,6 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
           line,
           reason: "Underline is only allowed on point_to_passage, reveal_and_retest, or misconceptions.",
         });
-        scriptFailed = true;
         continue;
       }
       const match = findPassage(command.quote, [
@@ -451,7 +564,9 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
     const allSayTexts: string[] = [];
 
     const checkMechanism =
-      ctx.action !== "reveal_and_retest" && ctx.action !== "complete";
+      ctx.mode !== "explain" &&
+      ctx.action !== "reveal_and_retest" &&
+      ctx.action !== "complete";
     const targetNode = ctx.nodeId ? nodeMap.get(ctx.nodeId) ?? null : null;
 
     for (const entry of sayEntries) {
@@ -487,7 +602,7 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
       scriptFailed = true;
     }
 
-    if (ctx.action !== "reveal_and_retest" && ctx.action !== "complete") {
+    if (ctx.mode !== "explain" && ctx.action !== "complete") {
       const lastSay = sayEntries[sayEntries.length - 1];
       if (totalQuestions !== 1) {
         rejected.push({
