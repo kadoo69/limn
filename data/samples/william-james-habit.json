@@ -379,5 +379,58 @@
       "relation": "requires"
     }
   ],
+  "topics": [
+    {
+      "id": "habit-begins",
+      "title": "How a habit begins",
+      "question": "What does James think is physically going on in a living body when a habit begins?",
+      "fromBook": false,
+      "page": 1,
+      "nodeIds": [
+        "plasticity",
+        "nerve-paths",
+        "new-path"
+      ]
+    },
+    {
+      "id": "practice",
+      "title": "What practice changes",
+      "question": "Take getting dressed in the morning. How is doing it now different from when you first learned, and why does that matter?",
+      "fromBook": false,
+      "page": 2,
+      "nodeIds": [
+        "simplifies",
+        "need-for-habit",
+        "attention",
+        "sensation-cue",
+        "free-mind"
+      ]
+    },
+    {
+      "id": "early-years",
+      "title": "Why early years matter",
+      "question": "Why does James think a person's early years matter so much, and what follows for anyone teaching them?",
+      "fromBook": false,
+      "page": 5,
+      "nodeIds": [
+        "fly-wheel",
+        "set-early",
+        "ally"
+      ]
+    },
+    {
+      "id": "changing",
+      "title": "Changing your ways",
+      "question": "A friend has decided to change their life starting Monday. What would James tell them, and why?",
+      "fromBook": false,
+      "page": 7,
+      "nodeIds": [
+        "strong-start",
+        "no-exception",
+        "act-on-resolve",
+        "wasted-feeling"
+      ]
+    }
+  ],
   "droppedUngroundedCount": 0
 }

@@ -361,5 +361,57 @@
       "relation": "requires"
     }
   ],
+  "topics": [
+    {
+      "id": "pin-workshop",
+      "title": "The pin workshop",
+      "question": "Walk me through Smith's pin workshop, and explain why what happens there matters to society as a whole.",
+      "fromBook": false,
+      "page": 2,
+      "nodeIds": [
+        "division",
+        "output",
+        "opulence"
+      ]
+    },
+    {
+      "id": "extra-work",
+      "title": "Where extra work comes from",
+      "question": "The number of workers stays the same. So where does Smith think all the extra work comes from?",
+      "fromBook": false,
+      "page": 3,
+      "nodeIds": [
+        "dexterity",
+        "time-saved",
+        "machines",
+        "worker-invents"
+      ]
+    },
+    {
+      "id": "different-jobs",
+      "title": "How jobs came apart",
+      "question": "How does Smith think people ever came to do such different jobs from one another?",
+      "fromBook": false,
+      "page": 6,
+      "nodeIds": [
+        "propensity",
+        "self-interest",
+        "specialise",
+        "talent-effect"
+      ]
+    },
+    {
+      "id": "how-far",
+      "title": "How far it goes",
+      "question": "Why would Smith's idea not play out the same way in every part of a country?",
+      "fromBook": false,
+      "page": 10,
+      "nodeIds": [
+        "market-extent",
+        "water-carriage",
+        "inland-late"
+      ]
+    }
+  ],
   "droppedUngroundedCount": 0
 }
