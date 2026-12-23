@@ -1,0 +1,21 @@
+.voice { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(44px, 9vw, 150px); align-items: center; padding: clamp(130px, 16vw, 220px) var(--edge) 0; }
+.voice > div:first-child { width: min(100%, 460px); justify-self: end; }
+.voice > div:first-child > div { animation: arrive 700ms var(--soft); }
+@keyframes arrive { from { opacity: 0; transform: translateX(18px); } }
+.voice .hindi { color: var(--pen); font-size: 1.2em; line-height: 1.75; }
+.voice .large { font-size: 1.36em; line-height: 1.5; }
+.voice h2 { font: 300 clamp(36px, 4vw, 56px)/1.06 var(--book); letter-spacing: -0.03em; }
+.voice ul { margin: 26px 0 22px; }
+.voice button { min-height: 58px; text-align: left; font: italic 300 clamp(25px, 2.5vw, 35px)/1.25 var(--book); letter-spacing: -0.018em; color: var(--ink-soft); transition: color 260ms; }
+.voice button:hover, .voice button[aria-pressed="true"] { color: var(--ink); }
+.voice button[aria-pressed="true"] { text-decoration: underline; text-decoration-color: var(--pen); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.voice > div:last-child p { color: var(--ink-soft); }
+.voice > div:last-child p[role="status"] { font-size: 18px; color: var(--ink); }
+@media (max-width: 760px) {
+  .voice > div:first-child p { -webkit-line-clamp: 10; }
+  .voice .large { font-size: 1.05em; }
+  .voice .hindi { font-size: 1em; }
+  .voice { grid-template-columns: minmax(0, 1fr); }
+  .voice > div:first-child { order: 2; justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { .voice > div:first-child > div { animation: none; } }

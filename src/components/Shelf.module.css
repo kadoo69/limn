@@ -1,0 +1,14 @@
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(28px, 5vw, 84px); }
+.shelf li { container-type: inline-size; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.shelf a { display: block; border-radius: 6px; }
+.shelf a > :global([data-volume]) { --book-width: calc(var(--wide) * 86cqw); margin-left: 9cqw; }
+/* Captions keep one height, so the books above them keep one line. */
+.caption { display: grid; align-content: start; gap: 3px; min-height: 108px; margin: 34px 0 0 9cqw; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.caption strong { margin-bottom: 3px; font: 400 21px/1.25 var(--book); letter-spacing: -0.012em; color: var(--ink); }
+.caption strong:not(:lang(en)) { letter-spacing: 0; font-size: 20px; line-height: 1.4; }
+
+@media (max-width: 900px) {
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 14px; }
+  .caption { min-height: 122px; margin-top: 24px; }
+  .caption strong { font-size: 19px; }
+}

@@ -1,0 +1,37 @@
+.say, .see, .caught { position: relative; padding: 0 var(--edge); }
+.say h2, .see h2, .caught h2 { font: 300 clamp(36px, 4vw, 56px)/1.06 var(--book); letter-spacing: -0.03em; }
+.say > p, .see p, .caught p { font-size: 18px; line-height: 1.55; color: var(--ink-soft); }
+
+.say { padding-top: clamp(96px, 13vw, 176px); }
+.say blockquote { text-wrap: balance; max-width: 20.5em; margin: clamp(26px, 3.4vw, 48px) 0 0 clamp(0px, 8vw, 116px); font: italic 300 clamp(27px, 3.5vw, 48px)/1.28 var(--book); letter-spacing: -0.018em; }
+.say blockquote span { display: inline-block; }
+.say > p { max-width: 27em; margin: 26px 0 0 clamp(0px, 8vw, 116px); }
+
+.see { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 9vw, 150px); align-items: start; padding-top: clamp(110px, 14vw, 200px); }
+.see p { max-width: 25em; margin-top: 18px; }
+.asked h3 { font: 300 clamp(24px, 2.2vw, 31px)/1.2 var(--book); letter-spacing: -0.02em; }
+.asked ol { margin-top: 16px; }
+.asked li { display: flex; align-items: flex-end; min-height: 58px; padding-bottom: 9px; border-bottom: 1px solid var(--line); font: 400 21px/1.25 var(--book); letter-spacing: -0.01em; transition: border-color 700ms var(--soft); }
+.asked li[data-knot] { border-color: var(--ink); }
+.asked li[data-knot] > span { clip-path: inset(-10% -2% -10% 0); transition: clip-path 1.1s var(--soft); }
+
+.caught { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 9vw, 150px); align-items: start; padding-top: clamp(110px, 14vw, 200px); }
+.caught blockquote { width: fit-content; max-width: 21em; margin: 0 0 clamp(40px, 5vw, 72px); }
+.caught blockquote p { font: italic 400 clamp(25px, 2.5vw, 35px)/1.3 var(--book); color: var(--pen); }
+.caught > div > p { max-width: 25em; margin-top: 18px; }
+.caught > div:last-child { width: min(100%, 540px); margin-top: 56px; }
+.caught > div:last-child p:not([class]) { font: inherit; color: color-mix(in srgb, var(--ink) 74%, transparent); }
+.caught mark { color: var(--ink); background: linear-gradient(var(--pen), var(--pen)) 0 calc(100% - 1px) / 100% 2px no-repeat; transition: background-size 1.5s 200ms var(--soft); }
+
+/* Before the thread arrives. Without script, or with less motion, everything is already in place. */
+[data-live="true"] .asked li[data-knot]:not([data-reached]) { border-color: var(--line); }
+[data-live="true"] .asked li[data-knot]:not([data-reached]) > span { clip-path: inset(-10% 100% -10% 0); }
+[data-live="true"] .caught mark:not([data-reached]) { background-size: 0 2px; }
+
+@media (max-width: 760px) {
+  .caught > div:last-child p { -webkit-line-clamp: 10; }
+  .say, .see, .caught { padding-left: 34px; }
+  .say blockquote, .say > p { margin-left: 0; }
+  .see, .caught { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-top: 104px; }
+  .caught > div:last-child { width: calc(100% + 6px); }
+}

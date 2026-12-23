@@ -1,0 +1,81 @@
+.hero { position: relative; display: grid; justify-items: center; padding: clamp(10px, 2.4vh, 30px) var(--edge) clamp(24px, 4vh, 44px); }
+.head { text-align: center; transition: opacity 500ms var(--soft); }
+.head h1 { font: 300 clamp(40px, 4.2vw, 60px)/1.04 var(--book); letter-spacing: -0.032em; }
+.head h1 em { font-style: italic; letter-spacing: -0.03em; }
+.head p { margin-top: 12px; font-size: 17px; line-height: 1.5; color: var(--ink-soft); }
+.hero:is([data-phase="recalling"], [data-phase="weighing"]) .head { opacity: 0; }
+
+/* The spread keeps the shape of a real quarto and never grows past the first screen. */
+.stage {
+  position: relative; width: max(min(100%, 880px), min(100%, 1040px, calc((100dvh - 308px) * 1.613))); aspect-ratio: 1000 / 620; margin-top: clamp(18px, 3vh, 34px);
+  container-type: inline-size; perspective: 2600px; perspective-origin: 50% 42%; scroll-margin-top: 12px;
+}
+.spread, .right, .leaf, .front, .back { position: absolute; }
+.spread { inset: 0; transform-style: preserve-3d; transition: transform 1.25s cubic-bezier(0.45, 0, 0.15, 1); }
+.right, .leaf { top: 0; bottom: 0; left: 50%; width: 50%; }
+.right > svg, .front > svg, .back > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.leaf { transform-style: preserve-3d; transform-origin: 0 50%; transform: rotateY(-180deg); transition: transform 1.25s cubic-bezier(0.45, 0, 0.15, 1); }
+.front, .back { inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.front { inset: 0 0.2% 0 0; overflow: hidden; border-radius: 3px 6px 6px 3px; }
+.back { transform: rotateY(180deg); }
+.shadow { position: absolute; inset: 5% 1.5% -1% 1.5%; background: rgb(var(--shade) / 0.42); filter: blur(24px); opacity: 0.5; transform: translateZ(-1px); transition: left 1.25s cubic-bezier(0.45, 0, 0.15, 1); }
+.hero:is([data-phase="recalling"], [data-phase="weighing"]) :is(.spread, .leaf, .shadow) { transition-delay: 160ms; }
+.hero:is([data-phase="recalling"], [data-phase="weighing"]) .spread { transform: translateX(-48.5%) scale(0.68); }
+.hero:is([data-phase="recalling"], [data-phase="weighing"]) .leaf { transform: none; }
+.hero:is([data-phase="recalling"], [data-phase="weighing"]) .shadow { left: 51.5%; }
+
+.passage { position: absolute; inset: 7% 10.5% 5% 11.5%; font: 400 max(19px, 2.12cqw)/1.6 var(--book); font-feature-settings: "kern", "liga", "onum"; }
+.passage p { margin: 0 0 0.6em; transition: opacity 600ms var(--soft); text-wrap: pretty; }
+.passage[data-focused="true"] p:not([data-lit="true"], .running, .folio) { opacity: 0.74; }
+.passage .running { margin-bottom: 1em; text-align: center; font: italic 400 max(15px, 1.56cqw)/1.3 var(--book); color: var(--ink-soft); }
+.passage .folio { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; text-align: center; font: italic 400 max(15px, 1.5cqw)/1.3 var(--book); color: var(--ink-soft); }
+.word { display: inline-block; }
+/* To limn was to paint the first letter of a page by hand. */
+.initial { float: left; margin: 0.09em 0.08em 0 -0.02em; font: 400 7.1cqw/0.78 var(--book); color: var(--pen); }
+.back > .titlePage { font-family: var(--book); font-weight: 300; fill: var(--ink); }
+.saidPage { animation: arrive 500ms 500ms var(--soft) backwards; position: absolute; inset: 8% 12.5% 7.5% 11.5%; }
+.saidBelow { display: none; }
+@keyframes arrive { from { opacity: 0; } }
+
+.thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.thread path { fill: none; stroke: var(--ink); stroke-width: 1.7px; stroke-linecap: round; stroke-linejoin: round; }
+.thread path[data-tone="pen"] { stroke: var(--pen); stroke-width: 2px; }
+.light { position: absolute; left: 0; top: 0; z-index: 5; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity 240ms; }
+.light i, .light b { position: absolute; border-radius: 50%; }
+.light i { inset: -26px; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-core) 42%, transparent), transparent); }
+.light b { inset: -6px; background: radial-gradient(circle at 44% 40%, #fff1df, var(--glow-core) 52%, var(--light)); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 28px; width: 100%; min-height: 44px; margin-top: clamp(18px, 3vh, 32px); transition: opacity 700ms var(--soft); }
+.controls > div { flex-basis: 100%; }
+.controls p { flex-basis: 100%; text-align: center; font-size: 15px; color: var(--ink-soft); }
+:global([data-home-quiet]) .controls[data-chrome]:not(:focus-within) { opacity: 0; }
+
+/* The next thing to do never waits below the fold. */
+@media (max-width: 760px), (max-height: 840px) {
+  .controls[data-first] { position: sticky; bottom: 0; z-index: 4; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); margin-bottom: -14px; background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 92%, transparent) 34%); }
+}
+@media (min-width: 761px) and (max-height: 840px) {
+  .head h1 { font-size: 42px; }
+  .head p { margin-top: 4px; }
+  .stage { margin-top: 14px; }
+  .hero { padding-top: 0; }
+}
+
+@media (max-width: 760px) {
+  .hero { padding: 14px var(--edge) 28px; }
+  .head { text-align: left; }
+  .head h1 { font-size: clamp(31px, 9.2vw, 50px); }
+  .head p { margin-top: 12px; font-size: 16px; }
+  /* A phone has room for one page. The cover swings in from beyond the left edge. */
+  .stage { width: 100%; aspect-ratio: 350 / 575; margin-top: 22px; }
+  .spread { left: -100%; right: auto; width: 200%; transform-origin: 50% 0; }
+  .hero:is([data-phase="recalling"], [data-phase="weighing"]) .spread { transform: scale(0.34); }
+  .shadow { left: 51%; }
+  .passage { inset: 6% 8% 3.6% 9%; font-size: max(18px, 5.26cqw); line-height: 1.56; }
+  .passage p { margin-bottom: 0.55em; }
+  .passage .running { margin-bottom: 0.8em; font-size: 15px; }
+  .passage .folio { font-size: 15px; }
+  .initial { font-size: 17.2cqw; }
+  .saidPage { display: none; }
+  .saidBelow { display: block; width: 100%; margin-top: 26px; }
+}

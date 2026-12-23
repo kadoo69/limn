@@ -21,9 +21,12 @@ const tamil = Anek_Tamil({ variable: "--font-tamil", subsets: ["tamil"], preload
 const telugu = Anek_Telugu({ variable: "--font-telugu", subsets: ["telugu"], preload: false });
 const fonts = [newsreader, instrument, anek, martel, bangla, gujarati, gurmukhi, kannada, malayalam, odia, tamil, telugu];
 
+const about = "Read a chapter, close it, and say what you remember. Where you and the page differ, the book opens at the line.";
 export const metadata: Metadata = {
-  title: { default: BRAND.name, template: `%s | ${BRAND.name}` },
-  description: "Read a chapter, close it, and say what you remember. Each idea fills with ink as you explain it.",
+  title: { default: `${BRAND.name}: close the book, and say what you remember`, template: `%s | ${BRAND.name}` },
+  description: about,
+  openGraph: { siteName: BRAND.name, type: "website", description: about },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fdfcfa" };
