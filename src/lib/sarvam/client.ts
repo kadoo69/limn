@@ -107,6 +107,14 @@ export function requireApiKey(): string {
   if (!key) {
     throw new NoKeyError();
   }
+  // A header can only carry printable ASCII. Text pasted into a prompt can bring hidden characters with it.
+  if (!/^[\x21-\x7e]+$/.test(key)) {
+    throw new SarvamRequestError({
+      message: "SARVAM_API_KEY contains hidden or invalid characters. Save the key again.",
+      code: "BAD_KEY",
+      status: 503,
+    });
+  }
   return key;
 }
 
@@ -172,6 +180,17 @@ function sanitizeMessage(message: string | undefined, fallback: string): string 
   return cleaned.length > 240 ? `${cleaned.slice(0, 237)}...` : cleaned;
 }
 
+/** The system error code (ENOTFOUND, ECONNREFUSED and so on) behind a failed fetch. */
+function networkCode(err: unknown): string | undefined {
+  let current: unknown = err;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+    const code = asString((current as Error & { code?: unknown }).code);
+    if (code) return code;
+    current = current.cause;
+  }
+  return undefined;
+}
+
 export function mapSarvamError(err: unknown): Error {
   if (err instanceof NoKeyError || err instanceof SarvamRequestError) {
     return err;
@@ -183,6 +202,16 @@ export function mapSarvamError(err: unknown): Error {
     const status = err.statusCode;
     const parsed = parseErrorBody(err.body);
     const requestId = parsed.requestId ?? err.requestId;
+
+    if (status === undefined) {
+      const reason = networkCode(err);
+      return new SarvamRequestError({
+        message: `Could not reach Sarvam AI${reason ? ` (${reason})` : ""}. Check the internet connection.`,
+        code: "NETWORK_ERROR",
+        status: 502,
+        cause: err,
+      });
+    }
 
     if (status === 402) {
       return new OutOfCreditError({ requestId, cause: err });
