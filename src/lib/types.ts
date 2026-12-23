@@ -209,3 +209,21 @@ export interface CompileRequest { title: string; pages: BookPage[]; language: La
 export interface CompileResponse { book: BookGraph; trace: ProductTrace[] }
 
 export interface HealthResponse { live: boolean }
+
+/**
+ * Things the reader can ask Limn to do by voice, in any supported language.
+ * The pen carries them out on the page in front of the reader. Closed list; code gates every one.
+ */
+export type ReaderAct =
+  | { op: "show_idea"; nodeId: string }          // open the book at that idea's line
+  | { op: "open_page"; page: number }
+  | { op: "what_comes_before"; nodeId: string }  // trace the ideas this one rests on
+  | { op: "read_in"; lang: Lang }                // show the open line in another language
+  | { op: "just_tell_me" }
+  | { op: "harder" }
+  | { op: "easier" }
+  | { op: "finish" };
+
+export interface ActRequest { ref: BookRef; text: string; currentNodeId: string | null }
+/** act is null when the words are an answer about the chapter, or when Limn is not sure. */
+export interface ActResponse { act: ReaderAct | null; probability: number; trace: ProductTrace[] }
