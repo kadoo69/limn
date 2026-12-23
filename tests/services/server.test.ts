@@ -28,11 +28,19 @@ vi.mock("@/lib/verify/grounding", () => {
   };
 });
 
-import { compileGraph, SINGLE_SECTION_MAX_CHARS, splitPagesIntoSections } from "@/lib/sarvam/llm";
+import { buildPageLayout } from "@/lib/sarvam/documentAi";
+import {
+  compileGraph,
+  formatPageTextForModel,
+  parseSectionTopics,
+  SECTION_MAX_CHARS,
+  splitPagesIntoSections,
+} from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/saaras";
 import { checkRateLimit, RATE_LIMITS, resetRateLimits } from "@/lib/server/rateLimit";
 import { createSampleBookLoader } from "@/lib/server/resolveBook";
 import {
+  BookGraphSchema,
   BookIdSchema,
   CompileRequestSchema,
   JobIdSchema,
@@ -272,6 +280,52 @@ describe("resolveBook path safety and re-grounding", () => {
     expect(resolved.nodes[0].depth).toBe(0);
     expect(resolved.droppedUngroundedCount).toBe(1);
   });
+
+  it("drops bad page blocks and invalid or duplicate topic nodeIds instead of rejecting the book", () => {
+    const raw = {
+      ...sampleBook("with_topics"),
+      pages: [
+        {
+          page: 1,
+          text: "Habit lowers conscious attention.",
+          blocks: [
+            { kind: "heading", range: [0, 5], level: 2 },
+            { kind: "text", range: [2, 10] }, // overlaps previous block
+            { kind: "text", range: [6, 999] }, // out of bounds
+            { kind: "text", range: [6, 33] },
+          ],
+        },
+      ],
+      topics: [
+        {
+          id: "t1",
+          title: "Attention",
+          question: "How does habit change attention?",
+          fromBook: true,
+          page: 1,
+          nodeIds: ["n1", "missing_node"],
+        },
+        {
+          id: "t2",
+          title: "Duplicate Only",
+          question: "Duplicate?",
+          fromBook: false,
+          page: 1,
+          nodeIds: ["n1"],
+        },
+      ],
+    };
+
+    const parsed = BookGraphSchema.safeParse(raw);
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.pages[0].blocks).toEqual([
+      { kind: "heading", range: [0, 5], level: 2 },
+      { kind: "text", range: [6, 33] },
+    ]);
+    expect(parsed.data.topics).toHaveLength(1);
+    expect(parsed.data.topics?.[0].nodeIds).toEqual(["n1"]);
+  });
 });
 
 describe("rateLimit", () => {
@@ -306,285 +360,283 @@ describe("rateLimit", () => {
   });
 });
 
-describe("compileGraph two-stage pipeline", () => {
-  it("splits outline and batched questions, retries a failing batch once, drops dangling edges, and fails below 6", async () => {
-    process.env.SARVAM_API_KEY = "sk-test-compile";
-    const passages = Array.from(
-      { length: 11 },
-      (_, i) => `Passage number ${i} states a distinct verified mechanism from the chapter text.`,
-    );
-    const pageText = passages.join(" ");
-    const makeOutlineNode = (i: number) => ({
-      id: `idea_${i}`,
-      title: `Idea ${i}`,
-      summary: `Concise summary for concept number ${i} in the chapter.`,
-      keyMechanism: `Mechanism explaining how idea ${i} produces its effect.`,
-      commonMisconception: `Wrong belief about how idea ${i} works.`,
-      verbatimPassage: passages[i],
-    });
-    const outlineNodes = Array.from({ length: 11 }, (_, i) => makeOutlineNode(i));
-    const outlineEdges = [
-      { from: "idea_0", to: "idea_1", relation: "requires" as const },
-      { from: "idea_0", to: "idea_10", relation: "extends" as const },
-      { from: "idea_10", to: "idea_5", relation: "requires" as const },
-    ];
+describe("documentAi layout ranges", () => {
+  it("builds accurate non-overlapping ranges for a table with spans and a list, ignoring page furniture", () => {
+    const layout = buildPageLayout([
+      { layout_tag: "page-header", text: "Running Header", reading_order: 1 },
+      { layout_tag: "section-title", text: "Muscle Relaxants", reading_order: 2 },
+      {
+        layout_tag: "list-item",
+        text: "Depo-\nlarizing block",
+        reading_order: 3,
+      },
+      { layout_tag: "list-item", text: "Competitive block", reading_order: 4 },
+      {
+        layout_tag: "table",
+        reading_order: 5,
+        text: [
+          "<table><thead><tr><th>Feature</th><th colspan=\"2\">Comparison &amp; Notes</th></tr></thead>",
+          "<tbody><tr><td rowspan=\"2\">Onset</td><td>d-TC<br/>slow</td><td>SCh fast</td></tr>",
+          "<tr><td>3 min</td><td>1 min</td></tr></tbody></table>",
+        ].join(""),
+      },
+      { layout_tag: "page-number", text: "14", reading_order: 6 },
+    ]);
 
-    const makeBatchReply = (ids: string[]) => ({
-      choices: [
-        {
-          message: {
-            content: JSON.stringify({
-              items: ids.map((id) => ({
-                id,
-                open: `Open question about ${id}?`,
-                narrower: `Narrower question about ${id}?`,
-                devil: `Devil question about ${id}?`,
-                fresh: `Fresh question about ${id}?`,
-              })),
-            }),
+    expect(layout.text).not.toContain("Running Header");
+    expect(layout.text).not.toContain("14");
+    expect(layout.blocks.map((b) => b.kind)).toEqual(["heading", "list", "table"]);
+
+    const listBlock = layout.blocks[1];
+    expect(listBlock.kind).toBe("list");
+    if (listBlock.kind === "list") {
+      expect(listBlock.items.map(([s, e]) => layout.text.slice(s, e))).toEqual([
+        "Depolarizing block",
+        "Competitive block",
+      ]);
+    }
+
+    const tableBlock = layout.blocks[2];
+    expect(tableBlock.kind).toBe("table");
+    if (tableBlock.kind === "table") {
+      expect(tableBlock.headerRow).toBe(true);
+      expect(
+        tableBlock.rows.map((row) => row.map(([s, e]) => layout.text.slice(s, e))),
+      ).toEqual([
+        ["Feature", "Comparison & Notes", ""],
+        ["Onset", "d-TC slow", "SCh fast"],
+        ["", "3 min", "1 min"],
+      ]);
+    }
+
+    // Ranges are strictly ordered and non-overlapping.
+    for (let i = 1; i < layout.blocks.length; i += 1) {
+      expect(layout.blocks[i].range[0]).toBeGreaterThanOrEqual(layout.blocks[i - 1].range[1]);
+    }
+  });
+});
+
+describe("compileGraph topic pipeline", () => {
+  it("parses messy topic replies tolerantly and drops bad points and cross-topic links", () => {
+    const parsed = parseSectionTopics(
+      `\`\`\`json\n${JSON.stringify({
+        chapter: "Pharmacology",
+        topics: [
+          {
+            title: "d-TC vs SCh",
+            question: "How do d-TC and succinylcholine differ?",
+            fromBook: true,
+            page: 99,
+            points: [
+              {
+                id: "Bad ID!",
+                title: "Onset Speed",
+                summary: "",
+                keyMechanism: "Succinylcholine acts faster than d-tubocurarine.",
+                verbatimPassage: "Succinylcholine has rapid onset compared with d-tubocurarine.",
+              },
+              {
+                id: "too_short",
+                title: "Broken",
+                keyMechanism: "Missing good passage.",
+                verbatimPassage: "short",
+              },
+              {
+                id: "reversal",
+                title: "Reversal",
+                summary: "Neostigmine reverses d-TC only.",
+                keyMechanism: "Neostigmine reverses competitive block, not phase I.",
+                verbatimPassage: "Neostigmine reverses competitive block but not phase I block.",
+              },
+            ],
+            edges: [
+              { from: "bad_id", to: "reversal", relation: "contrasts" },
+              { from: "bad_id", to: "other_topic_node", relation: "requires" },
+            ],
           },
+        ],
+      })}\n\`\`\``,
+      2,
+      new Set([2, 3]),
+    );
+
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.data.topics[0].page).toBe(2);
+    expect(parsed.data.topics[0].fromBook).toBe(true);
+    expect(parsed.data.topics[0].points.map((p) => p.id)).toEqual(["bad_id", "reversal"]);
+    expect(parsed.data.topics[0].edges).toEqual([
+      { from: "bad_id", to: "reversal", relation: "contrasts" },
+    ]);
+  });
+
+  it("splits sections cleanly, keeps no links across topics, matches table rows, and adds fallback questions", async () => {
+    const pages: BookPage[] = [
+      { page: 1, text: "a".repeat(7_000) },
+      { page: 2, text: "b".repeat(7_000) },
+    ];
+    expect(splitPagesIntoSections(pages, SECTION_MAX_CHARS)).toHaveLength(2);
+
+    const tableText = "Feature\tValue\nOnset\tFast onset with succinylcholine\nBlock\tDepolarizing sustained endplate block";
+    const formatted = formatPageTextForModel({
+      page: 1,
+      text: tableText,
+      blocks: [
+        {
+          kind: "table",
+          range: [0, tableText.length],
+          headerRow: true,
+          rows: [
+            [[0, 7], [8, 13]],
+            [[14, 19], [20, 51]],
+            [[52, 57], [58, 95]],
+          ],
         },
       ],
-      usage: { prompt_tokens: 40 },
     });
+    expect(formatted).toContain("Onset | Fast onset with succinylcholine");
 
-    const batchAttempts = new Map<string, number>();
+    process.env.SARVAM_API_KEY = "sk-test-topics";
+    const s1Page: BookPage = {
+      page: 1,
+      text: `${tableText}\n\n${"x".repeat(7_000)}`,
+    };
+    const s2Page: BookPage = {
+      page: 2,
+      text: `Nasal decongestants constrict mucosal alpha receptors. Rebound congestion follows prolonged topical use. ${"y".repeat(6_000)}`,
+    };
+
     const mockFetch = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
       const body = JSON.parse(String(init?.body)) as {
         response_format: { json_schema: { name: string } };
         messages: { role: string; content: string }[];
       };
       const schemaName = body.response_format.json_schema.name;
-      if (schemaName === "book_concept_outline") {
+      if (schemaName === "book_section_topics") {
+        const req = JSON.parse(body.messages[1].content) as { section: number };
+        if (req.section === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      chapter: "Exam Answers",
+                      author: "",
+                      year: "",
+                      topics: [
+                        {
+                          title: "d-TC vs SCh",
+                          question: "Compare d-TC and succinylcholine.",
+                          fromBook: true,
+                          page: 1,
+                          points: [
+                            {
+                              id: "onset",
+                              title: "Fast Onset",
+                              summary: "SCh has fast onset.",
+                              keyMechanism: "SCh acts quickly at the junction.",
+                              commonMisconception: "SCh is slower.",
+                              verbatimPassage: "Onset | Fast onset with succinylcholine",
+                            },
+                            {
+                              id: "block",
+                              title: "Depolarizing Block",
+                              summary: "SCh causes depolarizing block.",
+                              keyMechanism: "Sustained depolarization prevents repolarization.",
+                              commonMisconception: "It is competitive.",
+                              verbatimPassage: "Block | Depolarizing sustained endplate block",
+                            },
+                          ],
+                          edges: [
+                            { from: "onset", to: "block", relation: "extends" },
+                            { from: "onset", to: "alpha", relation: "requires" },
+                          ],
+                        },
+                      ],
+                    }),
+                  },
+                },
+              ],
+              usage: { prompt_tokens: 40 },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
         return new Response(
           JSON.stringify({
             choices: [
               {
                 message: {
                   content: JSON.stringify({
-                    chapter: "Chapter 1",
-                    author: "William James",
-                    year: "1890",
-                    nodes: outlineNodes,
-                    edges: outlineEdges,
+                    chapter: "Exam Answers",
+                    author: "",
+                    year: "",
+                    topics: [
+                      {
+                        title: "Nasal Decongestants",
+                        question: "How do nasal decongestants act?",
+                        fromBook: true,
+                        page: 2,
+                        points: [
+                          {
+                            id: "alpha",
+                            title: "Alpha Constriction",
+                            summary: "Constricts mucosal vessels.",
+                            keyMechanism: "Stimulates mucosal alpha receptors.",
+                            commonMisconception: "Dilates vessels.",
+                            verbatimPassage: "Nasal decongestants constrict mucosal alpha receptors.",
+                          },
+                          {
+                            id: "rebound",
+                            title: "Rebound Congestion",
+                            summary: "Prolonged use causes rebound.",
+                            keyMechanism: "Prolonged topical use leads to rebound congestion.",
+                            commonMisconception: "Safe indefinitely.",
+                            verbatimPassage: "Rebound congestion follows prolonged topical use.",
+                          },
+                        ],
+                        edges: [],
+                      },
+                    ],
                   }),
                 },
               },
             ],
-            usage: { prompt_tokens: 100 },
+            usage: { prompt_tokens: 40 },
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
 
-      const payload = JSON.parse(body.messages[1].content) as { ideas: { id: string }[] };
-      const ids = payload.ideas.map((item) => item.id);
-      expect(ids.length).toBeLessThanOrEqual(5);
-      const key = ids.join(",");
-      const attempt = (batchAttempts.get(key) ?? 0) + 1;
-      batchAttempts.set(key, attempt);
-
-      // Second batch fails once then succeeds; final single-node batch fails both times.
-      if (ids[0] === "idea_5" && attempt === 1) {
-        return new Response(JSON.stringify({ error: { code: "err", message: "boom" } }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (ids[0] === "idea_10") {
-        return new Response(JSON.stringify({ error: { code: "err", message: "bad batch" } }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      return new Response(JSON.stringify(makeBatchReply(ids)), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    });
-    vi.stubGlobal("fetch", mockFetch);
-
-    const compiled = await compileGraph({
-      title: "Habit",
-      pages: [{ page: 1, text: pageText }],
-      language: "en-IN",
-      sourceType: "text",
-      retryDelayMs: 0,
-    });
-
-    expect(batchAttempts.get("idea_0,idea_1,idea_2,idea_3,idea_4")).toBe(1);
-    expect(batchAttempts.get("idea_5,idea_6,idea_7,idea_8,idea_9")).toBe(2);
-    expect(batchAttempts.get("idea_10")).toBe(2);
-    expect(compiled.book.nodes).toHaveLength(10);
-    expect(compiled.book.droppedUngroundedCount).toBe(1);
-    expect(compiled.book.edges).toEqual([{ from: "idea_0", to: "idea_1", relation: "requires" }]);
-
-    // When all question batches fail, fewer than 6 ideas survive so compileGraph rejects.
-    const failAllFetch = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
-      const body = JSON.parse(String(init?.body)) as {
-        response_format: { json_schema: { name: string } };
-      };
-      if (body.response_format.json_schema.name === "book_concept_outline") {
-        return new Response(
-          JSON.stringify({
-            choices: [
-              {
-                message: {
-                  content: JSON.stringify({
-                    chapter: "Chapter 1",
-                    author: "William James",
-                    year: "1890",
-                    nodes: outlineNodes,
-                    edges: outlineEdges,
-                  }),
-                },
-              },
-            ],
-            usage: { prompt_tokens: 100 },
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
-      }
+      // Simulate failed question generation; points should receive fallback questions instead of dropping.
       return new Response(JSON.stringify({ error: { code: "err", message: "down" } }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
       });
     });
-    vi.stubGlobal("fetch", failAllFetch);
-
-    await expect(
-      compileGraph({
-        title: "Habit",
-        pages: [{ page: 1, text: pageText }],
-        language: "en-IN",
-        sourceType: "text",
-        retryDelayMs: 0,
-      }),
-    ).rejects.toMatchObject({ code: "UNGROUNDED_GRAPH", status: 422 });
-  });
-
-  it("splits long chapters on page boundaries and falls back to earliest section ideas when merge fails", async () => {
-    const shortPages: BookPage[] = [
-      { page: 1, text: "a".repeat(30_000) },
-      { page: 2, text: "b".repeat(30_000) },
-    ];
-    expect(splitPagesIntoSections(shortPages, SINGLE_SECTION_MAX_CHARS)).toHaveLength(1);
-
-    const longPages: BookPage[] = [
-      { page: 1, text: "a".repeat(35_000) },
-      { page: 2, text: "b".repeat(35_000) },
-      { page: 3, text: "c".repeat(10_000) },
-      { page: 4, text: "d".repeat(65_000) },
-    ];
-    const sections = splitPagesIntoSections(longPages, SINGLE_SECTION_MAX_CHARS);
-    expect(sections.map((s) => s.map((p) => p.page))).toEqual([[1], [2, 3], [4]]);
-
-    process.env.SARVAM_API_KEY = "sk-test-long";
-    const s1Passages = Array.from(
-      { length: 4 },
-      (_, i) => `Section one passage ${i} describes a verified mechanism from page one.`,
-    );
-    const s2Passages = Array.from(
-      { length: 4 },
-      (_, i) => `Section two passage ${i} describes a verified mechanism from page two.`,
-    );
-    const chapterPages: BookPage[] = [
-      { page: 1, text: `${s1Passages.join(" ")} ${"x".repeat(40_000)}` },
-      { page: 2, text: `${s2Passages.join(" ")} ${"y".repeat(40_000)}` },
-    ];
-
-    let mergePayloadKeys: string[] = [];
-    const mockFetch = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
-      const body = JSON.parse(String(init?.body)) as {
-        response_format: { json_schema: { name: string } };
-        messages: { role: string; content: string }[];
-      };
-      const schemaName = body.response_format.json_schema.name;
-      if (schemaName === "book_section_outline") {
-        const reqPayload = JSON.parse(body.messages[1].content) as { section: number };
-        const passages = reqPayload.section === 1 ? s1Passages : s2Passages;
-        return new Response(
-          JSON.stringify({
-            choices: [
-              {
-                message: {
-                  content: JSON.stringify({
-                    chapter: "Long Chapter",
-                    author: "Author",
-                    year: "2024",
-                    nodes: passages.map((p, i) => ({
-                      id: `idea_${i}`,
-                      title: `S${reqPayload.section} Idea ${i}`,
-                      summary: `Summary for section ${reqPayload.section} idea ${i}.`,
-                      keyMechanism: `Mechanism for section ${reqPayload.section} idea ${i}.`,
-                      commonMisconception: `Misconception for section ${reqPayload.section} idea ${i}.`,
-                      verbatimPassage: p,
-                    })),
-                    edges: [{ from: "idea_0", to: "idea_1", relation: "requires" }],
-                  }),
-                },
-              },
-            ],
-            usage: { prompt_tokens: 50 },
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
-      }
-
-      if (schemaName === "book_concept_merge") {
-        const mergePayload = JSON.parse(body.messages[1].content) as {
-          ideas: Record<string, unknown>[];
-        };
-        mergePayloadKeys = Object.keys(mergePayload.ideas[0] ?? {}).sort();
-        return new Response(JSON.stringify({ error: { code: "err", message: "merge down" } }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-
-      const qPayload = JSON.parse(body.messages[1].content) as { ideas: { id: string }[] };
-      return new Response(
-        JSON.stringify({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  items: qPayload.ideas.map((item) => ({
-                    id: item.id,
-                    open: `Open ${item.id}?`,
-                    narrower: `Narrower ${item.id}?`,
-                    devil: `Devil ${item.id}?`,
-                    fresh: `Fresh ${item.id}?`,
-                  })),
-                }),
-              },
-            },
-          ],
-          usage: { prompt_tokens: 20 },
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      );
-    });
     vi.stubGlobal("fetch", mockFetch);
 
     const compiled = await compileGraph({
-      title: "Long Book",
-      pages: chapterPages,
+      title: "Exam Answers",
+      pages: [s1Page, s2Page],
       language: "en-IN",
       sourceType: "pdf",
       retryDelayMs: 0,
     });
 
-    expect(mergePayloadKeys).toEqual(["id", "keyMechanism", "title"]);
-    expect(compiled.book.nodes).toHaveLength(8);
-    expect(compiled.book.nodes.some((n) => n.id === "s1_idea_0" && n.pageNumber === 1)).toBe(true);
-    expect(compiled.book.nodes.some((n) => n.id === "s2_idea_0" && n.pageNumber === 2)).toBe(true);
-    expect(compiled.book.edges).toEqual(
-      expect.arrayContaining([
-        { from: "s1_idea_0", to: "s1_idea_1", relation: "requires" },
-        { from: "s2_idea_0", to: "s2_idea_1", relation: "requires" },
-      ]),
-    );
+    expect(compiled.book.chapter).toBe("Exam Answers");
+    expect(compiled.book.topics).toHaveLength(2);
+    expect(compiled.book.nodes).toHaveLength(4);
+    expect(compiled.book.droppedUngroundedCount).toBe(0);
+    expect(compiled.book.edges).toEqual([
+      {
+        from: "t1_p1_onset",
+        to: "t1_p2_block",
+        relation: "extends",
+      },
+    ]);
+    expect(compiled.book.nodes[0].questions.open).toContain("Fast Onset");
   });
 });
 

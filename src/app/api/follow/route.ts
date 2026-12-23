@@ -14,7 +14,11 @@ export async function POST(req: Request) {
     const body = parseOrThrow(FollowRequestSchema, raw);
     const book = resolveBook(body.ref);
 
-    const result: FollowResponse = await follow({ book, window: body.window });
+    const result: FollowResponse = await follow({
+      book,
+      window: body.window,
+      topicId: body.topicId ?? null,
+    });
     return jsonOk(result);
   } catch (err) {
     return handleRouteError(err);
