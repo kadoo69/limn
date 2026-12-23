@@ -4,8 +4,9 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BookGraph, BookPage, ConceptEdge, ConceptNode } from "@/lib/types";
 
-vi.mock("@/lib/verify/grounding", () => {
+vi.mock("@/lib/verify/grounding", async (original) => {
   return {
+    ...(await original<typeof import("@/lib/verify/grounding")>()),
     groundGraph(
       raw: { nodes: ConceptNode[]; edges: ConceptEdge[] },
       pages: BookPage[],
@@ -32,9 +33,11 @@ import { buildPageLayout } from "@/lib/sarvam/documentAi";
 import {
   compileGraph,
   formatPageTextForModel,
+  factFor,
   parseSectionTopics,
   SECTION_MAX_CHARS,
   splitPagesIntoSections,
+  withoutHints,
 } from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/saaras";
 import { checkRateLimit, RATE_LIMITS, resetRateLimits } from "@/lib/server/rateLimit";
@@ -692,5 +695,28 @@ describe("saaras empty-transcript retry", () => {
     expect(emptyLangs).toEqual(["ta-IN", "unknown"]);
     expect(stillEmpty.transcript).toBe("");
     expect(stillEmpty.traces).toHaveLength(2);
+  });
+});
+
+describe("points and questions", () => {
+  it("marks against the fact, never an instruction", () => {
+    const point = {
+      title: "Direction of flow",
+      summary: "Xylem flows up only, while phloem flows both ways.",
+      keyMechanism: "Explain the direction of transport in xylem and phloem.",
+      verbatimPassage: "Upward only, from roots to leaves | Both ways, from source to sink",
+    };
+    expect(factFor(point)).toBe(point.summary);
+    expect(factFor({ ...point, summary: "Describe the direction of flow." })).toBe(
+      "Direction of flow: Upward only, from roots to leaves; Both ways, from source to sink",
+    );
+    expect(factFor({ ...point, keyMechanism: "State capacity grew with taxes." })).toBe("State capacity grew with taxes.");
+  });
+
+  it("does not hand over the points in the question", () => {
+    expect(withoutHints("How do C3 and C4 plants differ in terms of enzyme, first product and examples?")).toBe(
+      "How do C3 and C4 plants differ?",
+    );
+    expect(withoutHints("Why do seeds stay dormant?")).toBe("Why do seeds stay dormant?");
   });
 });

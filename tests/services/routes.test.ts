@@ -56,7 +56,8 @@ vi.mock("@/lib/verify/antiCheat", () => ({
   applyTitleEcho: (_t: string, _node: unknown, s: unknown) => s,
 }));
 
-vi.mock("@/lib/verify/grounding", () => ({
+vi.mock("@/lib/verify/grounding", async (original) => ({
+  ...(await original<typeof import("@/lib/verify/grounding")>()),
   groundGraph: (raw: { nodes: BookGraph["nodes"]; edges: BookGraph["edges"] }) => ({
     nodes: raw.nodes,
     edges: raw.edges,
