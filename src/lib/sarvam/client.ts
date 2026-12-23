@@ -309,17 +309,26 @@ function shouldRetryOnce(mapped: Error): boolean {
   return false;
 }
 
-export interface CallSarvamOptions<T> {
+function usageNumber(data: unknown, key: string): number | undefined {
+  const value = asRecord(asRecord(data)?.usage)?.[key];
+  return typeof value === "number" ? value : undefined;
+}
+
+/** Token readers take unknown so that the response type is inferred from the call itself. */
+export const promptTokens = (data: unknown) => usageNumber(data, "prompt_tokens");
+export const prismTokens = (data: unknown) => usageNumber(data, "input_tokens");
+
+export interface CallSarvamOptions {
   product: ProductTrace["product"];
   model: string;
   timeoutMs?: number;
   retryDelayMs?: number;
   fetch?: typeof fetch;
-  inputTokens?: (data: T) => number | undefined;
+  inputTokens?: (data: unknown) => number | undefined;
 }
 
 export async function callSarvam<T>(
-  opts: CallSarvamOptions<T>,
+  opts: CallSarvamOptions,
   fn: (client: SarvamAIClient) => Promise<T>,
 ): Promise<{ data: T; trace: ProductTrace }> {
   const client = getSarvamClient({ timeoutMs: opts.timeoutMs, fetch: opts.fetch });

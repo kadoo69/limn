@@ -1,5 +1,5 @@
 import { synthesizeSpeech } from "@/lib/sarvam/bulbul";
-import { callSarvam, DEFAULT_TIMEOUTS_MS, getSarvamClient, hasApiKey, SARVAM_MODELS } from "@/lib/sarvam/client";
+import { callSarvam, DEFAULT_TIMEOUTS_MS, getSarvamClient, hasApiKey, SARVAM_MODELS, promptTokens } from "@/lib/sarvam/client";
 import { getParseJobStatus, startParseJob } from "@/lib/sarvam/documentAi";
 import { planPen } from "@/lib/sarvam/llm";
 import { scoreTurn } from "@/lib/sarvam/prism";
@@ -237,7 +237,7 @@ async function main() {
         product: "Sarvam 105B",
         model: SARVAM_MODELS.llm,
         timeoutMs: DEFAULT_TIMEOUTS_MS.llm,
-        inputTokens: (r) => r.usage?.prompt_tokens,
+        inputTokens: promptTokens,
       },
       (client) =>
         client.chat.completionsV2({

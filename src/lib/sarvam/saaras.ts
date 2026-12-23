@@ -41,7 +41,7 @@ function isRawPcm(contentType: string, filename: string): boolean {
 
 export async function transcribeAudio(input: TranscribeInput): Promise<TranscribeResult> {
   const isHinglish = input.lang === "hinglish";
-  const languageCode: SarvamAI.SpeechToTextLanguage = isHinglish ? "hi-IN" : input.lang;
+  const languageCode: SarvamAI.SpeechToTextLanguage = input.lang === "hinglish" ? "hi-IN" : input.lang;
   const mode: SarvamAI.Mode = isHinglish ? "codemix" : "transcribe";
   const keyterms = cleanKeyterms(input.keyterms);
   const rawPcm = isRawPcm(input.contentType, input.filename);

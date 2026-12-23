@@ -17,8 +17,7 @@ import {
   DEFAULT_TIMEOUTS_MS,
   NoKeyError,
   SARVAM_MODELS,
-  SarvamRequestError,
-} from "./client";
+  SarvamRequestError, promptTokens } from "./client";
 
 const MIN_SURVIVING_IDEAS = 6;
 const QUESTION_BATCH_SIZE = 5;
@@ -356,7 +355,7 @@ async function generateQuestionsForBatch(
         model: SARVAM_MODELS.llm,
         timeoutMs: DEFAULT_TIMEOUTS_MS.llmQuestions,
         retryDelayMs,
-        inputTokens: (r) => r.usage?.prompt_tokens,
+        inputTokens: promptTokens,
       },
       (client) =>
         client.chat.completionsV2({
@@ -442,7 +441,7 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
       model: SARVAM_MODELS.llm,
       timeoutMs: DEFAULT_TIMEOUTS_MS.llmOutline,
       retryDelayMs: input.retryDelayMs,
-      inputTokens: (r) => r.usage?.prompt_tokens,
+      inputTokens: promptTokens,
     },
     (client) =>
       client.chat.completionsV2({
@@ -470,13 +469,14 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
   let parsed = parseOutline(firstContent);
 
   if (!parsed.ok) {
+    const outlineErrors = parsed.error;
     const repair = await callSarvam(
       {
         product: "Sarvam 105B",
         model: SARVAM_MODELS.llm,
         timeoutMs: DEFAULT_TIMEOUTS_MS.llmOutline,
         retryDelayMs: input.retryDelayMs,
-        inputTokens: (r) => r.usage?.prompt_tokens,
+        inputTokens: promptTokens,
       },
       (client) =>
         client.chat.completionsV2({
@@ -498,7 +498,7 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
               role: "user",
               content: JSON.stringify({
                 ...dataPayload,
-                validation_errors: parsed.error,
+                validation_errors: outlineErrors,
                 previous_output: firstContent.slice(0, 12_000),
               }),
             },
@@ -660,7 +660,7 @@ export async function planPen(input: PlanPenInput): Promise<{ raw: string; trace
       model: SARVAM_MODELS.llmConversations,
       timeoutMs: DEFAULT_TIMEOUTS_MS.planner,
       retryDelayMs: input.retryDelayMs,
-      inputTokens: (r) => r.usage?.prompt_tokens,
+      inputTokens: promptTokens,
     },
     (client) =>
       client.chat.completionsV2({
@@ -728,7 +728,7 @@ export async function explainPassage(
       model: SARVAM_MODELS.llmConversations,
       timeoutMs: DEFAULT_TIMEOUTS_MS.planner,
       retryDelayMs: input.retryDelayMs,
-      inputTokens: (r) => r.usage?.prompt_tokens,
+      inputTokens: promptTokens,
     },
     (client) =>
       client.chat.completionsV2({
