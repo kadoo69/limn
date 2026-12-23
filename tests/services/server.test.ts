@@ -283,7 +283,7 @@ describe("rateLimit", () => {
     expect(RATE_LIMITS.transcribe.limit).toBe(150);
     expect(RATE_LIMITS.ingestStart.limit).toBe(18);
     expect(RATE_LIMITS.ingestStatus.limit).toBe(300);
-    expect(RATE_LIMITS.compile.limit).toBe(5);
+    expect(RATE_LIMITS.compile.limit).toBe(12);
 
     const t0 = 1_700_000_000_000;
     for (let i = 0; i < 40; i += 1) {
