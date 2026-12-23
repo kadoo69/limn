@@ -354,6 +354,53 @@ describe("socratic engine: level rules, anti-cheat, misses, review, and purity",
     expect(seenNodeIds.size).toBeGreaterThanOrEqual(2);
   });
 
+  it("redirects to probe_narrower on the strongest contradicted other idea when the target is ignored, with no miss on target", () => {
+    const graph = createSampleGraph();
+    const session = {
+      ...newSession(graph),
+      currentAction: "next_bottleneck" as const,
+      currentNodeId: "n_plasticity",
+    };
+
+    const res = advance(graph, session, {
+      transcript: "Conscious focus always gets stronger as habits become automatic.",
+      source: "typed",
+      scored: [
+        makeScored("n_plasticity", { explained: 0.05, mentioned: 0.05, contradicted: 0.0, absent: 0.9 }),
+        makeScored("n_flywheel", { contradicted: 0.78, explained: 0.05, mentioned: 0.05, absent: 0.12 }),
+        makeScored("n_attention", { contradicted: 0.95, explained: 0.0, mentioned: 0.02, absent: 0.03 }),
+      ],
+      cheat: 0,
+      command: null,
+      prismMs: 40,
+    });
+
+    expect(res.next.action).toBe("probe_narrower");
+    expect(res.next.nodeId).toBe("n_attention");
+    expect(res.session.beliefs.n_attention.attempts).toBe(1);
+    expect(res.session.beliefs.n_attention.status).toBe("misconception");
+    expect(res.session.beliefs.n_plasticity.attempts).toBe(0);
+
+    // During reveal_and_retest, the rule does not override moving on.
+    const revealSession = {
+      ...newSession(graph),
+      currentAction: "reveal_and_retest" as const,
+      currentNodeId: "n_plasticity",
+    };
+    const afterReveal = advance(graph, revealSession, {
+      transcript: "Conscious focus always gets stronger as habits become automatic.",
+      source: "typed",
+      scored: [
+        makeScored("n_attention", { contradicted: 0.95, explained: 0.0, mentioned: 0.02, absent: 0.03 }),
+      ],
+      cheat: 0,
+      command: null,
+      prismMs: 40,
+    });
+    expect(afterReveal.next.action).toBe("next_bottleneck");
+    expect(afterReveal.next.nodeId).not.toBe("n_plasticity");
+  });
+
   it("handles commands (just_tell_me not a miss, harder/easier thresholds, command with no current idea) and empty transcript", () => {
     const graph = createSampleGraph();
     const s0 = newSession(graph);

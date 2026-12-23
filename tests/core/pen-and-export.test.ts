@@ -211,6 +211,37 @@ describe("pen script parser and gate", () => {
     expect(misRedline.author).toBe("planner");
   });
 
+  it("drops disallowed OPEN on its own and allows OPEN only where UNDERLINE is allowed", () => {
+    const graph = createSampleGraph();
+    const session = newSession(graph);
+
+    // On next_bottleneck with no misconception, OPEN is dropped alone while the planner script still runs.
+    const blockedOpen = gateScript(
+      "OPEN n_plasticity\nSAY Why must living tissue both yield and hold shape?",
+      { graph, session, action: "next_bottleneck", nodeId: "n_plasticity" }
+    );
+    expect(blockedOpen.author).toBe("planner");
+    expect(blockedOpen.commands.some((c) => c.op === "open")).toBe(false);
+    expect(blockedOpen.commands[0]).toEqual({ op: "circle", nodeId: "n_plasticity" });
+    expect(blockedOpen.rejected).toHaveLength(1);
+
+    // Allowed on point_to_passage, reveal_and_retest, misconception, and explain mode.
+    const passageOpen = gateScript(
+      "OPEN n_plasticity\nSAY What property does this line point to?",
+      { graph, session, action: "point_to_passage", nodeId: "n_plasticity" }
+    );
+    expect(passageOpen.author).toBe("planner");
+    expect(passageOpen.commands.some((c) => c.op === "open")).toBe(true);
+
+    const explainOpen = gateScript(
+      "OPEN n_plasticity\nSAY Plasticity means tissue yields gradually and keeps its new form.",
+      { graph, session, action: "next_bottleneck", nodeId: "n_plasticity", mode: "explain" }
+    );
+    expect(explainOpen.author).toBe("planner");
+    expect(explainOpen.commands.some((c) => c.op === "open")).toBe(true);
+    expect(explainOpen.commands.some((c) => c.op === "circle")).toBe(false);
+  });
+
   it("builds valid authoredScript fallbacks with fresh question after reveal and no em dashes", () => {
     const graph = createSampleGraph();
     const session = newSession(graph);
