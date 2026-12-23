@@ -1,0 +1,365 @@
+{
+  "id": "adam-smith-division-of-labour",
+  "title": "The Wealth of Nations",
+  "chapter": "Book I, Chapters I to III (selections)",
+  "author": "Adam Smith",
+  "year": "1776",
+  "language": "en-IN",
+  "sourceNote": "Selected paragraphs, copied by script from Project Gutenberg eBook #3300 (https://www.gutenberg.org/ebooks/3300). Public domain: Adam Smith died in 1790. One bracketed editorial note is removed, some paragraphs are left out, and the page numbers are DeepRead's own.",
+  "sourceType": "sample",
+  "mapAuthor": "Claude, checked against the text by code",
+  "pages": [
+    {
+      "page": 1,
+      "text": "The greatest improvements in the productive powers of labour, and the greater part of the skill, dexterity, and judgment, with which it is anywhere directed, or applied, seem to have been the effects of the division of labour. The effects of the division of labour, in the general business of society, will be more easily understood, by considering in what manner it operates in some particular manufactures. It is commonly supposed to be carried furthest in some very trifling ones; not perhaps that it really is carried further in them than in others of more importance: but in those trifling manufactures which are destined to supply the small wants of but a small number of people, the whole number of workmen must necessarily be small; and those employed in every different branch of the work can often be collected into the same workhouse, and placed at once under the view of the spectator.\n\nTo take an example, therefore, from a very trifling manufacture, but one in which the division of labour has been very often taken notice of, the trade of a pin-maker: a workman not educated to this business (which the division of labour has rendered a distinct trade), nor acquainted with the use of the machinery employed in it (to the invention of which the same division of labour has probably given occasion), could scarce, perhaps, with his utmost industry, make one pin in a day, and certainly could not make twenty. But in the way in which this business is now carried on, not only the whole work is a peculiar trade, but it is divided into a number of branches, of which the greater part are likewise peculiar trades."
+    },
+    {
+      "page": 2,
+      "text": "One man draws out the wire; another straights it; a third cuts it; a fourth points it; a fifth grinds it at the top for receiving the head; to make the head requires two or three distinct operations; to put it on is a peculiar business; to whiten the pins is another; it is even a trade by itself to put them into the paper; and the important business of making a pin is, in this manner, divided into about eighteen distinct operations, which, in some manufactories, are all performed by distinct hands, though in others the same man will sometimes perform two or three of them. I have seen a small manufactory of this kind, where ten men only were employed, and where some of them consequently performed two or three distinct operations. But though they were very poor, and therefore but indifferently accommodated with the necessary machinery, they could, when they exerted themselves, make among them about twelve pounds of pins in a day. There are in a pound upwards of four thousand pins of a middling size. Those ten persons, therefore, could make among them upwards of forty-eight thousand pins in a day. Each person, therefore, making a tenth part of forty-eight thousand pins, might be considered as making four thousand eight hundred pins in a day. But if they had all wrought separately and independently, and without any of them having been educated to this peculiar business, they certainly could not each of them have made twenty, perhaps not one pin in a day; that is, certainly, not the two hundred and fortieth, perhaps not the four thousand eight hundredth, part of what they are at present capable of performing, in consequence of a proper division and combination of their different operations."
+    },
+    {
+      "page": 3,
+      "text": "This great increase in the quantity of work, which, in consequence of the division of labour, the same number of people are capable of performing, is owing to three different circumstances; first, to the increase of dexterity in every particular workman; secondly, to the saving of the time which is commonly lost in passing from one species of work to another; and, lastly, to the invention of a great number of machines which facilitate and abridge labour, and enable one man to do the work of many.\n\nFirst, the improvement of the dexterity of the workmen, necessarily increases the quantity of the work he can perform; and the division of labour, by reducing every man’s business to some one simple operation, and by making this operation the sole employment of his life, necessarily increases very much the dexterity of the workman. A common smith, who, though accustomed to handle the hammer, has never been used to make nails, if, upon some particular occasion, he is obliged to attempt it, will scarce, I am assured, be able to make above two or three hundred nails in a day, and those, too, very bad ones. A smith who has been accustomed to make nails, but whose sole or principal business has not been that of a nailer, can seldom, with his utmost diligence, make more than eight hundred or a thousand nails in a day. I have seen several boys, under twenty years of age, who had never exercised any other trade but that of making nails, and who, when they exerted themselves, could make, each of them, upwards of two thousand three hundred nails in a day. The making of a nail, however, is by no means one of the simplest operations. The same person blows the bellows, stirs or mends the fire as there is occasion, heats the iron, and forges every part of the nail: in forging the head, too, he is obliged to change his tools."
+    },
+    {
+      "page": 4,
+      "text": "The different operations into which the making of a pin, or of a metal button, is subdivided, are all of them much more simple, and the dexterity of the person, of whose life it has been the sole business to perform them, is usually much greater. The rapidity with which some of the operations of those manufactures are performed, exceeds what the human hand could, by those who had never seen them, be supposed capable of acquiring.\n\nSecondly, the advantage which is gained by saving the time commonly lost in passing from one sort of work to another, is much greater than we should at first view be apt to imagine it. It is impossible to pass very quickly from one kind of work to another, that is carried on in a different place, and with quite different tools. A country weaver, who cultivates a small farm, must lose a good deal of time in passing from his loom to the field, and from the field to his loom. When the two trades can be carried on in the same workhouse, the loss of time is, no doubt, much less. It is, even in this case, however, very considerable. A man commonly saunters a little in turning his hand from one sort of employment to another. When he first begins the new work, he is seldom very keen and hearty; his mind, as they say, does not go to it, and for some time he rather trifles than applies to good purpose. The habit of sauntering, and of indolent careless application, which is naturally, or rather necessarily, acquired by every country workman who is obliged to change his work and his tools every half hour, and to apply his hand in twenty different ways almost every day of his life, renders him almost always slothful and lazy, and incapable of any vigorous application, even on the most pressing occasions."
+    },
+    {
+      "page": 5,
+      "text": "Independent, therefore, of his deficiency in point of dexterity, this cause alone must always reduce considerably the quantity of work which he is capable of performing.\n\nThirdly, and lastly, everybody must be sensible how much labour is facilitated and abridged by the application of proper machinery. It is unnecessary to give any example. I shall only observe, therefore, that the invention of all those machines by which labour is so much facilitated and abridged, seems to have been originally owing to the division of labour. Men are much more likely to discover easier and readier methods of attaining any object, when the whole attention of their minds is directed towards that single object, than when it is dissipated among a great variety of things. But, in consequence of the division of labour, the whole of every man’s attention comes naturally to be directed towards some one very simple object. It is naturally to be expected, therefore, that some one or other of those who are employed in each particular branch of labour should soon find out easier and readier methods of performing their own particular work, whenever the nature of it admits of such improvement. A great part of the machines made use of in those manufactures in which labour is most subdivided, were originally the invention of common workmen, who, being each of them employed in some very simple operation, naturally turned their thoughts towards finding out easier and readier methods of performing it. Whoever has been much accustomed to visit such manufactures, must frequently have been shewn very pretty machines, which were the inventions of such workmen, in order to facilitate and quicken their own particular part of the work. In the first fire engines, a boy was constantly employed to open and shut alternately the communication between the boiler and the cylinder, according as the piston either ascended or descended."
+    },
+    {
+      "page": 6,
+      "text": "One of those boys, who loved to play with his companions, observed that, by tying a string from the handle of the valve which opened this communication to another part of the machine, the valve would open and shut without his assistance, and leave him at liberty to divert himself with his play-fellows. One of the greatest improvements that has been made upon this machine, since it was first invented, was in this manner the discovery of a boy who wanted to save his own labour.\n\nIt is the great multiplication of the productions of all the different arts, in consequence of the division of labour, which occasions, in a well-governed society, that universal opulence which extends itself to the lowest ranks of the people. Every workman has a great quantity of his own work to dispose of beyond what he himself has occasion for; and every other workman being exactly in the same situation, he is enabled to exchange a great quantity of his own goods for a great quantity or, what comes to the same thing, for the price of a great quantity of theirs. He supplies them abundantly with what they have occasion for, and they accommodate him as amply with what he has occasion for, and a general plenty diffuses itself through all the different ranks of the society.\n\nThis division of labour, from which so many advantages are derived, is not originally the effect of any human wisdom, which foresees and intends that general opulence to which it gives occasion. It is the necessary, though very slow and gradual, consequence of a certain propensity in human nature, which has in view no such extensive utility; the propensity to truck, barter, and exchange one thing for another.\n\nWhether this propensity be one of those original principles in human nature, of which no further account can be given, or whether, as seems more probable, it be the necessary consequence of the faculties of reason and speech, it belongs not to our present subject to inquire."
+    },
+    {
+      "page": 7,
+      "text": "It is common to all men, and to be found in no other race of animals, which seem to know neither this nor any other species of contracts. Two greyhounds, in running down the same hare, have sometimes the appearance of acting in some sort of concert. Each turns her towards his companion, or endeavours to intercept her when his companion turns her towards himself. This, however, is not the effect of any contract, but of the accidental concurrence of their passions in the same object at that particular time. Nobody ever saw a dog make a fair and deliberate exchange of one bone for another with another dog. Nobody ever saw one animal, by its gestures and natural cries signify to another, this is mine, that yours; I am willing to give this for that. When an animal wants to obtain something either of a man, or of another animal, it has no other means of persuasion, but to gain the favour of those whose service it requires. A puppy fawns upon its dam, and a spaniel endeavours, by a thousand attractions, to engage the attention of its master who is at dinner, when it wants to be fed by him. Man sometimes uses the same arts with his brethren, and when he has no other means of engaging them to act according to his inclinations, endeavours by every servile and fawning attention to obtain their good will. He has not time, however, to do this upon every occasion. In civilized society he stands at all times in need of the co-operation and assistance of great multitudes, while his whole life is scarce sufficient to gain the friendship of a few persons. In almost every other race of animals, each individual, when it is grown up to maturity, is entirely independent, and in its natural state has occasion for the assistance of no other living creature."
+    },
+    {
+      "page": 8,
+      "text": "But man has almost constant occasion for the help of his brethren, and it is in vain for him to expect it from their benevolence only. He will be more likely to prevail if he can interest their self-love in his favour, and shew them that it is for their own advantage to do for him what he requires of them. Whoever offers to another a bargain of any kind, proposes to do this. Give me that which I want, and you shall have this which you want, is the meaning of every such offer; and it is in this manner that we obtain from one another the far greater part of those good offices which we stand in need of. It is not from the benevolence of the butcher, the brewer, or the baker that we expect our dinner, but from their regard to their own interest. We address ourselves, not to their humanity, but to their self-love, and never talk to them of our own necessities, but of their advantages. Nobody but a beggar chooses to depend chiefly upon the benevolence of his fellow-citizens. Even a beggar does not depend upon it entirely. The charity of well-disposed people, indeed, supplies him with the whole fund of his subsistence. But though this principle ultimately provides him with all the necessaries of life which he has occasion for, it neither does nor can provide him with them as he has occasion for them. The greater part of his occasional wants are supplied in the same manner as those of other people, by treaty, by barter, and by purchase. With the money which one man gives him he purchases food. The old clothes which another bestows upon him he exchanges for other clothes which suit him better, or for lodging, or for food, or for money, with which he can buy either food, clothes, or lodging, as he has occasion."
+    },
+    {
+      "page": 9,
+      "text": "As it is by treaty, by barter, and by purchase, that we obtain from one another the greater part of those mutual good offices which we stand in need of, so it is this same trucking disposition which originally gives occasion to the division of labour. In a tribe of hunters or shepherds, a particular person makes bows and arrows, for example, with more readiness and dexterity than any other. He frequently exchanges them for cattle or for venison, with his companions; and he finds at last that he can, in this manner, get more cattle and venison, than if he himself went to the field to catch them. From a regard to his own interest, therefore, the making of bows and arrows grows to be his chief business, and he becomes a sort of armourer. Another excels in making the frames and covers of their little huts or moveable houses. He is accustomed to be of use in this way to his neighbours, who reward him in the same manner with cattle and with venison, till at last he finds it his interest to dedicate himself entirely to this employment, and to become a sort of house-carpenter. In the same manner a third becomes a smith or a brazier; a fourth, a tanner or dresser of hides or skins, the principal part of the clothing of savages. And thus the certainty of being able to exchange all that surplus part of the produce of his own labour, which is over and above his own consumption, for such parts of the produce of other men’s labour as he may have occasion for, encourages every man to apply himself to a particular occupation, and to cultivate and bring to perfection whatever talent or genius he may possess for that particular species of business."
+    },
+    {
+      "page": 10,
+      "text": "The difference of natural talents in different men, is, in reality, much less than we are aware of; and the very different genius which appears to distinguish men of different professions, when grown up to maturity, is not upon many occasions so much the cause, as the effect of the division of labour. The difference between the most dissimilar characters, between a philosopher and a common street porter, for example, seems to arise not so much from nature, as from habit, custom, and education. When they came in to the world, and for the first six or eight years of their existence, they were, perhaps, very much alike, and neither their parents nor play-fellows could perceive any remarkable difference. About that age, or soon after, they come to be employed in very different occupations. The difference of talents comes then to be taken notice of, and widens by degrees, till at last the vanity of the philosopher is willing to acknowledge scarce any resemblance. But without the disposition to truck, barter, and exchange, every man must have procured to himself every necessary and conveniency of life which he wanted. All must have had the same duties to perform, and the same work to do, and there could have been no such difference of employment as could alone give occasion to any great difference of talents.\n\nAs it is the power of exchanging that gives occasion to the division of labour, so the extent of this division must always be limited by the extent of that power, or, in other words, by the extent of the market. When the market is very small, no person can have any encouragement to dedicate himself entirely to one employment, for want of the power to exchange all that surplus part of the produce of his own labour, which is over and above his own consumption, for such parts of the produce of other men’s labour as he has occasion for."
+    },
+    {
+      "page": 11,
+      "text": "Since such, therefore, are the advantages of water-carriage, it is natural that the first improvements of art and industry should be made where this conveniency opens the whole world for a market to the produce of every sort of labour, and that they should always be much later in extending themselves into the inland parts of the country. The inland parts of the country can for a long time have no other market for the greater part of their goods, but the country which lies round about them, and separates them from the sea-coast, and the great navigable rivers. The extent of the market, therefore, must for a long time be in proportion to the riches and populousness of that country, and consequently their improvement must always be posterior to the improvement of that country. In our North American colonies, the plantations have constantly followed either the sea-coast or the banks of the navigable rivers, and have scarce anywhere extended themselves to any considerable distance from both."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "division",
+      "title": "Splitting one trade",
+      "summary": "Making one thing can be split into many distinct operations done by different people.",
+      "keyMechanism": "The work of one product is divided into separate simple operations, each done as its own job, as in pin making.",
+      "commonMisconception": "Division of labour only means different people making different finished products from start to end.",
+      "verbatimPassage": "One man draws out the wire; another straights it; a third cuts it; a fourth points it; a fifth grinds it at the top for receiving the head; to make the head requires two or three distinct operations; to put it on is a peculiar business",
+      "pageNumber": 2,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What does Smith mean by dividing labour inside a workshop?",
+        "narrower": "In the pin shop, does any one worker make a whole pin?",
+        "devil": "Is a surgeon who only operates on knees an example? Say what would make it one or not.",
+        "fresh": "Describe how a sandwich shop would look if it worked like the pin makers."
+      }
+    },
+    {
+      "id": "output",
+      "title": "Output multiplied enormously",
+      "summary": "Dividing the work lets the same number of people make vastly more.",
+      "keyMechanism": "The same workers produce many times more together than separately, as ten pin makers make tens of thousands of pins a day against a handful alone.",
+      "commonMisconception": "The gain comes from workers working longer hours.",
+      "verbatimPassage": "Those ten persons, therefore, could make among them upwards of forty-eight thousand pins in a day.",
+      "pageNumber": 2,
+      "grounded": true,
+      "depth": 1,
+      "questions": {
+        "open": "What difference does splitting the work make to how much gets made?",
+        "narrower": "Compare one untrained man working alone with his share in the pin shop.",
+        "devil": "If ten people each made whole pins with the same machines, would the gap vanish?",
+        "fresh": "Why can a small team sometimes outproduce a much larger crowd of lone workers?"
+      }
+    },
+    {
+      "id": "dexterity",
+      "title": "Dexterity through repetition",
+      "summary": "Doing one simple operation all the time makes a worker very quick and skilled at it.",
+      "keyMechanism": "Reducing each job to one simple operation and making it the sole employment greatly increases dexterity, so more work gets done.",
+      "commonMisconception": "Workers become more skilled by rotating through every operation.",
+      "verbatimPassage": "the division of labour, by reducing every man’s business to some one simple operation, and by making this operation the sole employment of his life, necessarily increases very much the dexterity of the workman.",
+      "pageNumber": 3,
+      "grounded": true,
+      "depth": 1,
+      "questions": {
+        "open": "Why does a worker get more done when the job is narrowed?",
+        "narrower": "Why can boys who only make nails beat a smith who makes them now and then?",
+        "devil": "Could narrowing a job too far lower skill? What would Smith need to show?",
+        "fresh": "What happens to your speed if you fold only envelopes for a month?"
+      }
+    },
+    {
+      "id": "time-saved",
+      "title": "No time lost switching",
+      "summary": "Staying at one task avoids the time wasted moving between kinds of work.",
+      "keyMechanism": "Passing from one kind of work to another costs time through changing place and tools, and through sauntering and slow restarting, which division removes.",
+      "commonMisconception": "The only time lost in switching is the walk between places.",
+      "verbatimPassage": "the advantage which is gained by saving the time commonly lost in passing from one sort of work to another, is much greater than we should at first view be apt to imagine it.",
+      "pageNumber": 4,
+      "grounded": true,
+      "depth": 1,
+      "questions": {
+        "open": "Besides skill, what does a worker save by not changing jobs?",
+        "narrower": "What happens to a man in the first minutes after he changes from one task to another?",
+        "devil": "If both tasks are done at the same bench, is there still any loss? Why?",
+        "fresh": "Why might answering messages while writing slow both down?"
+      }
+    },
+    {
+      "id": "machines",
+      "title": "Machines that save labour",
+      "summary": "Attention fixed on one simple task leads to the invention of machines.",
+      "keyMechanism": "When a person attends to one simple object they are more likely to find easier methods, so the division of labour gives rise to machines that let one do the work of many.",
+      "commonMisconception": "Smith says machines come first and then cause the division of labour.",
+      "verbatimPassage": "Men are much more likely to discover easier and readier methods of attaining any object, when the whole attention of their minds is directed towards that single object, than when it is dissipated among a great variety of things.",
+      "pageNumber": 5,
+      "grounded": true,
+      "depth": 1,
+      "questions": {
+        "open": "How does dividing work lead to new machines?",
+        "narrower": "Who is most likely to spot a shortcut in a job, and why them?",
+        "devil": "Many machines are designed by people who never did the job. Does that break the argument?",
+        "fresh": "Why would someone who tightens one screw all day think of a better tool?"
+      }
+    },
+    {
+      "id": "worker-invents",
+      "title": "Workers invent improvements",
+      "summary": "Ordinary workers, such as a boy at a fire engine, devised improvements to save their own effort.",
+      "keyMechanism": "Common workmen busy with one simple operation invented ways to ease it, like the boy who tied a string from the valve so it worked itself.",
+      "commonMisconception": "All the improvements were made by trained engineers and philosophers.",
+      "verbatimPassage": "One of those boys, who loved to play with his companions, observed that, by tying a string from the handle of the valve which opened this communication to another part of the machine, the valve would open and shut without his assistance, and leave him at liberty to divert himself with his play-fellows.",
+      "pageNumber": 6,
+      "grounded": true,
+      "depth": 2,
+      "questions": {
+        "open": "Give Smith's kind of evidence that the worker himself can be an inventor.",
+        "narrower": "What did the boy at the engine want, and what did that lead to?",
+        "devil": "Was the boy helped by the division of labour or merely lazy? Defend one view.",
+        "fresh": "Think of a shortcut someone found because a task bored them. How does it fit Smith?"
+      }
+    },
+    {
+      "id": "opulence",
+      "title": "Plenty reaching everyone",
+      "summary": "Multiplied output, exchanged, spreads plenty down to the lowest ranks.",
+      "keyMechanism": "Each worker has much surplus beyond his own need and exchanges it for the surplus of others, so a general plenty spreads through all ranks in a well governed society.",
+      "commonMisconception": "In Smith's account the extra output only enriches owners and never reaches ordinary people.",
+      "verbatimPassage": "Every workman has a great quantity of his own work to dispose of beyond what he himself has occasion for; and every other workman being exactly in the same situation, he is enabled to exchange a great quantity of his own goods for a great quantity or, what comes to the same thing, for the price of a great quantity of theirs.",
+      "pageNumber": 6,
+      "grounded": true,
+      "depth": 2,
+      "questions": {
+        "open": "How does more output in each trade end up helping ordinary people?",
+        "narrower": "What does a worker do with the pins he has no use for?",
+        "devil": "Smith adds a well governed society. What could go wrong without that?",
+        "fresh": "Why can a poor person today own things a lone craftsman could never make?"
+      }
+    },
+    {
+      "id": "propensity",
+      "title": "Propensity to exchange",
+      "summary": "A human tendency to barter and exchange, not foresight, gives rise to the division of labour.",
+      "keyMechanism": "The division of labour is not planned by wisdom but follows slowly from a human propensity to truck, barter and exchange, not found in other animals.",
+      "commonMisconception": "Someone wise foresaw the gains and designed the division of labour.",
+      "verbatimPassage": "It is the necessary, though very slow and gradual, consequence of a certain propensity in human nature, which has in view no such extensive utility; the propensity to truck, barter, and exchange one thing for another.",
+      "pageNumber": 6,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "Where does the division of labour come from in the first place, according to Smith?",
+        "narrower": "Did anyone plan it for the general good? What does Smith point to instead?",
+        "devil": "Animals hunt together. Why does Smith say that is not the same thing?",
+        "fresh": "Why do children swap cards without being taught any economics?"
+      }
+    },
+    {
+      "id": "self-interest",
+      "title": "Appeal to self-interest",
+      "summary": "We get what we need from others by showing them their own advantage.",
+      "keyMechanism": "We need many people constantly and cannot rely on benevolence, so we bargain by appealing to their self-love, as with butcher, brewer and baker.",
+      "commonMisconception": "Smith says people never act from kindness and greed is the only human motive.",
+      "verbatimPassage": "It is not from the benevolence of the butcher, the brewer, or the baker that we expect our dinner, but from their regard to their own interest.",
+      "pageNumber": 8,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "How do people get what they need from strangers, on Smith's account?",
+        "narrower": "Why does your baker get up early to bake, if not for your sake?",
+        "devil": "A family shares food with no bargain. Does that refute Smith?",
+        "fresh": "You want a stranger to fix your phone. What do you offer, and why that?"
+      }
+    },
+    {
+      "id": "specialise",
+      "title": "Exchange breeds specialisation",
+      "summary": "Being sure of exchanging the surplus encourages each person to take up one occupation.",
+      "keyMechanism": "Because a person can exchange what they do not consume for the produce of others, it pays to devote themselves to one business, like the bow maker.",
+      "commonMisconception": "People specialise first because of inborn talent, whether or not they can trade.",
+      "verbatimPassage": "And thus the certainty of being able to exchange all that surplus part of the produce of his own labour, which is over and above his own consumption, for such parts of the produce of other men’s labour as he may have occasion for, encourages every man to apply himself to a particular occupation, and to cultivate and bring to perfection whatever talent or genius he may possess for that particular species of business.",
+      "pageNumber": 9,
+      "grounded": true,
+      "depth": 1,
+      "questions": {
+        "open": "Why would someone stop doing everything and take up just one trade?",
+        "narrower": "The bow maker cannot eat bows. What makes it safe for him to make only bows?",
+        "devil": "On a desert island alone, would a gifted bow maker specialise?",
+        "fresh": "Why can a village now support a full time baker when a lone family cannot?"
+      }
+    },
+    {
+      "id": "talent-effect",
+      "title": "Talent as an effect",
+      "summary": "Differences between professions are more the result of the division of labour than its cause.",
+      "keyMechanism": "People start much alike and their different talents grow from habit, custom and education in different occupations, which exchange made possible.",
+      "commonMisconception": "Great natural differences in talent are the main cause of the division of labour.",
+      "verbatimPassage": "the very different genius which appears to distinguish men of different professions, when grown up to maturity, is not upon many occasions so much the cause, as the effect of the division of labour.",
+      "pageNumber": 10,
+      "grounded": true,
+      "depth": 2,
+      "questions": {
+        "open": "What does Smith say about where the differences between a philosopher and a porter come from?",
+        "narrower": "What were the two like at six years old, on his account?",
+        "devil": "Some children show clear gifts early. How much of Smith's claim survives?",
+        "fresh": "Would identical twins raised for different trades end up alike? Why?"
+      }
+    },
+    {
+      "id": "market-extent",
+      "title": "Limited by the market",
+      "summary": "How far work can be divided depends on how large the market is.",
+      "keyMechanism": "Since exchange gives rise to division, a small market cannot absorb the surplus of one person, so no one can specialise fully.",
+      "commonMisconception": "Any place can divide labour as far as it likes if the workers are willing.",
+      "verbatimPassage": "As it is the power of exchanging that gives occasion to the division of labour, so the extent of this division must always be limited by the extent of that power, or, in other words, by the extent of the market.",
+      "pageNumber": 10,
+      "grounded": true,
+      "depth": 2,
+      "questions": {
+        "open": "What puts a limit on how finely work can be divided?",
+        "narrower": "If only ten families could ever buy from you, could you make only nails?",
+        "devil": "Could a tiny village with one very skilled worker still divide labour deeply?",
+        "fresh": "Why does a big city have shops that sell only one kind of thing?"
+      }
+    },
+    {
+      "id": "water-carriage",
+      "title": "Water opens markets",
+      "summary": "Cheap transport by water widens the market, so industry improves first on coasts and rivers.",
+      "keyMechanism": "Water carriage opens a far larger market for every kind of labour, so art and industry improve first where it is available.",
+      "commonMisconception": "Industry grew first by water because river people are cleverer or need water to run machines.",
+      "verbatimPassage": "it is natural that the first improvements of art and industry should be made where this conveniency opens the whole world for a market to the produce of every sort of labour",
+      "pageNumber": 11,
+      "grounded": true,
+      "depth": 3,
+      "questions": {
+        "open": "Why did Smith expect industry to develop first near coasts and rivers?",
+        "narrower": "What does a boat change about the number of people you can sell to?",
+        "devil": "Railways and the internet did not exist for Smith. What would his argument say about them?",
+        "fresh": "A new port opens in a sleepy town. What should happen to the trades there?"
+      }
+    },
+    {
+      "id": "inland-late",
+      "title": "Inland improves later",
+      "summary": "Inland regions lag because their market is only the surrounding country.",
+      "keyMechanism": "Cut off from sea and rivers, inland areas can sell mostly nearby, so their market follows local riches and people, and their improvement comes later.",
+      "commonMisconception": "Inland areas lag because their land is poor or their people unwilling.",
+      "verbatimPassage": "The inland parts of the country can for a long time have no other market for the greater part of their goods, but the country which lies round about them, and separates them from the sea-coast, and the great navigable rivers.",
+      "pageNumber": 11,
+      "grounded": true,
+      "depth": 4,
+      "questions": {
+        "open": "Why would places far from water fall behind?",
+        "narrower": "Who can an inland craftsman actually sell to?",
+        "devil": "A landlocked region grows very rich. What must have changed, if Smith is right?",
+        "fresh": "What did the position of the American settlements along rivers show?"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "division",
+      "to": "output",
+      "relation": "requires"
+    },
+    {
+      "from": "division",
+      "to": "dexterity",
+      "relation": "requires"
+    },
+    {
+      "from": "division",
+      "to": "time-saved",
+      "relation": "requires"
+    },
+    {
+      "from": "division",
+      "to": "machines",
+      "relation": "requires"
+    },
+    {
+      "from": "machines",
+      "to": "worker-invents",
+      "relation": "requires"
+    },
+    {
+      "from": "output",
+      "to": "opulence",
+      "relation": "requires"
+    },
+    {
+      "from": "propensity",
+      "to": "specialise",
+      "relation": "requires"
+    },
+    {
+      "from": "self-interest",
+      "to": "specialise",
+      "relation": "requires"
+    },
+    {
+      "from": "division",
+      "to": "specialise",
+      "relation": "requires"
+    },
+    {
+      "from": "specialise",
+      "to": "talent-effect",
+      "relation": "requires"
+    },
+    {
+      "from": "specialise",
+      "to": "market-extent",
+      "relation": "requires"
+    },
+    {
+      "from": "market-extent",
+      "to": "water-carriage",
+      "relation": "requires"
+    },
+    {
+      "from": "water-carriage",
+      "to": "inland-late",
+      "relation": "requires"
+    }
+  ],
+  "droppedUngroundedCount": 0
+}
