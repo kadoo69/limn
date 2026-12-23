@@ -3,6 +3,7 @@ import type {
   FollowRequest, FollowResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, Lang, SpeakRequest,
   SpeakResponse, SpeechLang, TranscribeResponse, TranslateRequest, TranslateResponse, TurnRequest, TurnResponse,
 } from "@/lib/types";
+import { aroundPassages } from "./chapter";
 
 export class ApiError extends Error {
   constructor(readonly code: string, readonly status: number, message: string) {
@@ -20,7 +21,8 @@ export function explainError(error: unknown): string {
     return "The Sarvam credit for this demo has run out. Reading, the map and the prepared questions still work.";
   }
   if (error.status === 429) return "That was a lot of requests in a short time. Wait a minute, then try again.";
-  if (error.code === "TIMEOUT") return "This is taking too long. Your words are kept, so you can send them again.";
+  if (error.code === "INVALID_MODEL_OUTPUT") return "Sarvam's answer came back in a form Limn could not use. Send your words again.";
+  if (error.code === "TIMEOUT") return "Sarvam took too long to answer. Your words are kept, so you can send them again.";
   if (error.code === "OFFLINE") return "The connection dropped. Your words are kept, so you can send them again.";
   if (error.status >= 400 && error.status < 500 && error.message) return error.message;
   return "Sarvam did not answer. Your words are kept, so you can send them again.";
@@ -64,8 +66,19 @@ function post<T>(path: string, body: unknown, timeoutMs = 30_000, signal?: Abort
   return call<T>(path, init, timeoutMs, signal);
 }
 
-export function refOf(book: BookGraph): BookRef {
-  return book.sourceType === "sample" ? { bookId: book.id } : { book };
+const trimmed = new WeakMap<BookGraph, Map<string, BookGraph>>();
+
+/**
+ * Samples go by name. An added chapter goes with only the text its ideas stand on, and only one topic's ideas when
+ * a topic is open, so a long chapter answers as fast as a short one.
+ */
+export function refOf(book: BookGraph, topicId?: string | null): BookRef {
+  if (book.sourceType === "sample") return { bookId: book.id };
+  const known = trimmed.get(book) ?? new Map<string, BookGraph>();
+  trimmed.set(book, known);
+  const short = known.get(topicId ?? "") ?? aroundPassages(book, topicId);
+  known.set(topicId ?? "", short);
+  return { book: short };
 }
 
 export const api = {
