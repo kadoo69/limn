@@ -1,0 +1,8 @@
+.home { position: relative; overflow: clip; }
+.home > main { position: relative; }
+.home > .sunrise { position: absolute; inset: 0 0 auto; height: 940px; opacity: 0.6; }
+.links { display: flex; gap: 26px; margin-left: auto; transition: opacity 700ms var(--soft); }
+.home > header { transition: opacity 700ms var(--soft); }
+:global([data-home-quiet]) .home > header .links:not(:focus-within) { opacity: 0; }
+.home h2.title { font: 300 clamp(36px, 4vw, 56px)/1.06 var(--book); letter-spacing: -0.03em; }
+.title + ul { margin-top: clamp(40px, 5vw, 76px); }

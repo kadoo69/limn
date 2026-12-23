@@ -1,28 +1,39 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { BookGraph } from "@/lib/types";
-import { twoLines } from "./FolioMap";
+import { twoLines } from "./Cover";
+import { bindingOf, PLAIN } from "./home/bindings";
+import s from "./Shelf.module.css";
 import { Volume } from "./Volume";
 import weave from "./weave.webp";
 
-/** The sample chapters as closed books, with a blank one for the reader's own chapter at the end. */
+/** An unhurried adult pace for printed prose. */
+const WORDS_A_MINUTE = 240;
+const minutes = (book: BookGraph) => Math.round(book.pages.reduce((sum, p) => sum + p.text.split(/\s+/).length, 0) / WORDS_A_MINUTE);
+
+/** The sample chapters standing on one shelf, with an unprinted book at the end for the reader's own. */
 export function Shelf({ books }: { books: BookGraph[] }) {
   return (
-    <ul className="shelf-books">
-      {books.map((book) => (
-        <li key={book.id}>
-          <Link href={`/read/${book.id}`}>
-            <Volume bookId={book.id} title={twoLines(book.title)} author={book.author ?? ""} lang={book.language} weave={weave.src} />
-            <h3 className="unseen" lang={book.language}>{book.title}</h3>
-            <p className="shelf-author" lang={book.language}>{book.author}</p>
-            <p className="quiet">{[book.year, `${book.nodes.length} ideas`].filter(Boolean).join(", ")}</p>
-          </Link>
-        </li>
-      ))}
-      <li>
+    <ul className={s.shelf}>
+      {books.map((book) => {
+        const { wide, ...binding } = bindingOf(book.id);
+        return (
+          <li key={book.id} style={{ "--wide": wide } as CSSProperties}>
+            <Link href={`/read/${book.id}`}>
+              <Volume {...binding} bookId={book.id} title={twoLines(book.title)} author={book.author ?? ""} lang={book.language} weave={weave.src} />
+              <span className={s.caption}>
+                <strong lang={book.language}>{book.title}</strong>
+                <span><span lang={book.language}>{book.author}</span>{book.year && `, ${book.year}`}</span>
+                <span>About {minutes(book)} minutes</span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+      <li style={{ "--wide": PLAIN.wide } as CSSProperties}>
         <a href="#add">
-          <Volume bookId={null} title={["Your", "chapter"]} author="" lang="en-IN" weave={weave.src} />
-          <h3 className="shelf-author">Add your own</h3>
-          <p className="quiet">A PDF, a photo or pasted text</p>
+          <Volume tall={PLAIN.tall} thick={PLAIN.thick} bookId={null} title={["Your", "chapter"]} author="" lang="en-IN" weave={weave.src} />
+          <span className={s.caption}><strong>Your own chapter</strong><span>A PDF, a photo or pasted text</span></span>
         </a>
       </li>
     </ul>

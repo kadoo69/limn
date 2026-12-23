@@ -1,0 +1,22 @@
+:global([data-returning]) .waiting { visibility: hidden; }
+.carry { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: clamp(40px, 7vw, 120px); min-height: min(calc(100dvh - var(--bar)), 800px); padding: 24px var(--edge) 64px; }
+.book { justify-self: end; }
+.book > :global([data-volume]) { --book-width: calc(var(--wide) * clamp(220px, min(26vw, 40vh), 350px)); }
+.words blockquote { max-width: 24em; margin: 14px 0 22px; font: italic 400 22px/1.5 var(--book); }
+.words h1 { margin: 0 0 18px; font: 300 clamp(40px, 4.6vw, 66px)/1.05 var(--book); letter-spacing: -0.03em; }
+.words p { font-size: 18px; color: var(--ink-soft); }
+.words p span { color: var(--ink); font-family: var(--book); font-size: 20px; }
+/* One leaf for each part, inked as it is done. */
+.parts { display: flex; flex-wrap: wrap; gap: 6px; max-width: 420px; margin-top: 28px; }
+.parts i { flex: 1 1 14px; max-width: 46px; height: 3px; border-radius: 2px; background: var(--hair); }
+.parts i[data-done="true"] { background: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; margin-top: 34px; }
+@media (max-width: 760px) {
+  .carry { grid-template-columns: minmax(0, 1fr); gap: 30px; min-height: 0; padding-top: 12px; }
+  .words h1 { font-size: 36px; margin-bottom: 12px; }
+  .words blockquote { margin: 10px 0 14px; font-size: 20px; }
+  .parts { margin-top: 18px; }
+  .actions { margin-top: 20px; }
+  .book { justify-self: center; }
+  .book > :global([data-volume]) { --book-width: calc(var(--wide) * 34vw); }
+}

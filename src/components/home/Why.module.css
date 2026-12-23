@@ -1,0 +1,26 @@
+.why { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(40px, 7vw, 120px); align-items: center; padding: clamp(130px, 17vw, 240px) var(--edge) 0; }
+.why h2 { font: 300 clamp(36px, 4vw, 56px)/1.06 var(--book); letter-spacing: -0.03em; }
+.why h2 span { display: block; }
+.why p { margin-top: 20px; font-size: 17px; line-height: 1.6; color: var(--ink-soft); }
+.why p:has(a) { margin-top: 6px; font-size: 15px; }
+.why a { display: inline-block; padding: 8px 0; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.why a:hover { text-decoration-color: var(--pen); }
+.why svg { display: block; width: 100%; overflow: visible; }
+.why path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tick { stroke: var(--hair); stroke-width: 1px; }
+.again { stroke: var(--level-3, #d39d7a); stroke-width: 2.5px; }
+.said { stroke: var(--pen); stroke-width: 2.5px; }
+.againDot { fill: var(--level-3, #d39d7a); stroke: var(--paper); stroke-width: 3px; }
+.saidDot { fill: var(--pen); stroke: var(--paper); stroke-width: 3px; }
+.value { font: 300 26px/1 var(--book); fill: var(--ink); }
+.name { font: 400 18px/1 var(--ui); fill: var(--ink-soft); }
+.delay { font: 400 18px/1 var(--ui); fill: var(--ink-soft); }
+.why figcaption { margin-top: 10px; font-size: 15px; color: var(--ink-soft); }
+@media (max-width: 900px) {
+  .why { grid-template-columns: minmax(0, 1fr); }
+  .value { font-size: 42px; }
+  .name, .delay { font-size: 35px; }
+  .name { transform: translateY(10px); }
+  .value[data-under="true"] { transform: translateY(16px); }
+  .again, .said { stroke-width: 4px; }
+}
