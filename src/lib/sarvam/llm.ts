@@ -27,6 +27,7 @@ import {
 export const SECTION_MAX_CHARS = 6_000;
 const MIN_SPLIT_CHARS = 1_200;
 const MIN_PART_CHARS = 120;
+const FILL_ROUNDS = 2;
 const MAX_MISSED_PARTS = 24;
 const SKIPPED_PART = /^\s*(?:contents|table of contents|references|bibliography|index|acknowledge?ments?)\b/i;
 export const SINGLE_SECTION_MAX_CHARS = SECTION_MAX_CHARS;
@@ -1101,6 +1102,34 @@ interface BuiltTopic {
   edges: ConceptEdge[];
 }
 
+/** Builds a comparison question straight from a table, for when the model gives nothing usable. */
+export function topicFromTable(part: BookPage, language: Lang): ParsedTopic | null {
+  const blocks = part.blocks ?? [];
+  const table = blocks.find((block) => block.kind === "table" && block.headerRow && block.rows.length > MIN_TOPIC_POINTS);
+  if (!table || table.kind !== "table") return null;
+  const cell = (range: [number, number]) => part.text.slice(range[0], range[1]).trim();
+  const names = table.rows[0].slice(1).map(cell).filter(Boolean);
+  const heading = blocks.find((block) => block.kind === "heading");
+  const title = (heading ? cell(heading.range).replace(/^\d+[.)]\s*/, "") : names.join(", ")).slice(0, 120);
+  if (names.length === 0 || title.length < 2) return null;
+
+  const pair = names.length === 2 ? names : null;
+  const question =
+    pair && language === "en-IN"
+      ? `How do ${pair[0]} and ${pair[1]} differ?`
+      : pair && language === "hi-IN"
+        ? `${pair[0]} और ${pair[1]} में क्या अंतर है?`
+        : `${title}?`;
+  const points = table.rows.slice(1, 1 + MAX_TOPIC_POINTS).flatMap((row, i) => {
+    const label = cell(row[0]);
+    const passage = row.map(cell).join("\t").slice(0, 200);
+    if (!label || passage.length < 25) return [];
+    return [{ id: `row_${i + 1}`, title: label.slice(0, 80), summary: passage, keyMechanism: passage, commonMisconception: "", verbatimPassage: passage }];
+  });
+  if (points.length < MIN_TOPIC_POINTS) return null;
+  return { title, question, fromBook: false, page: part.page, points, edges: [] };
+}
+
 /** A part long enough to hold a topic, and not a contents list or references. */
 const needsTopic = (part: BookPage) => part.text.length >= MIN_PART_CHARS && !SKIPPED_PART.test(part.text);
 
@@ -1112,12 +1141,13 @@ async function fillMissedParts(
   input: CompileGraphInput,
   sections: SectionTopicsResult[],
   deadlineMs: number,
+  lastRound: boolean,
 ): Promise<SectionTopicsResult[]> {
   // One part per heading, or the whole page where there are none.
   const parts = input.pages.flatMap((page) => splitPageAtHeadings(page, 0));
-  const quotes = (topic: ParsedTopic, part: BookPage) =>
-    topic.points.filter((point) => findPassage(normalizeTablePassage(point.verbatimPassage, [part]), [part]) !== null)
-      .length;
+  const isIn = (point: ParsedTopic["points"][number], part: BookPage) =>
+    findPassage(normalizeTablePassage(point.verbatimPassage, [part]), [part]) !== null;
+  const quotes = (topic: ParsedTopic, part: BookPage) => topic.points.filter((point) => isIn(point, part)).length;
 
   const placed = sections.flatMap((section) =>
     section.topics.map((topic) => {
@@ -1131,11 +1161,27 @@ async function fillMissedParts(
   const missed = parts.flatMap((part, i) =>
     !needsTopic(part) || placed.reduce((sum, item) => sum + item.counts[i], 0) >= MIN_TOPIC_POINTS ? [] : [i],
   );
-  if (missed.length === 0) return sections;
+  // A single point quoted from another heading's text belongs there, not here.
+  const strays = placed.filter((item) => item.located && item.counts.some((n, i) => i !== item.part && n === 1));
+  if (missed.length === 0 && strays.length === 0) return sections;
+  for (const item of strays) {
+    const away = parts.filter((_, i) => i !== item.part && item.counts[i] === 1);
+    const points = item.topic.points.filter(
+      (point) => isIn(point, parts[item.part]) || !away.some((part) => isIn(point, part)),
+    );
+    if (points.length >= MIN_TOPIC_POINTS) item.topic = { ...item.topic, points };
+  }
 
   const found = await mapWithConcurrency(missed.slice(0, MAX_MISSED_PARTS), MAX_CONCURRENCY, (i) =>
     compileSection(input, [parts[i]], i, parts.length, deadlineMs),
   );
+  if (lastRound) {
+    missed.slice(0, MAX_MISSED_PARTS).forEach((part, i) => {
+      if (found[i].some((r) => r.topics.some((topic) => quotes(topic, parts[part]) >= MIN_TOPIC_POINTS))) return;
+      const topic = topicFromTable(parts[part], input.language);
+      if (topic) found[i] = [{ chapter: "", author: "", year: "", topics: [topic], cut: false, traces: found[i].flatMap((r) => r.traces) }];
+    });
+  }
   const again = new Map(missed.map((part, i) => [part, found[i]?.filter((r) => r.topics.length > 0) ?? []]));
 
   const kept = placed
@@ -1242,7 +1288,12 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
       compileSection(input, sectionPages, idx, sections.length, sectionDeadline),
   );
 
-  const sectionResults = await fillMissedParts(input, rawSectionResults.flat(), sectionDeadline);
+  let sectionResults = rawSectionResults.flat();
+  for (let round = 0; round < FILL_ROUNDS; round += 1) {
+    const filled = await fillMissedParts(input, sectionResults, sectionDeadline, round === FILL_ROUNDS - 1);
+    if (filled === sectionResults) break;
+    sectionResults = filled;
+  }
   for (const section of sectionResults) {
     traces.push(...section.traces);
   }
