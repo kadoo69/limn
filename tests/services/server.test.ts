@@ -720,14 +720,14 @@ describe("points and questions", () => {
       },
     ];
     const row = { title: "Direction", keyMechanism: "Pressure flow.", verbatimPassage: "Upward only\tBoth ways" };
-    expect(factFor(row, pages)).toBe("Direction. Xylem: Upward only. Phloem: Both ways.");
+    expect(factFor(row, pages)).toEqual({ title: "Direction", fact: "Xylem: Upward only. Phloem: Both ways." });
 
     const line = "Water shortage closes the stomata, which cuts off the supply of carbon dioxide.";
     const point = { title: "Water", verbatimPassage: line };
-    expect(factFor({ ...point, keyMechanism: "Explain how water limits the rate." })).toBe(line);
-    expect(factFor({ ...point, keyMechanism: "It slows the Calvin cycle in chloroplasts." })).toBe(line);
+    expect(factFor({ ...point, keyMechanism: "Explain how water limits the rate." }).fact).toBe(line);
+    expect(factFor({ ...point, keyMechanism: "It slows the Calvin cycle in chloroplasts." }).fact).toBe(line);
     const own = "Water shortage closes stomata, cutting off carbon dioxide.";
-    expect(factFor({ ...point, keyMechanism: own })).toBe(own);
+    expect(factFor({ ...point, keyMechanism: own }).fact).toBe(own);
   });
 
   it("keeps the finished topics when a reply is cut off", () => {
@@ -740,5 +740,49 @@ describe("points and questions", () => {
       "How do C3 and C4 plants differ?",
     );
     expect(withoutHints("Why do seeds stay dormant?")).toBe("Why do seeds stay dormant?");
+  });
+
+  it("asks again for a heading the model skipped, and keeps book order", async () => {
+    process.env.SARVAM_API_KEY = "sk-test-missed";
+    const heads = ["Seeds", "Roots", "Leaves"];
+    const facts: Record<string, string[]> = {
+      Seeds: ["A hard coat keeps out water until winter has passed.", "Abscisic acid holds the embryo back.", "Gibberellin lets it grow once the soil is warm enough."],
+      Roots: ["Fine hairs widen the surface that drinks from the soil.", "The cap shields the tip as it pushes down.", "Older parts store starch and anchor the whole plant firmly."],
+      Leaves: ["Pores underneath open in light and close in drought.", "A waxy skin slows the loss of moisture.", "Flat blades catch more sun than narrow ones would manage."],
+    };
+    const line = (head: string, n: number) => facts[head][n - 1];
+    let text = "";
+    const blocks: NonNullable<BookPage["blocks"]> = [];
+    for (const head of heads) {
+      const body = [1, 2, 3].map((n) => line(head, n)).join(" ");
+      blocks.push({ kind: "heading", range: [text.length, text.length + head.length], level: 2 });
+      text += `${head}\n\n`;
+      blocks.push({ kind: "text", range: [text.length, text.length + body.length] });
+      text += `${body}\n\n`;
+    }
+    const topic = (head: string) => ({
+      title: head,
+      question: `What are ${head.toLowerCase()} like?`,
+      fromBook: false,
+      page: 1,
+      points: [1, 2].map((n) => ({ id: `p${n}`, title: `Point ${n}`, keyMechanism: line(head, n), commonMisconception: "", verbatimPassage: line(head, n) })),
+      edges: [],
+    });
+    let topicCalls = 0;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (body.response_format.json_schema.name !== "book_section_topics") return new Response("{}", { status: 400 });
+      topicCalls += 1;
+      const { headings } = JSON.parse(body.messages[1].content) as { headings: string[] };
+      // The whole page comes back with only its last heading. One heading alone comes back in full.
+      const topics = [topic(headings[headings.length - 1])];
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: JSON.stringify({ chapter: "", author: "", year: "", topics }) } }], usage: {} }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }));
+    const { book } = await compileGraph({ title: "Plants", pages: [{ page: 1, text, blocks }], language: "en-IN", sourceType: "pdf", retryDelayMs: 0 });
+    expect(book.topics?.map((t) => t.title)).toEqual(heads);
+    expect(topicCalls).toBe(3);
   });
 });

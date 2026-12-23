@@ -45,6 +45,8 @@ const LEVEL_3_TAGS = new Set([
 ]);
 const LIST_TAGS = new Set(["list", "list-item", "bullet", "bullet-list", "numbered-list", "ordered-list"]);
 
+const TABLE_CORNER =
+  /^(?:s\.?\s*no\.?|features?|propert(?:y|ies)|parameters?|points?|aspects?|basis|characters?|characteristics?|criteri(?:a|on)|differences?|particulars?|variables?|attributes?|category|type|विशेषता|आधार|बिंदु|गुण)\b/i;
 const BULLET = /^\s*[-•*]\s+/;
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -226,7 +228,10 @@ function parseHtmlTable(html: string): { rows: string[][]; headerRow: boolean } 
   const totalCells = rows.length * maxCols;
   if (totalCells > MAX_TABLE_CELLS_PER_PAGE) return null;
 
-  return { rows, headerRow: firstRowInThead || firstRowHasTh };
+  // Document AI often sends plain cells for the header, so a label such as "Feature" also marks one.
+  const [corner, ...labels] = rows[0];
+  const looksLikeHeader = rows.length > 1 && labels.length > 0 && labels.every(Boolean) && (corner === "" || TABLE_CORNER.test(corner));
+  return { rows, headerRow: firstRowInThead || firstRowHasTh || looksLikeHeader };
 }
 
 function normalizeTag(rawTag: string | undefined): string {
