@@ -206,6 +206,14 @@ export const FollowRequestSchema = z.object({
     .max(MAX_FOLLOW_WINDOW_CHARS, "Window text must be 2,000 characters or fewer."),
 });
 
+export const ActRequestSchema = z.object({
+  ref: BookRefSchema,
+  text: z
+    .string()
+    .max(MAX_TRANSCRIPT_CHARS, "Text must be 2,000 characters or fewer."),
+  currentNodeId: z.string().min(1).max(120).nullable(),
+});
+
 export const ExplainRequestSchema = z.object({
   ref: BookRefSchema,
   quote: z

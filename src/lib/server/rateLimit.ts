@@ -10,6 +10,7 @@ export const RATE_LIMITS = {
   turn: { limit: 40, windowMs: TEN_MINUTES_MS },
   ask: { limit: 40, windowMs: TEN_MINUTES_MS },
   follow: { limit: 120, windowMs: TEN_MINUTES_MS },
+  act: { limit: 120, windowMs: TEN_MINUTES_MS },
   explain: { limit: 40, windowMs: TEN_MINUTES_MS },
   speak: { limit: 60, windowMs: TEN_MINUTES_MS },
   transcribe: { limit: 150, windowMs: TEN_MINUTES_MS },
