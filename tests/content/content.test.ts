@@ -42,6 +42,21 @@ describe.each(IDS)("%s", (id) => {
     for (const n of book.nodes) expect(n.depth, n.id).toBe(visit(n.id, []));
     expect(Math.max(...depth.values())).toBeGreaterThanOrEqual(4);
   });
+
+  it("puts every idea in one topic of three to six points, asked without naming them", () => {
+    const topics = book.topics ?? [];
+    expect(topics.length).toBeGreaterThanOrEqual(3);
+    expect(topics.length).toBeLessThanOrEqual(5);
+    expect(topics.flatMap((t) => t.nodeIds).sort()).toEqual(book.nodes.map((n) => n.id).sort());
+    expect(topics.map((t) => t.page)).toEqual(topics.map((t) => t.page).sort((a, b) => a - b));
+    for (const t of topics) {
+      expect(t.nodeIds.length, t.id).toBeGreaterThanOrEqual(3);
+      expect(t.nodeIds.length, t.id).toBeLessThanOrEqual(6);
+      const points = t.nodeIds.map((nodeId) => book.nodes.find((n) => n.id === nodeId)!);
+      expect(t.page, t.id).toBe(points[0].pageNumber);
+      for (const n of points) expect(t.question.toLowerCase(), n.id).not.toContain(n.title.toLowerCase());
+    }
+  });
 });
 
 it("points every eval item and example at a real idea", () => {

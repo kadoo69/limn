@@ -376,5 +376,58 @@
       "relation": "requires"
     }
   ],
+  "topics": [
+    {
+      "id": "sahitya-kya",
+      "title": "साहित्य क्या है",
+      "question": "प्रेमचंद के हिसाब से साहित्य क्या है, और अपने से पहले के दौर के लेखन को वे कैसे देखते हैं?",
+      "fromBook": false,
+      "page": 1,
+      "nodeIds": [
+        "bhasha-sadhan",
+        "sachai",
+        "jeevan-alochana",
+        "purana-sahitya",
+        "kaal-pratibimb"
+      ]
+    },
+    {
+      "id": "bheetar-asar",
+      "title": "पाठक के भीतर असर",
+      "question": "कोई कहानी या कविता किसी इंसान को भीतर से कैसे बदल सकती है? प्रेमचंद की बात समझाइए।",
+      "fromBook": false,
+      "page": 3,
+      "nodeIds": [
+        "neeti-bhaav",
+        "saundarya-prem",
+        "kamzori-prem",
+        "samanjasya"
+      ]
+    },
+    {
+      "id": "zimmedari",
+      "title": "साहित्यकार की ज़िम्मेदारी",
+      "question": "समाज के बीच रहने वाले साहित्यकार की क्या ज़िम्मेदारी बनती है, और उसे वह कैसे निभाए?",
+      "fromBook": false,
+      "page": 4,
+      "nodeIds": [
+        "vakalat",
+        "sach-ki-seema",
+        "kasauti"
+      ]
+    },
+    {
+      "id": "parakh",
+      "title": "रचना की परख",
+      "question": "अगर आपको किसी रचना को प्रेमचंद की तरह परखना हो, तो आप उससे क्या माँगेंगे और क्यों?",
+      "fromBook": false,
+      "page": 6,
+      "nodeIds": [
+        "unnati-arth",
+        "upyogita",
+        "jagaye"
+      ]
+    }
+  ],
   "droppedUngroundedCount": 0
 }
