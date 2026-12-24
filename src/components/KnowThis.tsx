@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { langOfText } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { KnowMark } from "@/lib/types";
 import { TalkButton } from "./TalkButton";
 
 /** The reader says what they already know. Below it the pages of the chapter answer. */
-export function KnowThis({ reader, state }: { reader: Reader; state: ReaderState }) {
+export function KnowThis({ reader, state, example }: { reader: Reader; state: ReaderState; example: string | null }) {
   const t = state.words;
   const { known, busy } = state;
   const [text, setText] = useState("");
@@ -63,6 +64,9 @@ export function KnowThis({ reader, state }: { reader: Reader; state: ReaderState
         )}
         {text.trim() !== "" && busy === "idle" && <button type="submit" className="press">{t.markIt}</button>}
       </div>
+      {example && text === "" && busy === "idle" && (
+        <p className="know-try">{t.orTry}: <button type="button" lang={langOfText(example, "en-IN")} onClick={() => (setText(example), setAgain(false), void reader.know(example))}>“{example}”</button></p>
+      )}
       {state.notice && <p className="know-notice" role="alert">{state.notice}</p>}
     </form>
   );

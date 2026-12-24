@@ -97,6 +97,21 @@
   --pen-wash: color-mix(in srgb, var(--light) 24%, white);
 }
 
+/* Lamplight: a dim warm room for the eyes at night. Only the reading screens and the stage know it. */
+:root[data-lamp="on"]:has(.reader, [data-lamplit]) {
+  color-scheme: dark;
+  --paper: #1f1814; --tone: #29201b; --sheet: #2b221c;
+  --ink: #ebdfd0; --ink-soft: #b9a898; --unread: #ad9d8e;
+  --hair: rgb(235 223 208 / 0.11); --line: rgb(235 223 208 / 0.32);
+  --level-0: #2b221c; --level-1: #392b23; --level-2: #4d372c; --level-3: #684435; --level-4: #854a32; --level-5: #a5583a;
+  --wash: #d9b79c; --soak: #f0dcc8; --shade: 6 3 1;
+  --pen: #f48f6b; --light: #ee7d4e; --glow-core: #d2703f; --glow-mid: #84492f; --haze: #30221a;
+  --near: 0 1px 1.500px rgb(0 0 0 / 0.3), 0 8px 22px -8px rgb(0 0 0 / 0.5);
+  --lift: 0 0 0 1px rgb(235 223 208 / 0.07), 0 24px 56px -18px rgb(0 0 0 / 0.7);
+  --flush: 0 1px 1px rgb(0 0 0 / 0.3), 0 3px 9px -4px rgb(0 0 0 / 0.4);
+  --pen-wash: color-mix(in srgb, var(--light) 40%, var(--sheet));
+}
+
 html { background: var(--paper); color: var(--ink); scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
 body { font: 400 16.500px/1.5 var(--ui); min-height: 100dvh; font-synthesis: none; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { text-wrap: balance; }
@@ -163,7 +178,7 @@ summary::-webkit-details-marker { display: none; }
 /* There is one light. While the pen or Talk has it, the dot of the i is only ink. */
 [data-light-out] .reader .wordmark-i i, .reader:has(.talk) .wordmark-i i { background: currentColor; box-shadow: none; }
 .bar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 17px/1.4 var(--book); color: var(--ink-soft); }
-.bar-tools { display: flex; align-items: center; gap: 14px; }
+.bar-tools { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .text-size { display: flex; align-items: baseline; justify-content: center; gap: 1px; font: 400 21px/44px var(--book); }
 .text-size span:first-child { font-size: 14px; }
 
@@ -359,6 +374,34 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 @media (hover: hover) { .reader[data-quiet="true"] .listen-bar:not(:hover, :focus-within) { opacity: 0; } }
 /* The words being said are in full light. The rest of the page waits in the shade. */
 .reader[data-aloud] .chapter-text [data-lit] { color: var(--ink); background: color-mix(in srgb, var(--glow-mid) 20%, transparent); }
+
+[data-lit-lamp="true"] { color: var(--light); }
+.know-try { margin-top: 14px; color: var(--ink-soft); }
+.know-try button { display: inline; min-height: 0; font: italic 400 18px/1.5 var(--book); text-align: left; color: var(--ink); background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; transition: color 200ms; }
+.know-try button:hover { color: var(--pen); }
+
+/* The pool of light. One big still picture that only slides, so it costs nothing to move. */
+.lamplight { display: none; position: fixed; inset: 0; z-index: 29; overflow: hidden; pointer-events: none; }
+.lamplight > div { position: absolute; left: -130vw; top: -130vh; width: 260vw; height: 260vh; will-change: transform; background: radial-gradient(ellipse 34vw 40vh at center, rgb(255 178 116 / 0.09), transparent), radial-gradient(ellipse max(62vw, 520px) 66vh at center, transparent 34%, rgb(12 7 4 / 0.46)); }
+[data-lamp="on"] .lamplight { display: block; animation: light-up 900ms var(--soft); }
+[data-lamp="on"] :is(.pen-layer, .pen-light, .leaf::after) { mix-blend-mode: screen; }
+[data-lamp="on"] .page { box-shadow: 1px 0 0 #3a2f27, 2px 0 0 #251d18, 3px 0 0 #3a2f27, 0 40px 70px -46px #000; }
+[data-lamp="on"] .leaf { box-shadow: 0 0 0 1px rgb(235 223 208 / 0.05), 0 12px 22px -14px #000; }
+/* While the light changes, the new room is drawn over the old one, in a growing circle. */
+[data-lighting]::view-transition-old(root), [data-lighting]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Things arrive one after the other, and only once. */
+@keyframes light-up { from { opacity: 0; } }
+.leaves li { animation: arrive 800ms var(--soft) calc(160ms + var(--i) * 50ms) backwards; }
+.know { animation: arrive 800ms var(--soft) 420ms backwards; }
+.parts { animation: arrive 800ms var(--soft) 520ms backwards; }
+
+/* An address that leads nowhere. */
+.lost { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+.lost main { position: relative; display: grid; place-items: center; padding: 0 24px 14vh; }
+.lost-page { display: grid; justify-items: start; gap: 14px; width: min(440px, 100%); min-height: 420px; align-content: center; padding: 48px; border-radius: 2px 6px 6px 2px; background: linear-gradient(90deg, rgb(var(--shade) / 0.1), transparent 8%), var(--sheet); box-shadow: 0 1px 2px rgb(var(--shade) / 0.1), 0 40px 70px -40px rgb(var(--shade) / 0.42); transform: rotate(-1.200deg); animation: arrive 900ms var(--soft); }
+.lost-page h1 { font: 300 38px/1.12 var(--book); letter-spacing: -0.026em; }
+.lost-page p { margin-bottom: 14px; color: var(--ink-soft); }
 
 /* The first letter of a part. */
 .page[data-initial="true"] .chapter-text > section:first-child > :is(p:first-child, .page-number + p)[data-block]::first-letter { float: left; margin: 0.060em 0.080em 0 -0.040em; font-size: 3.640em; line-height: 0.780; font-weight: 300; }

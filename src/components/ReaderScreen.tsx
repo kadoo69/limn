@@ -12,6 +12,7 @@ import { ConceptMap } from "./ConceptMap";
 import { Contents, TopicList } from "./Contents";
 import { clothOf } from "./Cover";
 import { IdeaDetail } from "./IdeaDetail";
+import { LampLight } from "./LampLight";
 import { LiveInkCursor } from "./LiveInkCursor";
 import { ReaderHeader } from "./ReaderHeader";
 import { ReadingBar } from "./ReadingBar";
@@ -74,6 +75,7 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
         {phase === "reading" && (
           <>
             <ChapterText book={book} reader={reader} state={state} />
+            <LampLight aloud={state.aloud === "reading"} />
             <ReadingBar reader={reader} state={state} />
           </>
         )}
