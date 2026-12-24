@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import s from "./Notes.module.css";
 
 /** The sheet is cut into this many strips across, each hinged to the one above, so it bends like paper. */
-const STRIPS = 16;
+const STRIPS = 12;
 /** The free edge is on its way this long before the glued one lets go, in seconds. */
 const HOLDS = 0.3;
 
@@ -79,12 +79,13 @@ export function Peel({ height, front, back, onDown }: Props) {
     };
   }, [height]);
 
-  const tall = height / STRIPS;
+  // Cut on whole pixels. Anywhere else, letters that cross a cut lose a hair of their height as the sheet comes to rest.
+  const cut = (i: number) => Math.round((height * i) / STRIPS);
   const strip = (i: number): ReactNode =>
     i < STRIPS && (
-      <div className={s.strip} data-strip style={{ top: i === 0 ? 0 : tall, height: tall }}>
-        <div className={s.cut}><div style={{ top: 0.8 - i * tall, height }}>{front}</div><i /><i /></div>
-        <div className={`${s.cut} ${s.over}`}><div style={{ top: 0.8 - (STRIPS - 1 - i) * tall, height }}>{back}</div><i /><i /></div>
+      <div className={s.strip} data-strip style={{ top: i === 0 ? 0 : cut(i) - cut(i - 1), height: cut(i + 1) - cut(i) }}>
+        <div className={s.cut}><div style={{ top: 1 - cut(i), height }}>{front}</div><i /><i /></div>
+        <div className={`${s.cut} ${s.over}`}><div style={{ top: 1 - height + cut(i + 1), height }}>{back}</div><i /><i /></div>
         {strip(i + 1)}
       </div>
     );

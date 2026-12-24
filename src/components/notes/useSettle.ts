@@ -23,7 +23,7 @@ export function useSettle(sheet: RefObject<HTMLElement | null>, cast: RefObject<
   useEffect(() => {
     const el = sheet.current;
     if (!el || already) return;
-    el.style.opacity = "0";
+    el.style.setProperty("opacity", "0");
     let timer = 0;
     const land = () => {
       const busy = document.documentElement.matches("[data-book-out], [data-book-opening]");
@@ -38,7 +38,7 @@ export function useSettle(sheet: RefObject<HTMLElement | null>, cast: RefObject<
     return () => {
       clearTimeout(timer);
       seen.disconnect();
-      el.style.opacity = "";
+      el.style.removeProperty("opacity");
     };
     // Only the first time counts, so a guess made later does not lay it down again.
     // eslint-disable-next-line react-hooks/exhaustive-deps

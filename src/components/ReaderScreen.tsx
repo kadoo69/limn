@@ -47,7 +47,9 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
       clearTimeout(kept);
       kept = window.setTimeout(reader.keepStop, 400);
       const all = document.documentElement.scrollHeight - window.innerHeight;
-      root.current?.style.setProperty("--through", String(all > 0 ? Math.min(1, Math.max(0, window.scrollY / all)) : 0));
+      const through = String(all > 0 ? Math.min(1, Math.max(0, window.scrollY / all)) : 0);
+      // Told only to the picture and the light that follow it. On the root, every word on the page would be styled again on each frame.
+      for (const el of root.current?.querySelectorAll<HTMLElement>("[data-through]") ?? []) el.style.setProperty("--through", through);
     };
     look();
     window.addEventListener("scroll", look, { passive: true });
@@ -65,9 +67,9 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
   return (
     <div
       ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-dive={(state.dive && !state.dive.over) || (state.skip && !state.skip.over) ? "" : undefined} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
-      style={{ "--dawn": dawn, "--cloth": clothOf(book.id).cloth, "--cloth-deep": clothOf(book.id).deep } as CSSProperties}
+      style={{ "--cloth": clothOf(book.id).cloth, "--cloth-deep": clothOf(book.id).deep } as CSSProperties}
     >
-      <div className="dawn" aria-hidden="true" />
+      <div className="dawn" data-through style={{ "--dawn": dawn } as CSSProperties} aria-hidden="true" />
       {phase === "reading" && <Morning />}
       <ReaderHeader book={book} reader={reader} state={state} />
       {/* Keyed by part, so turning to the next one starts at its first line. */}

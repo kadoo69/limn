@@ -107,6 +107,14 @@ export function sentenceOfQuote(parts: Part[], cell: string, quote: string): { a
   return { at: `${cell}/${nth}`, line: flat(own.sentences[nth] ?? "") };
 }
 
+/** The first words of a note, for where it lies closed. Never cut inside a word that fits. */
+export function opening(text: string, most: number): string {
+  const line = text.trim();
+  if (line.length <= most) return line;
+  const space = line.lastIndexOf(" ", most - 1);
+  return `${line.slice(0, space > most / 2 ? space : most - 1).replace(/[\s,.;:!?।]+$/, "")}…`;
+}
+
 /** One thing in the margin: where it would like to be, and how tall it is. */
 export interface Hung { top: number; height: number }
 

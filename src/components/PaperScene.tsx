@@ -12,7 +12,7 @@ export function PaperScene({ bookId, deep }: { bookId: string; deep: number }) {
     e.currentTarget.style.setProperty("--lean", (((e.clientX - left) / width - 0.5) * 2).toFixed(2));
   };
   return (
-    <div className={`${s.tones} ${s.scene}`} style={{ "--deep": deep } as CSSProperties} aria-hidden="true" onPointerMove={lean} onPointerLeave={(e) => e.currentTarget.style.setProperty("--lean", "0")}>
+    <div className={`${s.tones} ${s.scene}`} data-through style={{ "--deep": deep } as CSSProperties} aria-hidden="true" onPointerMove={lean} onPointerLeave={(e) => e.currentTarget.style.setProperty("--lean", "0")}>
       {sceneOf(bookId).map(({ near, art, moves }, i) => (
         <span key={i} className={s.sheet} style={{ "--near": near, "--i": i } as CSSProperties}>
           <svg viewBox="0 0 344 360"><g style={moves}>{art}</g></svg>

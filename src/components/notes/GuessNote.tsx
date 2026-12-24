@@ -29,12 +29,18 @@ export function GuessNote({ guess, who, reader, state, away }: Props) {
   useEffect(() => {
     if (!turned || !asked.current) return;
     asked.current = false;
-    if (document.activeElement === document.body) line.current?.focus({ preventScroll: true });
+    // In this same moment the browser may still count the pressed answer as focused.
+    if (document.activeElement === document.body || sheet.current?.contains(document.activeElement)) line.current?.focus({ preventScroll: true });
   }, [turned]);
 
   const answer = (said: boolean) => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!still) setTurning(sheet.current?.offsetHeight ?? null);
+    if (sheet.current) {
+      const { offsetHeight } = sheet.current;
+      // The back may hold fewer words, but it is the same piece of paper.
+      sheet.current.style.minHeight = `${offsetHeight}px`;
+      if (!still) setTurning(offsetHeight);
+    }
     void reader.guess(guess.nodeId, said);
   };
   const verdict = kept?.said === guess.holds ? t.guessRight : t.guessWrong(who);

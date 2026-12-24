@@ -751,9 +751,14 @@ export class Reader {
   private glideTo(place: Range | Element | null, block: "middle" | "start" = "middle") {
     this.gliding?.stop();
     if (!place) return;
-    const box = place.getBoundingClientRect();
-    const top = block === "start" ? 96 : Math.max(96, (window.innerHeight - box.height) * 0.4);
-    const target = Math.max(0, window.scrollY + box.top - top);
+    let { top: at, height } = place.getBoundingClientRect();
+    at += window.scrollY;
+    // Where it rests on the page. While the book is being opened, its box on the screen is small and on its way.
+    if (place instanceof HTMLElement) {
+      [at, height] = [0, place.offsetHeight];
+      for (let el: Element | null = place; el instanceof HTMLElement; el = el.offsetParent) at += el.offsetTop;
+    }
+    const target = Math.max(0, at - (block === "start" ? 96 : Math.max(96, (window.innerHeight - height) * 0.4)));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
     this.gliding = animate(window.scrollY, target, { type: "spring", visualDuration: 0.9, bounce: 0, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
   }

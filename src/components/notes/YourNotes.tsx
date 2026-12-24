@@ -3,10 +3,13 @@
 import { langOfText } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
-import { placeOfSticky, TINTS } from "@/lib/client/stickies";
+import { opening, placeOfSticky, TINTS } from "@/lib/client/stickies";
 import type { BookGraph } from "@/lib/types";
 import { hand } from "../home/hand";
 import s from "./Notes.module.css";
+
+/** About three lines. */
+const CLOSED = 46;
 
 /** Every note the reader has stuck in this book, side by side. Each opens the page at its line. */
 export function YourNotes({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
@@ -22,7 +25,7 @@ export function YourNotes({ book, reader, state }: { book: BookGraph; reader: Re
             <li key={sticky.id} data-tint={TINTS[sticky.tint]}>
               <i className={s.shadow} />
               <button type="button" aria-label={t.openNote(sticky.text, page)} onClick={() => reader.openSticky(sticky.id)}>
-                <span className={s.hand} lang={langOfText(sticky.text, book.language)}>{sticky.text}</span>
+                <span className={s.hand} lang={langOfText(sticky.text, book.language)}>{opening(sticky.text, CLOSED)}</span>
                 <small>{page}</small>
               </button>
             </li>

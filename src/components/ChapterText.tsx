@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { guessesIn, writerOf } from "@/lib/client/guesses";
+import { guessIn, writerOf } from "@/lib/client/guesses";
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
@@ -76,7 +76,12 @@ export function ChapterText({ book, reader, state }: Props) {
   }, [book, blocks, state.belief, state.known]);
   const listening = state.aloud === "reading" || state.aloud === "waiting";
 
-  const guesses = useMemo(() => (part ? [part] : parts).flatMap((p) => guessesIn(book, p)), [book, part, parts]);
+  // Someone who has already said what they think about an idea is not asked to guess at it.
+  const guess = useMemo(() => {
+    const one = part && guessIn(book, part);
+    const spoken = one && (state.belief?.line.nodeId === one.nodeId || state.known?.marks.some((m) => m.nodeId === one.nodeId));
+    return spoken ? null : one;
+  }, [book, part, state.belief, state.known]);
   const { pad, stickies } = state;
   const written = pad?.fresh ? [...stickies, pad] : stickies;
   // While the book is being read to someone, or dived into, the notes step back.
@@ -147,7 +152,7 @@ export function ChapterText({ book, reader, state }: Props) {
   };
 
   const guessBefore = (block: LaidBlock) =>
-    guesses.filter((g) => g.block === block.key).map((g) => <GuessNote key={g.nodeId} guess={g} who={writerOf(book)} reader={reader} state={state} away={away} />);
+    guess?.block === block.key && <GuessNote key={guess.nodeId} guess={guess} who={writerOf(book)} reader={reader} state={state} away={away} />;
 
   // On a narrow screen there is no margin, so what the reader said stands above the paragraph.
   const noteBefore = (block: LaidBlock) => {

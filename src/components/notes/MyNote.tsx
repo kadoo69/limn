@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, type FormEvent, type RefObject } fr
 import { langOfText } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
-import { MOST, TINTS, type Pad, type Sticky } from "@/lib/client/stickies";
+import { MOST, opening, TINTS, type Pad, type Sticky } from "@/lib/client/stickies";
 import { hand } from "../home/hand";
 import { MicIcon } from "../icons";
 import { BinIcon } from "./icons";
@@ -13,6 +13,9 @@ import s from "./Notes.module.css";
 import { pressDown } from "./useSettle";
 
 interface Props { sticky: Sticky; pad: Pad | null; reader: Reader; state: ReaderState; away: boolean }
+
+/** A closed note says about six lines, so a long one does not fill the margin. Pressing it opens all of it. */
+const CLOSED = 96;
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -54,7 +57,7 @@ export function MyNote({ sticky, pad, reader, state, away }: Props) {
           <i className={s.shadow} />
           {pad ? <Writing sheet={sheet} pad={pad} reader={reader} state={state} /> : (
             <button type="button" ref={written} className={s.written} aria-label={t.changeNote(text)} onClick={() => reader.changeSticky(sticky.id)}>
-              <span className={s.hand} lang={langOfText(text, reader.book.language)}>{text}</span>
+              <span className={s.hand} lang={langOfText(text, reader.book.language)}>{opening(text, CLOSED)}</span>
             </button>
           )}
         </div>
@@ -85,6 +88,13 @@ function Writing({ sheet, pad, reader, state }: { sheet: RefObject<HTMLDivElemen
       window.removeEventListener("pagehide", reader.stick);
     };
   }, [reader, sheet]);
+
+  // What was said is on the paper, so a keyboard goes on from there. On a phone this would only bring the keys up over it.
+  const heard = useRef(false);
+  useEffect(() => {
+    if (heard.current && !hearing && window.matchMedia("(hover: hover)").matches) field.current?.focus({ preventScroll: true });
+    heard.current = hearing;
+  }, [hearing]);
 
   const stick = (e: FormEvent) => {
     e.preventDefault();

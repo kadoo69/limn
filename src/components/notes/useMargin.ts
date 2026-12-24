@@ -53,7 +53,12 @@ function hang(root: HTMLElement) {
   });
   // What the reader said stands in the same margin on a wide window, and it does not move.
   const taken = [...root.querySelectorAll(".margin-said")].map((said) => said.getBoundingClientRect()).filter((b) => b.height > 0).map((b) => ({ top: down(b), height: b.height / scale }));
-  const tops = pushApart(places, taken, APART);
+  // The book's guess has to be met before its line, so it keeps its place and the reader's own notes make room.
+  const guess = notes.findIndex((note) => note.dataset.kind === "guess");
+  const others = places.filter((_, i) => i !== guess);
+  const [first] = guess < 0 ? [] : pushApart([places[guess]], taken, APART);
+  const rest = pushApart(others, guess < 0 ? taken : [...taken, { top: first, height: places[guess].height }], APART);
+  const tops = notes.map((_, i) => (i === guess ? first : rest[guess >= 0 && i > guess ? i - 1 : i]));
   notes.forEach((note, i) => {
     const from = down(note.parentElement?.getBoundingClientRect());
     const want = Math.round(places[i].top - from);
