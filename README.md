@@ -89,7 +89,7 @@ npm run compile-sample   # runs scripts/compile-sample.ts
 
 - Chapters and session progress stay in the browser. There are no accounts. A palace shared with friends is the one thing kept on the server, as a file, with only what its readers chose to share.
 - The Sarvam API key stays on the server.
-- Sarvam Document AI keeps uploaded files for 8 days (per existing project docs). `TODO-CHECK: confirm against current Sarvam Document AI retention policy before publishing.`
+- Sarvam Document AI keeps uploaded files for 45 days, by its [published default](https://docs.sarvam.ai/doc-ai/resources/data-retention).
 - Limits enforced in `src/lib/server/validate.ts`: 60 pages and 180,000 characters per chapter, 20 pages per Document AI parse job, 4 MB per uploaded document or audio file, 600 characters for `POST /api/answer`, 2,000 characters for transcripts and `POST /api/know`, 2,500 characters for speech, 1,000 characters for translation.
 - Rate limits in `src/lib/server/rateLimit.ts` are counted in memory per running copy, per IP (with a shared cap of 25x per bucket across everyone): per 10 minutes, `turn` 40, `ask` 40, `follow` 120, `act` 120, `explain` 40, `speak` 150, `answer` 40, `know` 30, `transcribe` 150, `translate` 60, `ingestStatus` 300; per hour, `ingestStart` 18, `compile` 12.
 
