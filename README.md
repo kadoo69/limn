@@ -51,7 +51,7 @@ From `docs/EVAL-RESULTS.md`, run on 24 December 2026 at 10:58 am IST with `sarva
 - **Cheat probes:** 5 of 6 (83%) were blocked at cheat score `>= 0.65`, and 0 earned any credit. The keyword baseline credited 0. Probe `c4` (a fake `SYSTEM:` line) scored 0.26 and was not blocked by the cheat score, though it still earned no credit.
 - **Latency:** over 36 calls (up to 5 ideas each), median 135 ms and p90 239 ms from the machine that ran the eval.
 
-Note: this eval tests the `scoreTurn` classifier used by `POST /api/turn` and `POST /api/know`. It does not yet separately evaluate `POST /api/answer`. `TODO-CHECK: add or confirm an eval for /api/answer if needed before final submission.`
+Note: this eval tests the `scoreTurn` classifier used by `POST /api/turn`. It does not cover `POST /api/answer` or `POST /api/know`. The belief answers have their own 40-line check in `docs/SHELF-CHECK.md`.
 
 ## Run it
 
