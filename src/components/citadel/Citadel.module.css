@@ -1,0 +1,36 @@
+/* The stage fills whatever box it is given. */
+.stage { --paper: #faf4ea; --tone: #f3eadc; --sheet: #fffaf1; --ink: #2c221b; --ink-soft: #6d5f53; --sky: #f3e6d3; container-type: size; position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden; color: var(--ink); background: var(--paper); }
+:global(:root[data-lamp="on"]) .stage { --paper: #1f1814; --tone: #29201b; --sheet: #2b221c; --ink: #ebdfd0; --ink-soft: #b9a898; --sky: #281d17; }
+.stage[data-bare="true"] { background: none; }
+.stage[data-bare="true"] .names li { color: var(--ink); }
+.camera { position: absolute; inset: 0; display: grid; place-content: center; padding-bottom: 28px; transform-origin: 0 0; backface-visibility: hidden; }
+
+/* At rest the whole place is seen at once, in the middle, with room under it for one line of words. */
+.view { position: relative; width: min(100cqw - 48px, (100cqh - 76px) * var(--ratio)); aspect-ratio: var(--ratio); }
+.sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transform-origin: 50% var(--foot); }
+.sheet[data-near] { transition: transform 900ms var(--soft); }
+.sky { fill: var(--sky); }
+.air { display: none; }
+:global(:root[data-lamp="on"]) .air { display: block; }
+
+/* It stands up once, sheet by sheet from the back, like the stories on the first screen. */
+.stage:not([data-bare="true"]) .sheet[data-rises] { animation: stand 900ms linear(0, 0.012, 0.05, 0.171, 0.489 24%, 0.779, 0.95, 1.027, 1.047, 1.043 62%, 1.018, 1.003, 0.999, 1) calc(120ms + var(--i) * 80ms) backwards; }
+@keyframes stand { from { opacity: 0; transform: perspective(1400px) rotateX(-78deg); } 30% { opacity: 1; } }
+
+.door { position: absolute; border-radius: 10px; }
+.door[aria-disabled="true"] { cursor: default; }
+.door:focus-visible { outline: 2.500px solid var(--light); outline-offset: 0; border-radius: 10px; }
+
+.names { position: absolute; left: 0; right: 0; }
+.names li { position: absolute; top: 0; translate: -50% 0; font: 400 clamp(13px, 2.100cqh, 18px)/1.28 var(--book); text-align: center; text-wrap: balance; color: var(--ink-soft); }
+.seen { position: absolute; left: 24px; right: 24px; bottom: 18px; height: 34px; overflow: hidden; font: 300 25px/34px var(--book); letter-spacing: -0.015em; text-align: center; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 260ms var(--soft); }
+.seen[data-on="true"] { opacity: 1; }
+
+/* On a phone the book runs to the edges of the screen, so that every window is still wide enough for a thumb. */
+@container (max-width: 600px) {
+  .view { width: min(106cqw, (100cqh - 76px) * var(--ratio)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage:not([data-bare="true"]) .sheet[data-rises] { animation: appear 300ms linear backwards; }
+  @keyframes appear { from { opacity: 0; } }
+}

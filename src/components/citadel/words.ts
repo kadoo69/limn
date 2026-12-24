@@ -1,0 +1,31 @@
+import type { SceneCitadel, SceneRoom } from "@/lib/citadel/types";
+import { objectOf } from "./objects";
+
+const an = (name: string) => `${/^[aeiou]|^hour/.test(name) ? "an" : "a"} ${name}`;
+const FLOORS = ["ground floor", "first floor", "second floor", "third floor", "fourth floor", "fifth floor"];
+export const floorName = (floor: number) => FLOORS[floor] ?? `floor ${floor}`;
+
+function state({ open, object, lamps }: SceneRoom): string {
+  if (!open) return "Closed until you have read its line.";
+  const thing = objectOf(object);
+  if (!thing) return "Open, with nothing in it yet.";
+  const lit = lamps.filter((l) => l.lit === "bright").length;
+  const light = lamps.length > 1 ? `${lit} of ${lamps.length} lamps are lit.` : lit ? "Your lamp is lit." : lamps[0]?.lit === "dim" ? "Your lamp is low." : "Your lamp is out.";
+  return `${an(thing.name)[0].toUpperCase()}${an(thing.name).slice(1)} stands here. ${light}`;
+}
+
+/** Everything the citadel says, in one place, so it can be joined to the other languages. */
+export const say = {
+  citadel: (towers: SceneCitadel["towers"]) => `A citadel with ${towers.length} towers and ${towers.reduce((sum, t) => sum + t.rooms.length, 0)} rooms`,
+  room: (room: SceneRoom, part: string, floor: number) => `${room.title}. ${part}, ${floorName(floor)}. ${state(room)}`,
+  where: (part: string, floor: number) => `${part}, ${floorName(floor)}`,
+  object: (id: string | null) => { const thing = objectOf(id); return thing ? an(thing.name) : "nothing"; },
+  turnOver: "Turn it over", turnBack: "Turn it back", stepBack: "Step back", had: "I had it", gone: "It had gone",
+  page: (page: number | null) => (page === null ? "Open the line in the book" : `Open page ${page}`),
+  empty: "Nothing stands here yet.",
+  goIn: "Go in", leave: "Leave the walk", done: "Done",
+  gate: (count: number) => (count === 1 ? "One room to pass." : `${count} rooms to pass, from the ground up.`),
+  how: "Look at what stands in the window. Say the idea to yourself, then turn it over.",
+  end: "You have passed every room.", endHow: "A lamp that has gone out can be lit on the next walk.",
+  palace: "Your books", all: "All your books", openGround: "Open ground", openGroundHow: "The next book you read will stand here.",
+};
