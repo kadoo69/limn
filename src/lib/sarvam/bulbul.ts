@@ -21,7 +21,8 @@ export const BULBUL_SPEAKERS: Record<Lang, SarvamAI.TextToSpeechSpeaker> = {
   "od-IN": "shubh_en_narration",
 };
 
-const MAX_CACHE_ENTRIES = 200;
+/** About nineteen minutes of speech, however it is cut into clips. */
+export const MAX_CACHE_CHARS = 64 * 1024 * 1024;
 const WAV_MIME = "audio/wav";
 
 interface CachedSpeech {
@@ -29,7 +30,20 @@ interface CachedSpeech {
   mime: string;
 }
 
+/** Authored lines only, oldest use first. */
 const speechCache = new Map<string, CachedSpeech>();
+const onTheWay = new Map<string, Promise<SynthesizeResult>>();
+let cachedChars = 0;
+
+function keep(key: string, speech: CachedSpeech): void {
+  speechCache.set(key, speech);
+  cachedChars += speech.audioBase64.length;
+  for (const [oldest, { audioBase64 }] of speechCache) {
+    if (cachedChars <= MAX_CACHE_CHARS) break;
+    speechCache.delete(oldest);
+    cachedChars -= audioBase64.length;
+  }
+}
 
 function cacheKey(speaker: string, lang: Lang, text: string): string {
   return `${speaker}\0${lang}\0${text}`;
@@ -37,12 +51,17 @@ function cacheKey(speaker: string, lang: Lang, text: string): string {
 
 export function clearSpeechCache(): void {
   speechCache.clear();
+  onTheWay.clear();
+  cachedChars = 0;
 }
+
+export const speechCacheChars = () => cachedChars;
 
 export interface SynthesizeInput {
   text: string;
   lang: Lang;
   voice?: StageVoice;
+  /** Only for text that ships with the app. What a reader said, or wrote, is never kept. */
   cache?: boolean;
   retryDelayMs?: number;
 }
@@ -55,14 +74,30 @@ export interface SynthesizeResult {
 
 export async function synthesizeSpeech(input: SynthesizeInput): Promise<SynthesizeResult> {
   const speaker = input.voice ?? BULBUL_SPEAKERS[input.lang];
-  const key = cacheKey(speaker, input.lang, input.text);
-  if (input.cache) {
-    const hit = speechCache.get(key);
-    if (hit) {
-      return { audioBase64: hit.audioBase64, mime: hit.mime, trace: [] };
-    }
-  }
+  if (!input.cache) return speak(input, speaker);
 
+  const key = cacheKey(speaker, input.lang, input.text);
+  const hit = speechCache.get(key);
+  if (hit) {
+    speechCache.delete(key);
+    speechCache.set(key, hit);
+    return { ...hit, trace: [] };
+  }
+  const same = onTheWay.get(key);
+  if (same) return { ...(await same), trace: [] };
+
+  const asked = speak(input, speaker);
+  onTheWay.set(key, asked);
+  try {
+    const { audioBase64, mime, trace } = await asked;
+    keep(key, { audioBase64, mime });
+    return { audioBase64, mime, trace };
+  } finally {
+    onTheWay.delete(key);
+  }
+}
+
+async function speak(input: SynthesizeInput, speaker: SarvamAI.TextToSpeechSpeaker): Promise<SynthesizeResult> {
   const { data: response, trace } = await callSarvam(
     {
       product: "Bulbul",
@@ -88,16 +123,6 @@ export async function synthesizeSpeech(input: SynthesizeInput): Promise<Synthesi
       code: "INVALID_MODEL_OUTPUT",
       status: 502,
     });
-  }
-
-  if (input.cache) {
-    if (speechCache.size >= MAX_CACHE_ENTRIES) {
-      const oldestKey = speechCache.keys().next().value;
-      if (oldestKey !== undefined) {
-        speechCache.delete(oldestKey);
-      }
-    }
-    speechCache.set(key, { audioBase64, mime: WAV_MIME });
   }
 
   return { audioBase64, mime: WAV_MIME, trace: [trace] };

@@ -41,7 +41,7 @@ vi.mock("next/server", async (importOriginal) => {
 vi.mock("@/lib/server/resolveBook", () => ({
   resolveBook: vi.fn(() => mockedBook),
   listSampleIds: vi.fn(() => ["habit_sample"]),
-  isSampleAuthoredQuestion: vi.fn((text: string) =>
+  isAuthoredText: vi.fn((text: string) =>
     text.trim() === "How does repetition change conscious attention?",
   ),
 }));
