@@ -137,7 +137,7 @@ button.page[data-in="true"] .folio { transform: translateY(12px); }
 .language::after { content: ""; position: absolute; right: 5px; bottom: 19px; width: 6px; height: 6px; border: solid var(--ink-soft); border-width: 0 1.3px 1.3px 0; transform: rotate(45deg); pointer-events: none; }
 .details .said { grid-column: 1 / -1; }
 .before { margin-top: 26px; }
-.go { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; margin-top: 6px; }
+.go { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; margin-block: 6px 40px; }
 .go .small { max-width: 26em; text-wrap: pretty; }
 
 /* ---- Photos and text */
