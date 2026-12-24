@@ -419,11 +419,11 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .still figure[data-side="book"] { padding-left: 18px; border-left: 2px solid var(--pen); }
 .still figure[data-side="after"] blockquote { font-size: 27px; font-weight: 300; line-height: 1.3; }
 .still .link { margin-top: 10px; }
-.page-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+.page-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .page-next { font: 400 22px/1.35 var(--book); letter-spacing: -0.01em; }
 .page-from { margin-top: 4px; font-size: 15px; color: color-mix(in srgb, var(--ink) 80%, transparent); }
 .page-end [data-flat] .page-ways { margin-top: 30px; }
-.page-number { position: absolute; top: 0.240em; left: clamp(-58px, -4vw, -32px); width: 30px; margin: 0; font: italic 400 15px/1.660 var(--book); text-align: center; color: var(--ink-soft); }
+.page-number { position: absolute; top: 0.240em; left: calc(var(--side) / -2 - 15px); width: 30px; margin: 0; font: italic 400 15px/1.660 var(--book); text-align: center; color: var(--ink-soft); }
 .sentence { cursor: pointer; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background 250ms var(--soft); }
 @media (hover: hover) { .sentence:hover { background: color-mix(in srgb, var(--glow-mid) 24%, transparent); } }
 .sentence[data-chosen="true"] { background: color-mix(in srgb, var(--light) 22%, var(--sheet)); }
