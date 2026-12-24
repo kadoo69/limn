@@ -113,6 +113,8 @@
 }
 
 html { background: var(--paper); color: var(--ink); scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); -webkit-text-size-adjust: 100%; }
+/* A closed list of language names would otherwise fetch a font for each of its nine scripts. */
+select, option { font-family: var(--font-instrument), system-ui, sans-serif !important; }
 body { font: 400 16.500px/1.5 var(--ui); min-height: 100dvh; font-synthesis: none; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }

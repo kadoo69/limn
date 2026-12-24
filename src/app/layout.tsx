@@ -6,11 +6,12 @@ import {
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
-// Newsreader and Instrument Sans set the Latin. Martel and Anek carry the Indian scripts beside them.
+// Newsreader and Instrument Sans set the Latin, so only they are fetched ahead of the page.
+// Martel and Anek carry the Indian scripts, and arrive on the pages that print them.
 const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"] });
 const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"] });
-const anek = Anek_Devanagari({ variable: "--font-anek", subsets: ["devanagari"] });
-const martel = Martel({ variable: "--font-martel", subsets: ["devanagari"], weight: ["200", "300", "600"] });
+const anek = Anek_Devanagari({ variable: "--font-anek", subsets: ["devanagari"], preload: false });
+const martel = Martel({ variable: "--font-martel", subsets: ["devanagari"], weight: ["200", "300", "600"], preload: false });
 const bangla = Anek_Bangla({ variable: "--font-bangla", subsets: ["bengali"], preload: false });
 const gujarati = Anek_Gujarati({ variable: "--font-gujarati", subsets: ["gujarati"], preload: false });
 const gurmukhi = Anek_Gurmukhi({ variable: "--font-gurmukhi", subsets: ["gurmukhi"], preload: false });
