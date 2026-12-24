@@ -5,6 +5,7 @@ import { CarryOn } from "@/components/home/CarryOn";
 import { Footer } from "@/components/home/Close";
 import s from "@/components/home/Home.module.css";
 import { Knows } from "@/components/home/Knows";
+import { Losing } from "@/components/home/Losing";
 import { Stories } from "@/components/home/Stories";
 import { Shelf } from "@/components/Shelf";
 import { Wordmark } from "@/components/Wordmark";
@@ -24,6 +25,7 @@ const outline = (book: BookGraph): BookGraph => ({
 export default async function Home() {
   const samples = await listSamples();
   const smith = samples.find((b) => b.id === "adam-smith-division-of-labour");
+  const seneca = samples.find((b) => b.id === "seneca-shortness-of-life");
   return (
     <div className={s.home}>
       <div className={`dawn ${s.sunrise}`} aria-hidden="true" />
@@ -44,6 +46,7 @@ export default async function Home() {
           </div>
         </section>
         <Stories />
+        {seneca && <Losing book={seneca} />}
         {smith && <Knows book={smith} />}
         <section id="add" aria-labelledby="add-title">
           <h2 id="add-title">Add your own.</h2>
