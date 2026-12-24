@@ -2,7 +2,10 @@ import type { ConceptNode, ConceptQuestions, Lang } from "@/lib/types";
 import { extractContentWords } from "@/lib/verify/text";
 
 const YES_NO_EN = /^(?:so,?\s+|and\s+|but\s+)?(?:is|are|was|were|am|do|does|did|can|could|would|will|shall|should|has|have|had|may|might|must|isn't|aren't|doesn't|don't|can't)\b/i;
-const YES_NO_HI = /^(?:तो\s+)?क्या\s/;
+const ASKS_HOW = /^(?:so,?\s+|and\s+|but\s+)?(?:how|why|what|which|when|where|who|whose)\b/i;
+const THEN_YES_NO_EN = /,\s*(?:then\s+)?(?:is|are|was|were|do|does|did|can|could|would|will|should|has|have)\s/i;
+/** At the start of a clause क्या asks for a yes or a no. Before the verb it asks what. */
+const YES_NO_HI = /(?:^|[,;:]\s*|(?:^|\s)(?:तो|लेकिन|परंतु|और)\s+)क्या\s/;
 const TOLD_WORDS = 2;
 const TOLD_SHARE = 0.4;
 
@@ -12,7 +15,7 @@ const lastSentence = (text: string) => text.trim().split(/(?<=[.!।॥])\s+/).p
 /** A question that only wants a yes or a no hands the reader the fact and asks them to nod. */
 export function wantsYesOrNo(question: string): boolean {
   const asked = lastSentence(question).replace(/^["'“‘(]+/, "");
-  return YES_NO_EN.test(asked) || YES_NO_HI.test(asked);
+  return YES_NO_EN.test(asked) || (!ASKS_HOW.test(asked) && THEN_YES_NO_EN.test(asked)) || YES_NO_HI.test(asked);
 }
 
 /** True when the question carries the fact it is meant to ask for. The point's name is free. */
@@ -29,10 +32,10 @@ export function plainQuestions(node: Pick<ConceptNode, "title" | "keyMechanism">
   const title = node.title.trim().replace(/[?.!।]+$/g, "") || (language === "hi-IN" ? "यह बात" : "this point");
   if (language === "hi-IN") {
     return {
-      open: `${title} के बारे में किताब क्या कहती है?`,
-      narrower: `${title} के बारे में सबसे ज़रूरी बात क्या है?`,
-      devil: `${title} वाली बात कब लागू नहीं होगी?`,
-      fresh: `${title} के बारे में आप किसी दोस्त को कैसे समझाएँगे?`,
+      open: `किताब इस बारे में क्या कहती है: ${title}?`,
+      narrower: `इसमें सबसे ज़रूरी बात क्या है: ${title}?`,
+      devil: `यह बात कब लागू नहीं होगी: ${title}?`,
+      fresh: `किसी दोस्त को आप यह कैसे समझाएँगे: ${title}?`,
     };
   }
   // A capital that is only there because the name starts a line is dropped inside a sentence.

@@ -686,7 +686,8 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
       scriptFailed = true;
     }
 
-    if (ctx.session.topicId && checkMechanism && !scriptFailed && ctx.action !== "devils_advocate" && wantsYesOrNo(combinedSay)) {
+    const asks = ctx.mode !== "explain" && ctx.action !== "complete" && ctx.action !== "devils_advocate";
+    if (ctx.session.topicId && asks && !scriptFailed && wantsYesOrNo(combinedSay)) {
       rejected.push({ line: combinedSay, reason: "A yes or no question tells more than it asks." });
       scriptFailed = true;
     }

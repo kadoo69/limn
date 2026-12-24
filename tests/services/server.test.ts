@@ -36,6 +36,7 @@ import {
   factFor,
   parseCutJson,
   parseSectionTopics,
+  completeTables,
   topicFromTable,
   SECTION_MAX_CHARS,
   splitPagesIntoSections,
@@ -768,6 +769,13 @@ describe("points and questions", () => {
     expect(topic?.title).toBe("Xylem vs phloem");
     expect(topic?.question).toBe("How do Xylem and Phloem differ?");
     expect(topic?.points.map((p) => p.title)).toEqual(["Direction", "Cells"]);
+
+    // The model left a row out and quoted one cell. Every row comes back whole.
+    const part = topic!.points[0];
+    const last = part.verbatimPassage.split("\t").pop()!;
+    const [full] = completeTables([{ ...topic!, points: [{ ...part, verbatimPassage: last }, topic!.points[1]] }], [page]);
+    expect(full.points[0].verbatimPassage).toBe(part.verbatimPassage);
+    expect(full.points).toHaveLength(topic!.points.length);
   });
 
   it("asks again for a heading the model skipped, and keeps book order", async () => {

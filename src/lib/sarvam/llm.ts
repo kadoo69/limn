@@ -227,6 +227,7 @@ const QUESTIONS_BATCH_SYSTEM_PROMPT = [
   "- narrower: a narrower question that exposes commonMisconception without revealing the answer.",
   "- devil: a hard counter-case question for a reader who already understands the idea.",
   "- fresh: a question from a new angle for retesting after a reveal.",
+  "Ask the way a friend would, in short everyday words, at most 16 words each.",
   "Never write a question that can be answered with yes or no, and never put a statement from keyMechanism into a question. In English begin with How, Why, What, Which, When or Where. In Hindi use कैसे, क्यों, कौन, किस, कब or कहाँ, and never begin with क्या.",
   "No praise, no lecture, no em dashes. Write in target_language, keeping Indic words in native script.",
 ].join("\n");
@@ -369,6 +370,7 @@ function buildPenPlannerSystemPrompt(input: {
     "- Do not give the answer away or reuse a long phrase from keyMechanism.",
     "- Never state a fact from keyMechanism, not even as a premise such as 'If A is B'. Ask for it.",
     "- Never ask a question that can be answered with yes or no.",
+    "- Ask the way a friend would: short everyday words, at most 16 words in the question.",
     "- Stop immediately after the question.",
   ];
 
@@ -1198,6 +1200,41 @@ async function fillMissedParts(
   return [...sections.map((section) => ({ ...section, topics: [] })), ...ordered];
 }
 
+const MAX_TABLE_ROWS = 8;
+const MAX_ROW_CHARS = 300;
+
+/**
+ * A question about a table listens for every row of it. The model often leaves some rows out, or quotes one cell,
+ * and then a right answer about a missing row would count for nothing.
+ */
+export function completeTables(topics: ParsedTopic[], pages: BookPage[]): ParsedTopic[] {
+  const done = [...topics];
+  for (const page of pages) {
+    for (const block of page.blocks ?? []) {
+      if (block.kind !== "table" || !block.headerRow || block.rows.length < 3 || block.rows.length > MAX_TABLE_ROWS + 1) continue;
+      const cell = (range: [number, number]) => page.text.slice(range[0], range[1]).trim();
+      const rows = block.rows.slice(1).map((row) => row.map(cell)).filter((row) => row[0] && row.slice(1).some(Boolean));
+      const rowOf = (point: ParsedTopic["points"][number]) => {
+        const passage = normalizeTablePassage(point.verbatimPassage, [page]).trim();
+        return rows.findIndex((row) => row.join("\t").includes(passage));
+      };
+      const at = done.findIndex((topic) => topic.points.filter((point) => rowOf(point) >= 0).length >= MIN_TOPIC_POINTS);
+      if (at < 0) continue;
+      const { points } = done[at];
+      const whole = rows.flatMap((row, i) => {
+        const passage = row.join("\t");
+        const known = points.find((point) => rowOf(point) === i);
+        if (passage.length > MAX_ROW_CHARS || passage.length < 25) return known ? [known] : [];
+        if (known) return [{ ...known, verbatimPassage: passage }];
+        return [{ id: `row_${i + 1}`, title: row[0].slice(0, 80), summary: passage, keyMechanism: passage, commonMisconception: "", verbatimPassage: passage }];
+      });
+      const ids = new Set(whole.map((point) => point.id));
+      done[at] = { ...done[at], points: whole, edges: done[at].edges.filter((e) => ids.has(e.from) && ids.has(e.to)) };
+    }
+  }
+  return done;
+}
+
 function mergeAndNamespaceTopics(
   sections: SectionTopicsResult[],
   pages: BookPage[],
@@ -1238,7 +1275,8 @@ function mergeAndNamespaceTopics(
       }
 
       const localToGlobal = new Map<string, string>();
-      const pointLimit = continuesPrev ? MAX_JOINED_TOPIC_POINTS : MAX_TOPIC_POINTS;
+      const isTable = incoming.points.every((point) => point.verbatimPassage.includes("\t"));
+      const pointLimit = continuesPrev || isTable ? MAX_JOINED_TOPIC_POINTS : MAX_TOPIC_POINTS;
       for (const raw of incoming.points) {
         if (target.nodes.length >= pointLimit) break;
         const point = { ...raw, verbatimPassage: normalizeTablePassage(raw.verbatimPassage, pages) };
@@ -1299,6 +1337,9 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
     if (filled === sectionResults) break;
     sectionResults = filled;
   }
+  // Tables can sit in any section, so every topic is looked at together and then put back where it was.
+  const allTopics = completeTables(sectionResults.flatMap((section) => section.topics), input.pages);
+  sectionResults = sectionResults.map((section) => ({ ...section, topics: allTopics.splice(0, section.topics.length) }));
   for (const section of sectionResults) {
     traces.push(...section.traces);
   }
