@@ -21,6 +21,8 @@ export class VoicePlayer {
   private held = false;
   private audio: HTMLAudioElement | null = null;
   private clips = new Map<string, Promise<string | null>>();
+  /** Lines recorded beforehand, by their address. */
+  private recordings = new Map<string, Promise<string | null>>();
   /** Clips asked for and not here yet. */
   private coming = new Map<string, AbortController>();
   private finish: (() => void) | null = null;
@@ -42,7 +44,9 @@ export class VoicePlayer {
     return this.speaking;
   }
 
-  prepare(text: string, preferred: Lang, voice?: string): Promise<string | null> {
+  /** With a recording there is nothing to ask Bulbul for. If the file does not come, the line is spoken live. */
+  prepare(text: string, preferred: Lang, voice?: string, recording?: string): Promise<string | null> {
+    if (recording && !this.muted) return this.fetched(recording).then((clip) => clip ?? this.prepare(text, preferred, voice));
     if (!this.live || this.muted) return Promise.resolve(null);
     const lang = langOfText(text, preferred);
     const key = `${lang}|${voice ?? ""}|${text}`;
@@ -64,6 +68,14 @@ export class VoicePlayer {
     );
     this.clips.set(key, clip);
     if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value as string);
+    return clip;
+  }
+
+  private fetched(src: string): Promise<string | null> {
+    const known = this.recordings.get(src);
+    if (known) return known;
+    const clip = fetch(src).then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : null)).catch(() => null);
+    this.recordings.set(src, clip);
     return clip;
   }
 
@@ -118,9 +130,9 @@ export class VoicePlayer {
   }
 
   /** Plays one passage of the book to its end. Without a clip it says so, and never pretends to be reading. */
-  read(text: string, preferred: Lang, onStart: () => void, voice?: string): Promise<"ended" | "stopped" | "failed"> {
+  read(text: string, preferred: Lang, onStart: () => void, voice?: string, recording?: string): Promise<"ended" | "stopped" | "failed"> {
     this.stop();
-    if (!this.audio || !this.live || this.muted) return Promise.resolve("failed");
+    if (!this.audio || (!this.live && !recording) || this.muted) return Promise.resolve("failed");
     const reading = new Promise<"ended" | "stopped" | "failed">((resolve) => {
       let over = false;
       const end = (how: "ended" | "stopped" | "failed") => {
@@ -133,7 +145,7 @@ export class VoicePlayer {
       const stopped = () => end("stopped");
       this.finish = stopped;
       this.failed = () => end("failed");
-      void this.prepare(text, preferred, voice).then(async (source) => {
+      void this.prepare(text, preferred, voice, recording).then(async (source) => {
         if (over) return;
         const audio = this.audio;
         if (!source || !audio || this.muted) return end("failed");

@@ -290,6 +290,8 @@ export interface SceneLine {
   text: string;
   /** What the pop-up stage does as this line begins, by name. */
   cue?: string;
+  /** The line as Bulbul acted it, recorded before anybody came. */
+  clip?: { src: string; /** Loudness thirty times a second, 0 to 9. */ levels: string };
 }
 export interface Scene {
   id: string;
