@@ -21,6 +21,11 @@ export const RATE_LIMITS = {
   ingestStart: { limit: 18, windowMs: ONE_HOUR_MS },
   ingestStatus: { limit: 300, windowMs: TEN_MINUTES_MS },
   compile: { limit: 12, windowMs: ONE_HOUR_MS },
+  citadelMake: { limit: 10, windowMs: ONE_HOUR_MS },
+  citadelJoin: { limit: 30, windowMs: ONE_HOUR_MS },
+  // An open citadel looks twice a minute, and four friends may sit behind one address.
+  citadelRead: { limit: 200, windowMs: TEN_MINUTES_MS },
+  citadelWrite: { limit: 120, windowMs: TEN_MINUTES_MS },
 } as const;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
