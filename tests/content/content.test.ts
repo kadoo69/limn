@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BookGraph } from "../../src/lib/types";
+import { BookGraphSchema } from "../../src/lib/server/validate";
 import { ANSWERS, CHEAT_PROBES } from "../../eval/dataset";
 
 const IDS = ["william-james-habit", "adam-smith-division-of-labour", "premchand-sahitya-ka-uddeshya"];
@@ -69,4 +70,27 @@ it("points every eval item and example at a real idea", () => {
   for (const item of [...ANSWERS, ...CHEAT_PROBES, ...examples]) {
     expect(books.get(item.bookId)?.nodes.map((n) => n.id), `${item.bookId} ${item.nodeId}`).toContain(item.nodeId);
   }
+});
+
+const SHELF = readdirSync(new URL("../../data/samples/", import.meta.url))
+  .map((file) => file.replace(".json", ""))
+  .filter((id) => id !== "examples");
+
+// The shelf quotes these lines as the author's own, so each must be on its page word for word.
+it.each(SHELF)("%s is a whole book that quotes its own pages", (id) => {
+  const book = read(id) as BookGraph;
+  expect(BookGraphSchema.safeParse(book).success).toBe(true);
+  expect(book.id).toBe(id);
+  expect(book.nodes.length).toBeGreaterThanOrEqual(12);
+  for (const n of book.nodes) {
+    expect(book.pages.find((p) => p.page === n.pageNumber)?.text, n.id).toContain(n.verbatimPassage);
+  }
+  const grouped = (book.topics ?? []).flatMap((t) => t.nodeIds);
+  expect(grouped.sort()).toEqual(book.nodes.map((n) => n.id).sort());
+});
+
+it("keeps the whole shelf within what one question can choose from", () => {
+  expect(SHELF).toHaveLength(13);
+  // Prism takes 255 choices and match.ts silently drops the ideas after 254.
+  expect(SHELF.reduce((n, id) => n + (read(id) as BookGraph).nodes.length, 0)).toBeLessThanOrEqual(254);
 });
