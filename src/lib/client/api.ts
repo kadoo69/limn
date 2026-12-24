@@ -1,5 +1,5 @@
 import type {
-  AskRequest, AskResponse, BookGraph, BookRef, CompileRequest, CompileResponse, ExplainRequest, ExplainResponse,
+  ActRequest, ActResponse, AskRequest, AskResponse, BookGraph, BookRef, CompileRequest, CompileResponse, ExplainRequest, ExplainResponse,
   FollowRequest, FollowResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, Lang, SpeakRequest,
   SpeakResponse, SpeechLang, TranscribeResponse, TranslateRequest, TranslateResponse, TurnRequest, TurnResponse,
 } from "@/lib/types";
@@ -86,6 +86,8 @@ export const api = {
   turn: (body: TurnRequest, signal?: AbortSignal) => post<TurnResponse>("/api/turn", body, 30_000, signal),
   ask: (body: AskRequest, signal?: AbortSignal) => post<AskResponse>("/api/ask", body, 25_000, signal),
   follow: (body: FollowRequest, signal?: AbortSignal) => post<FollowResponse>("/api/follow", body, 6_000, signal),
+  /** A hint like follow: when it is slow or fails, the words are taken as an answer. */
+  act: (body: ActRequest, signal?: AbortSignal) => post<ActResponse>("/api/act", body, 4_000, signal),
   explain: (body: ExplainRequest, signal?: AbortSignal) => post<ExplainResponse>("/api/explain", body, 30_000, signal),
   speak: (body: SpeakRequest, signal?: AbortSignal) => post<SpeakResponse>("/api/speak", body, 15_000, signal),
   translate: (body: TranslateRequest) => post<TranslateResponse>("/api/translate", body, 25_000),

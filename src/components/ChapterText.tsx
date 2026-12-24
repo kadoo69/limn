@@ -1,102 +1,118 @@
 "use client";
 
-import { Fragment, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { chapterPages } from "@/lib/client/chapter";
+import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { plain, type Cell, type LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
+import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
-import { ResumeOffer } from "./ResumeOffer";
 
 const MAX_QUOTE = 600;
 
-export function ChapterText({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
-  const pages = useMemo(() => chapterPages(book), [book]);
-  const order = useMemo(() => pages.flatMap((p) => p.paragraphs.flatMap((g) => g.sentences.map((_, i) => `${g.key}/${i}`))), [pages]);
+interface Props { book: BookGraph; reader: Reader; state: ReaderState }
+
+const flat = (text: string) => asStored(text).replace(/\s+/g, " ").trim();
+
+/** The open book: one part at a time, or the whole chapter. */
+export function ChapterText({ book, reader, state }: Props) {
+  const t = state.words;
+  const { parts } = reader;
+  const at = parts.findIndex((p) => p.topic.id === state.part);
+  const part = at < 0 ? null : parts[at];
+  // The whole chapter shares no blocks between parts, so it is laid out from the first block to the last.
+  const blocks = useMemo(() => part?.blocks ?? [...new Set(parts.flatMap((p) => p.blocks))], [part, parts]);
+  const pages = useMemo(() => {
+    const out: { page: number; blocks: LaidBlock[] }[] = [];
+    for (const block of blocks) {
+      const last = out[out.length - 1];
+      if (last?.page === block.page) last.blocks.push(block);
+      else out.push({ page: block.page, blocks: [block] });
+    }
+    return out;
+  }, [blocks]);
+  const order = useMemo(() => blocks.flatMap((b) => b.rows.flat().flatMap((c) => c.sentences.map((_, i) => `${c.key}/${i}`))), [blocks]);
   // One sentence at a time takes the Tab stop; arrows move between them.
   const [stop, setStop] = useState(order[0] ?? "");
 
-  // Some chapter names are a whole sentence. Those read better under the title than as one.
-  const heading = book.chapter && book.chapter.length <= 48 ? book.chapter : book.title;
+  const quote = state.note?.quote;
+  useEffect(() => reader.focusOnChoice(), [reader, quote]);
 
-  const pick = (paragraph: string, quote: string) => {
-    const text = asStored(quote).replace(/\s+/g, " ").trim().slice(0, MAX_QUOTE);
-    if (text.length > 1) reader.dispatch({ type: "note", note: { paragraph, quote: text } });
+  const pick = (cell: string, words: string) => {
+    const text = flat(words).slice(0, MAX_QUOTE);
+    if (text.length > 1) reader.dispatch({ type: "note", note: { paragraph: cell, quote: text } });
   };
+  const sentenceAt = (target: EventTarget) => (target instanceof Element ? target.closest<HTMLElement>("[data-sentence]") : null);
+  const cellOf = (el: HTMLElement) => (el.dataset.sentence ?? "").split("/")[0];
 
-  const clicked = (e: MouseEvent, paragraph: string) => {
+  const clicked = (e: MouseEvent) => {
+    const sentence = sentenceAt(e.target);
+    if (!sentence) return;
     const selection = window.getSelection();
     const dragged = selection && !selection.isCollapsed ? selection.toString() : "";
-    const sentence = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-sentence]") : null;
-    if (dragged) return pick(paragraph, dragged);
-    if (!sentence) return;
-    setStop(sentence.dataset.sentence ?? stop);
-    pick(paragraph, sentence.textContent ?? "");
+    if (!dragged) setStop(sentence.dataset.sentence ?? stop);
+    pick(cellOf(sentence), dragged || (sentence.textContent ?? ""));
   };
-
-  const pressed = (e: KeyboardEvent, paragraph: string) => {
-    const sentence = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>("[data-sentence]") : null;
+  const pressed = (e: KeyboardEvent<HTMLElement>) => {
+    const sentence = sentenceAt(e.target);
     if (!sentence) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      return pick(paragraph, sentence.textContent ?? "");
+      return pick(cellOf(sentence), sentence.textContent ?? "");
     }
     const move = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const next = move && order[order.indexOf(sentence.dataset.sentence ?? "") + move];
     if (!next) return;
     e.preventDefault();
     setStop(next);
-    e.currentTarget.closest(".chapter-text")?.querySelector<HTMLElement>(`[data-sentence="${next}"]`)?.focus();
+    e.currentTarget.querySelector<HTMLElement>(`[data-sentence="${next}"]`)?.focus();
   };
 
+  const cell = ({ key, sentences }: Cell) =>
+    sentences.map((s, i) => {
+      const id = `${key}/${i}`;
+      const chosen = state.note?.paragraph === key && (flat(s).includes(state.note.quote) || state.note.quote.includes(flat(s)));
+      return (
+        <span key={id} role="button" className="sentence" data-part data-sentence={id} data-chosen={chosen} tabIndex={id === stop ? 0 : -1}>{typeset(s)}</span>
+      );
+    });
+  const noteAfter = (block: LaidBlock) => {
+    const { note } = state;
+    const mine = note && block.rows.flat().find((c) => c.key === note.paragraph);
+    return mine && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={mine.sentences.join("")} />;
+  };
+
+  const first = blocks[0];
+  const name = part?.topic.fromBook ? part.topic.title : null;
+  const repeated = name !== null && blocks.slice(0, 3).some((b) => b.kind === "heading" && plain(b.rows[0][0].sentences[0]) === plain(name));
   return (
-    <article className="chapter">
-      <header className="chapter-head">
-        <h1 lang={book.language}>{heading}</h1>
-        <p className="byline" lang={book.language}>{[heading === book.title ? book.chapter : null, book.author, book.year].filter(Boolean).join(", ")}</p>
-        <p className="quiet">Tap or select a sentence to ask about it.</p>
+    <article className="page" data-page>
+      <header className="page-head">
+        <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : t.tapHint}</p>
+        {part ? name && !repeated && <h1 lang={book.language}>{name}</h1> : <h1 lang={book.language}>{book.title}</h1>}
       </header>
-      <ResumeOffer reader={reader} state={state} />
-      <div
-        className="chapter-text"
-        lang={book.language}
-        ref={(el) => reader.placeChapter(el)}
-      >
-        {pages.map(({ page, paragraphs }) => (
+      <div className="chapter-text" lang={book.language} data-focus-root ref={(el) => reader.placeChapter(el)} onClick={clicked} onKeyDown={pressed}>
+        {pages.map(({ page, blocks: own }) => (
           <section
-            key={page}
-            aria-label={`Page ${page}`}
+            key={page} aria-label={t.pageLong(page)} data-page-number={page}
             ref={(el) => {
               if (!el) return;
               reader.pages.set(page, el);
               return () => void reader.pages.delete(page);
             }}
           >
-            {pages.length > 1 && <p className="page-number" aria-hidden="true">{page}</p>}
-            {paragraphs.map(({ key, sentences }) => (
-              <Fragment key={key}>
-                <p data-block onClick={(e) => clicked(e, key)} onKeyDown={(e) => pressed(e, key)}>
-                  {sentences.map((s, i) => {
-                    const id = `${key}/${i}`;
-                    const chosen = state.note?.paragraph === key && asStored(s).replace(/\s+/g, " ").includes(state.note.quote);
-                    return (
-                      <span key={id} role="button" className="sentence" data-sentence={id} data-chosen={chosen} tabIndex={id === stop ? 0 : -1}>{typeset(s)}</span>
-                    );
-                  })}
-                </p>
-                {state.note?.paragraph === key && (
-                  <PassageNote key={state.note.quote} book={book} reader={reader} state={state} note={state.note} text={sentences.join("")} />
-                )}
-              </Fragment>
-            ))}
+            {(pages.length > 1 || page !== first?.page || part) && <p className="page-number" aria-hidden="true">{page}</p>}
+            <PageBlocks blocks={own} cell={cell} after={noteAfter} />
           </section>
         ))}
       </div>
-      <footer className="chapter-end">
-        <button type="button" className="link onward" onClick={() => reader.closeBook()}>Close the book, and say what you remember</button>
-        {book.sourceNote && <p className="quiet">{book.sourceNote}</p>}
-        <p className="quiet">Concept map by {book.mapAuthor}. Every idea is tied to a sentence in this text.</p>
+      <footer className="page-end">
+        {part ? (
+          <button type="button" className="press" onClick={() => reader.ask(part.topic.id, true)}>{t.sayBack}</button>
+        ) : (
+          <button type="button" className="press" onClick={reader.askEverything}>{t.closeAndSay}</button>
+        )}
       </footer>
     </article>
   );

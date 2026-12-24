@@ -1,6 +1,5 @@
-import { animate, motionValue, styleEffect, type MotionValue } from "motion";
+import { animate, motionValue, styleEffect, transformValue, type MotionValue } from "motion";
 import type { MasteryLevel } from "@/lib/types";
-import { IN_INK, SOAKED, WASH } from "./levels";
 import type { Cell } from "./mapLayout";
 import { clamp } from "./penGeometry";
 
@@ -9,13 +8,15 @@ interface Paper {
   x: MotionValue<number>;
   y: MotionValue<number>;
   scale: MotionValue<number>;
+  /** How far the idea has risen off the page while the reader is talking about it. */
+  lift: MotionValue<number>;
+  /** How far the new tint has run over the old one, 0 to 1. */
   spread: MotionValue<number>;
-  depth: MotionValue<number>;
-  soak: MotionValue<number>;
 }
 interface Link { from: string; to: string }
 
-const SOAK_SECONDS = 1.1;
+const SOAK_SECONDS = 0.9;
+const LIFT = 7;
 const TRAVEL_SECONDS = 0.85;
 const BEADS = [4.2, 3.4, 2.7, 2, 1.4];
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -42,27 +43,42 @@ export class MapMotion {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
   };
-  /** How many ideas are in ink, counted once the ink has settled. */
+  /** How many ideas have any ink, counted once it has settled, so the number never runs ahead of the map. */
   getInked = () => this.inked;
 
   attach(id: string, el: HTMLElement): () => void {
     const paper = this.paperFor(id);
     this.nodes.set(id, el);
-    const stops = [styleEffect(el, { x: paper.x, y: paper.y, scale: paper.scale })];
+    const stops = [
+      styleEffect(el, {
+        x: paper.x,
+        y: transformValue(() => paper.y.get() - LIFT * paper.lift.get()),
+        scale: transformValue(() => paper.scale.get() * (1 + 0.05 * paper.lift.get())),
+      }),
+    ];
     const wash = el.querySelector("[data-wash]");
-    const soak = el.querySelector("[data-soak]");
-    if (wash) stops.push(styleEffect(wash, { scale: paper.spread, opacity: paper.depth }));
-    if (soak) stops.push(styleEffect(soak, { opacity: paper.soak }));
+    if (wash) stops.push(styleEffect(wash, { scale: paper.spread }));
+    tint(el, paper.level, paper.level);
     return () => {
       stops.forEach((stop) => stop());
       if (this.nodes.get(id) === el) this.nodes.delete(id);
     };
   }
 
-  /** Lets ink into every idea whose level changed, then opens the links that follow from it. */
+  /** The idea being spoken about rises a little, and settles when the reader moves on. Null settles them all. */
+  name(id: string | null) {
+    for (const [each, paper] of this.papers) {
+      const up = each === id;
+      this.nodes.get(each)?.toggleAttribute("data-named", up);
+      if (still()) continue;
+      animate(paper.lift, up ? 1 : 0, { type: "spring", visualDuration: up ? 0.32 : 0.5, bounce: up ? 0.28 : 0 });
+    }
+  }
+
+  /** Lets the new tint run over every idea whose level changed, then opens the links that follow from it. */
   async pour(levels: [string, MasteryLevel][], opened: Link[]): Promise<void> {
     const changed = levels.filter(([id, level]) => this.paperFor(id).level !== level);
-    const inked = levels.filter(([, level]) => level >= IN_INK).length;
+    const inked = levels.filter(([, level]) => level > 0).length;
     if (changed.length === 0) {
       if (!this.flowing) this.settle(inked);
       return;
@@ -73,19 +89,19 @@ export class MapMotion {
     const step = changed.length > 3 ? Math.min(0.07, 0.8 / changed.length) : 0;
     changed.forEach(([id, level], i) => {
       const paper = this.paperFor(id);
-      const { scale, opacity } = WASH[level];
-      const soaked = level >= SOAKED ? 1 : 0;
+      const el = this.nodes.get(id);
+      const before = paper.level;
       paper.level = level;
-      if (still()) {
-        paper.spread.jump(scale);
-        paper.depth.jump(opacity);
-        paper.soak.jump(soaked);
-        return;
-      }
-      const delay = i * step;
-      animate(paper.spread, scale, { type: "spring", visualDuration: SOAK_SECONDS, bounce: 0, delay });
-      animate(paper.depth, opacity, { type: "spring", visualDuration: SOAK_SECONDS * 0.6, bounce: 0, delay });
-      animate(paper.soak, soaked, { type: "spring", visualDuration: SOAK_SECONDS * 0.7, bounce: 0, delay: delay + (soaked ? 0.3 : 0) });
+      if (!el) return;
+      if (still()) return tint(el, level, level);
+      // A deeper tint runs in from the corner. A lighter one is what the old tint leaves as it draws back.
+      const deeper = level > before;
+      tint(el, Math.min(before, level) as MasteryLevel, Math.max(before, level) as MasteryLevel);
+      paper.spread.jump(deeper ? 0 : 1);
+      const run = animate(paper.spread, deeper ? 1 : 0, { type: "spring", visualDuration: SOAK_SECONDS, bounce: 0, delay: i * step });
+      void run.finished.then(() => {
+        if (paper.level === level) tint(el, level, level);
+      });
     });
     if (!still()) await seconds(SOAK_SECONDS + step * changed.length);
     if (turn !== this.pouring) return;
@@ -164,9 +180,15 @@ export class MapMotion {
     let paper = this.papers.get(id);
     if (!paper) {
       const at = motionValue<number>;
-      paper = { level: 0, x: at(0), y: at(0), scale: at(1), spread: at(0), depth: at(0), soak: at(0) };
+      paper = { level: 0, x: at(0), y: at(0), scale: at(1), lift: at(0), spread: at(0) };
       this.papers.set(id, paper);
     }
     return paper;
   }
+}
+
+/** The card's settled colour, and the one running over it. When both are the same the card is one even tint. */
+function tint(el: HTMLElement, below: MasteryLevel, above: MasteryLevel) {
+  el.style.setProperty("--tint", `var(--level-${below})`);
+  el.style.setProperty("--tint-new", `var(--level-${above})`);
 }

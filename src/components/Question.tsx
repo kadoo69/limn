@@ -1,34 +1,28 @@
 import type { ReactNode } from "react";
 import { langOfText } from "@/lib/client/levels";
-import type { ReaderState } from "@/lib/client/readerState";
+import { GIVEN_BACK, type ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
 
-const WAITING: Partial<Record<ReaderState["busy"], string>> = {
-  hearing: "Writing down what you said",
-  weighing: "Reading your answer against the page",
-  asking: "Choosing the next question",
-};
+const LONG = 95;
 
-/** The last question stands alone in large type; anything said before it leads in quietly. */
-function splitQuestion(lines: string[]): { lead: string; question: string } {
-  const all = lines.join(" ").trim();
-  const question = all.match(/[^.!?।]+\?["”’']?$/)?.[0].trim() ?? lines[lines.length - 1] ?? "";
-  return { lead: all.slice(0, all.length - question.length).trim(), question };
-}
-
+/** One question at a time, large and calm. */
 export function Question({ state, children }: { state: ReaderState; children?: ReactNode }) {
-  const { lead, question } = splitQuestion(state.lines);
-  const waiting = WAITING[state.busy];
+  const t = state.words;
+  const question = state.lines[state.lines.length - 1] ?? "";
+  // While the open book shows the reader's words, the question does not print them a second time.
+  const lead = state.lines.slice(0, -1).filter((l) => state.said === null || !GIVEN_BACK.test(l)).join(" ");
+  const waiting = state.busy === "idle" || state.busy === "listening" ? undefined : t.waiting[state.busy];
+  const translated = state.translations.question;
+  const lang = langOfText(question, "hi-IN");
   return (
-    <div className="question" data-sticks data-waiting={Boolean(waiting)}>
-      <div aria-live="polite">
-        <div className="question-words" key={question} data-long={question.length > 110}>
-          {lead && <p className="question-lead">{typeset(lead)}</p>}
-          {question && <h1 lang={langOfText(question, state.lang === "hinglish" ? "hi-IN" : state.lang)}>{typeset(question)}</h1>}
-        </div>
+    <div className="question" data-waiting={state.busy === "asking" || state.busy === "weighing"}>
+      <div className="question-words" key={question} data-long={question.length > LONG} aria-live="polite">
+        {lead && <p className="question-lead" lang={lang}>{typeset(lead)}</p>}
+        <h1 lang={lang}>{typeset(question)}</h1>
+        {translated?.text && <p className="question-other" lang={translated.lang}>{translated.text}</p>}
       </div>
-      <p className="question-status" role="status">{waiting && (state.slow ? `${waiting}. The connection looks slow.` : waiting)}</p>
-      {!waiting && children}
+      <p className="question-status" role="status">{waiting ? (state.slow ? t.slow(waiting) : waiting) : translated && !translated.text ? t.translating : null}</p>
+      {children}
     </div>
   );
 }

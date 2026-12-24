@@ -1,17 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { LEVEL_WORDS, levelOf, pageLabel, SOAKED, WASH } from "@/lib/client/levels";
-import { arrangeRows, cardWidth, columnsFor, placeMap, type Cell } from "@/lib/client/mapLayout";
-import { seeded } from "@/lib/client/penGeometry";
+import { EXPLAINED, isDisputed, levelOf, pageLabel, standing } from "@/lib/client/levels";
+import { arrangeRows, columnsFor, placeMap, type Cell } from "@/lib/client/mapLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
-import type { BookGraph, ConceptNode, MasteryLevel } from "@/lib/types";
+import type { BookGraph, ConceptNode } from "@/lib/types";
 
 interface Size { width: number; heights: Record<string, number> }
 
-export function ConceptMap({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
+interface MapProps {
+  book: BookGraph;
+  reader: Reader;
+  state: ReaderState;
+  /** Ideas the reader is being asked about. They keep their place and lose their name. */
+  hidden?: string[];
+}
+
+export function ConceptMap({ book, reader, state, hidden }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>({ width: 0, heights: {} });
   const { session, opened } = state;
@@ -57,7 +64,7 @@ export function ConceptMap({ book, reader, state }: { book: BookGraph; reader: R
             return (
               <g
                 key={key} data-relation={edge.relation} data-implied={edge.implied}
-                data-held={edge.from === inHand || edge.to === inHand} data-open={levelOf(session, edge.from) >= SOAKED}
+                data-held={edge.from === inHand || edge.to === inHand} data-open={levelOf(session, edge.from) >= EXPLAINED}
               >
                 <path className="ribbon" d={edge.ribbon} />
                 {/* The centre line. The pen and the beads travel on it. */}
@@ -77,23 +84,21 @@ export function ConceptMap({ book, reader, state }: { book: BookGraph; reader: R
       </svg>
       <ul>
         {order.map((node) => (
-          <Idea key={node.id} node={node} cell={cells.get(node.id)} width={cardWidth(width)} reader={reader} state={state} lang={book.language} />
+          <Idea key={node.id} node={node} cell={cells.get(node.id)} width={placed.card} reader={reader} state={state} lang={book.language} hidden={hidden?.includes(node.id) ?? false} />
         ))}
       </ul>
     </div>
   );
 }
 
-interface IdeaProps { node: ConceptNode; cell: Cell | undefined; width: number; reader: Reader; state: ReaderState; lang: string }
+interface IdeaProps { node: ConceptNode; cell: Cell | undefined; width: number; reader: Reader; state: ReaderState; lang: string; hidden: boolean }
 
-function Idea({ node, cell, width, reader, state, lang }: IdeaProps) {
-  const level = levelOf(state.session, node.id);
-  const recalling = state.phase !== "reading";
-  const disputed = state.session?.beliefs[node.id]?.status === "misconception";
-  const current = recalling && state.session?.currentNodeId === node.id;
-  const page = pageLabel(node);
-  const detail = !recalling ? page : disputed ? ["Look again", page].filter(Boolean).join(", ") : LEVEL_WORDS[level];
-  const wet = useMemo(() => wetCorner(node.id), [node.id]);
+function Idea({ node, cell, width, reader, state, lang, hidden }: IdeaProps) {
+  const { session, words } = state;
+  const level = levelOf(session, node.id);
+  const recalling = state.phase !== "contents";
+  const disputed = recalling && isDisputed(session, node.id);
+  const current = state.phase === "recall" && session?.currentNodeId === node.id;
   const attach = useCallback((el: HTMLElement | null) => (el ? reader.motion.attach(node.id, el) : undefined), [reader, node.id]);
   return (
     <li>
@@ -101,35 +106,24 @@ function Idea({ node, cell, width, reader, state, lang }: IdeaProps) {
         type="button"
         className="idea"
         data-level={level}
+        disabled={hidden}
+        data-hidden={hidden}
+        aria-label={hidden ? words.levels[0] : undefined}
         data-disputed={disputed}
+        // An untouched idea shows only its name. The label stays in place unseen, so nothing jumps when it is earned.
+        data-untouched={recalling && level === 0 && !disputed}
         aria-current={current ? "true" : undefined}
         aria-expanded={state.cardId === node.id}
         style={{ width, left: cell?.x ?? 0, top: cell?.y ?? 0 }}
         ref={attach}
         onClick={() => reader.dispatch({ type: "card", nodeId: state.cardId === node.id ? null : node.id })}
       >
-        <Ink corner={wet} />
-        <span className="idea-title" lang={lang}><span>{node.title}</span></span>
-        <span className="idea-detail">{detail}</span>
+        <span className="idea-ink" aria-hidden="true"><i data-wash /></span>
+        <span className="idea-title" lang={lang}>
+          <span data-title>{node.title}<svg className="idea-mark" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4.4C34 2.4 70 2 112 2.9S172 3.700 200 1.800C172 5.300 142 5.700 108 4.900S36 4.300 0 6.100Z" /></svg></span>
+        </span>
+        <span className="idea-detail">{recalling ? standing(session, node, words) : pageLabel(node, words)}</span>
       </button>
     </li>
   );
-}
-
-/** Watercolour that enters from one corner, and the full soak behind it. MapMotion moves both, unless a level fixes them. */
-export function Ink({ corner, level }: { corner: CSSProperties; level?: MasteryLevel }) {
-  const wash = level === undefined ? undefined : { transform: `scale(${WASH[level].scale})`, opacity: WASH[level].opacity };
-  const soak = level === undefined ? undefined : { opacity: level >= SOAKED ? 1 : 0 };
-  return (
-    <span className="ink" aria-hidden="true">
-      <i className="ink-soak" data-soak style={soak} />
-      <span className="ink-at" style={corner}><i className="ink-wash" data-wash style={wash} /></span>
-    </span>
-  );
-}
-
-/** Where the ink enters an idea, and which way up the bloom lies. The same every time for one idea. */
-export function wetCorner(seed: string): CSSProperties {
-  const random = seeded(seed);
-  return { left: random() < 0.5 ? "8%" : "92%", top: random() < 0.35 ? "10%" : "92%", rotate: `${Math.round(random() * 360)}deg` };
 }

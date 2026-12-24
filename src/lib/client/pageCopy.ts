@@ -1,0 +1,30 @@
+/** The printed words of the page as they stand on the screen, so they can go with the book when it closes. */
+export function copyWords(root: HTMLElement): HTMLCanvasElement | null {
+  const scale = Math.min(2, window.devicePixelRatio || 1);
+  const canvas = document.createElement("canvas");
+  canvas.width = window.innerWidth * scale;
+  canvas.height = window.innerHeight * scale;
+  canvas.style.cssText = `position:absolute;width:${window.innerWidth}px;height:${window.innerHeight}px`;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.scale(scale, scale);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    const parent = node.parentElement;
+    const around = parent?.getBoundingClientRect();
+    if (!parent || !around || around.bottom < 0 || around.top > window.innerHeight) continue;
+    const style = getComputedStyle(parent);
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    context.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+    context.fillStyle = style.color;
+    for (const match of node.data.matchAll(/\S+/g)) {
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + match[0].length);
+      const box = range.getBoundingClientRect();
+      if (box.width === 0 || box.bottom < 0 || box.top > window.innerHeight) continue;
+      context.fillText(match[0], box.left, box.top + context.measureText(match[0]).fontBoundingBoxAscent);
+    }
+  }
+  return canvas;
+}

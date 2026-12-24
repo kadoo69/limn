@@ -1,0 +1,83 @@
+import type { ExampleAnswer } from "@/lib/client/chapter";
+import { langOfText } from "@/lib/client/levels";
+import { answersSince, pointsOf } from "@/lib/client/points";
+import type { Reader } from "@/lib/client/reader";
+import type { ReaderState } from "@/lib/client/readerState";
+import { asStored, typeset } from "@/lib/client/typeset";
+import { findTopic } from "@/lib/graph/topics";
+import type { BookGraph, TurnRecord } from "@/lib/types";
+import { sentencesOf } from "@/lib/client/chapter";
+import { AnswerDock } from "./AnswerDock";
+import { ChecksPanel } from "./ChecksPanel";
+import { ClosedBook } from "./ClosedBook";
+import { ConceptMap } from "./ConceptMap";
+import { ListeningFor } from "./ListeningFor";
+import { OpenPage } from "./OpenPage";
+import { Question } from "./Question";
+import { TopicDone } from "./TopicDone";
+
+interface Props { book: BookGraph; reader: Reader; state: ReaderState; examples: ExampleAnswer[] }
+
+/** The book is closed. One question, the reader's words, and the points Limn is listening for. */
+export function AskScreen({ book, reader, state, examples }: Props) {
+  const t = state.words;
+  const { session, busy } = state;
+  const points = pointsOf(book, state);
+  const topic = findTopic(book, session?.topicId);
+  const reviewed = points[0]?.node.questions.fresh;
+  if (session?.currentAction === "complete" || state.last?.outcome === "unscored") {
+    return <TopicDone book={book} reader={reader} state={state} points={points} question={state.reviewing ? (reviewed ?? "") : (topic?.question ?? "")} />;
+  }
+  const open = state.passageId !== null || state.openPage !== null;
+  const answers = answersSince(session, state.topicStart);
+  const quiet = busy === "listening" || state.draft.trim() !== "";
+  return (
+    <>
+      <section className="ask" aria-label={t.recallLabel}>
+        <button type="button" className="ask-book" data-act="book" aria-label={t.openBook} onClick={() => reader.read(session?.topicId ?? null)}>
+          <ClosedBook book={book} />
+          <span><small>{state.reviewing ? t.reviewing : t.fromMemory}</small><span lang={book.language}>{topic?.fromBook ? topic.title : book.title}</span></span>
+        </button>
+        <Question state={state} />
+        <AnswerDock book={book} reader={reader} state={state} examples={examples} />
+        {state.last?.outcome === "tricked" && busy === "idle" && <p className="aside-note">{t.tricked}</p>}
+        {answers.length > 0 && !quiet && state.said === null && (
+          <div className="said-so-far">
+            <h2>{t.saidSoFar}</h2>
+            {[...answers].reverse().map((a) => <Said key={a.turn} book={book} answer={a} label={t.exampleAnswer} ui={t.lang} />)}
+          </div>
+        )}
+        {state.live && answers.length > 0 && !quiet && (
+          <div className="asks" data-shown={busy === "idle"}>
+            <p>{t.youCanSay}</p>
+            {t.asks.map((ask) => <button key={ask} type="button" disabled={busy !== "idle"} onClick={() => void reader.send(ask, "typed")}>“{ask}”</button>)}
+          </div>
+        )}
+        <ChecksPanel book={book} state={state} />
+      </section>
+      {/* The list keeps its place while the book is open in front of it. */}
+      <div className="ask-side" inert={open}>
+        {reader.hasMap && state.view === "map" ? (
+          <>
+            <button type="button" className="link" onClick={() => reader.dispatch({ type: "view", view: "list" })}>{t.listeningFor}</button>
+            <ConceptMap book={book} reader={reader} state={state} hidden={points.filter((p) => p.state === "blank" || p.state === "fading").map((p) => p.node.id)} />
+          </>
+        ) : (
+          <ListeningFor book={book} reader={reader} state={state} points={points} />
+        )}
+      </div>
+      {open && <OpenPage key={`${state.passageId}-${state.openPage}`} book={book} reader={reader} state={state} />}
+    </>
+  );
+}
+
+/** One answer, with the sentences that earned something in full ink. */
+function Said({ book, answer, label, ui }: { book: BookGraph; answer: TurnRecord; label: string; ui: string }) {
+  const held = answer.scored.filter((s) => s.explained + s.mentioned >= 0.5 && s.evidence).map((s) => asStored(s.evidence ?? "").trim());
+  return (
+    <p lang={langOfText(answer.transcript, book.language)}>
+      {answer.source === "example" && <small lang={ui}>{label}</small>}
+      {sentencesOf(answer.transcript).map((s, i) => <span key={i} data-held={held.some((h) => h.includes(s.trim()) || s.includes(h))}>{typeset(s)}</span>)}
+    </p>
+  );
+}

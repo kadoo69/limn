@@ -5,14 +5,17 @@ import type { Lang } from "@/lib/types";
 
 interface Props { reader: Reader; state: ReaderState; source: Lang; id: string; text: string }
 
+/** Every language Mayura can write, each in its own script. */
 export function Translate({ reader, state, source, id, text }: Props) {
+  const t = state.words;
   const shown = state.translations[id];
   const waiting = shown !== undefined && shown.text === null;
   return (
     <div className="translate">
       <select
         className="link"
-        aria-label="Read this passage in another language"
+        data-act="read_in"
+        aria-label={t.readInLabel}
         value={shown?.lang ?? ""}
         disabled={waiting}
         onChange={(e) => {
@@ -20,10 +23,10 @@ export function Translate({ reader, state, source, id, text }: Props) {
           else reader.dispatch({ type: "translation", key: id, value: null });
         }}
       >
-        <option value="">{shown ? "Original only" : "Read it in"}</option>
+        <option value="">{shown ? t.original : t.readIn}</option>
         {LANGS.filter((l) => l !== source).map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}
       </select>
-      {waiting && <p className="quiet" role="status">Translating</p>}
+      {waiting && <p className="quiet" role="status">{t.translating}</p>}
       {shown?.text && <p className="translated" lang={shown.lang}>{shown.text}</p>}
     </div>
   );
