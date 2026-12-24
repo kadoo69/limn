@@ -3,7 +3,7 @@ import type { StageProps } from "./Stage3D";
 import s from "./stage.module.css";
 
 const Cut = ({ pieces }: { pieces: Piece[] }) =>
-  [...pieces].sort((a, b) => (a.over ?? 0) - (b.over ?? 0)).map((p, i) => <path key={i} d={pathOf([...p.cut, ...(p.holes ?? [])])} fillRule="evenodd" fill={fillOf(p.tint)} />);
+  [...pieces].sort((a, b) => (a.over ?? 0) - (b.over ?? 0)).map((p, i) => <path key={i} d={pathOf([...p.cut, ...(p.holes ?? [])])} fillRule={p.holes ? "evenodd" : "nonzero"} fill={fillOf(p.tint)} />);
 
 /** What stands further back stands a little higher on the page. */
 const rise = (z: number) => (44 - z) * 0.2;

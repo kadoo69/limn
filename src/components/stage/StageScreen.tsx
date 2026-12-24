@@ -149,7 +149,11 @@ export function StageScreen({ scene, sourceId }: Props) {
   }, [playing, recasting, view]);
 
   const index = view?.index ?? 0;
-  const state = useMemo(() => stateAt(def, cues, phase === "choose" ? 0 : index), [def, cues, phase, index]);
+  const state = useMemo(() => {
+    const now = stateAt(def, cues, phase === "choose" ? 0 : index);
+    // The book closes in the light it opened in, so the last page is easy to read.
+    return phase === "end" ? { ...now, mood: stateAt(def, cues, 0).mood } : now;
+  }, [def, cues, phase, index]);
   const who = scene.lines[index].who;
   const speaker = playing && !view.paused ? (who === "narrator" ? null : who) : hint;
   const yours = playing && view.turn === "yours";

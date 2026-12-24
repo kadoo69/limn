@@ -1,4 +1,4 @@
-import { leaf, move, pen, ring, times, turn, type Loop, type Piece, type Tint } from "../cut";
+import { leaf, mirror, move, pen, ring, size, times, turn, type Loop, type Piece, type Tint } from "../cut";
 
 /** The same numbers every time, so a tree is always the same tree. */
 export function dice(seed: number): () => number {
@@ -33,3 +33,12 @@ export function sprig(x: number, y: number, long: number, degrees: number, pairs
   return [stalk, leaf(x + long * 0.94, y, long * 0.3, wide, 0), ...leaves].map((l) => turn(l, degrees, x, y));
 }
 export const crescent = (x: number, y: number, r: number): Loop => move(pen(`0,${-r} ${r * 0.95},${-r * 0.3} ${r * 0.7},${r * 0.75}/ ${r * 0.42},0 0,${-r * 0.42} ${-r * 0.42},0 ${-r * 0.7},${r * 0.75}/ ${-r * 0.95},${-r * 0.3}`), x, y);
+
+/** Looking the other way, on the same spot. */
+export const mirrored = (pieces: Piece[]): Piece[] => pieces.map((p) => ({ ...p, cut: p.cut.map((l) => mirror(l, 50)), holes: p.holes?.map((l) => mirror(l, 50)) }));
+
+/** A child's face from the side, standing on the neck at 0,0 and looking right. */
+export const CHILD = pen("4,-3/ 4.8,1 7,2.6 10.4,3 12.4,5.2 11.8,7 13,8.2 12.2,9.4 12.8,10.4 14.8,11.6 13,13.6 13.6,17 12.4,23 3,27.8 -7,24.6 -10.4,17 -8.4,9.6 -4.6,5 -4.6,-3/");
+
+/** A lowered eye: the lid and its lashes. */
+export const lid = (x: number, y: number, by = 1): Piece => ({ cut: [size(pen(`${x - 2.2},${y + 0.9}/ ${x},${y - 0.6} ${x + 2.4},${y + 0.5}/ ${x + 0.2},${y - 1.9}`), by, x, y)], tint: "l5", over: 4 });
