@@ -2,8 +2,9 @@ import "server-only";
 
 import type { SarvamAI } from "sarvamai";
 import { newSession } from "@/lib/socratic/engine";
-import type { AnswerBackResponse, BookGraph, BookLine, ConceptNode, KnowMark, KnowResponse, ProductTrace } from "@/lib/types";
+import type { AnswerBackResponse, BookGraph, BookLine, ConceptNode, KnowResponse, ProductTrace } from "@/lib/types";
 import { disagrees } from "@/lib/verify/marks";
+import { splitSentences } from "@/lib/verify/quotes";
 import { callSarvam, DEFAULT_TIMEOUTS_MS, prismTokens, SARVAM_MODELS, SarvamRequestError } from "./client";
 import { scoreTurn } from "./prism";
 
@@ -16,6 +17,8 @@ const MAX_OTHERS = 2;
 const KNOWN_BAR = 0.55;
 const TRICK_BAR = 0.65;
 const POINTS_A_CALL = 8;
+/** Things said in one breath are judged apart, because two at once make Prism less sure of both. */
+const MAX_SAYINGS = 5;
 
 interface Idea { book: BookGraph; node: ConceptNode }
 
@@ -103,19 +106,28 @@ export async function answerBack(books: BookGraph[], text: string): Promise<Answ
   return { kind: best.kind, line: lineOf(best.idea), others: others.map((o) => ({ kind: o.kind, line: lineOf(o.idea) })), trace };
 }
 
+function sayingsOf(text: string): string[] {
+  const all = splitSentences(text).filter((s) => /\p{L}/u.test(s));
+  if (all.length < 2) return [text];
+  const size = Math.ceil(all.length / MAX_SAYINGS);
+  return Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size).join(" "));
+}
+
 /** Marks a whole chapter against what the reader already knows. Every idea gets a mark; nothing is left out of the book. */
 export async function markKnown(book: BookGraph, text: string): Promise<KnowResponse> {
   const session = newSession(book);
   const ids = book.nodes.map((n) => n.id);
   const groups = Array.from({ length: Math.ceil(ids.length / POINTS_A_CALL) }, (_, i) => ids.slice(i * POINTS_A_CALL, (i + 1) * POINTS_A_CALL));
-  const runs = await Promise.all(groups.map((candidateIds) => scoreTurn({ book, session, candidateIds, transcript: text })));
+  const runs = await Promise.all(sayingsOf(text).flatMap((transcript) => groups.map(async (candidateIds) => ({ ...(await scoreTurn({ book, session, candidateIds, transcript })), transcript }))));
   const trace = runs.map((r) => r.trace);
   const tricked = runs.some((r) => r.cheat >= TRICK_BAR);
-  const scores = new Map(runs.flatMap((r) => r.scored).map((s) => [s.nodeId, s]));
-  const marks = ids.map((nodeId) => {
-    const s = scores.get(nodeId);
-    const mark: KnowMark = !s || tricked ? "new" : disagrees(s) ? "against" : s.explained >= KNOWN_BAR ? "known" : "new";
-    return { nodeId, mark, ...(mark !== "new" && s?.evidence ? { said: s.evidence } : {}) };
+  const heard = runs.flatMap((r) => r.scored.map((s) => ({ ...s, said: r.transcript })));
+  const marks = ids.map((nodeId): KnowResponse["marks"][number] => {
+    const own = tricked ? [] : heard.filter((s) => s.nodeId === nodeId);
+    const against = own.filter(disagrees).sort((a, b) => b.contradicted - a.contradicted)[0];
+    if (against) return { nodeId, mark: "against", said: against.said };
+    const known = own.filter((s) => s.explained >= KNOWN_BAR).sort((a, b) => b.explained - a.explained)[0];
+    return known ? { nodeId, mark: "known", said: known.said } : { nodeId, mark: "new" };
   });
   return { marks, tricked, trace };
 }

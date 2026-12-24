@@ -1,4 +1,6 @@
 import { addJobs, type Done, type Job } from "./jobs";
+import type { Belief } from "./belief";
+import type { Known } from "./known";
 import type {
   BookGraph, ExplainResponse, Lang, LevelChange, PenScript, ProductTrace, ScoredNode, SessionState, SpeechLang,
   TurnResponse,
@@ -93,6 +95,10 @@ export interface ReaderState {
   notice: string | null;
   /** 0, 1 or 2: how large the book is printed. Kept in this browser. */
   textSize: number;
+  /** What the reader already knows, marked through the chapter. */
+  known: Known | null;
+  /** The belief this book answered on Home, when it was the one that answered. */
+  belief: Belief | null;
   /** The book being read to the reader. Null when it is not. */
   aloud: Aloud | null;
   /** True when the best next step is to press Talk again. */
@@ -103,6 +109,8 @@ export interface ReaderState {
 export type Aloud = "waiting" | "reading" | "paused";
 
 export type ReaderAction =
+  | { type: "known"; known: Known | null }
+  | { type: "belief"; belief: Belief | null }
   | { type: "aloud"; aloud: Aloud | null }
   | { type: "health"; live: boolean }
   | { type: "saved"; session: SessionState }
@@ -146,7 +154,7 @@ export function initialState(book: BookGraph): ReaderState {
     words: wordsFor(book.language), phase: "contents", session: null, saved: null, live: null, lang: book.language, muted: false, busy: "idle", slow: false,
     heard: "", draft: "", lines: [], last: null, passageId: null, openPage: null, said: null, answered: 0, due: [], note: null, cardId: null, view: "list", opened: [],
     part: null, place: null, bySitting: true, reviewing: null, topicStart: 0, provisional: [], fading: [], handsFree: "off",
-    translations: {}, notice: null, textSize: 0, aloud: null, tryAgain: false, checks: NO_CHECKS,
+    translations: {}, notice: null, textSize: 0, known: null, belief: null, aloud: null, tryAgain: false, checks: NO_CHECKS,
   };
 }
 
@@ -292,6 +300,10 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       return { ...state, lang: action.lang };
     case "muted":
       return { ...state, muted: action.muted };
+    case "known":
+      return { ...state, known: action.known, heard: "", notice: null };
+    case "belief":
+      return { ...state, belief: action.belief };
     case "aloud":
       return { ...state, aloud: action.aloud, notice: action.aloud ? null : state.notice };
     case "text-size":

@@ -28,9 +28,9 @@ export class VoicePlayer {
     if (this.audio) return;
     const audio = new Audio(SILENCE);
     this.audio = audio;
-    audio.play().catch(() => {
-      // Refused without a press. The next press tries again.
-      if (this.audio === audio && audio.src === SILENCE) this.audio = null;
+    audio.play().catch((error: unknown) => {
+      // Refused without a press, so the next press tries again. Being cut short by the first clip is not a refusal.
+      if (this.audio === audio && (error as DOMException)?.name === "NotAllowedError") this.audio = null;
     });
   }
 
