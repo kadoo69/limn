@@ -16,10 +16,11 @@ import { ListeningFor } from "./ListeningFor";
 import { OpenPage } from "./OpenPage";
 import { Question } from "./Question";
 import { TopicDone } from "./TopicDone";
+import { Shade } from "./Tree";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState; examples: ExampleAnswer[] }
 
-/** The book is closed. One question, the reader's words, and the points Limn is listening for. */
+/** The book is closed, and leans against a tree. One question, the reader's words, and a branch for each point Limn is listening for. */
 export function AskScreen({ book, reader, state, examples }: Props) {
   const t = state.words;
   const { session, busy } = state;
@@ -34,11 +35,9 @@ export function AskScreen({ book, reader, state, examples }: Props) {
   const quiet = busy === "listening" || state.draft.trim() !== "";
   return (
     <>
+      <Shade leaves={state.view !== "map" || !reader.hasMap} />
       <section className="ask" aria-label={t.recallLabel}>
-        <button type="button" className="ask-book" data-act="book" aria-label={t.openBook} onClick={() => reader.read(session?.topicId ?? null)}>
-          <ClosedBook book={book} />
-          <span><small>{state.reviewing ? t.reviewing : t.fromMemory}</small><span lang={book.language}>{topic?.fromBook ? topic.title : book.title}</span></span>
-        </button>
+        <p className="ask-from">{state.reviewing ? t.reviewing : t.fromMemory}{topic?.fromBook && <span lang={book.language}>, {topic.title}</span>}</p>
         <Question state={state} />
         <AnswerDock book={book} reader={reader} state={state} examples={examples} />
         {state.last?.outcome === "tricked" && busy === "idle" && <p className="aside-note">{t.tricked}</p>}
@@ -66,6 +65,10 @@ export function AskScreen({ book, reader, state, examples }: Props) {
         ) : (
           <ListeningFor book={book} reader={reader} state={state} points={points} />
         )}
+        <button type="button" className="ask-book" data-act="book" aria-label={t.openBook} onClick={() => reader.read(session?.topicId ?? null)}>
+          <ClosedBook book={book} named />
+          <span aria-hidden="true">{t.openBook}</span>
+        </button>
       </div>
       {open && <OpenPage key={`${state.passageId}-${state.openPage}`} book={book} reader={reader} state={state} />}
     </>

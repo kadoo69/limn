@@ -1,0 +1,18 @@
+.bird { --cloth-of-bird: #bd7650; --wing-of-bird: #a35c39; --breast-of-bird: #f6e6d2; display: block; width: 50px; overflow: visible; filter: drop-shadow(0 0 0.5px rgb(var(--shade) / 0.6)) drop-shadow(-1px 2px 2px rgb(var(--shade) / 0.24)); }
+.bird[data-level="4"] { --cloth-of-bird: #a5482a; --wing-of-bird: #823419; }
+.bird[data-level="5"] { --cloth-of-bird: #4a2a1f; --wing-of-bird: #2e1a14; }
+.body { fill: var(--cloth-of-bird); }
+.wing { fill: var(--wing-of-bird); transform-box: fill-box; transform-origin: 8% 24%; }
+.breast { fill: var(--breast-of-bird); }
+.beak { fill: #cf4419; }
+.eye { fill: #fdf6ea; }
+.legs { fill: none; stroke: var(--wing-of-bird); stroke-width: 1.8; stroke-linecap: round; }
+.landing { display: block; will-change: transform; }
+.landing .wing { animation: beat 170ms ease-in-out calc(var(--late, 0s)) 6 alternate both; }
+.turned { transform: scaleX(-1); }
+@keyframes beat { from { transform: none; } to { transform: rotate(-58deg) scaleY(0.72); } }
+:global(:root[data-lamp="on"]) .bird { --cloth-of-bird: #c98a66; --wing-of-bird: #a5603f; --breast-of-bird: #f0dcc8; }
+:global(:root[data-lamp="on"]) .bird[data-level="4"] { --cloth-of-bird: #cf6a43; --wing-of-bird: #a5482a; }
+:global(:root[data-lamp="on"]) .bird[data-level="5"] { --cloth-of-bird: #ecd9bf; --wing-of-bird: #cfae8c; --breast-of-bird: #fdf6ea; }
+:global(:root[data-lamp="on"]) .bird[data-level="5"] .eye { fill: #2e1a14; }
+@media (prefers-reduced-motion: reduce) { .landing .wing { animation: none; } }

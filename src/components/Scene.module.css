@@ -1,0 +1,37 @@
+/* One spread, seen from a little above, the way the stories stand on Home. */
+.scene { --deep: 50cqw; container-type: inline-size; position: relative; display: block; width: min(660px, 100%); aspect-ratio: 1 / 0.88; perspective: 1500px; perspective-origin: 50% 20%; }
+.stage { position: absolute; left: 9cqw; right: 9cqw; bottom: 16cqw; height: 61.5cqw; transform-origin: 50% 100%; }
+.stage, .slot, .table { transform-style: preserve-3d; }
+.table { position: absolute; left: -7%; right: -7%; bottom: -2px; height: calc(var(--deep) * 1.12); transform: translateZ(4cqw) rotateX(90deg); transform-origin: 50% 100%; }
+:global([data-book-out]) .table { visibility: hidden; }
+.right, .left, .left > * { position: absolute; top: 0; bottom: 0; }
+/* The shadow of the shut book, which widens as it opens. */
+.under { position: absolute; inset: 0; transform: translateZ(-3px); }
+.under::before, .under::after { content: ""; position: absolute; inset: 0; background: rgb(var(--shade) / 0.32); box-shadow: 0 26px 46px 12px rgb(var(--shade) / 0.32); transition: opacity 900ms var(--soft); }
+.under::before { left: 50%; }
+.under::after { opacity: 0; }
+.scene:not([data-step="shut"]) .under::before { opacity: 0; }
+.scene:not([data-step="shut"]) .under::after { opacity: 1; transition: opacity 500ms 420ms var(--soft); }
+.right { left: 50%; right: 0; border-radius: 1px 4px 4px 1px; background: linear-gradient(90deg, rgb(var(--shade) / 0.34), rgb(var(--shade) / 0.1) 5%, transparent 20%), linear-gradient(rgb(var(--shade) / 0.16), transparent 70%), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 11px var(--cloth); clip-path: inset(-40px -40px -40px 0); }
+.left { left: 0; right: 50%; transform: rotateY(180deg) translateZ(-1px); transform-origin: 100% 50%; transform-style: preserve-3d; transition: transform 900ms cubic-bezier(0.4, 0.1, 0.2, 1); }
+.scene:not([data-step="shut"]) .left { transform: none; }
+.left > * { left: 0; right: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.left > i { border-radius: 4px 1px 1px 4px; background: linear-gradient(270deg, rgb(var(--shade) / 0.34), rgb(var(--shade) / 0.1) 5%, transparent 20%), linear-gradient(rgb(var(--shade) / 0.16), transparent 70%), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 11px var(--cloth); clip-path: inset(-40px 0 -40px -40px); }
+.left > b { display: flex; flex-direction: column; justify-content: space-between; padding: 9cqw 5cqw 7cqw 8cqw; font: 300 6.4cqw/1.08 var(--book); letter-spacing: -0.02em; color: var(--cloth-line); transform: rotateY(180deg); background: linear-gradient(90deg, rgb(var(--shade) / 0.3), rgb(var(--shade) / 0.04) 5%, rgb(var(--shade) / 0.26) 8%, transparent 13%), var(--cloth); box-shadow: 0 0 0 11px var(--cloth); }
+.left small { font: italic 400 3cqw/1.3 var(--book); letter-spacing: 0; }
+.left > b > :not(:lang(en)) { line-height: 1.45; }
+.slot { position: absolute; inset: 0; pointer-events: none; }
+.slot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 3px 5px rgb(var(--shade) / 0.24)); }
+.perch { position: absolute; width: 9.6cqw; transform: translate3d(-50%, -96%, 24px); }
+.perch svg { width: 100%; }
+
+.gone { position: absolute; left: 48%; top: -14%; width: 44%; animation: hover 5.500s ease-in-out infinite alternate; }
+.gone svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-6px 16px 10px rgb(var(--shade) / 0.2)); }
+@keyframes hover { from { transform: translate(-6px, 8px) rotate(-3deg); } to { transform: translate(12px, -12px) rotate(3deg); } }
+/* What is left of the torn page, close to the fold. */
+.scene[data-lost="true"] .right::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 13%; background: #f1e2cb; clip-path: polygon(0 0, 78% 0, 60% 7%, 92% 13%, 66% 21%, 84% 30%, 58% 37%, 96% 46%, 70% 55%, 88% 63%, 60% 72%, 92% 80%, 66% 89%, 82% 100%, 0 100%); }
+
+:global(:root[data-lamp="on"] .reader) .slot > svg { filter: brightness(0.7) sepia(0.4) drop-shadow(0 0 0.7px rgb(0 0 0 / 0.7)) drop-shadow(-3px 3px 6px rgb(0 0 0 / 0.4)); }
+:global(:root[data-lamp="on"] .reader) :is(.right, .left > *) { filter: brightness(0.62) sepia(0.45); }
+
+@media (prefers-reduced-motion: reduce) { .left { transition: none; } .gone { animation: none; } }

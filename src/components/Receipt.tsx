@@ -9,21 +9,24 @@ import { typeset } from "@/lib/client/typeset";
 import { encodeState, toMarkdownNotes } from "@/lib/export/markdown";
 import type { BookGraph, SessionState } from "@/lib/types";
 import { BookLine } from "./BookLine";
-import { ClosedBook } from "./ClosedBook";
+import { Bird } from "./Bird";
+import { Scene } from "./Scene";
+import s from "./Receipt.module.css";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState; session: SessionState }
 
 const MOST_AGAIN = 3;
 
-/** Finish opens with the count. The contents, filled in, come right under it. */
+/** Finish opens with the book standing open, a bird in its tree for each thing the reader can explain. */
 export function FinishHead({ book, reader, state, session }: Props) {
   const t = state.words;
-  const some = book.nodes.filter((n) => levelOf(session, n.id) >= EXPLAINED && !isDisputed(session, n.id)).length;
+  const levels = book.nodes.filter((n) => levelOf(session, n.id) >= EXPLAINED && !isDisputed(session, n.id)).map((n) => levelOf(session, n.id));
+  const some = levels.length;
   return (
     <header className="finish-head">
-      <ClosedBook book={book} named />
+      <Scene levels={levels} book={book} />
       <h1>{some === 0 ? t.finishNone : t.finishSome(some)}</h1>
-      <button type="button" className="link onward" onClick={reader.resume}>{t.keepGoing}</button>
+      <button type="button" className="press onward" onClick={reader.resume}>{t.keepGoing}</button>
     </header>
   );
 }
@@ -45,15 +48,16 @@ export function FinishRest({ book, reader, state, session }: Props) {
   return (
     <div className="finish-rest">
       {can.length > 0 && (
-        <section aria-labelledby="can">
+        <section className={s.can} aria-labelledby="can">
           <h2 id="can">{t.canExplain}</h2>
           <ul>
             {can.map((n) => {
               const words = session.beliefs[n.id]?.evidenceSpan;
               return (
                 <li key={n.id}>
+                  <Bird level={levelOf(session, n.id)} className={s.bird} />
                   <h3 lang={book.language}>{n.title}</h3>
-                  {words && <p className="said" lang={langOfText(words, book.language)}>“{typeset(words)}”</p>}
+                  {words && <p lang={langOfText(words, book.language)}>“{typeset(words)}”</p>}
                 </li>
               );
             })}
@@ -61,17 +65,17 @@ export function FinishRest({ book, reader, state, session }: Props) {
         </section>
       )}
       {again.length > 0 && (
-        <section aria-labelledby="again">
+        <section className={s.again} aria-labelledby="again">
           <h2 id="again">{t.reread}</h2>
           <ul>
             {again.map((n) => {
               const said = isDisputed(session, n.id) ? session.beliefs[n.id]?.misconceptionSpan : undefined;
               return (
                 <li key={n.id}>
-                  <button type="button" className="reread" onClick={() => reader.openAt(n.id)}>
+                  <button type="button" className={s.slip} onClick={() => reader.openAt(n.id)}>
                     <h3 lang={book.language}>{n.title}</h3>
                     <BookLine book={book} node={n} />
-                    {said && <p className="reread-said">{t.youSaidLine(typeset(said))}</p>}
+                    {said && <p className={s.youSaid}>{t.youSaidLine(typeset(said))}</p>}
                     <span className="onward">{[t.onThePage, pageLabel(n, t)].filter(Boolean).join(", ")}</span>
                   </button>
                 </li>
