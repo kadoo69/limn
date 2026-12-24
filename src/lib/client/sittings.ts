@@ -35,11 +35,19 @@ export function partsOf(book: BookGraph): Part[] {
   });
 }
 
+/** Which part each idea is printed in, worked out once for a set of parts and forgotten with it. */
+const printedIn = new WeakMap<Part[], Map<string, Part | null>>();
+
 /** The part an idea is printed in, which is not always the part that asks about it. */
 export function partOfNode(book: BookGraph, parts: Part[], nodeId: string): Part | null {
+  const known = printedIn.get(parts) ?? new Map<string, Part | null>();
+  printedIn.set(parts, known);
+  const before = known.get(nodeId);
+  if (before !== undefined) return before;
   const node = nodeById(book, nodeId);
-  if (!node) return null;
-  return parts.find((p) => blocksOfNode(book, p.blocks, node)) ?? null;
+  const part = (node && parts.find((p) => blocksOfNode(book, p.blocks, node))) ?? null;
+  known.set(nodeId, part);
+  return part;
 }
 
 /** Headings right above a part belong to it, not to the end of the part before. */

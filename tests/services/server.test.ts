@@ -244,8 +244,8 @@ describe("resolveBook path safety and re-grounding", () => {
     const loader = createSampleBookLoader(samplesDir);
     expect(loader.listIds()).toEqual(["valid_sample"]);
     expect(loader.resolve({ bookId: "valid_sample" }).id).toBe("valid_sample");
-    expect(loader.isAuthoredQuestion("How does repetition change attention?")).toBe(true);
-    expect(loader.isAuthoredQuestion("Not an authored question?")).toBe(false);
+    expect(loader.isAuthored("How does repetition change attention?")).toBe(true);
+    expect(loader.isAuthored("Not an authored question?")).toBe(false);
 
     for (const attempt of ["../secret", "escape", "valid_sample.json", "foo/bar", "valid\0sample", "missing"]) {
       expect(() => loader.resolve({ bookId: attempt })).toThrowError(/not found/i);

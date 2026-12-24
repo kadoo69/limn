@@ -16,14 +16,23 @@ import type { BookGraph, ExplainResponse, PenCommand, PenScript } from "@/lib/ty
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
-function findNodeByQuote(book: BookGraph, quote: string): string | null {
+/** Shorter pieces of a line can stand in several ideas at once. */
+const WHOLE_LINE_CHARS = 25;
+
+/** The idea whose own line the reader picked. */
+function nodeOfLine(book: BookGraph, quote: string): string | null {
   const lowerQuote = quote.toLowerCase();
-  for (const node of book.nodes) {
-    const lowerPassage = node.verbatimPassage.toLowerCase();
-    if (lowerPassage.includes(lowerQuote) || lowerQuote.includes(lowerPassage)) {
-      return node.id;
-    }
-  }
+  const node = book.nodes.find(({ verbatimPassage }) => {
+    const lowerPassage = verbatimPassage.toLowerCase();
+    return lowerPassage.includes(lowerQuote) || lowerQuote.includes(lowerPassage);
+  });
+  return node?.id ?? null;
+}
+
+function findNodeByQuote(book: BookGraph, quote: string): string | null {
+  const own = nodeOfLine(book, quote);
+  if (own) return own;
+  const lowerQuote = quote.toLowerCase();
   const words = lowerQuote.split(/\s+/).filter((w) => w.length >= 4);
   let bestId: string | null = null;
   let bestHits = 0;
@@ -89,14 +98,25 @@ export async function POST(req: Request) {
       });
     }
 
+    const explain = (relatedNodeId: string | null, wantsQuiz: boolean, signal: AbortSignal) =>
+      explainPassage({ book, quote: body.quote, question: body.question, lang: body.lang, relatedNodeId, wantsQuiz, signal });
+    // When the reader picked an idea's own line, the answer is begun while Prism is still asked which idea it is.
+    // It is only used if Prism agrees.
+    const early = new AbortController();
+    const own = body.quote.length >= WHOLE_LINE_CHARS ? nodeOfLine(book, body.quote) : null;
+    const begun = own ? explain(own, false, AbortSignal.any([req.signal, early.signal])) : null;
+    begun?.catch(() => {});
+
     let match: Awaited<ReturnType<typeof matchPassageNode>>;
     try {
       match = await matchPassageNode({
         book,
         quote: body.quote,
         question: body.question,
+        signal: req.signal,
       });
     } catch (err) {
+      early.abort();
       const relatedNodeId = findNodeByQuote(book, body.quote);
       const rejected =
         err instanceof NoKeyError
@@ -112,14 +132,9 @@ export async function POST(req: Request) {
 
     let explained: Awaited<ReturnType<typeof explainPassage>>;
     try {
-      explained = await explainPassage({
-        book,
-        quote: body.quote,
-        question: body.question,
-        lang: body.lang,
-        relatedNodeId: match.relatedNodeId,
-        wantsQuiz: match.wantsQuiz,
-      });
+      const agreed = begun && match.relatedNodeId === own && !match.wantsQuiz;
+      if (!agreed) early.abort();
+      explained = await (agreed ? begun : explain(match.relatedNodeId, match.wantsQuiz, req.signal));
     } catch (err) {
       const rejected =
         err instanceof NoKeyError

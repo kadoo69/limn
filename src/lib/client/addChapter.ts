@@ -1,6 +1,7 @@
 import type { BookGraph, BookPage, Lang, ProductTrace } from "@/lib/types";
 import { api, ApiError } from "./api";
 import { coverLines, MAX_CHARS, MAX_PAGES, numberedAsInFile, pagesFromText } from "./chapter";
+import { Pace, PARTS_AT_ONCE } from "./pace";
 import type { Page, Slice } from "./pdf/cut";
 import { guessLanguage, titleFromFile, titleFromText } from "./pdf/guess";
 import type { OpenBook } from "./pdf/open";
@@ -9,9 +10,6 @@ import { dropDraft, keepBook, keepDraft, readDraft } from "./storage";
 const FEWEST_CHARS = 400;
 /** A document this short goes in one request, so there is nothing to choose. */
 export const SHORT_PAGES = 20;
-const PARTS_AT_ONCE = 3;
-/** One status question at this pace, shared by every part, stays inside the server's limit. */
-const POLL_MS = 2_100;
 const STILL_MS = 6 * 60_000;
 const PHOTO_SIDE = 2_000;
 const MOST_PHOTO_BYTES = 3.9 * 1024 * 1024;
@@ -133,7 +131,8 @@ class AddDesk {
   private listeners = new Set<() => void>();
   private stopper = new AbortController();
   private draftId: string | null = null;
-  private nextPoll = 0;
+  /** Shared by every part, because the server counts them together. */
+  private pace = new Pace();
   private typed = { title: false, language: false };
   /** Pages already read from the open source, by their number in it, so no page is sent twice. */
   private known = { language: "" as Lang | "", texts: new Map<number, ReadPage>() };
@@ -457,9 +456,7 @@ class AddDesk {
     let done = 0;
     let lost = 0;
     while (Date.now() - moved < STILL_MS) {
-      const at = Math.max(Date.now(), this.nextPoll);
-      this.nextPoll = at + POLL_MS;
-      await wait(at - Date.now(), signal);
+      await wait(this.pace.next(Date.now()), signal);
       try {
         const status = await api.ingestStatus(jobId, signal);
         lost = 0;

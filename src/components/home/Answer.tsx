@@ -6,6 +6,7 @@ import { styleEffect, transformValue } from "motion";
 import { keepBelief } from "@/lib/client/belief";
 import { langOfText, SPEECH_LANGS } from "@/lib/client/levels";
 import { typeset } from "@/lib/client/typeset";
+import { SAYINGS } from "@/lib/sayings";
 import type { SpeechLang } from "@/lib/types";
 import s from "./Answer.module.css";
 import { Asking, MAX_BELIEF, WORD_MS, type AskState, type Reply } from "./asking";
@@ -15,14 +16,6 @@ import { Desk } from "./Desk";
 import { excerpt } from "./excerpt";
 import { hand } from "./hand";
 import { Ink } from "./ink";
-
-/** Things people really say. Each one goes to the shelf like anything typed. */
-const SAYINGS = [
-  "Some people are just born talented.",
-  "Travelling somewhere new will fix how I feel.",
-  "Yaar, news roz follow karna zaroori hai.",
-  "कहानियाँ बस समय काटने के लिए होती हैं।",
-];
 
 const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
 const langOf = (text: string) => langOfText(text, "en-IN").slice(0, 2);

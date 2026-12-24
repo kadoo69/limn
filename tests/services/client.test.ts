@@ -208,6 +208,32 @@ describe("sarvam client", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("does not ask again before the time Sarvam gave", async () => {
+    process.env.SARVAM_API_KEY = "sk-test-value";
+    const mockFetch = vi.fn<typeof fetch>(async () => jsonResponse(429, { error: { message: "Slow down" } }, { "Retry-After": "30" }));
+    const ask = callSarvam({ product: "Mayura", model: "mayura:v1", fetch: mockFetch }, (client) =>
+      client.text.translate({ input: "Hello", source_language_code: "en-IN", target_language_code: "hi-IN" }));
+    await expect(ask).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops the call to Sarvam when the reader no longer wants it", async () => {
+    process.env.SARVAM_API_KEY = "sk-test-value";
+    const reader = new AbortController();
+    let sent: AbortSignal | null | undefined;
+    const mockFetch = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => {
+      sent = init?.signal;
+      sent?.addEventListener("abort", () => reject(new DOMException("Stopped", "AbortError")));
+      reader.abort();
+    }));
+    const ask = () => callSarvam({ product: "Mayura", model: "mayura:v1", fetch: mockFetch, signal: reader.signal }, (client) =>
+      client.text.translate({ input: "Hello", source_language_code: "en-IN", target_language_code: "hi-IN" }));
+    await expect(ask()).rejects.toMatchObject({ code: "CANCELLED" });
+    expect(sent?.aborted).toBe(true);
+    await expect(ask()).rejects.toMatchObject({ code: "CANCELLED" });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
   it("maps timeouts and Document AI Problem Details errors and redacts keys", () => {
     process.env.SARVAM_API_KEY = "secret-key-xyz";
 

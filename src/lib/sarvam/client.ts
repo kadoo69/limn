@@ -122,17 +122,24 @@ export interface CreateClientOptions {
   apiKey?: string;
   timeoutMs?: number;
   fetch?: typeof fetch;
+  signal?: AbortSignal;
+}
+
+/** The SDK stops a call that takes too long. This also stops one that nobody is waiting for any more. */
+function stoppable(send: typeof fetch, signal: AbortSignal): typeof fetch {
+  return (input, init) => send(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal });
 }
 
 export function getSarvamClient(options: CreateClientOptions = {}): SarvamAIClient {
   const apiSubscriptionKey = options.apiKey?.trim() || requireApiKey();
   const timeoutSeconds = (options.timeoutMs ?? DEFAULT_TIMEOUTS_MS.prism) / 1000;
+  const send = options.signal ? stoppable(options.fetch ?? fetch, options.signal) : options.fetch;
   // Disable SDK automatic retries so we control the exact single-retry rule for 429 and 503.
   return new SarvamAIClient({
     apiSubscriptionKey,
     maxRetries: 0,
     timeoutInSeconds: timeoutSeconds,
-    ...(options.fetch ? { fetch: options.fetch } : {}),
+    ...(send ? { fetch: send } : {}),
   });
 }
 
@@ -311,17 +318,21 @@ export function mapSarvamError(err: unknown): Error {
   });
 }
 
-function getRetryDelayMs(err: unknown, fallbackMs: number): number {
+/** How long Sarvam asks us to wait. Null when that is longer than a reader should, so nothing is asked again too early. */
+function getRetryDelayMs(err: unknown, fallbackMs: number): number | null {
   if (err instanceof SarvamAIError && err.rawResponse?.headers) {
     const header = err.rawResponse.headers.get("retry-after");
     if (header) {
       const seconds = Number(header);
-      if (Number.isFinite(seconds) && seconds > 0) {
-        return Math.min(Math.round(seconds * 1000), MAX_RETRY_AFTER_MS);
-      }
+      const ms = Number.isFinite(seconds) ? Math.round(seconds * 1000) : Date.parse(header) - Date.now();
+      if (ms > 0) return ms > MAX_RETRY_AFTER_MS ? null : ms;
     }
   }
   return fallbackMs;
+}
+
+function stopIfUnwanted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw new SarvamRequestError({ message: "The reader stopped waiting.", code: "CANCELLED", status: 499 });
 }
 
 function sleep(ms: number): Promise<void> {
@@ -353,6 +364,8 @@ export interface CallSarvamOptions {
   timeoutMs?: number;
   retryDelayMs?: number;
   fetch?: typeof fetch;
+  /** Ends the call when the reader has gone or has asked for something else. */
+  signal?: AbortSignal;
   inputTokens?: (data: unknown) => number | undefined;
 }
 
@@ -360,7 +373,8 @@ export async function callSarvam<T>(
   opts: CallSarvamOptions,
   fn: (client: SarvamAIClient) => Promise<T>,
 ): Promise<{ data: T; trace: ProductTrace }> {
-  const client = getSarvamClient({ timeoutMs: opts.timeoutMs, fetch: opts.fetch });
+  stopIfUnwanted(opts.signal);
+  const client = getSarvamClient({ timeoutMs: opts.timeoutMs, fetch: opts.fetch, signal: opts.signal });
   const retryDelay = opts.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
   const start = performance.now();
 
@@ -368,11 +382,14 @@ export async function callSarvam<T>(
   try {
     data = await fn(client);
   } catch (firstErr) {
+    stopIfUnwanted(opts.signal);
     const mapped = mapSarvamError(firstErr);
-    if (!shouldRetryOnce(mapped)) {
+    const delay = getRetryDelayMs(firstErr, retryDelay);
+    if (!shouldRetryOnce(mapped) || delay === null) {
       throw mapped;
     }
-    await sleep(getRetryDelayMs(firstErr, retryDelay));
+    await sleep(delay);
+    stopIfUnwanted(opts.signal);
     try {
       data = await fn(client);
     } catch (secondErr) {

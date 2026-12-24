@@ -25,6 +25,7 @@ import {
   NoKeyError,
   SARVAM_MODELS,
   SarvamRequestError, promptTokens } from "./client";
+import { mapWithConcurrency, MAX_CONCURRENCY } from "./pool";
 
 /** Small enough that the topics of one section fit in one reply (Starter keys stop at 4,096 tokens). */
 export const SECTION_MAX_CHARS = 6_000;
@@ -39,7 +40,6 @@ const MAX_TOTAL_POINTS = 180;
 const MIN_TOPIC_POINTS = 2;
 const MAX_TOPIC_POINTS = 6;
 const MAX_JOINED_TOPIC_POINTS = 8;
-const MAX_CONCURRENCY = 5;
 const QUESTION_BATCH_SIZE = 5;
 const COMPILE_BUDGET_MS = 90_000;
 const SECTION_TIMEOUT_MS = 32_000;
@@ -747,28 +747,6 @@ function chunkArray<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  if (items.length === 0) return [];
-  const results = new Array<R>(items.length);
-  let nextIndex = 0;
-
-  async function worker() {
-    while (nextIndex < items.length) {
-      const current = nextIndex;
-      nextIndex += 1;
-      results[current] = await fn(items[current], current);
-    }
-  }
-
-  const workerCount = Math.min(Math.max(1, limit), items.length);
-  await Promise.all(Array.from({ length: workerCount }, () => worker()));
-  return results;
-}
-
 function splitPageAtHeadings(page: BookPage, maxChars: number): BookPage[] {
   if (page.text.length <= maxChars || !page.blocks || page.blocks.length === 0) {
     return [page];
@@ -847,7 +825,7 @@ async function generateQuestionsForBatch(
   batch: ConceptNode[],
   language: Lang,
   deadlineMs: number,
-  retryDelayMs?: number,
+  { retryDelayMs, signal }: Pick<CompileGraphInput, "retryDelayMs" | "signal">,
 ): Promise<{ questions: Map<string, ConceptQuestions>; traces: ProductTrace[] }> {
   const traces: ProductTrace[] = [];
   const merged = new Map<string, ConceptQuestions>();
@@ -875,6 +853,7 @@ async function generateQuestionsForBatch(
         model: SARVAM_MODELS.llm,
         timeoutMs: Math.min(QUESTION_TIMEOUT_MS, remaining),
         retryDelayMs,
+        signal,
         inputTokens: promptTokens,
       },
       (client) =>
@@ -938,6 +917,7 @@ export interface CompileGraphInput {
   year?: string;
   sourceNote?: string;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface CompileGraphResult {
@@ -990,6 +970,7 @@ async function compileSectionTopics(
         model: SARVAM_MODELS.llm,
         timeoutMs: Math.min(SECTION_TIMEOUT_MS, remaining),
         retryDelayMs: input.retryDelayMs,
+        signal: input.signal,
         inputTokens: promptTokens,
       },
       (client) =>
@@ -1030,6 +1011,7 @@ async function compileSectionTopics(
           model: SARVAM_MODELS.llm,
           timeoutMs: Math.min(SECTION_TIMEOUT_MS, remaining),
           retryDelayMs: input.retryDelayMs,
+          signal: input.signal,
           inputTokens: promptTokens,
         },
         (client) =>
@@ -1423,7 +1405,7 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
   // Step 2: write four questions per point in parallel batches of 5 (at most 5 requests in flight).
   const batches = chunkArray(chapter.nodes, QUESTION_BATCH_SIZE);
   const batchResults = await mapWithConcurrency(batches, MAX_CONCURRENCY, (batch) =>
-    generateQuestionsForBatch(batch, input.language, compileDeadline, input.retryDelayMs),
+    generateQuestionsForBatch(batch, input.language, compileDeadline, input),
   );
 
   const questionsById = new Map<string, ConceptQuestions>();
@@ -1469,6 +1451,7 @@ export interface PlanPenInput {
   session: SessionState;
   lang: Lang;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export async function planPen(input: PlanPenInput): Promise<{ raw: string; trace: ProductTrace }> {
@@ -1551,6 +1534,7 @@ export async function planPen(input: PlanPenInput): Promise<{ raw: string; trace
       model: SARVAM_MODELS.llmConversations,
       timeoutMs: DEFAULT_TIMEOUTS_MS.planner,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
       inputTokens: promptTokens,
     },
     (client) =>
@@ -1577,6 +1561,7 @@ export interface ExplainPassageInput {
   relatedNodeId: string | null;
   wantsQuiz: boolean;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export async function explainPassage(
@@ -1619,6 +1604,7 @@ export async function explainPassage(
       model: SARVAM_MODELS.llmConversations,
       timeoutMs: DEFAULT_TIMEOUTS_MS.planner,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
       inputTokens: promptTokens,
     },
     (client) =>

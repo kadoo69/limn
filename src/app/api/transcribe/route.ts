@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       contentType: upload.contentType,
       lang,
       keyterms,
+      signal: req.signal,
     });
 
     const response: TranscribeResponse = {
