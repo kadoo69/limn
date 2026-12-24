@@ -44,11 +44,15 @@ export function ChapterText({ book, reader, state }: Props) {
   useEffect(() => reader.focusOnChoice(), [reader, quote]);
 
   const marks = useMemo(() => (state.known ? markBlocks(book, blocks, state.known.marks) : null), [book, blocks, state.known]);
-  // The author's own line that the reader would argue with, underlined where it stands.
-  const clashes = useMemo(() => {
-    const out = new Map<string, string | undefined>();
-    for (const { nodeId, mark, said } of state.known?.marks ?? []) {
-      const node = mark === "against" ? nodeById(book, nodeId) : null;
+  // The author's own lines that meet something the reader said: from Home, or from what they already know.
+  const meetings = useMemo(() => {
+    const met = [
+      ...(state.belief ? [{ nodeId: state.belief.line.nodeId, said: state.belief.text, against: state.belief.kind === "against", drawn: true }] : []),
+      ...(state.known?.marks ?? []).flatMap((m) => (m.mark === "against" && m.nodeId !== state.belief?.line.nodeId ? [{ nodeId: m.nodeId, said: m.said, against: true, drawn: false }] : [])),
+    ];
+    const out = new Map<string, { said?: string; against: boolean; /** The pen underlines this one when the reader arrives. */ drawn: boolean }>();
+    for (const { nodeId, said, against, drawn } of met) {
+      const node = nodeById(book, nodeId);
       if (!node) continue;
       const line = flat(node.verbatimPassage);
       let first = true;
@@ -56,13 +60,13 @@ export function ChapterText({ book, reader, state }: Props) {
         for (const [i, s] of c.sentences.entries()) {
           const one = flat(s);
           if (one.length < 2 || !(line.includes(one) || one.includes(line)) || out.has(`${c.key}/${i}`)) continue;
-          out.set(`${c.key}/${i}`, first ? said : undefined);
+          out.set(`${c.key}/${i}`, { said: first ? said : undefined, against, drawn });
           first = false;
         }
       }
     }
     return out;
-  }, [book, blocks, state.known]);
+  }, [book, blocks, state.belief, state.known]);
   const listening = state.aloud === "reading" || state.aloud === "waiting";
 
   const pick = (cell: string, words: string) => {
@@ -103,11 +107,11 @@ export function ChapterText({ book, reader, state }: Props) {
     sentences.map((s, i) => {
       const id = `${key}/${i}`;
       const chosen = state.note?.paragraph === key && (flat(s).includes(state.note.quote) || state.note.quote.includes(flat(s)));
-      const said = clashes.get(id);
+      const met = meetings.get(id);
       return (
         <Fragment key={id}>
-          {said && <span className="margin-said" lang={t.lang}>{t.youSaidLine(said)}</span>}
-          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={chosen} data-clash={clashes.has(id)} tabIndex={id === stop ? 0 : -1}>{typeset(s)}</span>
+          {met?.said && <span className="margin-said" data-against={met.against} lang={t.lang}>{t.youSaidLine(met.said)}</span>}
+          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={chosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}>{typeset(s)}</span>
         </Fragment>
       );
     });
@@ -117,14 +121,11 @@ export function ChapterText({ book, reader, state }: Props) {
     return mine && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={mine.sentences.join("")} />;
   };
 
+  // On a narrow screen there is no margin, so what the reader said stands above the paragraph.
   const noteBefore = (block: LaidBlock) => {
-    const found = marks?.get(block.key);
-    if (!found || found.mark === "new") return null;
-    return (
-      <p className="mark-note" data-mark={found.mark} lang={t.lang}>
-        {found.mark === "known" ? t.youKnowThis : found.said ? t.youSaidLine(found.said) : t.youTwoDisagree}
-      </p>
-    );
+    if (marks?.get(block.key)?.mark === "known") return <p className="mark-note" data-mark="known" lang={t.lang}>{t.youKnowThis}</p>;
+    const met = block.rows.flat().flatMap((c) => c.sentences.flatMap((_, i) => meetings.get(`${c.key}/${i}`) ?? [])).find((m) => m.said);
+    return met?.said && <p className="mark-note" data-mark={met.against ? "against" : "with"} lang={t.lang}>{t.youSaidLine(met.said)}</p>;
   };
 
   const first = blocks[0];
