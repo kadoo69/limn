@@ -2,6 +2,8 @@
 
 One line: you and up to three friends read a book, and what each of you remembers is kept in a paper citadel, room by room.
 
+The track asks for "something that helps people read more and remember it". The reading page answers the first half (the guess before a line, "I'm losing interest", stories to step into). The Citadel answers the second, and gives a reason to come back for the first. Anything that serves neither half is left out.
+
 It is a memory palace built from the book's own argument. It must be useful to one person on their own before friends make it better.
 
 ## What is real about it
