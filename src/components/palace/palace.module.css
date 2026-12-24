@@ -63,7 +63,7 @@
   .beginning { top: 19vh; align-content: space-between; pointer-events: none; }
   .beginning a { pointer-events: auto; }
   .things { justify-content: start; width: 100cqw; max-width: none; margin-inline: -24px; padding-inline: 24px; }
-  .line { flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; }
+  .line { flex-wrap: wrap; align-content: end; justify-content: space-between; min-height: 140px; gap: 10px 16px; }
   .line textarea { flex: 1 0 100%; }
   .right { top: auto; bottom: 10px; left: 20px; right: 20px; justify-content: center; gap: 18px; }
   .right > :global(.link) { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
