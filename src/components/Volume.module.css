@@ -39,3 +39,18 @@
   :is(li[data-out] > a, a:hover, a:focus-visible) > .volume .turn { transform: translate3d(0, -14px, 0) rotateY(var(--rest)); }
   :is(li[data-out="answer"] > a, a:hover, a:focus-visible) > .volume .back b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 }
+
+/* In your hand: the cover is towards you, and it follows the pointer by a few degrees. */
+.held { --turned: 38deg; }
+.held .turn { left: calc(var(--thick) * 0.42 * var(--u)); transform: rotateY(calc(var(--turned) + var(--lean, 0deg))); }
+.held .board svg { opacity: 1; visibility: inherit; transition: none; }
+.held .back b { font-size: calc(7.9 * var(--u)); }
+.held .back > span { font-size: calc(5.6 * var(--u)); }
+.held .back:not(:lang(en)) b { font-size: calc(7 * var(--u)); }
+.held .ground { left: 2%; right: auto; width: calc(104 * var(--u)); }
+@media (prefers-reduced-motion: no-preference) {
+  /* It arrives at the angle it left the shelf. */
+  .held .turn { animation: taken 1300ms var(--soft) backwards; }
+  @keyframes taken { from { transform: translate3d(0, calc(-7 * var(--u)), 0) rotateY(66deg); } }
+  .held[data-opens="true"]:hover { --turned: 33deg; }
+}

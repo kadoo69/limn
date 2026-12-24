@@ -6,6 +6,7 @@ import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph, SessionState, Topic } from "@/lib/types";
 import { ClosedBook } from "./ClosedBook";
+import { HeldBook } from "./HeldBook";
 import { partOfNode } from "@/lib/client/sittings";
 import { tryKnown } from "@/lib/client/tryKnown";
 import { KnowThis } from "./KnowThis";
@@ -28,7 +29,7 @@ export function Contents({ book, reader, state }: Props) {
   return (
     <>
       <header className="opening">
-        <ClosedBook book={book} named />
+        {book.sourceType === "sample" ? <HeldBook book={book} onOpen={last && !due ? reader.carryOn : next ? () => reader.read(next.topic.id) : undefined} /> : <ClosedBook book={book} named />}
         <div>
           <h1 lang={book.language}>{book.title}</h1>
           <p className="byline" lang={book.language}>{bylineOf(book)}</p>

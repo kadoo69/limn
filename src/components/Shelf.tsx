@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { BookGraph } from "@/lib/types";
 import { twoLines } from "./Cover";
-import { bindingOf, PLAIN, shelved } from "./home/bindings";
+import { bindingOf, PLAIN, shelved, thicknessOf, wordsIn } from "./home/bindings";
 import s from "./Shelf.module.css";
 import { Stand } from "./Stand";
 import { Volume } from "./Volume";
@@ -10,10 +10,7 @@ import weave from "./weave.webp";
 
 /** An unhurried adult pace for printed prose. */
 const WORDS_A_MINUTE = 240;
-const wordsIn = (book: BookGraph) => book.pages.reduce((sum, p) => sum + p.text.split(/\s+/).length, 0);
 const minutes = (words: number) => Math.max(1, Math.round(words / WORDS_A_MINUTE));
-/** A longer chapter is a thicker book. */
-const thickness = (words: number) => Math.min(34, Math.max(18, 18 + (words - 2500) / 100));
 
 /** Every sample, spine out, with an unprinted book at the end for the reader's own. */
 export function Shelf({ books }: { books: BookGraph[] }) {
@@ -29,7 +26,7 @@ export function Shelf({ books }: { books: BookGraph[] }) {
         return (
           <Stand key={book.id} bookId={book.id} style={seat(i)}>
             <Link href={`/read/${book.id}`}>
-              <Volume tall={tall} thick={thickness(words)} back={back} by={by} bookId={book.id} title={twoLines(book.title)} author={book.author ?? ""} lang={book.language} weave={weave.src} />
+              <Volume tall={tall} thick={thicknessOf(book)} back={back} by={by} bookId={book.id} title={twoLines(book.title)} author={book.author ?? ""} lang={book.language} weave={weave.src} />
               <span className={s.caption}>
                 <strong lang={book.language}>{book.title}</strong>{" "}
                 <span><span lang={book.language}>{book.author}</span>{book.year && `, ${book.year}`}. About {minutes(words)} {minutes(words) === 1 ? "minute" : "minutes"}.</span>

@@ -1,4 +1,4 @@
-import type { BookLine } from "@/lib/types";
+import type { BookGraph, BookLine } from "@/lib/types";
 
 /** How a book is bound: its height, and a shorter title where the full one would not fit down its back. */
 export interface Binding { tall: number; back?: string; by?: string }
@@ -21,6 +21,10 @@ const BINDINGS: Record<string, Binding> = {
 };
 export const PLAIN: Binding = { tall: 141 };
 export const bindingOf = (bookId: string): Binding => BINDINGS[bookId] ?? PLAIN;
+
+export const wordsIn = (book: BookGraph) => book.pages.reduce((sum, p) => sum + p.text.split(/\s+/).length, 0);
+/** A longer chapter is a thicker book. */
+export const thicknessOf = (book: BookGraph) => Math.min(34, Math.max(18, 18 + (wordsIn(book) - 2500) / 100));
 
 const ORDER = Object.keys(BINDINGS);
 /** The books in shelf order. One the shelf does not know yet stands at the end. */

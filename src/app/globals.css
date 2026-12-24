@@ -196,7 +196,10 @@ summary::-webkit-details-marker { display: none; }
 .closed-book :is(b, small):not(:lang(en)) { font-size: 21px; line-height: 1.5; }
 .closed-book small:not(:lang(en)) { font-size: 14px; }
 .closed-book[data-own="true"], .opening .closed-book[data-own="true"] { display: block; padding: 0; background: none; box-shadow: none; }
-[data-book-out] .closed-book { visibility: hidden; }
+[data-book-out] :is(.closed-book, .held-book) { visibility: hidden; }
+/* A shelf book in your hand. Its width is the cover's, seen a little from the side. */
+.held-book { --book-height: 348px; display: block; width: calc(var(--book-height) * 0.72); }
+.held-book[data-opens="true"] { cursor: pointer; }
 /* Between two screens this stands in for the book. */
 .flight { position: fixed; z-index: 45; overflow: visible; pointer-events: none; perspective: 2400px; transform-origin: 50% 50%; border-radius: 3px 7px 7px 3px; background: var(--sheet); box-shadow: 0 30px 60px -30px rgb(var(--shade) / 0.5); }
 .flight i { position: absolute; inset: 0; border-radius: inherit; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform-origin: 0 50%; background: linear-gradient(90deg, rgb(var(--shade) / 0.26), rgb(var(--shade) / 0.04) 14px, rgb(var(--shade) / 0.24) 23.8px, transparent 36.4px), var(--cloth, #f0e6d8); }
@@ -789,7 +792,8 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .opening h1 { grid-area: 1 / 2; align-self: end; font-size: 33px; }
   .opening h1:not(:lang(en)) { font-size: 27px; }
   .opening .byline { grid-area: 2 / 2; margin-top: -10px; font-size: 16px; }
-  .opening .closed-book { grid-row: 1 / 3; }
+  .opening :is(.closed-book, .held-book) { grid-row: 1 / 3; }
+  .opening .held-book { --book-height: 142px; width: 92px; margin-top: 6px; }
   .opening p:not(.byline) { margin: 0; }
   .opening-ways { display: grid; justify-items: stretch; gap: 6px; margin-top: 6px; }
   .opening-ways .press { justify-content: center; min-height: 52px; }
