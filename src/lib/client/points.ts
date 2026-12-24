@@ -1,5 +1,6 @@
 import type { BookGraph, Command, ConceptNode, SessionState, TurnRecord } from "@/lib/types";
 import { findTopic } from "@/lib/graph/topics";
+import { disagrees } from "@/lib/verify/marks";
 import { EXPLAINED, isDisputed, levelOf, nodeById } from "./levels";
 import type { ReaderState } from "./readerState";
 import type { Words } from "./words";
@@ -11,10 +12,10 @@ import type { Words } from "./words";
  * heard: comes up while the reader is still talking. fading: did not hold when the answer was judged.
  */
 export type PointState = "blank" | "heard" | "fading" | "partly" | "named" | "earned" | "disputed" | "shown";
-export interface Point { node: ConceptNode; state: PointState; said: string | null }
+/** righted: the book disagreed first, and the reader has put it right since. */
+export interface Point { node: ConceptNode; state: PointState; said: string | null; righted?: boolean }
 
 const TOUCHED = 0.5;
-const CONTRADICTED = 0.72;
 /** Enough explained to say so. Home uses the same bar. */
 const PARTLY = 0.2;
 
@@ -35,14 +36,14 @@ export function pointsOf(book: BookGraph, state: ReaderState): Point[] {
     if (!node) return [];
     const scores = answers.flatMap((a) => a.scored.filter((s) => s.nodeId === id)).reverse();
     const touched = scores.find((s) => s.explained + s.mentioned >= TOUCHED);
-    const against = scores.find((s) => s.contradicted >= CONTRADICTED);
+    const against = scores.find(disagrees);
     const level = levelOf(session, id);
     if (against && isDisputed(session, id)) {
       return [{ node, state: "disputed", said: against.evidence ?? session?.beliefs[id]?.misconceptionSpan ?? null }];
     }
     if (touched && level > 0) {
       const partly = scores.some((s) => s.explained >= PARTLY && !s.capped);
-      return [{ node, state: level >= EXPLAINED ? "earned" : partly ? "partly" : "named", said: touched.evidence ?? null }];
+      return [{ node, state: level >= EXPLAINED ? "earned" : partly ? "partly" : "named", said: touched.evidence ?? null, righted: level >= EXPLAINED && Boolean(against) }];
     }
     if ((session?.beliefs[id]?.lastRevealTurn ?? -1) > topicStart) return [{ node, state: "shown", said: null }];
     if (provisional.includes(id)) return [{ node, state: "heard", said: null }];

@@ -15,7 +15,9 @@ function reached(book: BookGraph, session: SessionState): Omit<Unfinished, "book
   const gained = { can: known.length, words: latest?.evidenceSpan ?? null };
   if (topics.length === 0) return { ...gained, done: known.length, parts: book.nodes.length, next: null };
   const open = topics.filter((t) => !t.nodeIds.every(has));
-  const now = topics.find((t) => t.id === session.topicId) ?? open[0];
+  // The part they were in, if it still has something left, or else the first one after it that does.
+  const at = topics.findIndex((t) => t.id === session.topicId);
+  const now = open.find((t) => topics.indexOf(t) >= at) ?? open[0];
   return { ...gained, done: topics.length - open.length, parts: topics.length, next: now?.title ?? null };
 }
 

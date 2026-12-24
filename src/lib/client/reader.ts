@@ -1,18 +1,19 @@
 import { animate, motionValue } from "motion";
 import { decodeState, encodeState } from "@/lib/export/markdown";
 import { findTopic, MAX_TOPIC_TURNS, nextTopic, openTopic, topicsOf } from "@/lib/graph/topics";
-import { authoredScript } from "@/lib/pen/script";
+import { authoredScript, withoutRepeat } from "@/lib/pen/script";
 import { advance, detectCommand, newSession } from "@/lib/socratic/engine";
 import type {
   AskResponse, BookGraph, Command, ConceptNode, Lang, PenCommand, PenScript, ProductTrace, ReaderAct, SessionState,
   SpeechLang, TurnResponse,
 } from "@/lib/types";
+import { disagrees } from "@/lib/verify/marks";
 import { dueToday, forgetTomorrow } from "./again";
 import { api, ApiError, refOf } from "./api";
 import { closeOver, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
 import { recede } from "./focus";
-import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, penLang, wasAsked, weakest } from "./levels";
+import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, replyLang, wasAsked, weakest } from "./levels";
 import { MapMotion } from "./mapMotion";
 import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
@@ -25,6 +26,7 @@ import { VoicePlayer } from "./voicePlayer";
 import { troubleWords, type Words } from "./words";
 
 const SLOW_MS = 6_000;
+const GAIN_MS = 1_800;
 const TEXT_SIZES = 3;
 const FOLLOW_BAR = 0.5;
 /** A point comes up when Prism is this sure of it twice in a row. */
@@ -32,7 +34,6 @@ const HEARD_BAR = 0.7;
 const HEARD_TWICE = 2;
 const FOLLOW_CHARS = 1_900;
 const TRANSLATE_CHARS = 900;
-const CONTRADICTED = 0.72;
 /** Anything longer is an answer, so nobody waits while Limn wonders whether it was a request. */
 const ACT_WORDS = 25;
 /** A line longer than this is underlined up to its first full stop. */
@@ -253,9 +254,10 @@ export class Reader {
     this.voice.unlock();
     this.setBusy("asking");
     this.dispatch({ type: "note-asking", question });
+    const spoken = replyLang(lang, [question], this.book.language);
     try {
       const response = await api.explain(
-        { ref: refOf(this.book), quote: note.quote, question, lang: penLang(lang) },
+        { ref: refOf(this.book), quote: note.quote, question, lang: spoken },
         this.calls.signal,
       );
       this.dispatch({ type: "note-answer", response });
@@ -264,7 +266,7 @@ export class Reader {
       // The idea it rests on is shown where the book says it, when that page is open.
       const near = related && this.partNow().some((b) => b.page === related.pageNumber);
       const said = response.script.commands.filter((c) => c.op === "say");
-      void this.pen.run([...said, ...(near ? [this.underlining(related.id, "ink")] : [])], penLang(lang));
+      void this.pen.run([...said, ...(near ? [this.underlining(related.id, "ink")] : [])], spoken);
     } catch (error) {
       this.dispatch({ type: "note-failed" });
       this.fail(error);
@@ -340,7 +342,8 @@ export class Reader {
       if (!response.cheatBlocked) this.answered();
       // The question on the page still stands after a trick, so there is nothing new to ask.
       if (response.cheatBlocked || closing) return this.setBusy("idle");
-      await this.askNext(moment ? this.showDisagreement(moment.nodeId) : []);
+      const gained = !moment && response.levelChanges.some((c) => c.to > c.from && c.to >= EXPLAINED);
+      await this.askNext(moment ? this.showDisagreement(moment.nodeId) : [], { gained });
     } catch (error) {
       if (signal.aborted) return;
       this.dispatch({ type: "draft", text: transcript });
@@ -447,7 +450,7 @@ export class Reader {
     if (!session || busy !== "idle") return;
     this.voice.unlock();
     this.pen.hush();
-    this.dispatch({ type: "session", session: { ...session, currentAction: "next_bottleneck", currentNodeId: nodeId } });
+    this.dispatch({ type: "session", session: { ...session, currentAction: "probe_narrower", currentNodeId: nodeId } });
     void this.askNext([]);
   };
 
@@ -699,13 +702,18 @@ export class Reader {
   }
 
   /** The pen ticks what just changed while the next question is being written. */
-  private async askNext(strokes: PenCommand[]) {
+  private async askNext(strokes: PenCommand[], { gained = false } = {}) {
     const { session, lang } = this.state;
     if (!session) return;
     const { signal } = this.calls;
     this.setBusy("asking");
-    if (strokes.length > 0) void this.pen.run(strokes, penLang(lang));
-    const { script, trace } = await this.writeScript(session, penLang(lang), signal);
+    const spoken = replyLang(lang, session.history.map((r) => r.transcript), this.book.language);
+    if (strokes.length > 0) void this.pen.run(strokes, spoken);
+    const onScreen = this.state.lines[this.state.lines.length - 1] ?? "";
+    const { script: written, trace } = await this.writeScript(session, spoken, signal);
+    const script = withoutRepeat(written, onScreen, { graph: this.book, session, action: session.currentAction, nodeId: session.currentNodeId });
+    // A point that was just earned is seen before the book opens in front of it.
+    if (gained && script.commands.some((c) => c.op === "open" || c.op === "underline")) await pause(GAIN_MS, signal);
     if (signal.aborted || this.state.session !== session) return;
     clearTimeout(this.slowTimer);
     // The disagreement is already on the page with its line drawn, so the script does not draw it a second time.
@@ -717,7 +725,7 @@ export class Reader {
     const drawable = (c: PenCommand) =>
       c.op === "circle" || c.op === "strike" || c.op === "tick" ? !opens && inList(c.nodeId) : c.op !== "trace";
     this.dispatch({ type: "script", script, trace });
-    const asked = this.pen.follow(script.commands.filter((c) => !repeats(c) && drawable(c)), penLang(lang));
+    const asked = this.pen.follow(script.commands.filter((c) => !repeats(c) && drawable(c)), spoken);
     void asked.then(() => this.voice.whenQuiet()).then(() => this.answerHandsFree(session));
   }
 
@@ -832,7 +840,7 @@ const COMMAND_ACTS: Partial<Record<Command, ReaderAct>> = {
 /** The clearest place where the answer and the page disagree, with the reader's own words for it. */
 function momentIn({ scored, session, cheatBlocked }: TurnResponse, transcript: string): { nodeId: string; said: string } | null {
   if (cheatBlocked) return null;
-  const against = scored.filter((s) => s.contradicted >= CONTRADICTED).sort((a, b) => b.contradicted - a.contradicted);
+  const against = scored.filter(disagrees).sort((a, b) => b.contradicted - a.contradicted);
   // The next question is about the current point, so the book opens at that one when it is among them.
   const worst = against.find((s) => s.nodeId === session.currentNodeId) ?? against[0];
   return worst ? { nodeId: worst.nodeId, said: worst.evidence ?? session.beliefs[worst.nodeId]?.misconceptionSpan ?? transcript } : null;
@@ -840,7 +848,7 @@ function momentIn({ scored, session, cheatBlocked }: TurnResponse, transcript: s
 
 /** Up to three strokes for what one answer changed. A tick is only for an idea the reader explained. */
 function strokesFor({ levelChanges, scored }: TurnResponse): PenCommand[] {
-  const disputed = scored.filter((s) => s.contradicted >= CONTRADICTED).map((s) => s.nodeId);
+  const disputed = scored.filter(disagrees).map((s) => s.nodeId);
   const fallen = levelChanges.filter((c) => c.to < c.from).map((c) => c.nodeId);
   const strikes = [...new Set([...disputed, ...fallen])];
   const ticks = levelChanges.filter((c) => c.to > c.from && c.to >= EXPLAINED).map((c) => c.nodeId);

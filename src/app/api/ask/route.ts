@@ -36,6 +36,7 @@ export async function POST(req: Request) {
       session: body.session,
       action: body.session.currentAction,
       nodeId: body.session.currentNodeId,
+      lang: body.lang,
     };
 
     if (

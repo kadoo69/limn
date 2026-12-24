@@ -1,4 +1,5 @@
 import type { BookGraph, NodeBelief, ScoredNode } from "../types";
+import { disagrees } from "../verify/marks";
 import { parentsOf, topoOrder } from "./dag";
 
 const PRIOR_BELIEF = 0.1;
@@ -6,7 +7,6 @@ const MIN_BELIEF = 0.02;
 const MAX_BELIEF = 0.98;
 const DEFAULT_EXPLAINED_THRESHOLD = 0.68;
 const MENTIONED_THRESHOLD = 0.65;
-const CONTRADICTED_THRESHOLD = 0.72;
 const MASTERED_BELIEF_THRESHOLD = 0.75;
 const MISCONCEPTION_LR = 0.2;
 const MENTIONED_LR = 1.6;
@@ -83,7 +83,7 @@ export function updateBeliefs(
     const baseBelief = clamp(curr.belief, MIN_BELIEF, MAX_BELIEF);
     const odds = baseBelief / (1 - baseBelief);
 
-    if (s.contradicted >= CONTRADICTED_THRESHOLD) {
+    if (disagrees(s)) {
       contradictedIds.add(s.nodeId);
       const updatedOdds = odds * MISCONCEPTION_LR;
       curr.belief = clamp(updatedOdds / (1 + updatedOdds), MIN_BELIEF, MAX_BELIEF);

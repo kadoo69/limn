@@ -97,7 +97,7 @@ export function Hero({ sample, page, played, recording }: Props) {
     <section className={s.hero} ref={root} data-phase={phase}>
       <div className={s.head}>
         <h1>Close the book, and say <em>what you remember.</em></h1>
-        <p>Read more, a few minutes at a time. Remember it, because you say each part back.</p>
+        <p>Say it in Hindi, English or a mix. Limn opens the book at the exact line you missed.<span>Built on Sarvam</span></p>
       </div>
       <div className={s.stage} ref={stage}>
         <div className={s.spread}>

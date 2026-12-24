@@ -97,7 +97,7 @@ describe("prism service", () => {
     expect(built.request.questions.cheat?.type).toBe("noul");
 
     const keys = Object.keys(built.request.questions);
-    expect(keys).toEqual(["cheat", "idea_0", "ev_0", "idea_1", "ev_1"]);
+    expect(keys).toEqual(["cheat", "idea_0", "ev_0", "wrong_0", "idea_1", "ev_1", "wrong_1"]);
 
     // Book and reader text must never be interpolated into question instructions or criteria.
     const serializedQuestions = JSON.stringify(built.request.questions);

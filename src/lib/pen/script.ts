@@ -1,6 +1,7 @@
 import type {
   BookGraph,
   ConceptNode,
+  Lang,
   PenCommand,
   PenScript,
   SessionState,
@@ -11,6 +12,7 @@ import { parentsOf } from "../graph/dag";
 import { findTopic } from "../graph/topics";
 import { plainQuestions, wantsYesOrNo } from "../socratic/questions";
 import { findPassage, normalizeText } from "../verify/grounding";
+import { disagrees } from "../verify/marks";
 import { splitSentences } from "../verify/quotes";
 import { extractContentWords, extractWords } from "../verify/text";
 
@@ -20,8 +22,12 @@ export interface PenContext {
   action: SocraticAction;
   nodeId: string | null;
   mode?: "explain";
+  /** What the question was asked for in. A planner that answers in another script is turned down. */
+  lang?: Lang;
 }
 
+/** Any letter of an Indian script. */
+const INDIC = /[ऀ-ൿ]/;
 const MAX_COMMANDS = 8;
 const MAX_SPOKEN_WORDS = 60;
 const LEAK_RUN_LENGTH = 6;
@@ -199,6 +205,23 @@ function givesAwayPoint(ctx: PenContext, text: string): boolean {
   });
 }
 
+const MOST_ASKED_WORDS = 18;
+
+/** A question has to be held in the head while the answer is being made. */
+function hardToHear(text: string): boolean {
+  return extractWords(text).length > MOST_ASKED_WORDS || /[;:]|,\s*(?:but|yet|while|whereas|लेकिन|परंतु|जबकि)\s/i.test(text);
+}
+
+/** The mistake may be asked about when it was just made, never handed back later as a premise. */
+function repeatsTheSlip(ctx: PenContext, node: ConceptNode, text: string): boolean {
+  const slip = ctx.session.beliefs[node.id]?.misconceptionSpan;
+  if (!slip) return false;
+  const free = stemsOf(`${node.title} ${node.keyMechanism} ${node.questions.open}`);
+  const wrong = [...stemsOf(slip)].filter((w) => !free.has(w));
+  const said = stemsOf(text);
+  return wrong.filter((w) => said.has(w)).length >= 2;
+}
+
 /** The first of a point's questions that keeps the point hidden, or one that only names it. */
 function closedQuestion(ctx: PenContext, node: ConceptNode, question: string, isHindi: boolean): string {
   if (!ctx.session.topicId) return question;
@@ -224,10 +247,10 @@ function underlineAllowed(ctx: PenContext, targetNodeId: string): boolean {
   if (ctx.action === "point_to_passage" || ctx.action === "reveal_and_retest") {
     return true;
   }
-  if (ctx.session.beliefs[targetNodeId]?.status === "misconception") {
+  if (justDisputed(ctx.session, targetNodeId)) {
     return true;
   }
-  if (ctx.nodeId !== null && ctx.session.beliefs[ctx.nodeId]?.status === "misconception") {
+  if (ctx.nodeId !== null && justDisputed(ctx.session, ctx.nodeId)) {
     return true;
   }
   return false;
@@ -379,8 +402,31 @@ export function isCaught(ctx: PenContext): boolean {
     Boolean(ctx.session.topicId) &&
     ctx.action === "next_bottleneck" &&
     ctx.nodeId !== null &&
-    ctx.session.beliefs[ctx.nodeId]?.status === "misconception"
+    justDisputed(ctx.session, ctx.nodeId)
   );
+}
+
+/** The last answer was the one the page denied. An older slip is asked about again with the book shut. */
+export function justDisputed(session: SessionState, nodeId: string): boolean {
+  const belief = session.beliefs[nodeId];
+  if (belief?.status !== "misconception") return false;
+  const last = session.history.findLast((r) => !r.cheatBlocked);
+  // A point that was only missed is checked too, so the scores decide. A resumed session keeps no history.
+  return last ? last.scored.some((s) => s.nodeId === nodeId && disagrees(s)) : belief.lastCheckedTurn === session.turn;
+}
+
+/** A hint or a new turn that would put the same question on the page again asks another one about the same point. */
+export function withoutRepeat(script: PenScript, onScreen: string, ctx: PenContext): PenScript {
+  const node = ctx.graph.nodes.find((n) => n.id === ctx.nodeId);
+  const same = (a: string, b: string) => extractWords(a).join(" ") === extractWords(b).join(" ");
+  const repeats = onScreen !== "" && script.commands.some((c) => c.op === "say" && same(c.text, onScreen));
+  if (!node || !repeats || isCaught(ctx)) return script;
+  const isHindi = ctx.graph.language === "hi-IN";
+  const plain = plainQuestions(node, isHindi ? "hi-IN" : "en-IN");
+  const { narrower, fresh, open } = node.questions;
+  const other = [narrower, fresh, open, plain.open, plain.narrower].find((q) => q.trim() !== "" && !same(q, onScreen) && !wantsYesOrNo(q) && !givesAwayPoint(ctx, q));
+  if (!other) return script;
+  return { ...script, author: "authored", commands: script.commands.map((c) => (c.op === "say" && same(c.text, onScreen) ? { ...c, text: ensureQuestion(other) } : c)) };
 }
 
 function caughtScript(node: ConceptNode, readerWords: string | undefined, isHindi: boolean): PenScript {
@@ -465,7 +511,7 @@ export function authoredScript(ctx: PenContext): PenScript {
   }
 
   const belief = ctx.session.beliefs[node.id];
-  const isMisconception = belief?.status === "misconception";
+  const isMisconception = justDisputed(ctx.session, node.id);
   if (isCaught(ctx)) return caughtScript(node, belief?.misconceptionSpan, isHindi);
 
   const quote = pickPassageQuote(node);
@@ -509,7 +555,7 @@ export function authoredScript(ctx: PenContext): PenScript {
         quote,
         tone: isMisconception ? "red" : "ink",
       });
-      commands.push({ op: "say", text: ensureQuestion(node.questions.narrower) });
+      commands.push({ op: "say", text: ensureQuestion(closedQuestion(ctx, node, node.questions.narrower, isHindi)) });
       break;
     }
 
@@ -697,6 +743,21 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
       scriptFailed = true;
     }
 
+    if (ctx.lang === "en-IN" && !scriptFailed && ctx.graph.language === "en-IN" && INDIC.test(combinedSay)) {
+      rejected.push({ line: combinedSay, reason: "Not in the language the reader is using." });
+      scriptFailed = true;
+    }
+
+    if (ctx.session.topicId && checkMechanism && !scriptFailed && hardToHear(combinedSay)) {
+      rejected.push({ line: combinedSay, reason: "Too long or too twisted for one spoken question." });
+      scriptFailed = true;
+    }
+
+    if (targetNode && checkMechanism && !scriptFailed && repeatsTheSlip(ctx, targetNode, combinedSay)) {
+      rejected.push({ line: combinedSay, reason: "States the reader's mistake as if it were true." });
+      scriptFailed = true;
+    }
+
     if (totalWords > MAX_SPOKEN_WORDS) {
       rejected.push({ line: combinedSay, reason: "Exceeds the 60-word limit." });
       scriptFailed = true;
@@ -729,7 +790,7 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
     };
   }
 
-  const commands = accepted.map((item) => item.command);
+  const commands = accepted.map(({ command }) => (command.op === "say" ? { ...command, text: command.text.replace(/^[a-z]/, (c) => c.toUpperCase()) } : command));
 
   // Ensure a question about a target idea visually marks it on the graph.
   if (

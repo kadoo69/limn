@@ -11,6 +11,8 @@ import {
 } from "@/lib/graph/topics";
 import { authoredScript, gateScript } from "@/lib/pen/script";
 import { advance, newSession } from "@/lib/socratic/engine";
+import { disagrees } from "@/lib/verify/marks";
+import { replyLang } from "@/lib/client/levels";
 import { createSampleGraph, GOOD_EXPLANATION, makeScored } from "./fixture";
 
 function createTwoTopicBook(): BookGraph {
@@ -106,6 +108,12 @@ describe("topic-scoped engine, pen, and act", () => {
     const own = advance(book, wrong.session, { ...answer, transcript: GOOD_EXPLANATION, scored: score(0.01, 0.95) });
     expect(own.levelChanges[0]).toMatchObject({ to: 3, reason: "Put right after the book disagreed." });
     expect(own.session.beliefs.n_plasticity.independentChecks).toBe(0);
+  });
+
+  it("counts a likely slip only when next to nothing was right about the point", () => {
+    expect(disagrees({ contradicted: 0.58, explained: 0.03, mentioned: 0.1 })).toBe(true);
+    expect(disagrees({ contradicted: 0.58, explained: 0.3, mentioned: 0.1 })).toBe(false);
+    expect(disagrees({ contradicted: 0.4, explained: 0, mentioned: 0 })).toBe(false);
   });
 
   it("closes a topic as soon as every point reaches level 3 or more", () => {
@@ -213,6 +221,28 @@ describe("topic-scoped engine, pen, and act", () => {
     expect(res.next.nodeId).toBe("n_attention");
   });
 
+  it("turns to the clearest slip of the answer, not the first one in the book", () => {
+    const book = createTwoTopicBook();
+    const topic = topicsOf(book).find((t) => t.nodeIds.length >= 2)!;
+    const [first, second] = topic.nodeIds;
+    const res = advance(book, openTopic(book, newSession(book), topic.id), {
+      transcript: "It needs more effort every time. It never gets easier.",
+      source: "typed",
+      scored: [makeScored(first, { contradicted: 0.74, explained: 0, mentioned: 0, absent: 0.26 }), makeScored(second, { contradicted: 0.95, explained: 0, mentioned: 0, absent: 0.05 })],
+      cheat: 0,
+      command: null,
+      prismMs: 35,
+    });
+    expect(res.next.nodeId).toBe(second);
+  });
+
+  it("asks in the language the reader is using", () => {
+    expect(replyLang("hinglish", ["Nerve paths get easier to use each time.", "habit"], "en-IN")).toBe("en-IN");
+    expect(replyLang("hinglish", ["Raasta har baar aur aasaan ho jaata hai kyunki nerve ghis jaati hai"], "en-IN")).toBe("hi-IN");
+    expect(replyLang("hinglish", [], "hi-IN")).toBe("hi-IN");
+    expect(replyLang("ta-IN", ["Nerve paths get easier to use"], "en-IN")).toBe("ta-IN");
+  });
+
   it("opens the book at the line, beside the reader's words, right after a wrong answer", () => {
     const book = createTwoTopicBook();
     const session = openTopic(book, newSession(book), "t_mechanism");
@@ -220,7 +250,11 @@ describe("topic-scoped engine, pen, and act", () => {
       ...session.beliefs.n_attention,
       status: "misconception",
       misconceptionSpan: "Habit needs more attention every time.",
+      lastCheckedTurn: session.turn,
     };
+    // Later on the same slip is asked about with the book shut, so red ink never answers a good reply.
+    const later = authoredScript({ graph: book, session: { ...session, turn: session.turn + 1 }, action: "next_bottleneck", nodeId: "n_attention" });
+    expect(later.commands.map((c) => c.op)).toEqual(["circle", "say"]);
     const script = authoredScript({ graph: book, session, action: "next_bottleneck", nodeId: "n_attention" });
     expect(script.commands.map((c) => c.op)).toEqual(["strike", "open", "underline", "say", "rest"]);
     const say = script.commands.find((c) => c.op === "say");

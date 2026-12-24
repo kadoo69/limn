@@ -41,7 +41,7 @@ function Finding({ mark, said }: { mark: Mark | null; said: string }) {
     differs: <>{words}<p data-pen>The page says something else. Read this line again.</p></>,
     partly: <>{words}<p>You have part of it. The page says a little more.</p></>,
     named: <>{words}<p>You named it. Now say how it works.</p></>,
-    missed: <><strong data-thread-from>You left this one out.</strong><p>Read this one line again, not the whole page.</p></>,
+    missed: <><q data-quiet>{said}</q><strong data-thread-from>You left this one out.</strong><p>Read this one line again, not the whole page.</p></>,
     clear: <>{words}<p>The page agrees.</p></>,
   };
   return notes[mark.verdict];

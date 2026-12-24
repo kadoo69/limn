@@ -22,9 +22,9 @@ import {
 } from "../graph/topics";
 import { applyTitleEcho, CHEAT_THRESHOLD, copiesTheLine } from "../verify/antiCheat";
 import { normalizeText } from "../verify/grounding";
+import { disagrees } from "../verify/marks";
 import { isVerbatim } from "../verify/quotes";
 
-const CONTRADICTED_THRESHOLD = 0.72;
 const MENTIONED_THRESHOLD = 0.65;
 const TARGET_ADDRESSED_THRESHOLD = 0.5;
 const MASTERED_BELIEF_THRESHOLD = 0.75;
@@ -418,7 +418,8 @@ export function detectCommand(transcript: string): Command | null {
 function pickTopicFollowUp(
   view: BookGraph,
   beliefs: Record<string, NodeBelief>,
-  excludeIds?: readonly string[]
+  excludeIds?: readonly string[],
+  only?: string
 ): Bottleneck | null {
   const excluded = new Set<string>(excludeIds ?? []);
 
@@ -432,6 +433,7 @@ function pickTopicFollowUp(
     for (let i = 0; i < view.nodes.length; i += 1) {
       const node = view.nodes[i];
       if (skipExcluded && excluded.has(node.id)) continue;
+      if (only !== undefined && node.id !== only) continue;
 
       const b = beliefs[node.id];
       const level = b?.level ?? 0;
@@ -562,7 +564,13 @@ function advanceInTopic(
       ) {
         excludeIds.push(session.currentNodeId);
       }
-      const chosen = pickTopicFollowUp(view, mergedBeliefs, excludeIds);
+      // The clearest slip in this answer comes first, so the book opens at the line that answers those very words.
+      const slip = input.scored
+        .filter((s) => disagrees(s) && mergedBeliefs[s.nodeId]?.status === "misconception")
+        .sort((a, b) => b.contradicted - a.contradicted)[0];
+      const chosen =
+        (slip && pickTopicFollowUp(view, mergedBeliefs, [], slip.nodeId)) ??
+        pickTopicFollowUp(view, mergedBeliefs, excludeIds);
       if (chosen !== null) {
         nextAction = "next_bottleneck";
         nextNodeId = chosen.nodeId;
@@ -786,7 +794,7 @@ function advanceBook(
       (prev.lastRevealTurn !== null && prev.lastRevealTurn === session.turn) ||
       (isTarget && session.currentAction === "reveal_and_retest");
 
-    if (s.contradicted >= CONTRADICTED_THRESHOLD) {
+    if (disagrees(s)) {
       const nextLevel: MasteryLevel =
         prev.level > 0 ? (Math.max(1, prev.level - 1) as MasteryLevel) : 0;
       curr.level = nextLevel;
@@ -919,9 +927,9 @@ function advanceBook(
   const targetExplained =
     targetScore !== null &&
     targetScore.explained >= explainedThreshold &&
-    targetScore.contradicted < CONTRADICTED_THRESHOLD;
+    !disagrees(targetScore);
   const targetContradicted =
-    targetScore !== null && targetScore.contradicted >= CONTRADICTED_THRESHOLD;
+    targetScore !== null && disagrees(targetScore);
 
   let nextAction: SocraticAction | null = null;
   let nextNodeId: string | null = null;
@@ -940,7 +948,7 @@ function advanceBook(
     let strongestOtherContradiction: ScoredNode | null = null;
     for (const s of effectiveScored) {
       if (s.nodeId === targetId) continue;
-      if (s.contradicted < CONTRADICTED_THRESHOLD) continue;
+      if (!disagrees(s)) continue;
       if (
         strongestOtherContradiction === null ||
         s.contradicted > strongestOtherContradiction.contradicted
@@ -1087,7 +1095,7 @@ function advanceBook(
           excludeSet.add(targetId);
         } else if (session.currentAction === "diagnostic") {
           for (const s of effectiveScored) {
-            if (s.explained >= explainedThreshold && s.contradicted < CONTRADICTED_THRESHOLD) {
+            if (s.explained >= explainedThreshold && !disagrees(s)) {
               excludeSet.add(s.nodeId);
             }
           }

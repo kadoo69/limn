@@ -27,12 +27,16 @@ export function partsOf(book: BookGraph): Part[] {
       last: Math.max(-1, ...places.map((p) => p[1])),
     };
   });
+  // A paragraph that two parts share is read once, so it is timed once.
+  const timed = new Set<LaidBlock>();
   return topics.map((topic, i) => {
     const before = Math.max(-1, ...spans.slice(0, i).map((s) => s.first));
     const start = i === 0 ? 0 : spans[i].first < 0 ? Math.max(0, before) : spans[i].first;
     const next = spans.slice(i + 1).find((s) => s.first > start)?.first ?? blocks.length;
     const own = blocks.slice(headingsBefore(blocks, start), Math.max(next === blocks.length ? next : headingsBefore(blocks, next), spans[i].last + 1, start + 1));
-    return { topic, blocks: own, minutes: minutesFor(own) };
+    const fresh = own.filter((block) => !timed.has(block));
+    fresh.forEach((block) => timed.add(block));
+    return { topic, blocks: own, minutes: minutesFor(fresh) };
   });
 }
 

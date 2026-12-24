@@ -28,9 +28,20 @@ export const SPEECH_LANGS: { value: SpeechLang; label: string }[] = [
   ...LANGS.filter((l) => l !== "en-IN").map((l) => ({ value: l, label: LANG_NAMES[l] })),
 ];
 
-/** The pen asks in a real language; Hinglish speakers get Hindi. */
-export function penLang(lang: SpeechLang): Lang {
-  return lang === "hinglish" ? "hi-IN" : lang;
+/** Hindi words in Latin letters that are not also English words. */
+const HINGLISH = new Set("hai hain tha thi hota hoti hote karta karti karte karna kar ka ki ke ko se mein nahi nahin aur toh jab tab woh wo yeh ye kya kyunki kyun jaise matlab phir bhi hi ek usse isse jaata jata baar apne".split(" "));
+const FEW_WORDS = 4;
+
+/**
+ * The language to ask the next question in. "Hinglish" lets the reader mix, so their own last full sentence decides:
+ * Hindi is met with Hindi, and plain English with the language of the book.
+ */
+export function replyLang(lang: SpeechLang, said: readonly string[], bookLang: Lang): Lang {
+  if (lang !== "hinglish") return lang;
+  const words = said.map((s) => s.toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean)).findLast((w) => w.length >= FEW_WORDS);
+  if (!words) return bookLang;
+  if (DEVANAGARI.test(words.join(" "))) return "hi-IN";
+  return words.filter((w) => HINGLISH.has(w)).length >= 2 ? "hi-IN" : bookLang;
 }
 
 const inScript = (name: string) => new RegExp("\\p{Script=" + name + "}", "u");

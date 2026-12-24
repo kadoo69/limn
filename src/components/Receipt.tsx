@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { askTomorrow } from "@/lib/client/again";
-import { EXPLAINED, isDisputed, langOfText, levelOf, pageLabel, weakest } from "@/lib/client/levels";
+import { EXPLAINED, isDisputed, langOfText, levelOf, pageLabel, wasAsked, weakest } from "@/lib/client/levels";
 import { copyText, type Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
@@ -13,13 +13,15 @@ import { ClosedBook } from "./ClosedBook";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState; session: SessionState }
 
+const MOST_AGAIN = 3;
+
 /** Finish opens with the count. The contents, filled in, come right under it. */
 export function FinishHead({ book, reader, state, session }: Props) {
   const t = state.words;
   const some = book.nodes.filter((n) => levelOf(session, n.id) >= EXPLAINED && !isDisputed(session, n.id)).length;
   return (
     <header className="finish-head">
-      <ClosedBook book={book} />
+      <ClosedBook book={book} named />
       <h1>{some === 0 ? t.finishNone : t.finishSome(some)}</h1>
       <button type="button" className="link onward" onClick={reader.resume}>{t.keepGoing}</button>
     </header>
@@ -36,7 +38,8 @@ export function FinishRest({ book, reader, state, session }: Props) {
   const can = book.nodes
     .filter((n) => levelOf(session, n.id) >= EXPLAINED && !isDisputed(session, n.id))
     .sort((a, b) => levelOf(session, b.id) - levelOf(session, a.id) || a.depth - b.depth);
-  const again = weakest(book, session);
+  // Only what the reader has met. A part they have not read is not a gap.
+  const again = weakest(book, session, book.nodes.length).filter((n) => wasAsked(session, n.id)).slice(0, MOST_AGAIN);
   return (
     <div className="finish-rest">
       {can.length > 0 && (

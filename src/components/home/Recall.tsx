@@ -11,7 +11,7 @@ import { MAX_WORDS, type Tryout, type TryState } from "./tryout";
 
 /** Beside the shut book: one question, somewhere to answer it, and the points it listens for. */
 export function Recall({ tryout, state, shut }: { tryout: Tryout; state: TryState; shut: boolean }) {
-  const { phase, mode, question, draft, listening, notice, lang, live, settled, tried } = state;
+  const { phase, mode, question, draft, listening, notice, lang, live, settled } = state;
   const field = useRef<HTMLTextAreaElement>(null);
   const talk = useRef<HTMLSpanElement>(null);
   const example = mode === "example";
@@ -52,14 +52,14 @@ export function Recall({ tryout, state, shut }: { tryout: Tryout; state: TryStat
           <button type="button" className={s.talk} hidden={live === false} disabled={!live || working || example} aria-pressed={listening} onClick={() => (listening ? tryout.stopListening() : void tryout.listen())}>
             <span className={s.lamp}><span ref={talk} data-talk-light /></span>{listening ? "Done" : "Talk"}
           </button>
-          {tried && live && !example && (
+          {live && !example && (
             <label className={s.lang}><span className="unseen">I will speak</span>
               <select value={lang} disabled={listening || working} onChange={(e) => tryout.setLang(e.target.value as SpeechLang)}>
                 {SPEECH_LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
             </label>
           )}
-          {written && !listening && !example && !settled && <button type="submit" className="press" disabled={working}>Open the book</button>}
+          {written && !listening && !example && !settled && <button type="submit" className="press" disabled={working}>Check my answer</button>}
         </div>
         <p className={s.notice} role={notice ? "alert" : undefined}>{word}</p>
       </div>

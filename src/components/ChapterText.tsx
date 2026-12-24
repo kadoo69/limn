@@ -90,6 +90,7 @@ export function ChapterText({ book, reader, state }: Props) {
     <article className="page" data-page>
       <header className="page-head">
         <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : t.tapHint}</p>
+        {part && at === 0 && state.live && <p className="quiet">{t.tapHint}</p>}
         {part ? name && !repeated && <h1 lang={book.language}>{name}</h1> : <h1 lang={book.language}>{book.title}</h1>}
       </header>
       <div className="chapter-text" lang={book.language} data-focus-root ref={(el) => reader.placeChapter(el)} onClick={clicked} onKeyDown={pressed}>

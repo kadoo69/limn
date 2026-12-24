@@ -26,7 +26,7 @@ export function ListeningFor({ book, reader, state, points }: Props) {
       <h2>{t.listeningFor}</h2>
       <p className="unseen" role="status">{t.pointsKnown(said, points.length)}</p>
       <ol>
-        {points.map(({ node, state: is, said: words }, i) => {
+        {points.map(({ node, state: is, said: words, righted }, i) => {
           const known = is !== "blank" && is !== "fading";
           const level = state.session?.beliefs[node.id]?.level ?? 0;
           const label =
@@ -36,7 +36,7 @@ export function ListeningFor({ book, reader, state, points }: Props) {
           const expanded = open === node.id && known;
           return (
             <li
-              key={node.id} className="point" data-state={is} data-level={level}
+              key={node.id} className="point" data-state={is} data-level={level} data-righted={righted}
               aria-current={state.session?.currentNodeId === node.id ? "true" : undefined}
               ref={(el) => {
                 if (!el) return;
@@ -50,6 +50,7 @@ export function ListeningFor({ book, reader, state, points }: Props) {
                   onClick={() => setOpen(expanded ? null : node.id)}
                 >
                   <span className="point-title" lang={book.language} data-title>{node.title}</span>
+                  {!expanded && righted && <small className="point-righted" lang={t.lang}>{t.righted}</small>}
                   {!expanded && <small lang={is === "earned" && words ? langOfText(words, book.language) : t.lang}>{label}</small>}
                 </button>
               ) : (

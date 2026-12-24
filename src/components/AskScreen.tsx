@@ -7,6 +7,7 @@ import { asStored, typeset } from "@/lib/client/typeset";
 import { findTopic } from "@/lib/graph/topics";
 import type { BookGraph, TurnRecord } from "@/lib/types";
 import { sentencesOf } from "@/lib/client/chapter";
+import { disagrees } from "@/lib/verify/marks";
 import { AnswerDock } from "./AnswerDock";
 import { ChecksPanel } from "./ChecksPanel";
 import { ClosedBook } from "./ClosedBook";
@@ -73,7 +74,7 @@ export function AskScreen({ book, reader, state, examples }: Props) {
 
 /** One answer, with the sentences that earned something in full ink. */
 function Said({ book, answer, label, ui }: { book: BookGraph; answer: TurnRecord; label: string; ui: string }) {
-  const held = answer.scored.filter((s) => s.explained + s.mentioned >= 0.5 && s.evidence).map((s) => asStored(s.evidence ?? "").trim());
+  const held = answer.scored.filter((s) => s.explained >= 0.5 && !s.capped && !disagrees(s) && s.evidence).map((s) => asStored(s.evidence ?? "").trim());
   return (
     <p lang={langOfText(answer.transcript, book.language)}>
       {answer.source === "example" && <small lang={ui}>{label}</small>}

@@ -15,6 +15,7 @@ import type {
   Topic,
 } from "@/lib/types";
 import { joinRepeats } from "@/lib/graph/repeats";
+import { justDisputed } from "@/lib/pen/script";
 import { askingOnly, askingTopic } from "@/lib/socratic/questions";
 import { findPassage, groundGraph, normalizeText } from "@/lib/verify/grounding";
 import { extractContentWords } from "@/lib/verify/text";
@@ -302,7 +303,7 @@ function workedExampleForAction(action: SocraticAction, isMisconception: boolean
       return [
         "CIRCLE idea_a",
         "TRACE idea_root -> idea_a",
-        "SAY If effort kept rising every time, how would automatic action ever happen?",
+        "SAY What gets easier each time you do the same thing?",
         "REST",
       ].join("\n");
     case "point_to_passage":
@@ -370,7 +371,8 @@ function buildPenPlannerSystemPrompt(input: {
     "- Do not give the answer away or reuse a long phrase from keyMechanism.",
     "- Never state a fact from keyMechanism, not even as a premise such as 'If A is B'. Ask for it.",
     "- Never ask a question that can be answered with yes or no.",
-    "- Ask the way a friend would: short everyday words, at most 16 words in the question.",
+    "- Ask the way a friend would: one short clause in everyday words, at most 14 words. No 'but', no semicolon, no idea titles.",
+    "- Never repeat something the reader got wrong as if it were true.",
     "- Stop immediately after the question.",
   ];
 
@@ -1475,7 +1477,7 @@ export async function planPen(input: PlanPenInput): Promise<{ raw: string; trace
     ? input.book.nodes.find((n) => n.id === input.session.currentNodeId) ?? null
     : null;
   const targetBelief = targetNode ? input.session.beliefs[targetNode.id] : undefined;
-  const isMisconception = targetBelief?.status === "misconception";
+  const isMisconception = targetNode !== null && justDisputed(input.session, targetNode.id);
   const allowed = allowedCommandsForAction(action, isMisconception);
   const allowOpen = allowed.includes("OPEN");
   const allowTrace = allowed.includes("TRACE");

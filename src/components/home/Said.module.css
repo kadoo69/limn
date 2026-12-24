@@ -2,6 +2,7 @@
 .label { font: italic 400 max(15px, 1.62cqw)/1.3 var(--book); color: var(--ink-soft); }
 .words { flex: 1; display: grid; align-content: center; gap: 1.4cqw; }
 .words q { justify-self: start; padding-right: 0.2em; font: italic 400 max(21px, 2.5cqw)/1.36 var(--book); letter-spacing: -0.01em; quotes: "“" "”"; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+.words q[data-quiet] { font-size: max(17px, 1.9cqw); color: var(--ink-soft); -webkit-line-clamp: 4; }
 .words strong { justify-self: start; font: 300 3.3cqw/1.12 var(--book); letter-spacing: -0.02em; }
 .words p { font: 400 max(16px, 1.7cqw)/1.5 var(--ui); color: var(--ink-soft); }
 .words p[data-pen] { color: var(--pen); font-weight: 500; }
@@ -26,6 +27,7 @@
   .label { font-size: 17px; }
   .words { gap: 10px; }
   .words q { font-size: 22px; }
+  .words q[data-quiet] { font-size: 18px; }
   .words strong { font-size: 30px; }
   .words p { font-size: 16px; }
   .marks button { min-height: 50px; }

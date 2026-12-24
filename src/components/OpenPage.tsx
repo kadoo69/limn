@@ -1,7 +1,7 @@
 "use client";
 
 import { animate } from "motion";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { recede } from "@/lib/client/focus";
 import { langOfText, nodeById } from "@/lib/client/levels";
 import { layOut, type LaidBlock } from "@/lib/client/pageLayout";
@@ -86,6 +86,14 @@ export function OpenPage({ book, reader, state }: { book: BookGraph; reader: Rea
       ends?.();
     };
   }, [reader, node, page]);
+
+  useEffect(() => {
+    const pressed = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) reader.shutPage();
+    };
+    window.addEventListener("keydown", pressed);
+    return () => window.removeEventListener("keydown", pressed);
+  }, [reader]);
 
   return (
     <section className="spread-side" aria-label={t.fromBook}>
