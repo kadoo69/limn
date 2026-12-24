@@ -8,17 +8,17 @@
 .near { --rest: 1450ms; transform: scale(calc(1 + var(--deep) * 0.9)) translateY(calc(var(--deep) * 5%)); }
 .set { transition: opacity 900ms var(--soft); }
 
-/* Where the sheets wait, and where they go. Before the book is opened they lie below the window. Before a page is turned they stand a few steps along. */
+/* Where the sheets wait, and where they go. Before the book is opened they lie below the window. Before a page is turned they stand a few steps along, and a little larger, so their edges never come into the window. */
 .set:is([data-state="below"], [data-state="beside"], [data-state="gone"]) { opacity: 0; }
 .set[data-state="below"] .far { transform: translateY(5%); }
 .set[data-state="below"] .mid { transform: translateY(16%); }
 .set[data-state="below"] .near { transform: translateY(42%); }
-.set[data-state="beside"] .far { transform: translateX(1.5%); }
-.set[data-state="beside"] .mid { transform: translateX(5%); }
-.set[data-state="beside"] .near { transform: translateX(14%); }
-.set[data-state="past"] .far { transform: translateX(-1.5%); }
-.set[data-state="past"] .mid { transform: translateX(-5%); }
-.set[data-state="past"] .near { transform: translateX(-14%); }
+.set[data-state="beside"] .far { transform: translateX(0.3%) scale(1.012); }
+.set[data-state="beside"] .mid { transform: translateX(1%) scale(1.04); }
+.set[data-state="beside"] .near { transform: translateX(2.5%) scale(1.1); }
+.set[data-state="past"] .far { transform: translateX(-0.7%) scale(1.01); }
+.set[data-state="past"] .mid { transform: translateX(-2.4%) scale(1.036); }
+.set[data-state="past"] .near { transform: translateX(-6%) scale(1.09); }
 .set[data-state="gone"] .near { transform: translateY(18%); }
 /* The next moment comes in over the old one. */
 .set[data-state="here"] { z-index: 1; }

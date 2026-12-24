@@ -1,11 +1,11 @@
-import type { Frame, Moment } from "./frame";
+import { TWO_PAGES, type Frame, type Moment } from "./frame";
 import type { Ink } from "./light";
+import { among, findsOf } from "./finds";
 import { arch, bird, blades, box, chimney, cloud, column, curtain, cypress, disc, edge, house, man, palm, pine, seeded, smoke, tree, under, wall } from "./shapes";
+import { field, s, sheet, type Shape, type Sheet } from "./sheets";
 
-/** One piece of paper. line: only its outline is cut, this wide. holes: an outline inside another is a hole. */
-export interface Shape { ink: Ink; d: string; line?: number; holes?: boolean }
-/** One sheet. near: 0 is the sky, 1 is closest to the eye. field: it belongs to the thing in the middle, and moves with it from part to part. */
-export interface Sheet { near: number; shapes: Shape[]; field?: boolean }
+export type { Shape, Sheet };
+
 /** From the first line of a part to the last. Lengths are in units of the field. */
 export type Span = [from: number, to: number];
 /** A piece that moves as the part is read. over: the group of sheets it lies on. */
@@ -115,9 +115,6 @@ class View {
   }
 }
 
-const field = (near: number, ...shapes: Shape[]): Sheet => ({ near, shapes, field: true });
-const sheet = (near: number, ...shapes: Shape[]): Sheet => ({ near, shapes });
-const s = (ink: Ink, d: string, more?: Partial<Shape>): Shape => ({ ink, d, ...more });
 
 type Draw = (v: View) => Scene;
 
@@ -515,5 +512,10 @@ const PLACES: Record<string, Draw> = {
 };
 
 /** The place a book is about, as it stands at one moment. A chapter the reader brought gets the plain one. */
-export const sceneOf = (bookId: string, frame: Frame, moment: Moment): Scene => (PLACES[bookId] ?? plain)(new View(frame, moment));
+export function sceneOf(bookId: string, frame: Frame, moment: Moment): Scene {
+  const scene = (PLACES[bookId] ?? plain)(new View(frame, moment));
+  const { l, r, w, wide } = frame;
+  const evening = wide ? l + (r - l) * (w >= TWO_PAGES ? 0.48 : 0.77) : null;
+  return { ...scene, sheets: among(scene.sheets, findsOf(bookId, moment.at, evening)) };
+}
 export const SCENES = [...Object.keys(PLACES), "your-own"];

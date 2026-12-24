@@ -174,14 +174,19 @@ export async function turnOver(): Promise<void> {
   flying?.();
   const corner = new DOMRect(open.getBoundingClientRect().left, 0, open.offsetWidth, window.innerHeight);
   const shell = document.createElement("div");
-  shell.className = "flight leaf";
+  shell.className = "flight turning";
   shell.inert = true;
   shell.setAttribute("aria-hidden", "true");
   shell.style.cssText = `left:${corner.left}px;top:0;width:${corner.width}px;height:${corner.height}px`;
+  shell.style.setProperty("--side", getComputedStyle(open).getPropertyValue("--side"));
   const board = document.createElement("i");
   const front = frontOf(open, corner);
-  const dark = shade("leaf-shade");
-  front.append(dark);
+  // Only paper darkens as it turns. The opening in it stays clear.
+  const dark = [...front.querySelectorAll(":scope > .page-paper, .page-last")].map((paper) => {
+    const own = shade("leaf-shade");
+    paper.append(own);
+    return own;
+  });
   board.append(front);
   const column = document.querySelector(".facing");
   const twoPages = window.innerWidth > 1040;
@@ -210,9 +215,15 @@ export async function turnOver(): Promise<void> {
     board.append(back);
   }
   // The old page also settles to where the new one lies, so nothing jumps as they change places.
+  // The new page comes up under the old one while it still lies there, so the opening never cuts from the evening to words.
+  const under = document.querySelector<HTMLElement>("main .page");
+  if (under) void animate(under, { opacity: [0, 1] }, { duration: 0.34, ease: "easeOut" }).finished.then(() => under.style.removeProperty("opacity"));
   animate(shell, { y: [0, drop] }, TURN);
-  animate(dark, { opacity: [0, 1] }, { ...TURN, duration: TURN.duration * 0.6 });
+  if (dark.length > 0) animate(dark, { opacity: [0, 1] }, { ...TURN, duration: TURN.duration * 0.6 });
   animate(cast, { opacity: [0, 0.8, 0] }, { duration: TURN.duration, times: [0, 0.3, 0.75] });
-  await animate(board, { rotateY: [0, -180] }, TURN);
+  const turned = animate(board, { rotateY: [0, -180] }, TURN);
+  // Where there is no left page the leaf has gone once it stands on its edge, and nothing waits for the rest.
+  if (!back) setTimeout(land, TURN.duration * 480);
+  await turned;
   land();
 }
