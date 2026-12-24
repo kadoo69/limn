@@ -36,7 +36,7 @@
 .pick { margin-top: 4px; font: 400 18px/1.5 var(--ui); color: color-mix(in srgb, var(--ink) 86%, transparent); }
 .roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 18px; }
 .roles li { display: grid; }
-.roles button { display: grid; align-content: center; gap: 4px; width: 232px; min-height: 86px; padding: 12px 18px 13px; border-radius: 12px; text-align: left; background: color-mix(in srgb, var(--sheet) 90%, var(--glow-mid)); box-shadow: var(--near); transition: transform 380ms var(--soft), box-shadow 380ms var(--soft), background 240ms; }
+.roles button { display: grid; align-content: start; gap: 4px; width: 232px; min-height: 86px; padding: 12px 18px 13px; border-radius: 12px; text-align: left; background: color-mix(in srgb, var(--sheet) 90%, var(--glow-mid)); box-shadow: var(--near); transition: transform 380ms var(--soft), box-shadow 380ms var(--soft), background 240ms; }
 .roles button:is(:hover, :focus-visible) { transform: translateY(-4px); box-shadow: var(--lift); background: var(--sheet); }
 .roles button:active { transform: scale(0.985); transition-duration: 80ms; }
 .roles b { font: 400 22px/1.2 var(--book); letter-spacing: -0.014em; }

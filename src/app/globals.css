@@ -193,7 +193,6 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 
 .reader .bar { gap: 14px; }
 .bar-title { min-height: 44px; }
-@media (min-width: 1041px) { .bar-title { position: absolute; left: 50%; flex: none; max-width: 38vw; transform: translateX(-50%); } }
 /* The bar steps back while someone reads or talks. A key, a tap or any movement brings it back. */
 .reader > .bar { transition: opacity 500ms var(--soft); }
 .reader[data-quiet="true"] > .bar:not(:focus-within, :hover) { opacity: 0; }
@@ -883,7 +882,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .reader[data-open="true"] .answer-words { order: 5; }
   .reader[data-open="true"] :is(.said-so-far, .asks) { order: 6; }
   .aside-note, .ask-side { order: 4; }
-  .ask-side { position: relative; top: 0; min-height: 0; padding: 52px 0 0; }
+  .ask-side { position: relative; top: 0; min-height: 0; padding: 88px 0 0; }
   .ask-book { align-self: end; margin: 34px 44px 6px 0; position: relative; }
   .ask-book .closed-book { width: 84px; padding: 13px 6px 9px 14px; }
   .ask-book .closed-book b { font-size: 11.500px; }
