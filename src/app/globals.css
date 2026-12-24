@@ -196,7 +196,7 @@ summary::-webkit-details-marker { display: none; }
 .home h2 { font: 300 clamp(30px, 3.100vw, 42px)/1.08 var(--book); letter-spacing: -0.025em; }
 
 
-#chapters, #add { padding: clamp(96px, 13vw, 168px) var(--edge) 0; }
+#shelf, #add { padding: clamp(96px, 13vw, 168px) var(--edge) 0; }
 .resume-paste input, .copy-by-hand textarea, .note-ask input {
   width: 100%; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--line); border-radius: 0; background-color: transparent; font: 400 20px/1.4 var(--book); color: var(--ink); transition: border-color 200ms;
 }
@@ -213,10 +213,6 @@ progress:indeterminate { background: linear-gradient(90deg, var(--hair) 30%, var
 progress:indeterminate::-webkit-progress-bar { background: transparent; }
 progress:indeterminate::-moz-progress-bar { background: transparent; }
 @keyframes pass { from { background-position: 150% 0; } to { background-position: -150% 0; } }
-.shelf { margin-top: 56px; }
-.shelf h3 { font: 400 22px/1.3 var(--book); }
-.shelf li { display: flex; align-items: baseline; gap: 12px; }
-.shelf a { padding: 10px 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); }
 
 /* The desk. Whatever is on it sits together in the middle, with air around it. */
 .reader { --read: 19px; position: relative; min-height: 100dvh; }

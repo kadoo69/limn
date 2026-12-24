@@ -1,14 +1,25 @@
-.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(28px, 5vw, 84px); }
-.shelf li { container-type: inline-size; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
-.shelf a { display: block; border-radius: 6px; }
-.shelf a > :global([data-volume]) { --book-width: calc(var(--wide) * 86cqw); margin-left: 9cqw; }
-/* Captions keep one height, so the books above them keep one line. */
-.caption { display: grid; align-content: start; gap: 3px; min-height: 108px; margin: 34px 0 0 9cqw; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
-.caption strong { margin-bottom: 3px; font: 400 21px/1.25 var(--book); letter-spacing: -0.012em; color: var(--ink); }
+.shelf { --gap: clamp(28px, 5vw, 84px); --foot: 34px; --row: 0px; --fill: 86; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gap); }
+.shelf[data-many="true"] { --gap: clamp(14px, 1.7vw, 28px); --foot: 30px; --row: clamp(38px, 4vw, 58px); --fill: 90; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+/* Books and captions share their rows, so every book in a row stands on one line whatever its title. */
+.shelf li, .shelf a { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.shelf a { border-radius: 6px; }
+.stand { container-type: inline-size; display: grid; align-content: end; }
+.stand > :global([data-volume]) { --book-width: calc(var(--wide) * var(--fill) * 1cqw); margin-left: 9cqw; }
+.caption { position: relative; display: grid; align-content: start; gap: 3px; padding: var(--foot) 0 var(--row) 9%; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.caption strong { margin-bottom: 3px; font: 400 21px/1.25 var(--book); letter-spacing: -0.012em; color: var(--ink); text-wrap: balance; }
 .caption strong:not(:lang(en)) { letter-spacing: 0; font-size: 20px; line-height: 1.4; }
+.shelf[data-many="true"] .caption strong { font-size: 19px; }
+/* The board they stand on: a lit edge, then the shadow it throws. Each book brings its own length of it. */
+.caption::before { content: ""; position: absolute; z-index: -1; left: 0; right: calc(-1 * var(--gap)); top: 1px; height: 22px; background: linear-gradient(#fffdf9, #f3e9dc 1px, #e4d4bf 7px, rgb(var(--shade) / 0.17) 7px, rgb(var(--shade) / 0)); }
+.shelf[data-many="true"] li:nth-child(7n + 1) .caption::before, .shelf li:first-child .caption::before { left: calc(-1 * var(--gap)); }
 
-@media (max-width: 900px) {
-  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 14px; }
-  .caption { min-height: 122px; margin-top: 24px; }
+@media (max-width: 1100px) {
+  .shelf[data-many="true"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .shelf { --gap: 14px; --foot: 26px; --row: 30px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .caption strong { font-size: 19px; }
+  /* Two boards, one above the other, that slide together under a thumb. */
+  .shelf[data-many="true"] { --gap: 16px; --row: 26px; grid-template: repeat(4, auto) / none; grid-auto-flow: column; grid-auto-columns: 40vw; margin-inline: calc(-1 * var(--edge)); padding: 8px var(--edge) 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: none; }
+  .shelf[data-many="true"] li { scroll-snap-align: start; }
 }

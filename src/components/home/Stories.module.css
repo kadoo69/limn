@@ -1,0 +1,24 @@
+.stories { padding: clamp(90px, 11vw, 160px) var(--edge) 0; }
+.stories header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25em); align-items: end; gap: 16px 48px; }
+.stories header p { font-size: 18px; line-height: 1.55; color: var(--ink-soft); }
+.stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px clamp(24px, 3.4vw, 52px); margin-top: clamp(20px, 3vw, 44px); }
+.stories a { display: grid; justify-items: center; border-radius: 8px; text-align: center; }
+.stories strong { margin-top: 6px; font: 400 26px/1.25 var(--book); letter-spacing: -0.015em; }
+.stories strong:lang(hi) { font-size: 25px; line-height: 1.35; letter-spacing: 0; }
+.stories a > span:not(.pop) { margin-top: 4px; font-size: 16px; color: var(--ink-soft); }
+.stories em { margin-top: 8px; font: italic 400 18px/1.4 var(--book); background: linear-gradient(var(--pen), var(--pen)) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--soft); }
+.stories a:hover em, .stories a:focus-visible em { background-size: 100% 1px; }
+
+/* One spread, seen from a little above. */
+.pop { --deep: 52cqw; container-type: inline-size; display: block; width: 100%; aspect-ratio: 1 / 0.94; perspective: 1300px; perspective-origin: 50% 24%; }
+.stage { position: absolute; left: 7cqw; right: 7cqw; bottom: 17cqw; height: 64.5cqw; transform-style: preserve-3d; transform-origin: 50% 100%; }
+.pop, .stage, .slot { transform-style: preserve-3d; }
+.pop { position: relative; transform-style: flat; }
+.floor { position: absolute; left: -5%; right: -5%; bottom: -2px; height: calc(var(--deep) * 1.08); transform: translateZ(3cqw) rotateX(90deg); transform-origin: 50% 100%; border-radius: 4px; background: linear-gradient(90deg, transparent calc(50% - 7cqw), rgb(var(--shade) / 0.12) calc(50% - 1cqw), rgb(var(--shade) / 0.36) 50%, rgb(var(--shade) / 0.12) calc(50% + 1cqw), transparent calc(50% + 7cqw)), linear-gradient(rgb(var(--shade) / 0.2), transparent 74%), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 11px #b53d1b, 0 24px 40px 10px rgb(var(--shade) / 0.34); }
+.slot { position: absolute; inset: 0; }
+.slot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 3px 5px rgb(var(--shade) / 0.26)); }
+
+@media (max-width: 760px) {
+  .stories header, .stories ul { grid-template-columns: minmax(0, 1fr); }
+  .stories ul { gap: 40px; }
+}
