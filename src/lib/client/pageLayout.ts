@@ -60,10 +60,17 @@ function layPage(page: BookPage, skip: Set<string>): LaidBlock[] {
   });
 }
 
+/** Laid out once for each book, and forgotten with it. */
+const laid = new WeakMap<BookGraph, LaidBlock[]>();
+
 /** Every block of the chapter in order. A heading that only repeats the title is left out. */
 export function layOut(book: BookGraph): LaidBlock[] {
+  const before = laid.get(book);
+  if (before) return before;
   const skip = new Set([plain(book.title), plain(book.chapter)].filter(Boolean));
-  return book.pages.flatMap((page) => layPage(page, skip));
+  const blocks = book.pages.flatMap((page) => layPage(page, skip));
+  laid.set(book, blocks);
+  return blocks;
 }
 
 /** The byline, without a chapter line that says the title again. */
@@ -82,7 +89,16 @@ function placeOf(book: BookGraph, node: ConceptNode): Place | null {
   places.set(book, known);
   const before = known.get(node);
   if (before !== undefined) return before;
-  const loose = new RegExp(node.verbatimPassage.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+  const passage = node.verbatimPassage.trim();
+  const printed = passage ? book.pages.find((p) => p.page === node.pageNumber && p.text.includes(passage)) : undefined;
+  if (printed) {
+    const start = printed.text.indexOf(passage);
+    const exact = { page: printed.page, start, end: start + passage.length };
+    known.set(node, exact);
+    return exact;
+  }
+  // The passage may be broken over lines differently from the page.
+  const loose = new RegExp(passage.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
   // Its own page first. The others only matter when it is not there.
   const own = (p: BookPage) => p.page === node.pageNumber;
   let place: Place | null = null;
