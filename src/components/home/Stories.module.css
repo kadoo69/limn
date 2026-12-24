@@ -2,10 +2,10 @@
 .stories header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25em); align-items: end; gap: 16px 48px; }
 .stories header p { font-size: 18px; line-height: 1.55; color: var(--ink-soft); }
 .stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px clamp(24px, 3.4vw, 52px); margin-top: clamp(20px, 3vw, 44px); }
-.stories a { display: grid; justify-items: center; border-radius: 8px; text-align: center; }
+.stories li > * { display: grid; justify-items: center; border-radius: 8px; text-align: center; }
 .stories strong { margin-top: 6px; font: 400 26px/1.25 var(--book); letter-spacing: -0.015em; }
 .stories strong:lang(hi) { font-size: 25px; line-height: 1.35; letter-spacing: 0; }
-.stories a > span:not(.pop) { margin-top: 4px; font-size: 16px; color: var(--ink-soft); }
+.stories li > * > span:not(.pop) { margin-top: 4px; font-size: 16px; color: var(--ink-soft); }
 .stories em { margin-top: 8px; font: italic 400 18px/1.4 var(--book); background: linear-gradient(var(--pen), var(--pen)) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--soft); }
 .stories a:hover em, .stories a:focus-visible em { background-size: 100% 1px; }
 
