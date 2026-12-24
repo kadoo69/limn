@@ -376,14 +376,6 @@ export function* cutLayerSteps(
   return { left: joinChunks(left), right: joinChunks(right) };
 }
 
-/** All the card of one kind as one mesh's geometry. */
-export function cutAll(pieces: Piece[], palette: Palette): THREE.BufferGeometry | null {
-  const gen = cutAllSteps(pieces, palette, true);
-  let step = gen.next();
-  while (!step.done) step = gen.next();
-  return step.value;
-}
-
 /** Keeps the side of a geometry where axis * sign is not negative, cutting the triangles that cross. */
 export function trim(source: THREE.BufferGeometry, axis: 0 | 1, sign: 1 | -1): THREE.BufferGeometry {
   const pos = source.attributes.position as THREE.BufferAttribute;

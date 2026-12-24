@@ -59,7 +59,10 @@ function wrap(ink: CanvasRenderingContext2D, text: string, wide: number, limit =
   return row ? [...rows, row] : rows;
 }
 
-/** Yields between each painted canvas and mesh step so callers can slice book setup across frames. */
+/**
+ * The book itself: two boards in cloth, two blocks of pages with the story printed on them, and one leaf to turn.
+ * It stops between each painted page and each mesh, so the caller can let a frame through.
+ */
 export function* bindBookSteps(
   binding: Binding,
   palette: Palette,
@@ -183,13 +186,4 @@ export function* bindBookSteps(
     },
     dispose: () => owned.forEach((o) => o.dispose()),
   };
-}
-
-/** The book itself: two boards in cloth, two blocks of pages with the story printed on them, and one leaf to turn. */
-export function bindBook(binding: Binding, palette: Palette, grain: THREE.Texture): BoundBook {
-  const owned: { dispose(): void }[] = [];
-  const gen = bindBookSteps(binding, palette, grain, owned);
-  let step = gen.next();
-  while (!step.done) step = gen.next();
-  return step.value;
 }

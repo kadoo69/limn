@@ -19,6 +19,7 @@ import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
 import { StillThink } from "./StillThink";
+import { usePassing } from "./usePassing";
 
 const MAX_QUOTE = 600;
 
@@ -87,6 +88,7 @@ export function ChapterText({ book, reader, state }: Props) {
   // While the book is being read to someone, or dived into, the notes step back.
   const away = state.dive !== null || (state.skip !== null && !state.skip.over) || listening;
   const text = useRef<HTMLDivElement | null>(null);
+  usePassing(text, book, blocks);
   const placeText = useCallback((el: HTMLDivElement | null) => {
     text.current = el;
     reader.placeChapter(el);
