@@ -4,7 +4,7 @@ import { assertRateLimit } from "@/lib/server/rateLimit";
 import { resolveBook } from "@/lib/server/resolveBook";
 import { KnowRequestSchema, parseOrThrow } from "@/lib/server/validate";
 
-const MAX_BODY_BYTES = 512 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
 
 export async function POST(req: Request) {
   try {

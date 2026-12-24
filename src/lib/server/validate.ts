@@ -460,7 +460,10 @@ function baseMime(raw: string): string {
 function sanitizeFilename(rawName: string, fallback: string): string {
   const base = path.basename(rawName || fallback);
   const cleaned = base.replace(/[^A-Za-z0-9._-]/g, "_");
-  return cleaned.length > 0 ? cleaned.slice(0, 120) : fallback;
+  if (/^\.*$/.test(cleaned)) return fallback;
+  // The ending decides what kind of file it is, so a long name is cut before it.
+  const ext = path.extname(cleaned).slice(0, 12);
+  return cleaned.length <= 120 ? cleaned : cleaned.slice(0, 120 - ext.length) + ext;
 }
 
 export async function validateUploadFile(
@@ -499,7 +502,7 @@ export async function validateUploadFile(
     }
   } else {
     const isAllowedAudioMime =
-      mime.startsWith("audio/") || mime === "video/webm" || mime === "video/mp4";
+      mime.startsWith("audio/") || mime === "application/ogg" || mime === "video/webm" || mime === "video/mp4";
     if (!isAllowedAudioMime) {
       const inferred = (mime === "" || mime === "application/octet-stream") ? AUDIO_EXTENSIONS.get(ext) : undefined;
       if (!inferred) {

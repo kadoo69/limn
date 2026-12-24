@@ -276,7 +276,8 @@ export class PenRunner {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       for (const mark of this.marks) this.redraw(mark);
-      if (this.active || this.returning || !this.anchor || !this.pen) return;
+      // A stroke cut short may still leave its anchor behind, but a pen that is home has nothing to follow.
+      if (!this.away || this.active || this.returning || !this.anchor || !this.pen) return;
       const point = this.anchor();
       if (point) {
         this.x.jump(point.x);

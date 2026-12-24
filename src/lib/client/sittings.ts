@@ -9,35 +9,37 @@ export interface Part { topic: Topic; blocks: LaidBlock[]; minutes: number }
 const WORDS_A_MINUTE = 200;
 const minutesFor = (blocks: LaidBlock[]) => Math.max(1, Math.round(blocks.reduce((sum, b) => sum + b.words, 0) / WORDS_A_MINUTE));
 
-/** Cuts the chapter into sittings, in book order. Together they cover every block. */
+/** Cuts the chapter into sittings, in book order. Every block is in exactly one, so reading on never repeats a page. */
 export function partsOf(book: BookGraph): Part[] {
   const blocks = layOut(book);
-  const topics = topicsOf(book);
-  const spans = topics.map((topic) => {
+  const starts = topicsOf(book).map((topic) => {
     const name = plain(topic.title);
     const heading = blocks.findIndex((b) => b.kind === "heading" && b.page >= topic.page && plain(b.rows[0][0].sentences[0]) === name);
     const places = topic.nodeIds.flatMap((id) => {
       const node = nodeById(book, id);
-      const place = node && blocksOfNode(book, blocks, node);
-      return place ? [place] : [];
+      return (node && blocksOfNode(book, blocks, node)?.[0]) ?? [];
     });
-    const first = Math.min(...places.map((p) => p[0]));
-    return {
-      first: heading >= 0 ? heading : Number.isFinite(first) ? first : -1,
-      last: Math.max(-1, ...places.map((p) => p[1])),
-    };
+    const first = heading >= 0 ? heading : places.length > 0 ? Math.min(...places) : -1;
+    return { topic, first: first < 0 ? first : headingsBefore(blocks, first) };
   });
-  // A paragraph that two parts share is read once, so it is timed once.
-  const timed = new Set<LaidBlock>();
-  return topics.map((topic, i) => {
-    const before = Math.max(-1, ...spans.slice(0, i).map((s) => s.first));
-    const start = i === 0 ? 0 : spans[i].first < 0 ? Math.max(0, before) : spans[i].first;
-    const next = spans.slice(i + 1).find((s) => s.first > start)?.first ?? blocks.length;
-    const own = blocks.slice(headingsBefore(blocks, start), Math.max(next === blocks.length ? next : headingsBefore(blocks, next), spans[i].last + 1, start + 1));
-    const fresh = own.filter((block) => !timed.has(block));
-    fresh.forEach((block) => timed.add(block));
-    return { topic, blocks: own, minutes: minutesFor(fresh) };
+  // A part with no place of its own, or one that opens where another does, takes the next free paragraph.
+  let taken = -1;
+  const cuts = starts.map(({ first }, i) => {
+    const last = blocks.length - (starts.length - i);
+    taken = i === 0 ? 0 : Math.max(taken + 1, Math.min(first, last));
+    return taken;
   });
+  return starts.map(({ topic }, i) => {
+    const own = blocks.slice(cuts[i], cuts[i + 1] ?? blocks.length);
+    return { topic, blocks: own, minutes: minutesFor(own) };
+  });
+}
+
+/** The part an idea is printed in, which is not always the part that asks about it. */
+export function partOfNode(book: BookGraph, parts: Part[], nodeId: string): Part | null {
+  const node = nodeById(book, nodeId);
+  if (!node) return null;
+  return parts.find((p) => blocksOfNode(book, p.blocks, node)) ?? null;
 }
 
 /** Headings right above a part belong to it, not to the end of the part before. */

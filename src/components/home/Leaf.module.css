@@ -1,8 +1,0 @@
-.leaf { position: relative; aspect-ratio: 500 / 620; container-type: inline-size; }
-.half { position: absolute; inset: 0 -8% -8% 0; padding: 0 7.4% 7.4% 0; -webkit-mask: linear-gradient(90deg, transparent, #000 17%); mask: linear-gradient(90deg, transparent, #000 17%); }
-.half svg { position: relative; display: block; width: 100%; height: 100%; }
-.half i { position: absolute; inset: 6% 9% 6% 3%; background: rgb(var(--shade) / 0.36); filter: blur(22px); opacity: 0.5; }
-.text { position: absolute; inset: 9% 12.5% 11% 12%; overflow: hidden; font: 400 max(18px, 4.2cqw)/1.6 var(--book); }
-.text p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; overflow: hidden; }
-.text p + p { margin-top: 0.8em; }
-.folio { position: absolute; left: 0; right: 0; bottom: 5%; text-align: center; font: italic 400 max(15px, 3cqw)/1.2 var(--book); color: var(--ink-soft); }

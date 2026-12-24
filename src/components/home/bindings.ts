@@ -1,10 +1,34 @@
-/** Every binding is its own size, the way a real shelf is. "wide" is a share of the space a book has. */
-export interface Binding { wide: number; tall: number; thick: number }
+import type { BookLine } from "@/lib/types";
 
+/** How a book is bound: its height, and a shorter title where the full one would not fit down its back. */
+export interface Binding { tall: number; back?: string; by?: string }
+
+// In the order they stand on the shelf, so a dark cloth is always beside a light one.
 const BINDINGS: Record<string, Binding> = {
-  "adam-smith-division-of-labour": { wide: 0.93, tall: 148, thick: 25 },
-  "premchand-sahitya-ka-uddeshya": { wide: 0.84, tall: 141, thick: 15 },
-  "william-james-habit": { wide: 0.98, tall: 151, thick: 29 },
+  "william-james-habit": { tall: 150, back: "Principles of Psychology" },
+  "seneca-shortness-of-life": { tall: 138 },
+  "adam-smith-division-of-labour": { tall: 147 },
+  "emerson-self-reliance": { tall: 140 },
+  "tagore-nationalism": { tall: 145 },
+  "premchand-sahitya-ka-uddeshya": { tall: 139 },
+  "thoreau-walden": { tall: 149 },
+  "wollstonecraft-rights-of-woman": { tall: 144, back: "Rights of Woman" },
+  "mill-on-liberty": { tall: 140 },
+  "marcus-aurelius-meditations": { tall: 148, by: "Marcus Aurelius" },
+  "gandhi-hind-swaraj": { tall: 137, back: "Hind Swaraj" },
+  "franklin-autobiography": { tall: 149, back: "Autobiography" },
+  "bacon-essays": { tall: 142, back: "Essays" },
 };
-export const PLAIN: Binding = { wide: 0.88, tall: 144, thick: 18 };
+export const PLAIN: Binding = { tall: 141 };
 export const bindingOf = (bookId: string): Binding => BINDINGS[bookId] ?? PLAIN;
+
+const ORDER = Object.keys(BINDINGS);
+/** The books in shelf order. One the shelf does not know yet stands at the end. */
+export function shelved<T extends { id: string }>(books: T[]): T[] {
+  const place = ({ id }: T) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
+  return [...books].sort((a, b) => place(a) - place(b));
+}
+
+/** Names for an English sentence, where the title page has them in another script. */
+const NAMES: Record<string, string> = { "premchand-sahitya-ka-uddeshya": "Premchand" };
+export const nameOf = ({ bookId, author, title }: BookLine) => NAMES[bookId] ?? (author || title);

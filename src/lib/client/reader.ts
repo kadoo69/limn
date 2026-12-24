@@ -11,16 +11,18 @@ import { disagrees } from "@/lib/verify/marks";
 import { dueToday, forgetTomorrow } from "./again";
 import { breathsOf, type Breath } from "./aloud";
 import { api, ApiError, refOf } from "./api";
+import { keepBelief, readBelief } from "./belief";
 import { closeOver, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
 import { recede } from "./focus";
 import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, replyLang, wasAsked, weakest } from "./levels";
+import { keepKnown, markBlocks, readKnown } from "./known";
 import { MapMotion } from "./mapMotion";
 import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
-import { nextPart, partsOf, topicOfNode, type Part } from "./sittings";
+import { nextPart, partOfNode, partsOf, topicOfNode, type Part } from "./sittings";
 import { dropSession, keepSession, readSession } from "./storage";
 import { findRange } from "./textRange";
 import { VoicePlayer } from "./voicePlayer";
@@ -118,9 +120,15 @@ export class Reader {
     const place = readPlace(this.book.id);
     if (place && findTopic(this.book, place)) this.dispatch({ type: "place", topicId: place });
     this.dispatch({ type: "text-size", size: readTextSize() });
-    // "Start" on a chapter that was just added goes straight to its first pages.
-    if (new URLSearchParams(location.search).has("start")) {
-      history.replaceState(history.state, "", location.pathname);
+    this.dispatch({ type: "known", known: readKnown(this.book) });
+    this.dispatch({ type: "belief", belief: readBelief(this.book.id) });
+    const asked = new URLSearchParams(location.search);
+    const at = asked.get("at");
+    if (at !== null || asked.has("start")) history.replaceState(history.state, "", location.pathname);
+    // The line that answered a belief on Home, or "Start" on a chapter that was just added.
+    const { belief } = this.state;
+    if (at && nodeById(this.book, at)) this.openAt(at, belief?.kind === "against" && belief.line.nodeId === at ? "red" : "ink");
+    else if (asked.has("start")) {
       const first = this.state.phase === "contents" ? this.upcoming() : null;
       if (first) this.read(first.topic.id);
     }
@@ -167,6 +175,72 @@ export class Reader {
     if (topicId) keepPlace(this.book.id, topicId);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
+
+  /** Opens the book at a page, in the part that page belongs to. */
+  readPage = (page: number) => {
+    const part = this.parts.find((p) => p.blocks.some((b) => b.page === page));
+    this.read(part?.topic.id ?? null);
+    this.onceDrawn(() => this.glideTo(this.pages.get(page) ?? null, "start"));
+  };
+
+  /** Goes to the first paragraph that has something the reader did not know, or that they would argue with. */
+  readNew = () => {
+    const { known } = this.state;
+    if (!known) return;
+    for (const part of this.parts) {
+      const marks = markBlocks(this.book, part.blocks, known.marks);
+      const block = part.blocks.find((b) => ["new", "against"].includes(marks.get(b.key)?.mark ?? ""));
+      if (!block) continue;
+      this.read(part.topic.id);
+      return this.onceDrawn(() => this.glideTo(this.chapterEl?.querySelector(`[data-block="${block.key}"]`) ?? null));
+    }
+  };
+
+  /** The reader says what they already know, and the chapter marks itself. */
+  know = async (words: string) => {
+    const text = words.trim().slice(0, MAX_ANSWER);
+    if (!text || this.state.busy !== "idle") return;
+    if (!this.state.live) return this.say(this.t.noAnswers);
+    const { signal } = this.calls;
+    this.setBusy("weighing");
+    try {
+      const { marks, tricked, trace } = await api.know({ ref: refOf(this.book), text }, signal);
+      if (signal.aborted) return;
+      this.setBusy("idle");
+      this.dispatch({ type: "trace", job: "marked", trace });
+      if (tricked) return this.say(this.t.knowTricked);
+      keepKnown(this.book.id, { text, marks });
+      this.dispatch({ type: "known", known: { text, marks } });
+    } catch (error) {
+      if (!signal.aborted) this.fail(error);
+    }
+  };
+
+  forgetKnown = () => {
+    keepKnown(this.book.id, { text: "", marks: [] });
+    this.dispatch({ type: "known", known: null });
+  };
+
+  /** What the reader thinks now, beside what they thought before the book. */
+  thinkNow = (after: string) => {
+    const { belief } = this.state;
+    if (!belief) return;
+    const next = { ...belief, after: after.trim() || undefined };
+    keepBelief(next);
+    this.dispatch({ type: "belief", belief: next });
+  };
+
+  /** The part after the open one, whether or not anything was said about it. */
+  partAfter = (): Part | null => {
+    const at = this.parts.findIndex((p) => p.topic.id === this.state.part);
+    return at < 0 ? null : (this.parts[at + 1] ?? null);
+  };
+
+  /** React draws the page first, and the flight of the book lets go of the scroll. */
+  private onceDrawn(then: () => void) {
+    const { signal } = this.calls;
+    requestAnimationFrame(() => requestAnimationFrame(() => !signal.aborted && then()));
+  }
 
   /** Three sizes of print, one after the other. */
   nextTextSize = () => {
@@ -250,10 +324,9 @@ export class Reader {
   };
 
   /** Opens the book at the page of one idea. */
-  openAt = (nodeId: string) => {
-    const topic = topicOfNode(this.book, nodeId);
-    this.read(topic?.id ?? null);
-    this.showOnPage(nodeId);
+  openAt = (nodeId: string, tone: "ink" | "red" = "ink") => {
+    this.read((partOfNode(this.book, this.parts, nodeId)?.topic ?? topicOfNode(this.book, nodeId))?.id ?? null);
+    this.showOnPage(nodeId, tone);
   };
 
   /** Bulbul reads the open part. The page follows, and only the words being said keep their full ink. */
@@ -328,11 +401,11 @@ export class Reader {
   }
 
   /** Brings a place a little above the middle of the window, or to the top when it is taller than that. */
-  private glideTo(place: Range | Element | null) {
+  private glideTo(place: Range | Element | null, block: "middle" | "start" = "middle") {
     this.gliding?.stop();
     if (!place) return;
     const box = place.getBoundingClientRect();
-    const top = Math.max(96, (window.innerHeight - box.height) * 0.4);
+    const top = block === "start" ? 96 : Math.max(96, (window.innerHeight - box.height) * 0.4);
     const target = Math.max(0, window.scrollY + box.top - top);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
     this.gliding = animate(window.scrollY, target, { type: "spring", visualDuration: 0.9, bounce: 0, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
@@ -364,9 +437,9 @@ export class Reader {
     }
   };
 
-  showOnPage = (nodeId: string) => {
+  showOnPage = (nodeId: string, tone: "ink" | "red" = "ink") => {
     const node = nodeById(this.book, nodeId);
-    if (node) void this.pen.run([{ op: "underline", nodeId, quote: node.verbatimPassage, tone: "ink" }], this.book.language);
+    if (node) void this.pen.run([{ op: "underline", nodeId, quote: node.verbatimPassage, tone }], this.book.language);
   };
 
   translate = async (key: string, text: string, to: Lang) => {
@@ -586,7 +659,7 @@ export class Reader {
 
   // ---- Voice
 
-  listen = async (purpose: "answer" | "note") => {
+  listen = async (purpose: "answer" | "note" | "know" | "think") => {
     if (this.capture) return;
     this.voice.unlock();
     this.pen.hush();
@@ -643,7 +716,7 @@ export class Reader {
 
   stopListening = () => void this.capture?.stop("button");
 
-  private async heardAll(clips: Blob[], reason: StopReason, pieces: string[], purpose: "answer" | "note") {
+  private async heardAll(clips: Blob[], reason: StopReason, pieces: string[], purpose: "answer" | "note" | "know" | "think") {
     this.capture = null;
     this.glow(0);
     this.motion.name(null);
@@ -671,6 +744,8 @@ export class Reader {
     this.dispatch({ type: "heard", text });
     this.setBusy("idle");
     if (purpose === "answer") return this.send(text, "speech");
+    if (text && purpose === "know") return this.know(text);
+    if (text && purpose === "think") return this.thinkNow(text);
     if (text) return this.askAboutPassage(text);
     this.say(this.t.noWords, true);
   }

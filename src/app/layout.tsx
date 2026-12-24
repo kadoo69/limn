@@ -21,9 +21,9 @@ const tamil = Anek_Tamil({ variable: "--font-tamil", subsets: ["tamil"], preload
 const telugu = Anek_Telugu({ variable: "--font-telugu", subsets: ["telugu"], preload: false });
 const fonts = [newsreader, instrument, anek, martel, bangla, gujarati, gurmukhi, kannada, malayalam, odia, tamil, telugu];
 
-const about = "Read a chapter, close it, and say what you remember. Where you and the page differ, the book opens at the line.";
+const about = "Say something you believe, and a real line from a book answers you. Step into a story, or let a chapter mark itself for what you already know.";
 export const metadata: Metadata = {
-  title: { default: `${BRAND.name}: close the book, and say what you remember`, template: `%s | ${BRAND.name}` },
+  title: { default: `${BRAND.name}: the first book that reads you`, template: `%s | ${BRAND.name}` },
   description: about,
   openGraph: { siteName: BRAND.name, type: "website", description: about },
   twitter: { card: "summary_large_image" },
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fdfcfa" };
 
 // Runs before the first paint, so a palette chosen by address never flashes the default one.
-const PALETTE = `try{var p=new URLSearchParams(location.search).get("palette")||sessionStorage.getItem("palette");if(p==="b"||p==="c"||p==="a"){document.documentElement.dataset.palette=p;sessionStorage.setItem("palette",p)}}catch(e){}`;
+const PALETTE = `try{var p=new URLSearchParams(location.search).get("palette")||sessionStorage.getItem("palette");if(p==="b"||p==="c"||p==="a"){document.documentElement.dataset.palette=p;sessionStorage.setItem("palette",p)}if(localStorage.getItem("limn:lamp")==="on")document.documentElement.dataset.lamp="on"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

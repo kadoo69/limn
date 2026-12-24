@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { markBlocks } from "@/lib/client/known";
+import { nodeById } from "@/lib/client/levels";
 import { plain, type Cell, type LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { PageBlocks } from "./PageBlocks";
+import { PlayIcon } from "./icons";
 import { PassageNote } from "./PassageNote";
+import { StillThink } from "./StillThink";
 
 const MAX_QUOTE = 600;
 
@@ -39,7 +43,34 @@ export function ChapterText({ book, reader, state }: Props) {
   const quote = state.note?.quote;
   useEffect(() => reader.focusOnChoice(), [reader, quote]);
 
+  const marks = useMemo(() => (state.known ? markBlocks(book, blocks, state.known.marks) : null), [book, blocks, state.known]);
+  // The author's own lines that meet something the reader said: from Home, or from what they already know.
+  const meetings = useMemo(() => {
+    const met = [
+      ...(state.belief ? [{ nodeId: state.belief.line.nodeId, said: state.belief.text, against: state.belief.kind === "against", drawn: true }] : []),
+      ...(state.known?.marks ?? []).flatMap((m) => (m.mark === "against" && m.nodeId !== state.belief?.line.nodeId ? [{ nodeId: m.nodeId, said: m.said, against: true, drawn: false }] : [])),
+    ];
+    const out = new Map<string, { said?: string; against: boolean; /** The pen underlines this one when the reader arrives. */ drawn: boolean }>();
+    for (const { nodeId, said, against, drawn } of met) {
+      const node = nodeById(book, nodeId);
+      if (!node) continue;
+      const line = flat(node.verbatimPassage);
+      let first = true;
+      for (const c of blocks.filter((b) => b.page === node.pageNumber).flatMap((b) => b.rows.flat())) {
+        for (const [i, s] of c.sentences.entries()) {
+          const one = flat(s);
+          if (one.length < 2 || !(line.includes(one) || one.includes(line)) || out.has(`${c.key}/${i}`)) continue;
+          out.set(`${c.key}/${i}`, { said: first ? said : undefined, against, drawn });
+          first = false;
+        }
+      }
+    }
+    return out;
+  }, [book, blocks, state.belief, state.known]);
+  const listening = state.aloud === "reading" || state.aloud === "waiting";
+
   const pick = (cell: string, words: string) => {
+    reader.stopAloud();
     const text = flat(words).slice(0, MAX_QUOTE);
     if (text.length > 1) reader.dispatch({ type: "note", note: { paragraph: cell, quote: text } });
   };
@@ -52,11 +83,14 @@ export function ChapterText({ book, reader, state }: Props) {
     const selection = window.getSelection();
     const dragged = selection && !selection.isCollapsed ? selection.toString() : "";
     if (!dragged) setStop(sentence.dataset.sentence ?? stop);
+    // While the book is being read out, a tap moves the voice there.
+    if (!dragged && listening) return void reader.readAloud(sentence.dataset.sentence);
     pick(cellOf(sentence), dragged || (sentence.textContent ?? ""));
   };
   const pressed = (e: KeyboardEvent<HTMLElement>) => {
     const sentence = sentenceAt(e.target);
     if (!sentence) return;
+    if (e.key === " " && state.aloud) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       return pick(cellOf(sentence), sentence.textContent ?? "");
@@ -73,8 +107,12 @@ export function ChapterText({ book, reader, state }: Props) {
     sentences.map((s, i) => {
       const id = `${key}/${i}`;
       const chosen = state.note?.paragraph === key && (flat(s).includes(state.note.quote) || state.note.quote.includes(flat(s)));
+      const met = meetings.get(id);
       return (
-        <span key={id} role="button" className="sentence" data-part data-sentence={id} data-chosen={chosen} tabIndex={id === stop ? 0 : -1}>{typeset(s)}</span>
+        <Fragment key={id}>
+          {met?.said && <span className="margin-said" data-against={met.against} lang={t.lang}>{t.youSaidLine(met.said)}</span>}
+          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={chosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}>{typeset(s)}</span>
+        </Fragment>
       );
     });
   const noteAfter = (block: LaidBlock) => {
@@ -83,15 +121,27 @@ export function ChapterText({ book, reader, state }: Props) {
     return mine && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={mine.sentences.join("")} />;
   };
 
+  // On a narrow screen there is no margin, so what the reader said stands above the paragraph.
+  const noteBefore = (block: LaidBlock) => {
+    if (marks?.get(block.key)?.mark === "known") return <p className="mark-note" data-mark="known" lang={t.lang}>{t.youKnowThis}</p>;
+    const met = block.rows.flat().flatMap((c) => c.sentences.flatMap((_, i) => meetings.get(`${c.key}/${i}`) ?? [])).find((m) => m.said);
+    return met?.said && <p className="mark-note" data-mark={met.against ? "against" : "with"} lang={t.lang}>{t.youSaidLine(met.said)}</p>;
+  };
+
   const first = blocks[0];
-  const name = part?.topic.fromBook ? part.topic.title : null;
+  const next = reader.partAfter();
+  // A large first letter, only where the part opens on a full paragraph of Latin print.
+  const opening = first?.kind === "text" ? first.rows[0][0].sentences.join("") : "";
+  const initial = /^[A-Z][a-z ]/.test(opening) && opening.length > 220 && !marks?.has(first.key);
+  const name = part ? part.topic.title : null;
   const repeated = name !== null && blocks.slice(0, 3).some((b) => b.kind === "heading" && plain(b.rows[0][0].sentences[0]) === plain(name));
   return (
-    <article className="page" data-page>
+    <article className="page" data-page data-initial={initial}>
       <header className="page-head">
         <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : t.tapHint}</p>
         {part && at === 0 && state.live && <p className="quiet">{t.tapHint}</p>}
         {part ? name && !repeated && <h1 lang={book.language}>{name}</h1> : <h1 lang={book.language}>{book.title}</h1>}
+        {state.live && !state.aloud && <button type="button" className="listen" onClick={() => void reader.readAloud()}><span><PlayIcon /></span>{t.readToMe}</button>}
       </header>
       <div className="chapter-text" lang={book.language} data-focus-root ref={(el) => reader.placeChapter(el)} onClick={clicked} onKeyDown={pressed}>
         {pages.map(({ page, blocks: own }) => (
@@ -104,16 +154,21 @@ export function ChapterText({ book, reader, state }: Props) {
             }}
           >
             {(pages.length > 1 || page !== first?.page || part) && <p className="page-number" aria-hidden="true">{page}</p>}
-            <PageBlocks blocks={own} cell={cell} after={noteAfter} />
+            <PageBlocks blocks={own} cell={cell} before={noteBefore} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
           </section>
         ))}
       </div>
       <footer className="page-end">
-        {part ? (
-          <button type="button" className="press" onClick={() => reader.ask(part.topic.id, true)}>{t.sayBack}</button>
-        ) : (
-          <button type="button" className="press" onClick={reader.askEverything}>{t.closeAndSay}</button>
-        )}
+        {!next && <StillThink book={book} reader={reader} state={state} />}
+        <div>
+          {next ? (
+            <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
+          ) : (
+            <button type="button" className="press" onClick={reader.contents}>{t.contents}</button>
+          )}
+          <button type="button" className="link" title={t.sayWhatStayedNote} onClick={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())}>{t.sayWhatStayed}</button>
+        </div>
+        {next && <p className="page-next" lang={book.language}>{next.topic.title}</p>}
       </footer>
     </article>
   );
