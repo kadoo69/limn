@@ -1,52 +1,27 @@
 # Limn: 60-Second Demo Video Plan
 
-Total length: 60 seconds. Target pace: calm, clear, no rush. About 140 spoken words (around 56 seconds at 150 words per minute, with a shorter optional cut noted below if you want more pause for Bulbul audio and Adam Smith's exact line).
+Total length: 60 seconds. One story: someone who never finishes books, and a book that does something about it. Every screen is live.
 
-Quote verified from `data/samples/adam-smith-division-of-labour.json` (node `talent-effect`, page 10):
-
-> "the very different genius which appears to distinguish men of different professions, when grown up to maturity, is not upon many occasions so much the cause, as the effect of the division of labour."
-
-`TODO-CHECK: before recording, confirm the exact UI labels for the belief box, /play/<scene> Idgah route, cast voices, chapter marking view, Read to me, and "Still think so?" after the UI builders merge.`
+**Why this order.** Past winners in events like this one led with one moment that needs no explaining, ran it live, and kept the scope narrow (GibberLink, Outdraw, and one judge's notes on a year of scoring). At an earlier Sarvam hackathon second place went to storytelling for children in Indian languages. So the video shows three moments only: the book answers, the book notices you are bored, and a story in Hindi.
 
 ## Before you hit record
 
-1. Open the app with a live `SARVAM_API_KEY` set so real Sarvam responses and measured round-trip times show on screen.
-2. Play the Idgah scene once beforehand so Bulbul audio for the scene lines is warmed in the server's in-memory cache (`src/lib/sarvam/bulbul.ts`, `src/app/api/speak/route.ts`).
-3. Keep the three tabs or views ready in order: Home (belief input), the Idgah scene (`/play/<scene>`), and a chapter ready for "what I already know" marking.
-4. Do a dry run of `"Some people are just born talented"` to confirm `POST /api/answer` picks Adam Smith's `talent-effect` line on page 10 as `against`. `TODO-CHECK: confirm live result in rehearsal.`
+1. Start the app with a live `SARVAM_API_KEY` so real round-trip times show.
+2. Play each beat once first, so Bulbul's audio is already in the server's memory.
+3. Open three tabs: Home, `/read/seneca-shortness-of-life?start=1`, and `/play/idgah`.
+4. Rehearse `"Some people are just born talented"`. It should bring Adam Smith's line on page 10.
 
-## Second-by-second script
+## Second by second
 
-| Time | On screen | Exact words to say |
+| Time | On screen | Words to say |
 |---|---|---|
-| **0:00 to 0:04** | Cold open on the belief input. Type or speak: `"Some people are just born talented"`. Submit to `POST /api/answer`. | "Some people are just born talented." |
-| **0:04 to 0:11** | Hold on Adam Smith's answer from *The Wealth of Nations*, page 10, with the exact highlighted words visible (`against`). Briefly let the measured Prism time show. | "Adam Smith disagrees, on page ten. Your words hit his shelf. He answers with his exact sentence." |
-| **0:11 to 0:17** | Show the quote held steady on screen for one beat so viewers can read: `"the very different genius... is not upon many occasions so much the cause, as the effect of the division of labour."` | "Nothing paraphrased. If no book speaks to it, the shelf stays silent." |
-| **0:17 to 0:21** | Cut to the Idgah scene (`/play/<scene>`). `TODO-CHECK: confirm exact scene URL and stage visual.` | "Now step inside a story." |
-| **0:21 to 0:30** | Pick a part in Idgah and deliver one short line (typed or spoken). Let one other character answer aloud in a Bulbul voice. `TODO-CHECK: insert the exact line and role from the merged Idgah scene JSON; do not ad-lib a quote.` | "You act one part. The other characters answer you in Bulbul voices, using the story's own words." *(pause while Bulbul speaks)* |
-| **0:30 to 0:34** | Cut to a chapter ready for `POST /api/know` (for example, *The Principles of Psychology*, Habit, or *The Wealth of Nations*). | "Now open a chapter you think you know." |
-| **0:34 to 0:42** | Enter one short note that gets one idea right and one idea wrong (for example, reuse the gist of a `good_recall` and a `misconception` sentence). Submit to `POST /api/know`. | "Say what you already know. Known passages go quiet. New ones stand out. And anything that clashes with the book gets underlined." |
-| **0:42 to 0:48** | Show the three visual states on the chapter page. Brief cut showing Read to me and the optional closing question `"Still think so?"`. `TODO-CHECK: confirm both UI controls after merge.` | "You can also tap Read to me, and finish with one optional question: Still think so?" |
-| **0:48 to 0:55** | Show the trace / honesty panel (measured round trip, exact quote check) and flash the eval line (`docs/EVAL-RESULTS.md`). | "All six Sarvam products, real quotes checked in code. On our small test set: thirty of thirty, five of six cheats blocked, zero earned credit." |
-| **0:55 to 1:00** | Clean end card with the app name **Limn**, live URL, and GitHub link (`TODO-CHECK: add final URLs`). | "Every other app reads you a book. This one reads you back." |
-
-## Spoken script (all voiceover lines only)
-
-> Some people are just born talented.
->
-> Adam Smith disagrees, on page ten. Your words hit his shelf. He answers with his exact sentence. Nothing paraphrased. If no book speaks to it, the shelf stays silent.
->
-> Now step inside a story. You act one part. The other characters answer you in Bulbul voices, using the story's own words.
->
-> Now open a chapter you think you know. Say what you already know. Known passages go quiet. New ones stand out. And anything that clashes with the book gets underlined.
->
-> You can also tap Read to me, and finish with one optional question: Still think so?
->
-> All six Sarvam products, real quotes checked in code. On our small test set: thirty of thirty, five of six cheats blocked, zero earned credit.
->
-> Every other app reads you a book. This one reads you back.
-
-Word count check: 140 words. At 150 words per minute, that is about 56 seconds. To leave more room for Bulbul audio and visual pauses, trim the 0:42 line to "Read to me, or Still think so?" (saves 9 words, 131 total, about 52 seconds).
+| **0:00 to 0:05** | Home, with the belief box. | "I buy books. I don't finish them. So I built one that answers back." |
+| **0:05 to 0:16** | Type or say `"Some people are just born talented"`. Adam Smith's exact line appears with its page. Hold it for a beat. | "Say something you believe. Adam Smith disagrees, on page ten, in his own words. If no book has an answer, the shelf stays silent." |
+| **0:16 to 0:20** | Cut to Seneca, *On the Shortness of Life*. Scroll a little, then stop. | "And when a page loses you, like this one is losing me," |
+| **0:20 to 0:34** | Press **I'm losing interest**. The voice says "Fair enough. We do not receive a short life; we make it short by wasting it." The book then opens at the next key line and marks it. | "tell it." *(let the book speak)* "It tells you what comes next, in short, and puts you down where it gets good." |
+| **0:34 to 0:49** | Cut to `/play/idgah` as Hamid, at the fair. Say `यह चिमटा कितने का है?` The seller answers `वह तुम्हारे काम का नहीं है जी!` | "Or stop reading the story, and step into it." *(let the seller answer)* |
+| **0:49 to 0:55** | A chapter where the reader has said what they know: known passages go quiet, new ones stand out. | "Tell it what you know, and the chapter marks itself. Six Sarvam products. Every author's line checked against the page." |
+| **0:55 to 1:00** | End card: **Limn**, the live address and the repository. `TODO-CHECK: add final URLs.` | "Every other app reads you a book. This one reads you back." |
 
 ## Fallback for when the network is slow
 

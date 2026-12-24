@@ -20,6 +20,7 @@ import { keepKnown, markBlocks, readKnown } from "./known";
 import { MapMotion } from "./mapMotion";
 import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
+import { keepStop, lastTime, nodesOf, planSkip, readStop } from "./readOn";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
 import { blocksOfNode } from "./pageLayout";
@@ -92,6 +93,8 @@ export class Reader {
   private movedAt = -Infinity;
   private gliding: { stop: () => void } | null = null;
   private slowTimer = 0;
+  /** Where the reader was when they asked to skip, so they can go back. */
+  private leftAt: { part: string | null; y: number } | null = null;
 
   /** cloth: the colour the book is bound in, for the book that flies between screens. */
   constructor(readonly book: BookGraph, steady = false, private readonly cloth = "") {
@@ -130,6 +133,7 @@ export class Reader {
     if (due.length > 0 && !this.state.session) this.dispatch({ type: "due", ids: due });
     const place = readPlace(this.book.id);
     if (place && findTopic(this.book, place)) this.dispatch({ type: "place", topicId: place });
+    this.dispatch({ type: "stopped", stopped: lastTime(this.book, this.parts, readStop(this.book.id)) });
     this.dispatch({ type: "text-size", size: readTextSize() });
     this.dispatch({ type: "known", known: readKnown(this.book) });
     this.dispatch({ type: "belief", belief: readBelief(this.book.id) });
@@ -152,6 +156,7 @@ export class Reader {
       clearTimeout(this.slowTimer);
       this.stopAloud();
       this.stopDive(true);
+      this.stopSkip();
       this.pen.hush();
       if (this.state.busy !== "idle") this.dispatch({ type: "busy", busy: "idle" });
     };
@@ -262,7 +267,9 @@ export class Reader {
   };
 
   contents = () => {
+    this.keepStop();
     this.leave();
+    this.dispatch({ type: "stopped", stopped: lastTime(this.book, this.parts, readStop(this.book.id)) });
     void closeOver(this.cloth);
     this.met.clear();
     this.dispatch({ type: "contents" });
@@ -346,6 +353,7 @@ export class Reader {
     if (!this.state.live) return;
     this.stopAloud();
     this.stopDive(true);
+    this.stopSkip();
     const run = this.aloudRun;
     this.voice.unlock();
     this.pen.hush();
@@ -421,6 +429,7 @@ export class Reader {
     if (nodes.length === 0) return;
     const stops = nodes.map((n) => n.id);
     this.stopAloud();
+    this.stopSkip();
     this.pen.hush();
     this.voice.unlock();
     if (this.state.muted) this.toggleSound();
@@ -476,6 +485,125 @@ export class Reader {
     this.near = 1;
     const page = document.querySelector<HTMLElement>("[data-page]");
     if (page) page.style.transform = "";
+  };
+
+  // ---- Losing interest, and coming back
+
+  /** The ideas whose lines are still below what the reader can see, and then those of the parts after. */
+  private aheadOf(): { id: string; part: string | null }[] {
+    const { part } = this.state;
+    const below = this.stopsHere().filter((node) => {
+      const root = this.pages.get(node.pageNumber ?? this.book.pages[0]?.page);
+      const line = root && findRange(root, firstLineOf(node));
+      return line && line.getBoundingClientRect().top > window.innerHeight * 0.66;
+    });
+    const at = this.parts.findIndex((p) => p.topic.id === part);
+    const after = at < 0 ? [] : this.parts.slice(at + 1);
+    const later = after.flatMap((p) => this.nodesIn(p).map((n) => ({ id: n.id, part: p.topic.id })));
+    return [...below.map((n) => ({ id: n.id, part })), ...later];
+  }
+
+  private nodesIn(part: Part): ConceptNode[] {
+    const place = (node: ConceptNode) => blocksOfNode(this.book, part.blocks, node)?.[0] ?? -1;
+    return this.book.nodes.filter((n) => place(n) >= 0 && partOfNode(this.book, this.parts, n.id) === part).sort((a, b) => place(a) - place(b));
+  }
+
+  /** The reader is losing interest. The book says in a few plain sentences what comes next, and opens at the line after that. */
+  skipAhead = async () => {
+    const plan = planSkip(this.aheadOf(), this.state.part);
+    this.stopAloud();
+    this.stopDive(true);
+    this.stopSkip();
+    this.dispatch({ type: "note", note: null });
+    // Nothing is left to skip to, so the end of the page is the honest answer.
+    if (!plan) return this.glideTo(document.querySelector(".page-end"));
+    this.voice.unlock();
+    this.leftAt = { part: this.state.part, y: window.scrollY };
+    const run = ++this.diveRun;
+    const { signal } = this.calls;
+    const told = nodesOf(this.book, plan.missed);
+    for (const [at, node] of told.entries()) {
+      this.dispatch({ type: "skip", skip: { ...plan, at, over: false } });
+      const next = told[at + 1];
+      if (next) void this.voice.prepare(next.keyMechanism, langOfText(next.keyMechanism, this.book.language));
+      const began = performance.now();
+      const first: PenCommand[] = at === 0 ? [{ op: "say", text: this.t.boredSay }] : [];
+      await this.pen.run([...first, { op: "say", text: node.keyMechanism }], langOfText(node.keyMechanism, this.book.language));
+      await pause(this.pen.touchedSince(began) ? 40 : BETWEEN_MS, signal);
+      if (run !== this.diveRun) return;
+      // A hand on the page means the reader has found something to look at.
+      if (this.pen.touchedSince(began)) return this.stopSkip();
+    }
+    await this.landOn(plan);
+  };
+
+  /** Goes to the line without hearing the rest. */
+  skipNow = () => {
+    const { skip } = this.state;
+    if (skip && !skip.over) void this.landOn(skip);
+  };
+
+  private async landOn({ missed, land }: { missed: string[]; land: string }) {
+    const node = nodeById(this.book, land);
+    if (!node) return this.stopSkip();
+    const part = partOfNode(this.book, this.parts, land);
+    if (part && this.state.part !== null && part.topic.id !== this.state.part) {
+      this.read(part.topic.id);
+      const { signal } = this.calls;
+      await pause(OPENING_MS, signal);
+      if (signal.aborted) return;
+    }
+    const run = ++this.diveRun;
+    this.pen.hush();
+    this.dispatch({ type: "skip", skip: { missed, land, at: missed.length, over: true } });
+    const root = this.pages.get(node.pageNumber ?? this.book.pages[0]?.page);
+    const line = root ? findRange(root, firstLineOf(node)) : null;
+    this.camera(line, 1);
+    await pause(CAMERA_MS, this.calls.signal);
+    if (run === this.diveRun) void this.pen.run([this.underlining(land, "ink")], this.book.language);
+  }
+
+  stopSkip = () => {
+    if (!this.state.skip) return;
+    this.diveRun++;
+    this.pen.hush();
+    this.dispatch({ type: "skip", skip: null });
+  };
+
+  /** Back to where the reader was before the skip. */
+  skipBack = () => {
+    const from = this.leftAt;
+    this.stopSkip();
+    if (!from) return;
+    if (from.part !== this.state.part) this.read(from.part);
+    this.onceDrawn(() => window.scrollTo({ top: from.y, behavior: "instant" }));
+  };
+
+  /** Keeps the sentence near the top of the window. At the end of a part there is nothing to come back to. */
+  keepStop = () => {
+    const { phase, part } = this.state;
+    if (phase !== "reading" || !this.chapterEl || window.scrollY < 80) return;
+    const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? Infinity;
+    if (end < window.innerHeight * 0.8) return keepStop(this.book.id, null);
+    const lines = [...this.chapterEl.querySelectorAll<HTMLElement>("[data-sentence]")];
+    const sentence = lines.find((l) => l.getBoundingClientRect().top > window.innerHeight * 0.2)?.dataset.sentence;
+    if (sentence) keepStop(this.book.id, { part, sentence });
+  };
+
+  /** Opens the book at the sentence the reader stopped at. */
+  carryOn = () => {
+    const { stopped } = this.state;
+    if (!stopped) return;
+    this.read(stopped.part);
+    this.onceDrawn(() => this.glideTo(this.chapterEl?.querySelector(`[data-sentence="${stopped.sentence}"]`) ?? null));
+  };
+
+  hearLastTime = () => {
+    const told = nodesOf(this.book, this.state.stopped?.before ?? []);
+    if (told.length === 0) return;
+    this.voice.unlock();
+    if (this.state.muted) this.toggleSound();
+    void this.pen.run(told.map((n): PenCommand => ({ op: "say", text: n.keyMechanism })), langOfText(told[0].keyMechanism, this.book.language));
   };
 
   /** Moves the page nearer or further, with the line, or whatever is being looked at, coming to rest a little above the middle. */
@@ -923,6 +1051,7 @@ export class Reader {
   private leave() {
     this.stopAloud();
     this.stopDive(true);
+    this.stopSkip();
     this.capture?.cancel();
     this.capture = null;
     this.glow(0);

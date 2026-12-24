@@ -6,6 +6,7 @@ import type {
   TurnResponse,
 } from "@/lib/types";
 import { sentencesOf } from "./chapter";
+import type { LastTime, Skip } from "./readOn";
 import type { PenLogEntry } from "./penRunner";
 import { wordsFor, type Words } from "./words";
 
@@ -103,6 +104,10 @@ export interface ReaderState {
   aloud: Aloud | null;
   /** The dive through the part's own lines. Null when the reader is reading by themselves. */
   dive: Dive | null;
+  /** The way past a dull stretch. at: the idea being told. over: the book is open at the line to go on from. */
+  skip: (Skip & { at: number; over: boolean }) | null;
+  /** Where the reader stopped on an earlier visit, or before going back to the contents. */
+  stopped: LastTime | null;
   /** True when the best next step is to press Talk again. */
   tryAgain: boolean;
   checks: Checks;
@@ -118,6 +123,8 @@ export type ReaderAction =
   | { type: "belief"; belief: Belief | null }
   | { type: "aloud"; aloud: Aloud | null }
   | { type: "dive"; dive: Dive | null }
+  | { type: "skip"; skip: ReaderState["skip"] }
+  | { type: "stopped"; stopped: LastTime | null }
   | { type: "health"; live: boolean }
   | { type: "saved"; session: SessionState }
   | { type: "due"; ids: string[] }
@@ -160,7 +167,7 @@ export function initialState(book: BookGraph): ReaderState {
     words: wordsFor(book.language), phase: "contents", session: null, saved: null, live: null, lang: book.language, muted: false, busy: "idle", slow: false,
     heard: "", draft: "", lines: [], last: null, passageId: null, openPage: null, said: null, answered: 0, due: [], note: null, cardId: null, view: "list", opened: [],
     part: null, place: null, bySitting: true, reviewing: null, topicStart: 0, provisional: [], fading: [], handsFree: "off",
-    translations: {}, notice: null, textSize: 0, known: null, belief: null, aloud: null, dive: null, tryAgain: false, checks: NO_CHECKS,
+    translations: {}, notice: null, textSize: 0, known: null, belief: null, aloud: null, dive: null, skip: null, stopped: null, tryAgain: false, checks: NO_CHECKS,
   };
 }
 
@@ -314,6 +321,10 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       return { ...state, aloud: action.aloud, notice: action.aloud ? null : state.notice };
     case "dive":
       return { ...state, dive: action.dive, notice: action.dive ? null : state.notice };
+    case "skip":
+      return { ...state, skip: action.skip, notice: action.skip ? null : state.notice };
+    case "stopped":
+      return { ...state, stopped: action.stopped };
     case "text-size":
       return { ...state, textSize: action.size };
     case "trace":

@@ -7,6 +7,7 @@ import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
+import { pullOf } from "@/lib/client/readOn";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { PageBlocks } from "./PageBlocks";
@@ -131,6 +132,7 @@ export function ChapterText({ book, reader, state }: Props) {
 
   const first = blocks[0];
   const next = reader.partAfter();
+  const pull = next && pullOf(book, reader.parts, next);
   // A large first letter, only where the part opens on a full paragraph of Latin print.
   const opening = first?.kind === "text" ? first.rows[0][0].sentences.join("") : "";
   const initial = /^[A-Z][a-z ]/.test(opening) && opening.length > 220 && !marks?.has(first.key);
@@ -152,6 +154,12 @@ export function ChapterText({ book, reader, state }: Props) {
         ))}
       </div>
       <footer className="page-end">
+        {pull && (
+          <blockquote className="page-pull" lang={book.language}>
+            <p>“{typeset(pull.verbatimPassage)}”</p>
+            <small lang={t.lang}>{t.pullFrom(t.page(pull.pageNumber ?? next.blocks[0]?.page ?? 1))}</small>
+          </blockquote>
+        )}
         {!next && <StillThink book={book} reader={reader} state={state} />}
         <div>
           {next ? (

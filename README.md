@@ -4,13 +4,14 @@
 
 Limn is a Next.js 16 reading web app built for the Sarvam AI Year-End Hackathon (track: Read More Books, Dec 25 to 30, 2026).
 
-## Three moments
+## Four moments
 
 1. **A book answers you.** Say something you believe. Limn searches the shelf and answers with a real, exact line from a book and its page number (`POST /api/answer`). If nothing on the shelf speaks clearly to it, the shelf stays silent.
-2. **Step into a story.** Open a scene (`/play/<scene>`) and act one part while the other characters answer in Bulbul voices. `TODO-CHECK: scene route and Idgah scene data are not in this worktree yet; confirm route path, cast, and voices after merge.`
-3. **A chapter marks itself.** Say what you already know about a chapter (`POST /api/know`). The server returns `known`, `against`, or `new` for every idea, along with your own words verbatim. Known passages go quiet, new ones stand out, and clashes are underlined. `TODO-CHECK: confirm final UI styling for the three marks after merge.`
+2. **The book knows when it is losing you.** Press "I'm losing interest" on any page. The book says what comes next in one or two plain sentences, then opens at the next key line and marks it. It never passes over a whole part, and one press takes you back. When you return another day, it tells you what you read last and opens at the sentence where you stopped. Each part ends with a real line from the next one.
+3. **Step into a story.** Open a scene (`/play/idgah`, `/play/alice-tea-party`, `/play/cabuliwallah`) and act one part while the other characters answer in Bulbul voices.
+4. **A chapter marks itself.** Say what you already know about a chapter (`POST /api/know`). The server returns `known`, `against`, or `new` for every idea, along with your own words verbatim. Known passages go quiet, new ones stand out, and clashes are underlined.
 
-Limn also supports **Read to me** (Bulbul reading aloud; `POST /api/speak` allows higher limits for line-by-line reading) and one optional question at the end: **"Still think so?"** `TODO-CHECK: confirm exact UI entry points for Read to me and "Still think so?" after merge.`
+Limn also supports **Read to me** (Bulbul reading aloud; `POST /api/speak` allows higher limits for line-by-line reading) and one optional question at the end: **"Still think so?"**
 
 The older "close the book and be quizzed" flow is still in the codebase as an optional step (`POST /api/turn`, `POST /api/ask`, `POST /api/follow`, `POST /api/explain`).
 

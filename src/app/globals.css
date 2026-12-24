@@ -907,6 +907,19 @@ li[data-up="false"] .change-level { color: var(--pen); }
 .listen[data-first] svg { transition: transform 420ms var(--soft); }
 .listen[data-first]:hover svg { transform: translateY(2px); }
 .facing-hint { margin-top: 14px; }
+.facing-bored { margin-top: 6px; font-size: 15px; font-weight: 400; color: var(--ink-soft); }
+.facing-bored:hover { color: var(--ink); }
+.listen-bar .listen { white-space: nowrap; }
+.listen-bar .link { padding: 0 10px; font-size: 15px; font-weight: 400; white-space: nowrap; }
+.skip-lead.quiet { margin: 0 0 14px; animation-delay: 0ms; }
+.last-time { max-width: 54ch; margin-top: 22px; padding-left: 18px; border-left: 2px solid color-mix(in srgb, var(--light) 60%, transparent); }
+.opening .last-time p { margin: 0; }
+.opening .last-time p + p { margin-top: 6px; }
+.last-time p:not(.quiet) { font: 400 19px/1.5 var(--book); text-wrap: pretty; }
+.last-time q { font-family: var(--book); }
+.page-pull { margin: 0 0 30px; padding-top: 30px; border-top: 1px solid var(--hair); }
+.page-pull p { font: 300 27px/1.36 var(--book); letter-spacing: -0.012em; text-wrap: balance; }
+.page-pull small { display: block; margin-top: 10px; font-size: 15px; color: var(--ink-soft); }
 .facing-parts { display: none; }
 .morning { display: none; }
 .depth { position: fixed; inset: 0; z-index: 28; pointer-events: none; opacity: 0; transition: opacity 1.200s var(--soft); background: radial-gradient(ellipse 58vw 46vh at 56% 42%, transparent 30%, rgb(var(--shade) / 0.07) 74%, rgb(var(--shade) / 0.17)); }

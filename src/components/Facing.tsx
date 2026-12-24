@@ -5,6 +5,7 @@ import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
 import { Dive } from "./Dive";
+import { SkipAhead } from "./SkipAhead";
 import { Engraving } from "./engravings";
 import { DiveIcon, PlayIcon } from "./icons";
 
@@ -19,10 +20,11 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
   const part = at < 0 ? null : parts[at];
   // On a phone this page stands right above the text, where a name printed twice would show.
   const repeated = part !== null && part.blocks.slice(0, 3).some((b) => b.kind === "heading" && plain(b.rows[0][0].sentences[0]) === plain(part.topic.title));
+  const away = state.dive !== null || state.skip !== null;
   return (
     <header className="facing">
-      <div className="facing-in" data-diving={state.dive !== null}>
-        <div className="facing-rest" inert={state.dive !== null}>
+      <div className="facing-in" data-diving={away}>
+        <div className="facing-rest" inert={away}>
           <svg className="facing-art" viewBox="0 0 300 300" aria-hidden="true"><Engraving bookId={book.id} line="currentColor" accent="var(--pen)" /></svg>
           <div className="page-head">
             <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : book.author}</p>
@@ -34,6 +36,7 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
               </div>
             )}
             {state.live && <p className="quiet facing-hint">{t.tapHint}</p>}
+            <button type="button" className="link facing-bored" onClick={() => void reader.skipAhead()}>{t.bored}</button>
           </div>
           {part && parts.length > 1 && parts.length <= FEW && (
             <ol className="facing-parts" aria-label={t.parts}>
@@ -44,6 +47,7 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
           )}
         </div>
         <Dive book={book} reader={reader} state={state} />
+        <SkipAhead book={book} reader={reader} state={state} />
       </div>
     </header>
   );

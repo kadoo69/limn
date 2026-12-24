@@ -39,19 +39,21 @@ export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderSta
   }, [aloud, reader]);
 
   const trouble = !aloud && !note ? notice : null;
-  if (state.dive) return null;
+  if (state.dive || state.skip) return null;
   if (!aloud && !trouble) {
-    return state.live ? (
+    return (
       <div className="listen-bar" data-idle data-shown={moved && !note} inert={!moved || Boolean(note)}>
-        <button type="button" className="listen" onClick={() => void reader.readAloud()}><span><PlayIcon /></span>{t.readToMe}</button>
+        {state.live && <button type="button" className="listen" onClick={() => void reader.readAloud()}><span><PlayIcon /></span>{t.readToMe}</button>}
+        <button type="button" className="link" onClick={() => void reader.skipAhead()}>{t.bored}</button>
       </div>
-    ) : null;
+    );
   }
   const paused = aloud === "paused";
   return (
     <div className="listen-bar" data-shown="true" data-state={aloud ?? "trouble"}>
       {aloud && <button type="button" className="listen-hold" onClick={reader.holdAloud} aria-label={paused ? t.carryOnReading : t.pauseReading}>{paused ? <PlayIcon /> : <PauseIcon />}</button>}
       <p role="status">{trouble ?? (paused ? t.paused : aloud === "waiting" ? t.voiceComing : t.readingToYou)}</p>
+      {aloud && <button type="button" className="link" onClick={() => void reader.skipAhead()}>{t.bored}</button>}
       {trouble && <button type="button" className="link" onClick={() => void reader.readAloud()}>{t.readToMe}</button>}
       <button type="button" className="round" aria-label={aloud ? t.stopReading : t.close} onClick={() => (aloud ? reader.stopAloud() : reader.dispatch({ type: "notice", text: null }))}><CloseIcon /></button>
     </div>

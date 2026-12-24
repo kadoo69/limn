@@ -1,5 +1,6 @@
 import { topicProgress } from "@/lib/graph/topics";
-import { EXPLAINED, isDisputed, levelOf, nodeById, standing } from "@/lib/client/levels";
+import { nodesOf } from "@/lib/client/readOn";
+import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, standing } from "@/lib/client/levels";
 import { bylineOf } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
@@ -22,6 +23,8 @@ export function Contents({ book, reader, state }: Props) {
   const next = reader.upcoming();
   const due = state.due.length > 0;
   const old = back && !due ? reader.fromLastTime() : null;
+  const last = state.stopped;
+  const before = nodesOf(book, last?.before ?? []);
   return (
     <>
       <header className="opening">
@@ -31,14 +34,23 @@ export function Contents({ book, reader, state }: Props) {
           <p className="byline" lang={book.language}>{bylineOf(book)}</p>
           {back && known > 0 && !due && <p>{t.canNow(known)}</p>}
           {due && <p>{t.askedAgain} <strong lang={book.language}>{state.due.flatMap((id) => nodeById(book, id)?.title ?? []).join(", ")}</strong></p>}
+          {last && !due && (
+            <section className="last-time" aria-label={t.whereYouWere}>
+              <p className="quiet">{t.whereYouWere}</p>
+              {before.length > 0 && <p lang={langOfText(before[0].keyMechanism, book.language)}>{before.map((n) => n.keyMechanism).join(" ")}</p>}
+              <p className="quiet">{t.youStopped(t.page(last.page))} <q lang={book.language}>{last.line.length > 110 ? `${last.line.slice(0, last.line.lastIndexOf(" ", 110))} …` : last.line}</q></p>
+            </section>
+          )}
           <div className="opening-ways">
             {due && <button type="button" className="press" onClick={() => reader.review(state.due)}>{t.askNow}</button>}
-            {next && (
+            {last && !due && <button type="button" className="press" onClick={reader.carryOn}>{t.carryOn}</button>}
+            {last && !due && state.live && before.length > 0 && <button type="button" className="link" onClick={reader.hearLastTime}>{t.hearIt}</button>}
+            {next && (due || !last) && (
               <button type="button" className={due ? "link" : "press"} onClick={() => reader.read(next.topic.id)}>
                 {back || state.place ? t.carryOn : t.readFirst}<small>{t.minutes(next.minutes)}</small>
               </button>
             )}
-            {next && !due && <button type="button" className="link" onClick={() => reader.diveInto(next.topic.id)}>{t.dive}</button>}
+            {next && !due && !last && <button type="button" className="link" onClick={() => reader.diveInto(next.topic.id)}>{t.dive}</button>}
           </div>
         </div>
       </header>

@@ -45,14 +45,20 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (phase !== "reading") return;
+    let kept = 0;
     const look = () => {
+      clearTimeout(kept);
+      kept = window.setTimeout(reader.keepStop, 400);
       const all = document.documentElement.scrollHeight - window.innerHeight;
       root.current?.style.setProperty("--through", String(all > 0 ? Math.min(1, Math.max(0, window.scrollY / all)) : 0));
     };
     look();
     window.addEventListener("scroll", look, { passive: true });
-    return () => window.removeEventListener("scroll", look);
-  }, [phase, state.part]);
+    return () => {
+      clearTimeout(kept);
+      window.removeEventListener("scroll", look);
+    };
+  }, [phase, state.part, reader]);
 
   const total = book.nodes.reduce((sum, n) => sum + levelOf(session, n.id), 0);
   const filled = book.nodes.length > 0 ? total / (book.nodes.length * 5) : 0;
@@ -61,7 +67,7 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
 
   return (
     <div
-      ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-dive={state.dive && !state.dive.over ? "" : undefined} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
+      ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-dive={(state.dive && !state.dive.over) || (state.skip && !state.skip.over) ? "" : undefined} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
       style={{ "--dawn": dawn, "--cloth": clothOf(book.id).cloth, "--cloth-deep": clothOf(book.id).deep } as CSSProperties}
     >
       <div className="dawn" aria-hidden="true" />
