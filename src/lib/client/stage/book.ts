@@ -121,7 +121,7 @@ export function bindBook(binding: Binding, palette: Palette, grain: THREE.Textur
     ink.scale(7, -7);
     for (const piece of binding.emblem) {
       ink.fillStyle = css(piece.tint);
-      ink.fill(new Path2D(pathOf([...piece.cut, ...(piece.holes ?? [])])), "evenodd");
+      ink.fill(new Path2D(pathOf([...piece.cut, ...(piece.holes ?? [])])), piece.holes ? "evenodd" : "nonzero");
     }
     ink.restore();
   });

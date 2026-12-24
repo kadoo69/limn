@@ -1,0 +1,144 @@
+{
+  "id": "cabuliwallah",
+  "stage": "cabuliwallah",
+  "book": "The Hungry Stones and Other Stories",
+  "author": "Rabindranath Tagore",
+  "year": "1892",
+  "language": "en-IN",
+  "title": "The Cabuliwallah",
+  "blurb": "Mini is five and never stops talking. The man from Kabul, with the big bag, is the only one who lets her finish.",
+  "sourceNote": "From “The Cabuliwallah” by Rabindranath Tagore, 1892, in The Hungry Stones and Other Stories, in the Project Gutenberg text. The book says it was translated by several hands. Tagore died in 1941, and his story is in the public domain in India.",
+  "narrator": {
+    "voice": "shubh_en_narration_gentle"
+  },
+  "cast": [
+    {
+      "id": "mini",
+      "name": "Mini",
+      "voice": "nupur_en_kids",
+      "playable": true,
+      "about": "Five years old, and never quiet."
+    },
+    {
+      "id": "rahmun",
+      "name": "Rahmun",
+      "voice": "rustom_en_suspense",
+      "playable": true,
+      "about": "The fruit seller from Kabul, far from home."
+    },
+    {
+      "id": "father",
+      "name": "Mini’s father",
+      "voice": "shubh_en_narration_gentle",
+      "playable": true,
+      "about": "He is writing chapter seventeen."
+    }
+  ],
+  "lines": [
+    {
+      "who": "narrator",
+      "text": "My five years' old daughter Mini cannot live without chattering.",
+      "cue": "study"
+    },
+    {
+      "who": "mini",
+      "text": "Father! Ramdayal the door-keeper calls a crow a krow! He doesn't know anything, does he?"
+    },
+    {
+      "who": "father",
+      "text": "Go and play with Bhola, Mini! I am busy!"
+    },
+    {
+      "who": "mini",
+      "text": "A Cabuliwallah! a Cabuliwallah!",
+      "cue": "street"
+    },
+    {
+      "who": "narrator",
+      "text": "He wore the loose soiled clothing of his people, with a tall turban; there was a bag on his back, and he carried boxes of grapes in his hand."
+    },
+    {
+      "who": "mini",
+      "text": "O Cabuliwallah, Cabuliwallah, what have you got in your bag?"
+    },
+    {
+      "who": "rahmun",
+      "text": "An elephant!",
+      "cue": "elephant"
+    },
+    {
+      "who": "rahmun",
+      "text": "Well, little one, and when are you going to the father-in-law's house?"
+    },
+    {
+      "who": "mini",
+      "text": "Are you going there?"
+    },
+    {
+      "who": "rahmun",
+      "text": "I will thrash my father-in-law!"
+    },
+    {
+      "who": "narrator",
+      "text": "On a charge of murderous assault, Rahmun was sentenced to some years' imprisonment.",
+      "cue": "taken"
+    },
+    {
+      "who": "narrator",
+      "text": "Years had passed away. It was once more autumn and we had made arrangements for our Mini's marriage.",
+      "cue": "wedding"
+    },
+    {
+      "who": "father",
+      "text": "When did you come, Rahmun?",
+      "cue": "return"
+    },
+    {
+      "who": "rahmun",
+      "text": "I was released from jail."
+    },
+    {
+      "who": "rahmun",
+      "text": "May I not see the little one, sir, for a moment?"
+    },
+    {
+      "who": "father",
+      "text": "There is a ceremony in the house, and you will not be able to see any one to-day."
+    },
+    {
+      "who": "rahmun",
+      "text": "I brought these few things, sir, for the little one. Will you give them to her?"
+    },
+    {
+      "who": "rahmun",
+      "text": "You have a little girl, I too have one like her in my own home."
+    },
+    {
+      "who": "narrator",
+      "text": "The impression of an ink-smeared hand laid flat on the paper.",
+      "cue": "hand"
+    },
+    {
+      "who": "narrator",
+      "text": "what was I more than he? He also was a father."
+    },
+    {
+      "who": "rahmun",
+      "text": "Little one, are you going to your father-in-law's house?",
+      "cue": "bride"
+    },
+    {
+      "who": "narrator",
+      "text": "She flushed up at the question, and stood before him with her bride-like face turned down."
+    },
+    {
+      "who": "father",
+      "text": "Go back to your own daughter, Rahmun, in your own country, and may the happiness of your meeting bring good fortune to my child!"
+    },
+    {
+      "who": "narrator",
+      "text": "in a distant land a long-lost father met again with his only child.",
+      "cue": "mountains"
+    }
+  ]
+}
