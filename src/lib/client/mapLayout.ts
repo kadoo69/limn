@@ -266,8 +266,8 @@ export function taper(path: string, wide = 1.9, fine = 0.7): string {
   for (const part of path.match(/[MLC][^MLC]*/g) ?? []) {
     const v = part.slice(1).trim().split(/[\s,]+/).map(Number);
     if (part[0] === "C") {
-      for (let i = 1; i <= 14; i++) {
-        const t = i / 14;
+      for (let i = 1; i <= 30; i++) {
+        const t = i / 30;
         const u = 1 - t;
         const at = (k: number, from: number) => u * u * u * from + 3 * u * u * t * v[k] + 3 * u * t * t * v[k + 2] + t * t * t * v[k + 4];
         points.push([at(0, cx), at(1, cy)]);

@@ -7,8 +7,9 @@ import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph, SessionState, Topic } from "@/lib/types";
 import { ClosedBook } from "./ClosedBook";
 import { HeldBook } from "./HeldBook";
-import { partOfNode } from "@/lib/client/sittings";
 import { tryKnown } from "@/lib/client/tryKnown";
+import { IdeaTree } from "./IdeaTree";
+import { Inside } from "./Inside";
 import { KnowThis } from "./KnowThis";
 import { Leaves } from "./Leaves";
 import { PasteState } from "./PasteState";
@@ -57,7 +58,8 @@ export function Contents({ book, reader, state }: Props) {
       </header>
       <Leaves book={book} reader={reader} state={state} />
       <KnowThis reader={reader} state={state} example={tryKnown(book.id)} />
-      <Parts book={book} reader={reader} state={state} next={next?.topic.id ?? null} />
+      <Inside book={book} reader={reader} state={state} next={next?.topic.id ?? null} />
+      <IdeaTree book={book} reader={reader} state={state} />
       <footer className="opening-end">
         <div>
           <button type="button" className="link" onClick={() => reader.read(null)}>{t.wholeChapter}</button>
@@ -73,34 +75,6 @@ export function Contents({ book, reader, state }: Props) {
         <PasteState reader={reader} state={state} />
       </footer>
     </>
-  );
-}
-
-/** The parts by name, each with how long it takes and, once the reader has said what they know, how much of it is new. */
-function Parts({ book, reader, state, next }: Props & { next: string | null }) {
-  const t = state.words;
-  const many = reader.parts.length > MANY;
-  return (
-    <section className="parts" aria-label={t.parts}>
-      <ol className="topics" data-many={many}>
-        {reader.parts.map((part) => {
-          const { topic, minutes } = part;
-          const marks = state.known?.marks.filter((m) => partOfNode(book, reader.parts, m.nodeId) === part) ?? [];
-          const fresh = marks.filter((m) => m.mark === "new").length;
-          const against = marks.filter((m) => m.mark === "against").length;
-          const says = marks.length === 0 ? null : against > 0 ? t.againstCount(against) : fresh > 0 ? t.newCount(fresh) : t.youKnowThis;
-          return (
-            <li key={topic.id} data-next={topic.id === next}>
-              <button type="button" className="topic-open" aria-label={t.readPart(topic.title)} onClick={() => reader.read(topic.id)}>
-                <span lang={book.language}>{topic.title}</span>
-                <small>{[topic.id === next && state.place !== null && t.nextUp, t.page(part.blocks[0]?.page ?? topic.page), t.minutes(minutes)].filter(Boolean).join(", ")}</small>
-              </button>
-              {says && <p className="part-says" data-mark={against > 0 ? "against" : fresh > 0 ? "new" : "known"}>{says}</p>}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 
