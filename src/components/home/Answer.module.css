@@ -1,7 +1,7 @@
 /* An open pop-up book, seen from a little above. One page stands and carries the words, one lies flat in front, and the writer's room stands where they meet. */
 .scene {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .14 0 0 0 .17 -.055'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
-  --cloth: #b53d1b; --ground: 150px; --in: clamp(20px, 2.6vw, 40px);
+  --cloth: #b53d1b; --ground: 158px; --in: clamp(20px, 2.6vw, 40px);
   position: relative; padding: 14px var(--edge) 0;
 }
 .book {
@@ -10,7 +10,7 @@
 }
 .upright { grid-area: 1 / 1 / 2 / 3; border-radius: 7px 7px 0 0; background: linear-gradient(transparent calc(100% - 90px), rgb(var(--shade) / 0.05) calc(100% - 34px), rgb(var(--shade) / 0.2)), var(--grain), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 -1px 0 4px #fbf3e6, 0 -1px 0 5px #d9c5aa, 0 -1px 0 9px var(--cloth), 0 10px 50px -6px rgb(var(--shade) / 0.24); }
 .flat { grid-area: 2 / 1 / 3 / 3; position: relative; perspective: 1800px; perspective-origin: 50% 0; clip-path: inset(0 -30% -130px); }
-.flat i { position: absolute; inset: 0 0 auto; height: 267px; transform: rotateX(62deg); transform-origin: 50% 0; border-radius: 0 0 9px 9px; background: linear-gradient(rgb(var(--shade) / 0.3), rgb(var(--shade) / 0.1) 26px, transparent 120px), var(--grain), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 2px 0 5px #fbf3e6, 0 3px 0 6px #d9c5aa, 0 4px 0 11px var(--cloth), 0 12px 0 11px #7d2a12, 0 46px 60px 6px rgb(var(--shade) / 0.42); }
+.flat i { position: absolute; inset: 0 0 auto; height: 284px; transform: rotateX(62deg); transform-origin: 50% 0; border-radius: 0 0 9px 9px; background: linear-gradient(rgb(var(--shade) / 0.3), rgb(var(--shade) / 0.1) 26px, transparent 120px), var(--grain), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 2px 0 5px #fbf3e6, 0 3px 0 6px #d9c5aa, 0 4px 0 11px var(--cloth), 0 12px 0 11px #7d2a12, 0 46px 60px 6px rgb(var(--shade) / 0.42); }
 .book > .ink { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 .book > .room { grid-area: 1 / 1 / 3 / 2; align-self: end; justify-self: center; height: calc(100% - 26px); max-width: 100%; margin: 0 -6% 54px -7%; }
 
@@ -49,17 +49,17 @@
 .looking { position: absolute; left: var(--in); bottom: 34px; font: italic 400 19px/1.4 var(--book); color: var(--ink-soft); animation: come 500ms 1.9s var(--soft) both; }
 
 /* What others say stands on the flat page, on folded slips of paper. */
-.margin { position: relative; align-self: start; margin: 4px var(--in) 0; }
+.margin { position: relative; align-self: start; margin: 9px var(--in) 0; }
 .margin > p { margin-bottom: 8px; font-size: 15px; line-height: 1.3; color: var(--ink-soft); }
 .margin ul { display: flex; align-items: stretch; gap: clamp(8px, 1vw, 14px); }
 .margin li { flex: 1 1 0; min-width: 0; }
 .margin button {
-  position: relative; display: grid; align-content: center; width: 100%; height: 100%; min-height: 78px; padding: 8px 11px 10px; text-align: left; color: color-mix(in srgb, var(--ink) 88%, var(--wash));
-  font: 400 21px/1.12 var(--font-hand), var(--font-hand-hindi), var(--book); border-radius: 2px;
+  position: relative; display: grid; align-content: start; width: 100%; height: 100%; min-height: 78px; padding: 15px 12px 7px; text-align: left; text-wrap: balance; color: color-mix(in srgb, var(--ink) 88%, var(--wash));
+  font: 400 20px/19.5px var(--font-hand), var(--font-hand-hindi), var(--book); border-radius: 2px;
   background: linear-gradient(#fffdf8 0 6px, #f3e7d5 6px 7px, transparent 7px), #fffdf8; box-shadow: 0 0 0.7px rgb(var(--shade) / 0.8), -3px 5px 7px rgb(var(--shade) / 0.24), 0 14px 14px -10px rgb(var(--shade) / 0.5);
   transform-origin: 50% 100%; transition: transform 520ms var(--soft), color 200ms;
 }
-.margin button:lang(hi) { font-weight: 300; font-size: 17px; line-height: 1.34; }
+.margin button:lang(hi) { font-weight: 300; font-size: 16px; line-height: 19.5px; }
 @media (hover: hover) { .margin button:hover:not(:disabled) { color: var(--pen); transform: translateY(-7px); } }
 .margin .other { font: italic 400 18px/1.3 var(--book); }
 .margin .other span::after { content: "\2192"; margin-left: 0.4em; font-style: normal; }
@@ -102,6 +102,7 @@
   .line[data-size="small"] { font-size: 24px; }
   .line[data-size="least"] { font-size: 20px; }
   .line[data-size]:not(:lang(en)) { font-size: 22px; }
+  .margin { margin-top: 3px; }
   .margin button { min-height: 70px; }
   .actions { column-gap: 18px; }
   .actions :global(.link) { font-size: 15px; }

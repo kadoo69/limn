@@ -29,6 +29,9 @@ function standIn(page: DOMRect, words: HTMLCanvasElement | null = null): { shell
     sheet.append(words);
     shell.prepend(sheet);
   }
+  // It hangs outside the reader, so it is told the colour of the paper it stands for.
+  const paper = pageNow();
+  if (paper) shell.style.setProperty("--sheet", getComputedStyle(paper).getPropertyValue("--sheet"));
   const like = document.querySelector<HTMLElement>("[data-book]");
   if (like) shell.style.setProperty("--cloth", like.style.getPropertyValue("--cloth"));
   document.body.append(shell);
@@ -78,22 +81,37 @@ export async function closeOver(cloth: string): Promise<void> {
   land();
 }
 
-/** Call before the screen changes. The closed book on it comes forward and opens into the next page. */
+/** Call before the screen changes. The closed book on it comes forward and opens, and the page inside it is the real one, with its words already printed. */
 export async function openFrom(cloth: string): Promise<void> {
   const book = document.querySelector("[data-book]")?.getBoundingClientRect();
   if (!book?.width || still()) return;
-  let page: DOMRect | undefined;
-  for (let tries = 0; tries < 10 && !page?.width; tries++) {
+  const html = document.documentElement;
+  html.setAttribute("data-book-opening", "");
+  let page: HTMLElement | null = null;
+  for (let tries = 0; tries < 10 && !page; tries++) {
     await nextFrame();
-    page = pageNow()?.getBoundingClientRect();
+    page = pageNow();
   }
-  if (!page?.width) return;
-  const { shell, board, land } = standIn(page);
+  const box = page?.getBoundingClientRect();
+  if (!page || !box?.width) return html.removeAttribute("data-book-opening");
+  const { shell, board, land } = standIn(box);
   shell.style.setProperty("--cloth", cloth);
-  const from = towards(shell.getBoundingClientRect(), book);
-  animate(board, { rotateY: [0, OPEN] }, spring(0.7, 0.2));
-  await animate(shell, { x: [from.x, 0], y: [from.y, 0], scaleX: [from.scaleX, 1], scaleY: [from.scaleY, 1] }, spring(0.6));
-  await animate(shell, { opacity: 0 }, { duration: 0.28 });
+  shell.classList.add("cover");
+  const seen = shell.getBoundingClientRect();
+  const from = towards(seen, book);
+  const forward = { x: [from.x, 0], y: [from.y, 0], scaleX: [from.scaleX, 1], scaleY: [from.scaleY, 1] };
+  const glide = { duration: 0.85, ease: [0.3, 0.9, 0.3, 1] } as const;
+  page.style.transformOrigin = `50% ${seen.top - box.top + seen.height / 2}px`;
+  page.style.clipPath = `inset(0 0 ${Math.max(0, box.bottom - seen.bottom)}px)`;
+  const sheet = animate(page, forward, glide);
+  animate(board, { rotateY: [0, OPEN] }, { duration: 0.8, delay: 0.1, ease: [0.45, 0.05, 0.25, 1] });
+  // The left page and the cloth come up as the cover passes over them.
+  const under = setTimeout(() => html.removeAttribute("data-book-opening"), 300);
+  await animate(shell, forward, glide);
+  clearTimeout(under);
+  html.removeAttribute("data-book-opening");
+  sheet.cancel();
+  for (const name of ["transform", "transform-origin", "clip-path"]) page.style.removeProperty(name);
   land();
 }
 

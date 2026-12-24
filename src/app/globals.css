@@ -214,7 +214,16 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 .flight i { position: absolute; inset: 0; border-radius: inherit; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform-origin: 0 50%; background: linear-gradient(90deg, rgb(var(--shade) / 0.26), rgb(var(--shade) / 0.04) 14px, rgb(var(--shade) / 0.24) 23.8px, transparent 36.4px), var(--cloth, #f0e6d8); }
 .flight > div, .flight.leaf i > div { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 /* A page turning over the next one, which is already lying under it. */
-.flight.leaf { background: none; box-shadow: none; }
+.flight:is(.leaf, .cover) { background: none; box-shadow: none; }
+.flight.cover i { box-shadow: 0 30px 60px -30px rgb(var(--shade) / 0.5); }
+.open-book .facing { transition: opacity 560ms var(--soft); }
+.open-book { transition: background-color 560ms var(--soft), box-shadow 560ms var(--soft); }
+.open-book::before, .open-book::after { transition: opacity 560ms var(--soft); }
+[data-book-opening] .open-book { background-color: transparent !important; box-shadow: none !important; }
+[data-book-opening] .open-book .facing, [data-book-opening] .open-book::before, [data-book-opening] .open-book::after { opacity: 0 !important; transition: none; }
+/* Past the end of the page the window shows the same paper, never white. */
+:root:not([data-lamp="on"]):has(.reader) { background: #faf4ea; }
+:root:not([data-lamp="on"]):has(.reader[data-phase="reading"]) { background: #efe3d1; }
 .flight.leaf i { background: linear-gradient(90deg, rgb(var(--shade) / 0.1), transparent 8%), var(--sheet); box-shadow: 0 20px 50px -30px rgb(var(--shade) / 0.5); }
 
 /* Home */

@@ -8,17 +8,23 @@ export function copyWords(root: HTMLElement): HTMLCanvasElement | null {
   const context = canvas.getContext("2d");
   if (!context) return null;
   context.scale(scale, scale);
+  // The large first letter is set by the stylesheet, so it has to be asked for by name.
+  const opening = root.dataset.initial === "true" ? root.querySelector(".chapter-text [data-block]") : null;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
+  let lettered = false;
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     const parent = node.parentElement;
     const around = parent?.getBoundingClientRect();
     if (!parent || !around || around.bottom < 0 || around.top > window.innerHeight) continue;
     const style = getComputedStyle(parent);
-    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const print = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     context.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
     context.fillStyle = style.color;
-    for (const match of node.data.matchAll(/\S+/g)) {
+    const large = opening?.contains(node) && !lettered ? getComputedStyle(opening, "::first-letter") : null;
+    if (large) lettered = true;
+    for (const match of node.data.matchAll(large ? /^\S|\S+/g : /\S+/g)) {
+      context.font = large && match.index === 0 ? `${large.fontWeight} ${large.fontSize} ${style.fontFamily}` : print;
       range.setStart(node, match.index);
       range.setEnd(node, match.index + match[0].length);
       const box = range.getBoundingClientRect();
