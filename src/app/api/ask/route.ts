@@ -56,6 +56,7 @@ export async function POST(req: Request) {
         book: effectiveBook,
         session: body.session,
         lang: body.lang,
+        signal: req.signal,
       });
       if (!planRaw.trim()) {
         const fallback = authoredScript(ctx);

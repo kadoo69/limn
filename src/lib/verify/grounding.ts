@@ -7,6 +7,8 @@ const FUZZY_OVERLAP_THRESHOLD = 0.92;
 
 const SINGLE_QUOTE_RE = /[\u2018\u2019\u201A\u201B\u2032]/g;
 const DOUBLE_QUOTE_RE = /[\u201C\u201D\u201E\u201F\u2033]/g;
+/** No combining mark comes before this one. */
+const FIRST_MARK = 0x300;
 const WHITESPACE_CHAR_RE = /\s/;
 const TRAILING_PUNCT_RE = /^[.?!।॥;:,]/;
 
@@ -36,6 +38,12 @@ function normalizeWithMap(raw: string): NormalizedMap {
   let i = 0;
   while (i < raw.length) {
     const clusterStart = i;
+    // Plain letters followed by plain letters are most of an English page, and nothing below changes them but case.
+    if (raw.charCodeAt(i) < 0x80 && !(raw.charCodeAt(i + 1) >= FIRST_MARK)) {
+      stage1.push({ ch: raw[i].toLowerCase(), start: i, end: i + 1 });
+      i += 1;
+      continue;
+    }
     const firstCp = raw.codePointAt(i);
     if (firstCp === undefined) break;
     i += firstCp > 0xffff ? 2 : 1;
@@ -144,6 +152,36 @@ interface PageToken {
   origEnd: number;
 }
 
+interface ReadPage {
+  text: string;
+  norm: NormalizedMap;
+  words?: { tokens: PageToken[]; positions: Map<string, number[]> };
+}
+
+/** A page is evened out once and then checked for every idea. It is forgotten with the page itself, so nothing passes between readers. */
+const readPages = new WeakMap<BookPage, ReadPage>();
+
+function readPage(page: BookPage): ReadPage {
+  let read = readPages.get(page);
+  if (!read || read.text !== page.text) {
+    read = { text: page.text, norm: normalizeWithMap(page.text) };
+    readPages.set(page, read);
+  }
+  return read;
+}
+
+function wordsOf(read: ReadPage) {
+  if (read.words) return read.words;
+  const tokens = tokenizeNormalizedPage(read.norm);
+  const positions = new Map<string, number[]>();
+  tokens.forEach(({ word }, i) => {
+    const list = positions.get(word);
+    if (list) list.push(i);
+    else positions.set(word, [i]);
+  });
+  return (read.words = { tokens, positions });
+}
+
 function tokenizeNormalizedPage(normPage: NormalizedMap): PageToken[] {
   const spans = extractWordSpans(normPage.text);
   const tokens: PageToken[] = [];
@@ -170,30 +208,18 @@ interface FuzzyMatch {
 function findBestFuzzyInPage(
   queryTokens: string[],
   queryTrailingPunct: string,
-  page: BookPage,
-  normPage: NormalizedMap
+  page: BookPage
 ): FuzzyMatch | null {
   const m = queryTokens.length;
   if (m === 0) return null;
 
-  const pageTokens = tokenizeNormalizedPage(normPage);
+  const { tokens: pageTokens, positions } = wordsOf(readPage(page));
   const n = pageTokens.length;
   if (n === 0) return null;
 
   const minLen = Math.max(1, Math.ceil(FUZZY_OVERLAP_THRESHOLD * m - 1e-9));
   const maxLen = Math.max(m, Math.floor(m / FUZZY_OVERLAP_THRESHOLD + 1e-9));
   if (n < minLen) return null;
-
-  const positions = new Map<string, number[]>();
-  for (let i = 0; i < n; i += 1) {
-    const w = pageTokens[i].word;
-    const list = positions.get(w);
-    if (list) {
-      list.push(i);
-    } else {
-      positions.set(w, [i]);
-    }
-  }
 
   const maxMiss = Math.floor(m * (1 - FUZZY_OVERLAP_THRESHOLD) + 1e-9);
   const candidateStarts = new Set<number>();
@@ -282,13 +308,9 @@ export function findPassage(
     return null;
   }
 
-  const normalizedPages = pages.map((page) => ({
-    page,
-    norm: normalizeWithMap(page.text),
-  }));
-
   // Pass 1: exact normalized substring match across all pages.
-  for (const { page, norm } of normalizedPages) {
+  for (const page of pages) {
+    const { norm } = readPage(page);
     const idx = norm.text.indexOf(normQuery);
     if (idx !== -1) {
       const origStart = norm.starts[idx];
@@ -312,8 +334,8 @@ export function findPassage(
   const queryTrailingPunct = TRAILING_PUNCT_RE.test(lastChar) ? lastChar : "";
 
   let bestFuzzy: FuzzyMatch | null = null;
-  for (const { page, norm } of normalizedPages) {
-    const candidate = findBestFuzzyInPage(queryTokens, queryTrailingPunct, page, norm);
+  for (const page of pages) {
+    const candidate = findBestFuzzyInPage(queryTokens, queryTrailingPunct, page);
     if (!candidate) continue;
     if (bestFuzzy === null || candidate.score > bestFuzzy.score + 1e-12) {
       bestFuzzy = candidate;

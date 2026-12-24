@@ -9,6 +9,9 @@ import type { BookGraph } from "@/lib/types";
 /** The sheet each small page is set on before it is scaled down, in pixels. */
 const SHEET = { width: 560, height: 800, pad: 52 };
 
+/** A long book has pages past the edge of the window. Their words are set when they come near it. */
+const OUT_OF_SIGHT: CSSProperties = { contentVisibility: "auto" };
+
 /** Every page of the chapter, small, with its real words. What the reader knows goes quiet, and what is new stands out. */
 export function Leaves({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
   const t = state.words;
@@ -29,7 +32,7 @@ export function Leaves({ book, reader, state }: { book: BookGraph; reader: Reade
         return (
           <li key={page} style={{ "--i": i } as CSSProperties}>
             <button type="button" className="leaf" aria-label={[t.pageLong(page), ...says].join(". ")} onClick={() => reader.readPage(page)}>
-              <span className="leaf-sheet" lang={book.language} aria-hidden="true">
+              <span className="leaf-sheet" style={OUT_OF_SIGHT} lang={book.language} aria-hidden="true">
                 {own.map((b) => (
                   <span key={b.key} data-kind={b.kind} data-mark={marks?.get(b.key)?.mark}>{typeset(b.rows.map((row) => row.map((c) => c.sentences.join("")).join("   ")).join(" "))}</span>
                 ))}

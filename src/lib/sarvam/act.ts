@@ -61,6 +61,7 @@ export interface DetectActInput {
   currentNodeId: string | null;
   topicId?: string | null;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export async function detectAct(input: DetectActInput): Promise<ActResponse> {
@@ -181,6 +182,7 @@ export async function detectAct(input: DetectActInput): Promise<ActResponse> {
       model: SARVAM_MODELS.prism,
       timeoutMs: DEFAULT_TIMEOUTS_MS.follow,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
       inputTokens: prismTokens,
     },
     (client) => client.decisions.create(request),
