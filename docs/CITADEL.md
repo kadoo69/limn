@@ -1,0 +1,44 @@
+# The Citadel
+
+One line: you and up to three friends read a book, and what each of you remembers is kept in a paper citadel, room by room.
+
+It is a memory palace built from the book's own argument. It must be useful to one person on their own before friends make it better.
+
+## What is real about it
+- The method of loci works for recall: a 2021 meta-analysis of 13 randomised trials found a medium effect (Twomey and Kroneisen, g = 0.65). Most of that work is about lists of items, not arguments in books, so we make no promise about understanding until we have tested it.
+- A place seen for the first time on a screen can serve as well as a familiar one (Legge and others, 2012).
+- Splitting a text between people (the jigsaw method) showed no gain in five controlled experiments (Stanczak and others). So nobody is given only a piece. Everyone reads every part.
+
+## The place
+- One citadel for one book. One tower for each part (`topics`), in book order, left to right. One room for each idea (`topic.nodeIds`), in order, from the ground up.
+- A stair or bridge joins two rooms only where the book joins the two ideas (`edges`). Nothing is there for decoration alone.
+- The layout is worked out from the book and never moves. A memory needs its place to stay where it was.
+
+## A room
+- It opens once the reader has passed its line on the page. It cannot be filled by someone who has not read.
+- The reader puts one object in it from a small set of paper cut-outs and says in a few words why. The choice is the reader's own. For sample books one object is suggested.
+- Behind the object are the reader's own words and the author's exact line with its page. One tap opens the page there.
+
+## The walk
+- Enter by the gate and pass the rooms in order. Each shows only its object. The reader recalls the idea, then turns the object over.
+- The reader says "I had it" or "It had gone". No score, no marks, nobody else is told which.
+- A lamp in the window is lit when the idea was recalled. It is due again after 1, 3, 7 and 21 days, and dims when it is due. Forgetting puts it back to 1 day. Nothing is ever taken away or broken.
+
+## Together
+- Up to four people, by a link. First names only. No accounts.
+- Every person has their own object, words and lamp in each room. A friend cannot light your lamp, because your memory is yours. The windows of the citadel show all the lamps.
+- A friend's room opens to you after you have filled your own, so nobody copies and nothing is given away early. Then both sets of words stand side by side over the same line. Seeing it differently is the point.
+- There is no ranking, no count of who did more, no chat and no message that blames.
+
+## Kept on the server
+- Only what is shared: first name, colour, object ids, the words written for a room, and lamp dates. Never the reader's voice, and never an uploaded chapter: only the sample books can be read together.
+- The id in the link is random, 128 bits. Each person holds a secret in their browser and can change or delete only their own things. The person can leave and take everything of theirs with them.
+- A reader alone keeps everything in the browser. Nothing is sent.
+
+## Left out
+Avatars, points, badges, leaderboards, live cursors, chat, walking in 3D, and pictures made by a model.
+
+## Tests of whether it is worth having
+1. A person alone, with no friends, wants to use it a second day.
+2. Take the paper city away: the rooms, objects and walk must still help. If only the picture is liked, it is a gimmick.
+3. Before any claim about memory is made: two parts of one book are read, one with rooms and one without. The next day each person writes down every idea they can. Count both and publish the numbers as they are, with the number of people.
