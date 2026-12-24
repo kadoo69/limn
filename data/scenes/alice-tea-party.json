@@ -1,0 +1,156 @@
+{
+  "id": "alice-tea-party",
+  "stage": "alice-tea",
+  "book": "Alice’s Adventures in Wonderland",
+  "author": "Lewis Carroll",
+  "year": "1865",
+  "language": "en-IN",
+  "title": "A Mad Tea-Party",
+  "blurb": "The table is laid for a great many. Three are sitting at it, one of them asleep, and nobody has asked Alice to stay.",
+  "sourceNote": "From chapter VII of Alice’s Adventures in Wonderland by Lewis Carroll, 1865, in the Project Gutenberg text. Carroll died in 1898, and the book is in the public domain.",
+  "narrator": {
+    "voice": "chandrika_en_stories"
+  },
+  "cast": [
+    {
+      "id": "alice",
+      "name": "Alice",
+      "voice": "nupur_en_kids",
+      "playable": true,
+      "about": "Polite, up to a point."
+    },
+    {
+      "id": "hatter",
+      "name": "the Hatter",
+      "voice": "varun_en_suspense",
+      "playable": true,
+      "about": "He asks riddles and knows no answers."
+    },
+    {
+      "id": "hare",
+      "name": "the March Hare",
+      "voice": "dev_en_conversational",
+      "playable": true,
+      "about": "He offers wine. There is no wine."
+    },
+    {
+      "id": "dormouse",
+      "name": "the Dormouse",
+      "voice": "ritu_en_latenight",
+      "playable": true,
+      "about": "Two lines, both of them asleep."
+    }
+  ],
+  "lines": [
+    {
+      "who": "narrator",
+      "text": "There was a table set out under a tree in front of the house, and the March Hare and the Hatter were having tea at it",
+      "cue": "tea"
+    },
+    {
+      "who": "hatter",
+      "text": "No room! No room!"
+    },
+    {
+      "who": "alice",
+      "text": "There’s plenty of room!"
+    },
+    {
+      "who": "hare",
+      "text": "Have some wine"
+    },
+    {
+      "who": "alice",
+      "text": "I don’t see any wine"
+    },
+    {
+      "who": "hare",
+      "text": "There isn’t any"
+    },
+    {
+      "who": "hatter",
+      "text": "Your hair wants cutting"
+    },
+    {
+      "who": "alice",
+      "text": "You should learn not to make personal remarks"
+    },
+    {
+      "who": "hatter",
+      "text": "Why is a raven like a writing-desk?"
+    },
+    {
+      "who": "alice",
+      "text": "I believe I can guess that"
+    },
+    {
+      "who": "hare",
+      "text": "Then you should say what you mean"
+    },
+    {
+      "who": "alice",
+      "text": "at least I mean what I say—that’s the same thing, you know."
+    },
+    {
+      "who": "hatter",
+      "text": "Not the same thing a bit!"
+    },
+    {
+      "who": "dormouse",
+      "text": "‘I breathe when I sleep’ is the same thing as ‘I sleep when I breathe’!"
+    },
+    {
+      "who": "hatter",
+      "text": "The Dormouse is asleep again",
+      "cue": "late"
+    },
+    {
+      "who": "dormouse",
+      "text": "Of course, of course; just what I was going to remark myself."
+    },
+    {
+      "who": "hatter",
+      "text": "Have you guessed the riddle yet?"
+    },
+    {
+      "who": "alice",
+      "text": "No, I give it up"
+    },
+    {
+      "who": "hatter",
+      "text": "I haven’t the slightest idea"
+    },
+    {
+      "who": "alice",
+      "text": "I don’t think—"
+    },
+    {
+      "who": "hatter",
+      "text": "Then you shouldn’t talk"
+    },
+    {
+      "who": "narrator",
+      "text": "This piece of rudeness was more than Alice could bear: she got up in great disgust, and walked off",
+      "cue": "leave"
+    },
+    {
+      "who": "narrator",
+      "text": "the last time she saw them, they were trying to put the Dormouse into the teapot.",
+      "cue": "teapot"
+    },
+    {
+      "who": "alice",
+      "text": "It’s the stupidest tea-party I ever was at in all my life!",
+      "cue": "wood"
+    },
+    {
+      "who": "narrator",
+      "text": "she noticed that one of the trees had a door leading right into it.",
+      "cue": "door"
+    },
+    {
+      "who": "alice",
+      "text": "I think I may as well go in at once."
+    }
+  ]
+}

@@ -1,16 +1,8 @@
-import { box, leaf, mirror, move, pen, place, ring, size, times, turn, type Loop, type Piece, type Tint } from "../cut";
-
-/** Looking the other way, on the same spot. */
-const mirrored = (pieces: Piece[]): Piece[] => pieces.map((p) => ({ ...p, cut: p.cut.map((l) => mirror(l, 50)), holes: p.holes?.map((l) => mirror(l, 50)) }));
+import { box, leaf, move, pen, place, ring, times, turn, type Loop, type Piece, type Tint } from "../cut";
+import { CHILD, lid, mirrored } from "./shared";
 
 const SKIN: Tint = ["l3", "l4", 0.62];
 const SKIN_FAR: Tint = ["l3", "l4", 0.78];
-
-/** A child's face from the side, standing on the neck at 0,0 and looking right. */
-const CHILD = pen("4,-3/ 4.8,1 7,2.6 10.4,3 12.4,5.2 11.8,7 13,8.2 12.2,9.4 12.8,10.4 14.8,11.6 13,13.6 13.6,17 12.4,23 3,27.8 -7,24.6 -10.4,17 -8.4,9.6 -4.6,5 -4.6,-3/");
-
-/** A lowered eye: the lid and its lashes. */
-const lid = (x: number, y: number, by = 1): Piece => ({ cut: [size(pen(`${x - 2.2},${y + 0.9}/ ${x},${y - 0.6} ${x + 2.4},${y + 0.5}/ ${x + 0.2},${y - 1.9}`), by, x, y)], tint: "l5", over: 4 });
 
 interface Boy { coat: Tint; trousers: Tint; far: Tint; cap: Loop; capTint: Tint; trim: Tint; arm: Piece[]; shoes?: boolean }
 
