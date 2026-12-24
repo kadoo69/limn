@@ -1,0 +1,40 @@
+/* The papers of a building, by day and by lamplight. The lamplight ones are dark, so that only the windows are bright. */
+.tones {
+  --c-cream: #fdf6ea; --c-sand: #ecd9bf; --c-straw: #dfbf9c; --c-clay: #d39d7a; --c-rust: #b5603c; --c-umber: #7a3f28; --c-dark: #2e1a14; --c-red: #cf4419;
+  --c-fold: rgb(160 84 36 / 0.15); --c-cast: rgb(128 62 26 / 0.3);
+  --page: #fffaf1; --page-edge: #ead9c4; --page-line: rgb(150 84 44 / 0.22); --cover: #b53d1b; --ribbon: #cf4419; --under: rgb(134 70 30 / 0.34); --floor: rgb(150 80 36 / 0.13);
+  --w-shut: #d3a684; --w-empty: #b98c6c; --w-out: #cfab8c; --w-dim: #f0cfae; --w-bright: #fdebd0;
+  --lamp-0: #cf4419; --lamp-1: #7a3f28; --lamp-2: #e3935d; --lamp-3: #9c5a4e; --flame: #fff6e4;
+  --o-cream: #fffaf0; --o-sand: #ecd9bf; --o-clay: #d08f68; --o-rust: #b5603c; --o-umber: #7a3f28; --o-dark: #2e1a14; --o-red: #cf4419;
+}
+:global(:root[data-lamp="on"]) .tones {
+  --c-cream: #674635; --c-sand: #553a2c; --c-straw: #482f24; --c-clay: #3e271d; --c-rust: #552a1a; --c-umber: #331b13; --c-dark: #170c08; --c-red: #b8431f;
+  --c-fold: rgb(10 4 1 / 0.24); --c-cast: rgb(8 3 1 / 0.42);
+  --page: #4b372a; --page-edge: #3a2a20; --page-line: rgb(235 200 165 / 0.13); --cover: #5e2413; --ribbon: #a83c1b; --under: rgb(6 2 0 / 0.6); --floor: rgb(244 140 80 / 0.16);
+  --w-shut: #2f1f17; --w-empty: #1b100b; --w-out: #2a1810; --w-dim: #9a5430; --w-bright: #ffc98d;
+  --lamp-0: #f2622c; --lamp-1: #ffe2bd; --lamp-2: #ffae78; --lamp-3: #dc8a78; --flame: #fff3dc;
+  --o-cream: #f4e2ca; --o-sand: #d3b595; --o-clay: #c08560; --o-rust: #b0623f; --o-umber: #8a5138; --o-dark: #4c2c20; --o-red: #ec6a37;
+}
+
+.pane[data-light="shut"] { fill: var(--w-shut); }
+.pane[data-light="empty"] { fill: var(--w-empty); }
+.pane[data-light="out"] { fill: var(--w-out); }
+.pane[data-light="dim"] { fill: var(--w-dim); }
+.pane[data-light="bright"] { fill: var(--w-bright); }
+/* Against a lit window an object is nearly a shadow, and the light comes through where the paper is cut away. */
+:global(:root[data-lamp="on"]) .thing { --o-cream: #ffe0b4; --o-sand: #e39a62; --o-clay: #8a4022; --o-rust: #672b15; --o-umber: #43190c; --o-dark: #250d06; --o-red: #c93a10; }
+:global(:root[data-lamp="on"]) .thing[data-light="out"] { --o-cream: #a9805f; --o-sand: #84604a; --o-clay: #75503b; --o-rust: #64402f; --o-umber: #533326; --o-dark: #120805; --o-red: #8f4327; }
+.thing { transition: transform 420ms var(--soft), opacity 0s 780ms; }
+/* Picked up at once, and set down only when it has turned all the way back. */
+.thing[data-taken="true"] { opacity: 0; transition: none; }
+.thing[data-over="true"] { transform: translateY(-5px); }
+
+.halo, .floor { pointer-events: none; }
+.halo { display: none; }
+:global(:root[data-lamp="on"]) .pane[data-light="bright"] { fill: url(#citadel-pane); }
+.floor { fill: var(--floor); }
+/* The windows light one after another, in the order they are walked. */
+:global(:root[data-lamp="on"]) .halo { display: block; animation: kindle 900ms var(--soft) calc(var(--at) * 70ms + 200ms) backwards; }
+.halo[data-light="dim"] { opacity: 0.34; }
+@keyframes kindle { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :global(:root[data-lamp="on"]) .halo { animation: none; } .thing[data-over="true"] { transform: none; } }

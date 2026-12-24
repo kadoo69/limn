@@ -1,0 +1,7 @@
+.say { position: absolute; inset: 0; z-index: 2; animation: come 600ms var(--soft) 300ms backwards; }
+@keyframes come { from { opacity: 0; } }
+.ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+/* Neither answer is the better one, so they are the same size and the same colour. */
+.answer { min-width: 148px; }
+.leave { position: absolute; top: 16px; right: max(24px, var(--edge)); z-index: 3; }
+@container (max-width: 700px) { .leave { top: auto; bottom: 8px; right: 50%; translate: 50% 0; } .ways { margin-bottom: 40px; } }
