@@ -138,13 +138,3 @@ export function findsOf(bookId: string, at: number, evening: number | null): She
   if (!one) return [];
   return [...(one.left ? [one.left] : []), ...(evening === null ? [] : [sheet(one.near ?? 0.36, ...put(one.evening, evening, one.foot, one.k))])];
 }
-
-/** Lays each new sheet right behind the first one that is nearer to the eye. */
-export function among(sheets: Sheet[], more: Sheet[]): Sheet[] {
-  const all = [...sheets];
-  for (const one of more) {
-    const before = all.findIndex((other) => other.near > one.near);
-    all.splice(before < 0 ? all.length : before, 0, one);
-  }
-  return all;
-}

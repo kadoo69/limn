@@ -2,7 +2,8 @@ import type { Frame, Moment } from "./frame";
 import { airOf, mix, toneOf, type Air, type Light } from "./light";
 import { GROUND, sceneOf, type Sheet } from "./scenes";
 
-export interface Job { bookId: string; moment: Moment; frame: Frame; light: Light; lamp: boolean }
+/** quick: somebody is waiting for it, on a page that lies still. */
+export interface Job { bookId: string; moment: Moment; frame: Frame; light: Light; lamp: boolean; quick: boolean }
 /** The sheets are put together in three groups, so the near ones can move apart from the far ones. */
 export const GROUPS = ["far", "mid", "near"] as const;
 export type Pictures<T> = Record<(typeof GROUPS)[number], T>;
@@ -10,8 +11,8 @@ type Canvas = OffscreenCanvas | HTMLCanvasElement;
 type Context = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
 export const groupOf = (near: number): (typeof GROUPS)[number] => (near < 0.37 ? "far" : near < 0.65 ? "mid" : "near");
-/** The most device pixels a picture is worth. Far and near sheets are softer to the eye than the thing in the middle. */
-const SHARP = { far: 1.6, mid: 2, near: 1.5 };
+/** The most device pixels a picture is worth. Far and near sheets are softer to the eye than the thing in the middle, and while a page turns two whole places are on the screen. */
+const SHARP = { far: 1.2, mid: 1.6, near: 1.2 };
 
 /** Where the field lies in a moment: turned round, nearer or further, and a few steps along. */
 export function fieldMatrix(f: Frame, m: Moment): [number, number, number, number, number, number] {
@@ -52,7 +53,9 @@ export function* paint(job: Job, make: (w: number, h: number) => Canvas): Genera
     const [w, h] = [Math.max(1, Math.round(f.w * k)), Math.max(1, Math.round(f.h * k))];
     const page = make(w, h);
     const one = make(w, h);
-    const [c, t] = [page.getContext("2d") as Context, one.getContext("2d") as Context];
+    // The graphics chip is ten times as quick, but it also moves the page. Whatever is drawn ahead while somebody reads is left to the processor.
+    const quietly = { willReadFrequently: !job.quick };
+    const [c, t] = [page.getContext("2d", quietly) as Context, one.getContext("2d", quietly) as Context];
     out[group] = page;
     for (const sheet of order) {
       if (groupOf(sheet.near) !== group) continue;

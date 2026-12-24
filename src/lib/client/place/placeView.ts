@@ -39,7 +39,11 @@ export class PlaceView {
     if (!this.frame || this.next?.at === at || this.here?.at === at) return;
     this.drop(this.next);
     this.next = this.build(at, this.open ? "beside" : "below");
-    void this.light(this.next, 0, false);
+    const next = this.next;
+    void this.light(next, 0, false, !this.open).then(() => {
+      // Shown once, too faint to be seen, so the pictures are already where the screen needs them when the page turns.
+      if (this.next === next && next.alive) next.el.animate([{ opacity: 0.004 }, { opacity: 0.004 }], 90);
+    });
   }
 
   async show(at: number) {
@@ -61,8 +65,11 @@ export class PlaceView {
       was.alive = false;
       setTimeout(() => was.el.remove(), RESTS_MS);
     }
-    await this.light(now, 1, true);
-    await this.light(now, 2, true);
+    // The later lights are not seen on the first lines, so they keep out of the way until everything has come to rest.
+    const calm = this.order()[0] === 0;
+    if (calm) await new Promise((rested) => setTimeout(rested, RESTS_MS));
+    await this.light(now, 1, true, !calm);
+    await this.light(now, 2, true, !calm);
     if (this.here === now && at < this.last) this.prepare(at + 1);
   }
 
@@ -73,6 +80,11 @@ export class PlaceView {
       return { el, now: { animation: "none", opacity, transform } };
     });
     for (const { el, now } of moving) Object.assign(el.style, now);
+    // Once the evening has covered everything there is no need to draw the day under it.
+    for (const lights of this.here?.canvases ?? []) {
+      const covered = lights.findLastIndex((canvas) => canvas.style.opacity === "1");
+      lights.forEach((canvas, i) => i < covered && (canvas.style.display = "none"));
+    }
   }
 
   leave() {
@@ -171,14 +183,14 @@ export class PlaceView {
     stand.el.remove();
   }
 
-  private job(stand: Stand, light: Light, lamp = stand.lamp) {
-    return { bookId: this.bookId, moment: momentOf(stand.at), frame: this.frame as Frame, light, lamp };
+  private job(stand: Stand, light: Light, lamp = stand.lamp, quick = true) {
+    return { bookId: this.bookId, moment: momentOf(stand.at), frame: this.frame as Frame, light, lamp, quick };
   }
 
-  private async light(stand: Stand, light: Light, soon: boolean) {
+  private async light(stand: Stand, light: Light, soon: boolean, quick = true) {
     const { lamp } = stand;
     const { frame } = this;
-    const baked = await this.bakery.bake(this.job(stand, light), () => stand.alive && stand.lamp === lamp && this.frame === frame, soon);
+    const baked = await this.bakery.bake(this.job(stand, light, lamp, quick), () => stand.alive && stand.lamp === lamp && this.frame === frame, soon);
     if (baked && stand.alive && stand.lamp === lamp) this.lay(stand, light, baked);
   }
 

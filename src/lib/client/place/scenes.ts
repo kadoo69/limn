@@ -1,6 +1,6 @@
 import { TWO_PAGES, type Frame, type Moment } from "./frame";
 import type { Ink } from "./light";
-import { among, findsOf } from "./finds";
+import { findsOf } from "./finds";
 import { arch, bird, blades, box, chimney, cloud, column, curtain, cypress, disc, edge, house, man, palm, pine, seeded, smoke, tree, under, wall } from "./shapes";
 import { field, s, sheet, type Shape, type Sheet } from "./sheets";
 
@@ -516,6 +516,6 @@ export function sceneOf(bookId: string, frame: Frame, moment: Moment): Scene {
   const scene = (PLACES[bookId] ?? plain)(new View(frame, moment));
   const { l, r, w, wide } = frame;
   const evening = wide ? l + (r - l) * (w >= TWO_PAGES ? 0.48 : 0.77) : null;
-  return { ...scene, sheets: among(scene.sheets, findsOf(bookId, moment.at, evening)) };
+  return { ...scene, sheets: [...scene.sheets, ...findsOf(bookId, moment.at, evening)] };
 }
 export const SCENES = [...Object.keys(PLACES), "your-own"];
