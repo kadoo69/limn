@@ -28,7 +28,7 @@ const NIGHT: Record<Ink, string> = { cream: "#d9b28a", sand: "#8a6249", straw: "
 
 const DAY: Air[] = [
   { sky: ["#f2dfcc", "#f8e4d0", "#fef3e4"], haze: "#fbe7d6", thick: 0.62, deep: "#6d3d2b", sunk: 0.3, disc: "#fffaf0", shine: "255,240,220", bright: 0.42, shadow: "110,58,30", inks: { ...PAPER, clay: "#d9a68a", rust: "#c27757", umber: "#8a4e36", dark: "#4a2a20" } },
-  { sky: ["#eedfc8", "#f5ead7", "#fcf5e8"], haze: "#f7ecda", thick: 0.5, deep: "#5c3324", sunk: 0.3, disc: "#fffaf0", shine: "255,247,230", bright: 0.32, shadow: "86,48,24", inks: { ...PAPER, rust: "#bd6c48", umber: "#8a4c33", dark: "#3a211a" } },
+  { sky: ["#eedfc8", "#f5ead7", "#fcf5e8"], haze: "#f7ecda", thick: 0.5, deep: "#5c3324", sunk: 0.3, disc: "#fffaf0", shine: "255,247,230", bright: 0.32, shadow: "86,48,24", inks: { ...PAPER, rust: "#bd6c48", umber: "#8a4c33", dark: "#432519" } },
   { sky: ["#dba27d", "#ecbd95", "#fbe0bd"], haze: "#efbd94", thick: 0.56, deep: "#24110b", sunk: 0.72, disc: "#d44a1e", shine: "255,214,164", bright: 0.44, shadow: "66,26,12", inks: { ...PAPER, cream: "#fdebd2", sand: "#e9bf9b", straw: "#dca680", clay: "#c57e58", rust: "#a04c2e", umber: "#64301f", dark: "#2a1610", lamp: "#ffe6bd" } },
 ];
 const DARK: Air[] = [
