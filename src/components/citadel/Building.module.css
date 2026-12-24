@@ -29,6 +29,10 @@
 .thing[data-taken="true"] { opacity: 0; transition: none; }
 .thing[data-over="true"] { transform: translateY(-5px); }
 
+/* The things are set down in their windows one after another when the reader comes in. */
+.set { animation: set 520ms cubic-bezier(0.2, 1.25, 0.4, 1) calc(var(--at) * 45ms) backwards; }
+@keyframes set { from { opacity: 0; transform: translateY(-14px); } 40% { opacity: 1; } }
+
 .halo, .floor { pointer-events: none; }
 .halo { display: none; }
 :global(:root[data-lamp="on"]) .pane[data-light="bright"] { fill: url(#citadel-pane); }
@@ -37,4 +41,4 @@
 :global(:root[data-lamp="on"]) .halo { display: block; animation: kindle 900ms var(--soft) calc(var(--at) * 70ms + 200ms) backwards; }
 .halo[data-light="dim"] { opacity: 0.34; }
 @keyframes kindle { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { :global(:root[data-lamp="on"]) .halo { animation: none; } .thing[data-over="true"] { transform: none; } }
+@media (prefers-reduced-motion: reduce) { :global(:root[data-lamp="on"]) .halo { animation: none; } .thing[data-over="true"] { transform: none; } .set { animation: none; } }

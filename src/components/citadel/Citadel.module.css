@@ -1,7 +1,19 @@
 /* The stage fills whatever box it is given. */
 .stage { --paper: #faf4ea; --tone: #f3eadc; --sheet: #fffaf1; --ink: #2c221b; --ink-soft: #6d5f53; --sky: #f3e6d3; container-type: size; position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden; color: var(--ink); background: var(--paper); }
 :global(:root[data-lamp="on"]) .stage { --paper: #1f1814; --tone: #29201b; --sheet: #2b221c; --ink: #ebdfd0; --ink-soft: #b9a898; --sky: #281d17; }
-.stage[data-bare="true"] { background: none; }
+/* Seen in depth, the place has the sky of the city. */
+.stage[data-deep="true"] { --paper: #f8e2c6; --ink: #3a2417; --ink-soft: #704f3a; background: radial-gradient(64% 60% at 50% 34%, #fdeed6, #fae3c5 46%, #f3d3b0 100%); }
+:global(:root[data-lamp="on"]) .stage[data-deep="true"] { --paper: #1d0f09; --sheet: #38200f; --ink: #f3dfc6; --ink-soft: #c8a68b; background: radial-gradient(56% 62% at 50% 36%, #4a2717, #2e180f 48%, #180c07 100%); }
+.stage[data-bare="true"] { background: none !important; }
+.depth, .depth canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.depth canvas { opacity: 0; transition: opacity 260ms linear; }
+.depth canvas[data-ready="true"] { opacity: 1; }
+.light { position: absolute; width: 0; height: 0; }
+/* Under the book, clear of its cover and of the ribbon. */
+.stage[data-deep="true"] .names { translate: 0 clamp(8px, 1.8cqh, 18px); }
+.stage[data-deep="true"] .names li { font-size: clamp(14px, 2.2cqh, 20px); line-height: 1.22; color: var(--ink); }
+.stage[data-deep="true"] :is(.names, .seen) { transition: opacity 400ms var(--soft); }
+.stage[data-deep="true"][data-there="false"] .names { opacity: 0; }
 .stage[data-bare="true"] .names li { color: var(--ink); }
 .camera { position: absolute; inset: 0; display: grid; place-content: center; padding-bottom: 28px; transform-origin: 0 0; backface-visibility: hidden; }
 

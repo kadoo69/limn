@@ -17,6 +17,25 @@ export function opening(head: Head, x: number, y: number, w: number, h: number):
   return [[l, y, 1], [r, y, 1], [r, y + h - k, 1], [x + k * 0.72, y + h - k * 0.3], [x, y + h], [x - k * 0.72, y + h - k * 0.3], [l, y + h - k, 1]];
 }
 
+/** A window as large as it is seen from close by: 10.4 across and 10.8 high, whatever its head. */
+export const NEAR = { w: 10.4, h: 10.8 };
+export function nearWindow(head: Head, x: number, y: number, by = 0): Loop {
+  const [l, r, t, w] = [x - NEAR.w / 2 - by, x + NEAR.w / 2 + by, y + NEAR.h + by, NEAR.w + by * 2];
+  const bend = (a: number[], c: number[], b: number[], n = 10): Loop => Array.from({ length: n }, (_, i) => { const [u, v] = [1 - (i + 1) / n, (i + 1) / n]; return [u * u * a[0] + 2 * u * v * c[0] + v * v * b[0], u * u * a[1] + 2 * u * v * c[1] + v * v * b[1], 1]; });
+  const turn = (cx: number, cy: number, q: number, from: number, to: number, n = 9): Loop => Array.from({ length: n + 1 }, (_, i) => { const a = from + ((to - from) * i) / n; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q, 1]; });
+  const flip = (half: Loop): Loop => half.toReversed().map(([px, py]) => [2 * x - px, py, 1]);
+  const right: Record<Head, () => Loop> = {
+    flat: () => [[r, t, 1]],
+    round: () => turn(x, t - w / 2, w / 2, 0, Math.PI / 2, 14),
+    low: () => { const all: Loop = [[r, t - w * 0.16, 1], ...bend([r, t - w * 0.16], [x, t + w * 0.16], [l, t - w * 0.16], 20)]; return all.slice(0, 11); },
+    pointed: () => [[r, t - w * 0.52, 1], ...bend([r, t - w * 0.52], [r, t - w * 0.16], [x, t])],
+    cusped: () => [...turn(r - w * 0.19, t - w * 0.42, w * 0.19, -0.2, 1.62), ...turn(x + w * 0.13, t - w * 0.21, w * 0.17, 0.05, 1.45), [x, t, 1]],
+  };
+  const half = right[head]();
+  const rest = flip(half);
+  return [[l, y - by, 1], [r, y - by, 1], ...half, ...(half.at(-1)![0] === x ? rest.slice(1) : rest)];
+}
+
 interface Wall {
   x: number; z?: number; y?: number; cols: number; head: Head; paper: Paper; trim: Paper;
   /** Wall below the first window, and above the last one. */

@@ -10,6 +10,7 @@ import b from "./Building.module.css";
 import { FlatPalace } from "./FlatPalace";
 import s from "./Palace.module.css";
 import { say } from "./words";
+import { World } from "./world";
 
 export interface PalaceBook { citadel: SceneCitadel; title: string; author: string }
 export interface PalaceProps {
@@ -34,7 +35,7 @@ const FOOT = 76;
 export function Palace(props: PalaceProps) {
   const [flat, setFlat] = useState(false);
   const fail = useCallback(() => setFlat(true), []);
-  return flat ? <FlatPalace {...props} /> : <DeepPalace {...props} onFail={fail} />;
+  return flat ? <World value="flat"><FlatPalace {...props} /></World> : <DeepPalace {...props} onFail={fail} />;
 }
 
 function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProps & { onFail: () => void }) {
@@ -115,6 +116,10 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
     const best = Math.min(...off);
     if (best < Infinity) all[off.indexOf(best)].focus();
   };
+  // The book stays on the page while its gate closes behind the reader.
+  const [kept, setKept] = useState<ReactNode>(null);
+  if (open !== null && children && children !== kept) setKept(children);
+  const inside = open !== null || arrived !== null ? (open !== null ? children : kept) : null;
   const seen = over === null ? null : books[over];
   const depth = useMemo(() => boxes.map((box) => Math.round(box.top + box.height)), [boxes]);
 
@@ -130,11 +135,11 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
           />
         ))}
       </div>
-      <p className={s.words} data-on={boxes.length > 0 && open === null} aria-hidden="true">
+      <p className={s.words} data-on={boxes.length > 0 && open === null && arrived === null} aria-hidden="true">
         <span data-on={!seen}>{say.city}</span>
         {seen && <span key={seen.citadel.bookId} className={s.name} data-on lang={langOfText(seen.title, "en-IN")}>{seen.title}{seen.author && <i>{seen.author}</i>}</span>}
       </p>
-      {open !== null && arrived === open && <div className={s.near}>{children}</div>}
+      {inside && <div className={s.near} data-left={open === null} inert={open === null || arrived !== open}><World value={city ?? "coming"}>{inside}</World></div>}
     </section>
   );
 }
