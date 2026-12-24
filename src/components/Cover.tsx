@@ -3,11 +3,21 @@ import { Engraving } from "./engravings";
 
 export interface Cloth { cloth: string; deep: string; line: string; accent: string }
 
-/** Paper, ink and one warm tint: the cloths the sample volumes are bound in. */
+/** Paper, ink, clay and rust: thirteen cloths from one dye house, so any row of them looks like a set. */
 const CLOTHS: Record<string, Cloth> = {
   "william-james-habit": { cloth: "#c8451f", deep: "#8f2c0e", line: "#fdeee2", accent: "#2a1a12" },
   "adam-smith-division-of-labour": { cloth: "#31251f", deep: "#17100c", line: "#efe4d8", accent: "#ff7a4d" },
   "premchand-sahitya-ka-uddeshya": { cloth: "#ead9c4", deep: "#bfa88c", line: "#33261f", accent: "#c93c18" },
+  "seneca-shortness-of-life": { cloth: "#ddcfbb", deep: "#a8957b", line: "#3a2a20", accent: "#c93c18" },
+  "emerson-self-reliance": { cloth: "#dba587", deep: "#a3664a", line: "#2e1a14", accent: "#a52c0c" },
+  "tagore-nationalism": { cloth: "#7d2a18", deep: "#4a1409", line: "#f8e6d6", accent: "#ff9a6a" },
+  "thoreau-walden": { cloth: "#5d5444", deep: "#352f22", line: "#f1e8d9", accent: "#ff9a6a" },
+  "wollstonecraft-rights-of-woman": { cloth: "#b8674a", deep: "#783b25", line: "#fff1e6", accent: "#2e1a14" },
+  "mill-on-liberty": { cloth: "#f3ece1", deep: "#c4b59f", line: "#2b211b", accent: "#c93c18" },
+  "marcus-aurelius-meditations": { cloth: "#463a34", deep: "#221a16", line: "#efe4d8", accent: "#ff7a4d" },
+  "gandhi-hind-swaraj": { cloth: "#f0e4d0", deep: "#c2ae8f", line: "#4a372a", accent: "#c93c18" },
+  "franklin-autobiography": { cloth: "#8f3b20", deep: "#571d0c", line: "#fbe9da", accent: "#ffc3a0" },
+  "bacon-essays": { cloth: "#8a6248", deep: "#543825", line: "#fbeee0", accent: "#ffc3a0" },
 };
 const BLANK: Cloth = { cloth: "#f9f4ec", deep: "#d8cab7", line: "#6b5b50", accent: "#c93c18" };
 export const clothOf = (bookId: string | null): Cloth => (bookId && CLOTHS[bookId]) || BLANK;
