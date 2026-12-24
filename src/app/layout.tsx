@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fdfcfa" };
 
 // Runs before the first paint, so a palette chosen by address never flashes the default one.
-const PALETTE = `try{var p=new URLSearchParams(location.search).get("palette")||sessionStorage.getItem("palette");if(p==="b"||p==="c"||p==="a"){document.documentElement.dataset.palette=p;sessionStorage.setItem("palette",p)}if(localStorage.getItem("limn:lamp")==="on")document.documentElement.dataset.lamp="on"}catch(e){}`;
+const PALETTE = `try{var p=new URLSearchParams(location.search).get("palette")||sessionStorage.getItem("palette");if(p==="b"||p==="c"||p==="a"){document.documentElement.dataset.palette=p;sessionStorage.setItem("palette",p)}if(localStorage.getItem("limn:lamp")==="on"||/^\\/palace(\\/|$)/.test(location.pathname))document.documentElement.dataset.lamp="on"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

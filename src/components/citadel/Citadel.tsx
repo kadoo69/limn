@@ -76,7 +76,7 @@ export function Citadel({ citadel, onRoom, chosen, gate = false, taken = false, 
               const tower = citadel.towers[at.index];
               return tower.rooms.map((room, floor) => (
                 <button
-                  key={room.nodeId} type="button" className={s.door} lang={langOfText(room.title, "en-IN")} aria-disabled={!room.open} aria-label={say.room(room, tower.title, floor)}
+                  key={room.nodeId} type="button" data-room={room.nodeId} className={s.door} lang={langOfText(room.title, "en-IN")} aria-disabled={!room.open} aria-label={say.room(room, tower.title, floor)}
                   style={{ left: part(at.x - WINDOW.w / 2 - 8, w), top: part(at.sills[floor] - WINDOW.h - 10, h), width: part(WINDOW.w + 16, w), height: part(STOREY - 12, h) }}
                   onClick={() => { lean(0); if (room.open) onRoom(room.nodeId); }} onPointerEnter={() => setOver(room.nodeId)} onPointerLeave={() => setOver(null)} onFocus={() => setOver(room.nodeId)} onBlur={() => setOver(null)}
                 />

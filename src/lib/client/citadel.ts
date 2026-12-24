@@ -111,9 +111,9 @@ function build(plan: Plan): Citadel {
     const name = tidy(given);
     const problem = nameProblem(name);
     if (problem) return problem;
-    if (kept.shared) return kept.shared.id === link ? null : "You are already sharing this book. Leave that citadel first. Everything you made stays with you.";
+    if (kept.shared) return kept.shared.id === link ? null : "You are already sharing this book. Leave your friends there first. Everything you made stays with you.";
     // Without a kept key the reader could never come back in, or take their words out again.
-    if (!writeKept(plan, kept)) return "This browser is not keeping anything, so a shared citadel would be lost when you leave the page.";
+    if (!writeKept(plan, kept)) return "This browser is not keeping anything, so a shared palace would be lost when you leave the page.";
     if (attempt?.link !== link) attempt = null;
     attempt ??= { link, id: link, secret: newSecret() };
     try {

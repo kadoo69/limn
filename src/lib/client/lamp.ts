@@ -23,6 +23,22 @@ function set(on: boolean) {
   listeners.forEach((tell) => tell());
 }
 
+/** Lamplight for one page, whatever the reader reads by. Gives back the way to their own light. */
+export function lampHere(): () => void {
+  document.documentElement.dataset.lamp = "on";
+  listeners.forEach((tell) => tell());
+  return () => {
+    let own: string | null = null;
+    try {
+      own = localStorage.getItem(KEY);
+    } catch {
+      // Storage is blocked, so no choice was kept.
+    }
+    if (own !== "on") delete document.documentElement.dataset.lamp;
+    listeners.forEach((tell) => tell());
+  };
+}
+
 /** The new light spreads from the lamp that was pressed. */
 export function turnLamp(from: Element) {
   const next = !isOn();

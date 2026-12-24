@@ -35,6 +35,21 @@ export function passLine(bookId: string, nodeId: string) {
 
 export function watchPassed(listener: () => void) {
   listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+/** The first of these ideas whose room is open and empty, or null. None is named once one of them has its room, so nobody is asked twice. */
+export function roomToFill(bookId: string, nodeIds: string[]): string | null {
+  let rooms: unknown = null;
+  try {
+    rooms = (JSON.parse(localStorage.getItem(`limn:citadel:${bookId}`) ?? "null") as { rooms?: unknown } | null)?.rooms;
+  } catch {
+    // Nothing kept, or nothing that can be read.
+  }
+  const filled = typeof rooms === "object" && rooms !== null ? Object.keys(rooms) : [];
+  if (nodeIds.some((id) => filled.includes(id))) return null;
+  const passed = passedIn(bookId);
+  return nodeIds.find((id) => passed.includes(id)) ?? null;
 }
 
 /** For a chapter that is taken out of this browser. */

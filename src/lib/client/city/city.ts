@@ -261,7 +261,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       stands.push({ slot, group, high: body.geometry.boundingBox!.max.y, lights });
       await pause();
     }
-    const top = Math.max(...stands.map((s) => plan.rows[s.slot.row].y + s.high));
+    const top = Math.max(26, ...stands.map((s) => plan.rows[s.slot.row].y + s.high));
 
     // The moon, or the sun: rings of paper, one before the other.
     const sky = new THREE.Group();

@@ -18,11 +18,13 @@
 .carry b::after { content: "\2192"; margin-left: 0.35em; font-weight: 400; }
 .carry:hover b { color: var(--pen); }
 @media (max-width: 900px) {
-  /* A phone has room for one of these, and the book someone is in the middle of comes first. */
-  .home > header:has(.carry) .links { display: none; }
-  .links { gap: 20px; }
+  /* A phone has room for the palace and the book someone is in the middle of. */
+  .home > header:has(.carry) .links a:not([href="/palace"]) { display: none; }
+  .links { gap: 20px; white-space: nowrap; }
   .shelf { padding-top: 0; }
   .shelf > div:last-child { margin-top: 0; }
   .carry { margin-left: auto; padding: 0; border: 0; }
   .carry > span { max-width: 56vw; font-size: 17px; }
 }
+/* The shelf ends with the same way to add a chapter. */
+@media (max-width: 600px) { .links a[href="#add"] { display: none; } }

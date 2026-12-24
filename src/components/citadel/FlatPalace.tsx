@@ -59,7 +59,7 @@ export function FlatPalace({ books, open, onOpen, children }: Props) {
             <svg className={s.ground} viewBox="0 0 9000 100" preserveAspectRatio="none" aria-hidden="true"><path d={hills(9000, 100, 14, 9, [9, 17, 31])} /></svg>
             <ol className={s.plots}>
               {books.map((book, i) => <Plot key={book.citadel.bookId} book={book} drawn={all || i < FIRST} here={open === book.citadel.bookId} gone={arrived === book.citadel.bookId} onOpen={onOpen} />)}
-              <li className={`${s.plot} ${s.free}`}><p><span className={s.title}>{say.openGround}</span><span className={s.author}>{say.openGroundHow}</span></p></li>
+              {books.length > 0 && <li className={`${s.plot} ${s.free}`}><p><span className={s.title}>{say.openGround}</span><span className={s.author}>{say.openGroundHow}</span></p></li>}
             </ol>
           </div>
         </div>

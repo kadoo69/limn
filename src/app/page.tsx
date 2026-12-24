@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AddChapter } from "@/components/AddChapter";
 import { Answer } from "@/components/home/Answer";
 import { CarryOn } from "@/components/home/CarryOn";
@@ -32,7 +33,7 @@ export default async function Home() {
       <header className="bar">
         <Wordmark />
         <nav className={s.links} aria-label="On this page">
-          <a className="link" href="#shelf">The shelf</a><a className="link" href="#stories">Stories</a><a className="link" href="#add">Add your own</a>
+          <a className="link" href="#shelf">The shelf</a><a className="link" href="#stories">Stories</a><a className="link" href="#add">Add your own</a><Link className="link" href="/palace">Your palace</Link>
         </nav>
         <CarryOn outlines={samples.map(outline)} />
       </header>

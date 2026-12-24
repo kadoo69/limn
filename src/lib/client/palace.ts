@@ -1,14 +1,11 @@
-import { planOf } from "@/lib/citadel/plan";
+import { palaceBook, type PalaceBook } from "@/lib/citadel/book";
 import { sceneOf } from "@/lib/citadel/rooms";
-import type { Plan, SceneCitadel } from "@/lib/citadel/types";
+import type { SceneCitadel } from "@/lib/citadel/types";
 import { changeCount, readKept, watchKept } from "./citadelKept";
 import { readBook, readShelf } from "./storage";
 
-/** A book on the shelf. The page works the plan out on the server, so the pages of thirteen books are not sent. */
-export interface PalaceBook { title: string; plan: Plan }
-
 /** One building. with: the first names of the friends in it, none for a reader alone. */
-export interface PalaceEntry { title: string; scene: SceneCitadel; with: string[] }
+export interface PalaceEntry { book: PalaceBook; scene: SceneCitadel; with: string[] }
 
 export interface Palace {
   subscribe(listener: () => void): () => void;
@@ -21,12 +18,12 @@ const added = new Map<string, PalaceBook>();
 
 /** Chapters the reader added, oldest first, so a new building stands at the end and moves none of the others. */
 function ownBooks(): PalaceBook[] {
-  return readShelf().toReversed().flatMap(({ id, title }) => {
+  return readShelf().toReversed().flatMap(({ id }) => {
     const known = added.get(id);
     if (known) return [known];
     const book = readBook(id);
     if (!book) return [];
-    const own = { title, plan: planOf(book) };
+    const own = palaceBook(book);
     added.set(id, own);
     return [own];
   });
@@ -40,13 +37,14 @@ export function palaceOf(shelf: PalaceBook[]): Palace {
   let seen: { count: number; until: number; entries: PalaceEntry[] } | null = null;
   function look(now: number) {
     let until = Infinity;
-    const entries = [...shelf, ...ownBooks()].flatMap(({ title, plan }) => {
+    const entries = [...shelf, ...ownBooks()].flatMap((book) => {
+      const { plan } = book;
       const kept = readKept(plan);
       const { passed, rooms, lamps, shared } = kept;
       if (passed.length === 0 && Object.keys(rooms).length === 0 && !shared) return [];
       for (const { due } of Object.values(lamps)) if (due > now) until = Math.min(until, due);
       const friends = shared?.friends ?? [];
-      return [{ title, scene: sceneOf(plan, kept, shared?.tint ?? 0, friends, now), with: friends.map((f) => f.name) }];
+      return [{ book, scene: sceneOf(plan, kept, shared?.tint ?? 0, friends, now), with: friends.map((f) => f.name) }];
     });
     return { count: changeCount(), until, entries };
   }

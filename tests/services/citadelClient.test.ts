@@ -8,11 +8,12 @@ import { GET as look, POST as join } from "@/app/api/citadel/[id]/join/route";
 import { PUT as room } from "@/app/api/citadel/[id]/room/route";
 import { PUT as lamps } from "@/app/api/citadel/[id]/lamps/route";
 import { POST as leave } from "@/app/api/citadel/[id]/leave/route";
-import { planOf } from "@/lib/citadel/plan";
+import { palaceBook } from "@/lib/citadel/book";
 import { resetRateLimits } from "@/lib/server/rateLimit";
 import type { BookGraph } from "@/lib/types";
 
-const plan = planOf(JSON.parse(readFileSync("data/samples/william-james-habit.json", "utf8")) as BookGraph);
+const habit = palaceBook(JSON.parse(readFileSync("data/samples/william-james-habit.json", "utf8")) as BookGraph);
+const { plan } = habit;
 const [first, second] = plan.towers[0].rooms.map((r) => r.nodeId);
 const key = (words: string) => ({ object: "key", words });
 
@@ -163,7 +164,7 @@ describe("reading together", () => {
     passLine(first);
     citadel.fill(first, key("I see it otherwise"));
     await settled(() => expect(citadel.get().friends[0].rooms).toEqual({ [first]: key("It bends") }));
-    expect(palaceOf([{ title: "Habit", plan }]).get()).toEqual([{ title: "Habit", scene: citadel.get().scene, with: ["Asha"] }]);
+    expect(palaceOf([habit]).get()).toEqual([{ book: habit, scene: citadel.get().scene, with: ["Asha"] }]);
   });
 
   it("goes on without a connection and sends later, even after a reload", async () => {
@@ -227,10 +228,10 @@ describe("the palace", () => {
   it("lists only the books begun here, and asks the server nothing", async () => {
     const me = new Browser();
     const { palaceOf, passLine } = await me.open();
-    const palace = palaceOf([{ title: "Not begun", plan: { ...plan, bookId: "other" } }, { title: "Habit", plan }]);
+    const palace = palaceOf([{ ...habit, title: "Not begun", plan: { ...plan, bookId: "other" } }, habit]);
     expect(palace.get()).toEqual([]);
     passLine(first);
-    expect(palace.get().map((b) => [b.title, b.with])).toEqual([["Habit", []]]);
+    expect(palace.get().map((b) => [b.book.title, b.with])).toEqual([[habit.title, []]]);
     expect(palace.get()).toBe(palace.get());
     expect(me.asked).toBe(0);
   });
@@ -238,11 +239,11 @@ describe("the palace", () => {
   it("puts chapters the reader added after the shelf, oldest first, so nothing already standing moves", async () => {
     const me = new Browser();
     const own = JSON.parse(readFileSync("data/samples/bacon-essays.json", "utf8")) as BookGraph;
-    for (const id of ["own-1", "own-2"]) me.kept.set(`deepread:book:${id}`, JSON.stringify({ ...own, id }));
+    for (const id of ["own-1", "own-2"]) me.kept.set(`deepread:book:${id}`, JSON.stringify({ ...own, id, title: id }));
     me.kept.set("deepread:shelf", JSON.stringify([{ id: "own-2", title: "Newer", ideas: 12 }, { id: "own-1", title: "Older", ideas: 12 }]));
     for (const id of ["own-1", "own-2"]) me.kept.set(`limn:passed:${id}`, JSON.stringify([own.nodes[0].id]));
     const { palaceOf, passLine } = await me.open();
     passLine(first);
-    expect(palaceOf([{ title: "Habit", plan }]).get().map((b) => b.title)).toEqual(["Habit", "Older", "Newer"]);
+    expect(palaceOf([habit]).get().map((b) => b.book.title)).toEqual([habit.title, "own-1", "own-2"]);
   });
 });
