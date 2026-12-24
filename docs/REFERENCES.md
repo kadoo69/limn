@@ -1,6 +1,6 @@
 # References
 
-What we studied for DeepRead, the idea we took, and what we do differently. No code from these sources is copied. "Differently" describes the design in CONTRACT.md, not a claim that it is already built. Studied 24 Dec 2026.
+What we studied for Limn (first called DeepRead), the idea we took, and what we do differently. No code from these sources is copied. "Differently" describes the design in CONTRACT.md, not a claim that it is already built. Studied 24 Dec 2026.
 
 ## Freefall
 - Source: github.com/walidboulanouar/freefall

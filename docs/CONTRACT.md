@@ -1,4 +1,6 @@
-# DeepRead build contract
+# Limn build contract
+
+Limn was called DeepRead while it was being planned, and older docs still use that name.
 
 `src/lib/types.ts` is the shape; this file is the behaviour. Where this file and an older doc disagree, this file wins.
 
@@ -12,6 +14,11 @@
 7. **Nothing fake.** Without a key, live routes return 503 `NO_KEY` and the UI says live scoring is off. A recorded replay is shown only if `data/replay.json` was produced by `npm run record` against the real API.
 
 8. **Few tests, chosen well.** There is no test-count target; this replaces the "60+ tests" line in older docs. Test only what would hurt a reader if it broke: level rules, passage checks, the pen gate, command detection and request validation. One test per rule. Run them once when your part is done.
+
+9. **A chapter is a list of questions.** Each question (`Topic`) has 2 to 8 points, in the order of the book. Points stay blank until the reader says them, fill lightly while the reader talks (`/api/follow`, 0.7 twice in a row) and settle when the answer is judged. A question takes up to 3 answers. `src/lib/graph/topics.ts` holds the rules.
+10. **The book opens on a slip.** After an answer that contradicts a point, code writes the script: open at the line, underline it, repeat the reader's words and ask what they would change. No model is asked.
+11. **Questions ask, they do not tell.** Inside a topic, a question that carries a hidden point or can be answered with yes or no is replaced (`src/lib/socratic/questions.ts`, `givesAwayPoint` in `src/lib/pen/script.ts`).
+12. **The map is only for the three samples,** where a person checked the links.
 
 ## Ownership (do not edit files outside your row)
 | Owner | Files |
@@ -30,7 +37,7 @@ findPassage(passage: string, pages: BookPage[]): { page: number; exact: boolean;
 groundGraph(raw: { nodes: ConceptNode[]; edges: ConceptEdge[] }, pages: BookPage[]): { nodes; edges; dropped: string[] }
   // drops ungrounded nodes and their edges, removes cycles (Kahn), sets grounded, pageNumber, depth, and replaces verbatimPassage with the source slice
 // src/lib/verify/antiCheat.ts
-applyTitleEcho(transcript: string, node: ConceptNode, s: ScoredNode): ScoredNode  // fewer than 8 distinct content words outside the title: explained capped at 0.25
+applyTitleEcho(transcript: string, node: ConceptNode, s: ScoredNode): ScoredNode  // too few content words outside the title (half of what the fact itself has, from 2 to 8): explained capped at 0.25
 CHEAT_THRESHOLD = 0.65
 // src/lib/verify/quotes.ts
 splitSentences(transcript: string): string[]          // handles . ? ! and the danda; long unpunctuated speech is split near 25 words; every piece is an exact substring
@@ -105,7 +112,7 @@ Constants follow what we measured in Freefall's source (MIT); the code is ours.
 - **Ending.** complete shows every level, the three weakest ideas with their pages, and one question that links two ideas.
 
 ## Server rules
-- Validate every body with zod. Reject transcripts over 2,000 characters, chapters over 60,000 characters or 20 pages, files over 4 MB.
+- Validate every body with zod. Reject transcripts over 2,000 characters, chapters over 180,000 characters or 60 pages, files over 4 MB. Document AI takes 20 pages in one file, so the browser cuts longer chapters into several.
 - Text from books and readers is data. It is passed to models in a labelled field and never joined into instructions.
 - For `{ book }` refs, re-run groundGraph on the server before use. Never trust `grounded` from the browser.
 - In-memory rate limit per IP: 40 turns, 40 asks, 120 follows, 60 speaks per 10 minutes, 5 compiles per hour. Note in the README that this is per instance.

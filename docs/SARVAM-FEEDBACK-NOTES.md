@@ -1,4 +1,4 @@
-# Sarvam AI Product Feedback Log (`DeepRead`)
+# Sarvam AI Product Feedback Log (Limn)
 
 Keep honest, concrete notes here while building with Sarvam AI APIs during Dec 25–29.
 Submit the polished summary via the official feedback form (`https://tally.so/r/EqK2bo`) with your registered Luma email to earn **+10 leaderboard points** and help Sarvam's engineering team.
@@ -37,4 +37,12 @@ First live check, 24 December about 02:00 IST, from a laptop in India. One call 
 | Mayura | `mayura:v1` | fluent Hindi | 716 ms |
 | Document AI | `sarvam-vision-v1` | 1-page PDF, text exact | 3.4 s, including polling |
 
-*(Notes from full sessions to follow.)*
+### From full sessions, 24 December
+
+1. **Prism is the best part of the build.** Judging all points of a question took 0.2 to 0.6 seconds from the browser in our sessions. A right point scored 0.83 to 0.95 and a wrong claim 0.80 to 0.94, in English, Hindi and Hinglish.
+2. **Sarvam 105B can stop early without saying so.** Asked for one topic per heading, it often returned one to three topics out of five in valid JSON. We now check every heading in code and ask again. *Suggestion:* a note in the structured output guide that a valid reply can still be incomplete.
+3. **The 4,096-token cap on Starter keys counts reasoning.** Long structured replies seemed to be cut by it, though we did not confirm that from a finish reason. We moved to smaller sections. *Suggestion:* show the cap beside `max_tokens` in the reference.
+4. **It adds true facts that are not on the page.** Told to use only the text, it still named the Calvin cycle in notes that never mention it. We compare each fact with its quoted line.
+5. **Hindi questions came back as yes or no questions** that repeated the fact ("क्या साहित्य निबन्ध, कहानियों या काव्य के रूप में हो सकता है?"), even when asked for open questions.
+6. **Document AI reads tables very well, but header cells are not marked.** Our tables arrived without header cells, and bullets arrived as plain paragraphs. We work both out in code. *Suggestion:* mark header rows and list items.
+7. **Prompt examples leak.** A pattern such as "How do X and Y differ?" came back word for word with X and Y still in it.
