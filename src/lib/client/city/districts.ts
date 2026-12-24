@@ -1,5 +1,6 @@
 import { box, pen, type Loop } from "../stage/cut";
 import { WIN, band, BOWL, bush, cap, columns, cypress, disc, DOME, finial, flue, house, OGEE, pavilion, pine, spire, teeth, tree, type Built, type Head, type Part } from "./kit";
+import { headOf, seedOf } from "./seed";
 import type { Model, Paper } from "./solids";
 
 /** How one book is built. tall runs from 0 to 1: the tallest stand at the top of the hill and the low ones round its foot. */
@@ -12,7 +13,7 @@ export interface District {
 }
 
 /** A gable with shoulders cut in curves, as on a Dutch street. */
-const curved = (x: number, y: number, w: number, h: number): Loop => {
+export const curved = (x: number, y: number, w: number, h: number): Loop => {
   const k = w / 2;
   const half = [[1, 0, 1], [1, 0.16, 1], [0.8, 0.22], [0.66, 0.42], [0.6, 0.56, 1], [0.42, 0.6], [0.34, 0.8], [0.2, 0.95]] as const;
   return [...half.map(([a, b, c]) => (c ? [x + a * k, y + b * h, 1] : [x + a * k, y + b * h]) as Loop[number]), [x, y + h], ...half.toReversed().map(([a, b, c]) => (c ? [x - a * k, y + b * h, 1] : [x - a * k, y + b * h]) as Loop[number])];
@@ -310,7 +311,6 @@ const thoreau: District = { tall: 0.26, wide: 38, build(m, p) {
 /** A good plain place, for a chapter somebody added. The seed comes from the book, so each one is its own and stays that way. */
 const shapeOf = (seed: number, i: number, rooms: number) => ({ kind: (seed + i * (1 + (seed % 3))) % 5, cols: rooms > 8 ? 3 : rooms > 5 || (rooms > 2 && (seed >> 2) % 3 !== i % 3) ? 2 : 1 });
 const WALLS: Paper[] = ["sand", "cream", "clay", "straw", "rust"];
-const HEADS: Head[] = ["round", "pointed", "low", "cusped", "flat"];
 const wideAdded = (rooms: number[], seed: number) => rooms.filter(Boolean).reduce((sum, n, i) => sum + shapeOf(seed, i, n).cols * WIN.across + 3.6, 0);
 const added = (seed: number): District => ({ tall: 0.46 + (seed % 7) * 0.02, wide: 0, build(m, parts) {
   const some = parts.filter((p) => p.rooms);
@@ -320,7 +320,7 @@ const added = (seed: number): District => ({ tall: 0.46 + (seed % 7) * 0.02, wid
     const { kind, cols } = shapeOf(seed, i, part.rooms);
     const wide = cols * WIN.across + 3.6;
     const paper = WALLS[(seed + i * 2) % 5];
-    const h = house(m, part, { head: HEADS[seed % 5], trim: "cream", x: x + wide / 2, z: i % 2 ? -2 : 1, cols, paper, side: 1.9, deep: 8, base: 2.4 + ((seed >> i) % 3) * 1.3 });
+    const h = house(m, part, { head: headOf(seed), trim: "cream", x: x + wide / 2, z: i % 2 ? -2 : 1, cols, paper, side: 1.9, deep: 8, base: 2.4 + ((seed >> i) % 3) * 1.3 });
     x += wide;
     band(m, h, h.top, 0.7, paper === "cream" ? "sand" : "cream", 0.4);
     const [y, r, z] = [h.top + 0.7, Math.min(h.w / 2 - 0.4, 3.4), (h.z0 + h.z1) / 2];
@@ -339,7 +339,6 @@ const DISTRICTS: Record<string, District> = {
   "seneca-shortness-of-life": seneca, "emerson-self-reliance": emerson, "gandhi-hind-swaraj": gandhi, "thoreau-walden": thoreau,
 };
 
-const seedOf = (bookId: string) => [...bookId].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7);
 export const districtOf = (bookId: string): District => DISTRICTS[bookId] ?? added(seedOf(bookId));
 
 /** The parts as the buildings want them: always four, the ones that are missing with no rooms. */

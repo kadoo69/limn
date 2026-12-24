@@ -6,8 +6,6 @@
 :global(:root[data-lamp="on"]) .palace { --ink: #f3dfc6; --ink-soft: #c09c80; background: radial-gradient(56% 62% at 50% 36%, #4a2717, #2e180f 48%, #180c07 100%); }
 .city { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms linear; }
 .palace[data-ready="true"] .city { opacity: 1; }
-/* Before one book, the rest of the city draws back into the air. */
-.palace[data-near="true"] .city { opacity: 0.16; transition-duration: 700ms; }
 .doors { position: absolute; inset: 0; isolation: isolate; }
 .door { position: absolute; border-radius: 14px; }
 .door:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -18,6 +16,8 @@
 .words span[data-on="true"] { opacity: 1; transition: opacity 260ms var(--soft) 80ms; }
 .words .name { animation: arrive 260ms var(--soft) 80ms backwards; }
 .words i { margin-left: 0.7em; font-style: italic; font-size: 0.78em; letter-spacing: 0; color: var(--ink-soft); }
-.near { position: absolute; inset: 0; z-index: 2; animation: arrive 600ms var(--soft); }
+/* The page of one book lies over the picture of it, and is seen once the reader has come through the gate. */
+.near { position: absolute; inset: 0; z-index: 2; transition: opacity 500ms var(--soft); }
+.palace[data-near="false"] .near { opacity: 0; transition-duration: 160ms; }
 @keyframes arrive { from { opacity: 0; } }
 @media (max-width: 600px) { .words { font-size: 18px; } }

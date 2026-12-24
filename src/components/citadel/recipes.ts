@@ -1,3 +1,4 @@
+import { headOf, seedOf } from "@/lib/client/city/seed";
 import type { Front, Tree } from "./grounds";
 import type { Head } from "./openings";
 import type { Roof } from "./roofs";
@@ -39,7 +40,7 @@ const RECIPES: Record<string, Recipe> = {
   /* Philadelphia: brick gables, a rod against lightning on each, and the State House steeple. */
   "franklin-autobiography": { rise: "centre", roofs: ["rod", "steeple", "rod"], head: "low", walls: ["rust", "cream", "rust"], trim: "cream", top: "umber", front: "plain" },
   /* A great house of the first Elizabeth's time. */
-  "bacon-essays": { rise: "centre", roofs: ["tudor", "turrets", "tudor"], head: "pointed", walls: ["sand", "clay", "sand"], trim: "umber", top: "rust", front: "merlons" },
+  "bacon-essays": { rise: "centre", roofs: ["tudor", "turrets", "tudor"], head: "flat", walls: ["sand", "clay", "sand"], trim: "umber", top: "rust", front: "merlons" },
   /* A London terrace, with its chimney pots. */
   "mill-on-liberty": { rise: "flat", roofs: ["mansard", "mansard", "mansard"], head: "low", walls: ["straw", "sand", "straw"], trim: "cream", top: "dark", front: "rails" },
   /* Newington Green, where she kept a school: curved gables, and the school bell. */
@@ -51,4 +52,4 @@ const RECIPES: Record<string, Recipe> = {
 /** A good plain building, for a chapter somebody added. */
 const PLAIN: Recipe = { rise: "centre", roofs: ["cone", "dome", "keep"], head: "round", walls: ["sand", "cream"], trim: "clay", top: "rust", front: "merlons" };
 
-export const recipeOf = (bookId: string): Recipe => RECIPES[bookId] ?? PLAIN;
+export const recipeOf = (bookId: string): Recipe => RECIPES[bookId] ?? { ...PLAIN, head: headOf(seedOf(bookId)) };
