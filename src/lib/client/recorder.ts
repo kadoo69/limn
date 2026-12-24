@@ -65,7 +65,8 @@ export class VoiceCapture {
   private type: string | undefined;
   private ended = false;
 
-  constructor(private readonly events: CaptureEvents, private readonly withPieces: boolean) {}
+  /** endQuietMs: how long a silence ends the answer. Someone acting a line needs far less than someone thinking. */
+  constructor(private readonly events: CaptureEvents, private readonly withPieces: boolean, private readonly endQuietMs = END_QUIET_MS) {}
 
   /** Must be called from a press: Safari only opens the microphone and the audio context there. */
   async start(): Promise<void> {
@@ -115,7 +116,7 @@ export class VoiceCapture {
       const quiet = now - quietSince;
       const talked = now - startedAt;
 
-      if (heard && quiet >= END_QUIET_MS) return void this.stop("pause");
+      if (heard && quiet >= this.endQuietMs) return void this.stop("pause");
       if (!heard && talked >= NO_SPEECH_MS) return void this.stop("silent");
       if (talked >= TALK_MAX_MS) return void this.stop("limit");
 

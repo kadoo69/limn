@@ -1,0 +1,155 @@
+{
+  "id": "idgah",
+  "stage": "idgah",
+  "book": "प्रेमचंद की सर्वश्रेष्ठ कहानियाँ",
+  "author": "प्रेमचंद",
+  "year": "1933",
+  "language": "hi-IN",
+  "title": "ईदगाह",
+  "blurb": "It is Eid. Hamid is four or five, his grandmother Ameena is all he has, and there are three paise in his pocket.",
+  "sourceNote": "From “Idgah” by Premchand, in the 1950 collection Premchand ki Sarvashreshth Kahaniyan, as typed out on Hindi Wikisource. Premchand died in 1936, and the story is in the public domain in India.",
+  "narrator": {
+    "voice": "ratan_hi_documentary"
+  },
+  "cast": [
+    {
+      "id": "hamid",
+      "name": "Hamid",
+      "voice": "kunal_hi_kids",
+      "playable": true,
+      "about": "Small, barefoot and sure of himself."
+    },
+    {
+      "id": "ameena",
+      "name": "Ameena",
+      "voice": "shilpa_hi_narration",
+      "playable": true,
+      "about": "His grandmother. She burns her fingers making bread."
+    },
+    {
+      "id": "seller",
+      "name": "the ironmonger",
+      "voice": "ashok_hi_character",
+      "playable": true,
+      "about": "He would like his six paise."
+    },
+    {
+      "id": "mohsin",
+      "name": "Mohsin",
+      "voice": "ritu_hi_kids",
+      "playable": true,
+      "about": "A bigger boy with a better toy."
+    }
+  ],
+  "lines": [
+    {
+      "who": "narrator",
+      "text": "रमजान के पूरे तीस रोजों के बाद आज ईद आयी है। कितना मनोहर, कितना सुहावना प्रभात है।",
+      "cue": "dawn"
+    },
+    {
+      "who": "narrator",
+      "text": "हामिद के पाँव में जूते नहीं हैं, सिर पर एक पुरानी-धुरानी टोपी है, जिसका गोटा काला पड़ गया है, फिर भी वह प्रसन्न है।"
+    },
+    {
+      "who": "hamid",
+      "text": "तुम डरना नहीं अम्माँ, मैं सबसे पहले आऊँगा। बिलकुल न डरना।"
+    },
+    {
+      "who": "narrator",
+      "text": "गाँव से मेला चला। और बच्चों के साथ हामिद भी जा रहा था।",
+      "cue": "fair"
+    },
+    {
+      "who": "mohsin",
+      "text": "मेरा भिश्ती रोज पानी दे जायगा; साँझ-सबेरे।"
+    },
+    {
+      "who": "hamid",
+      "text": "मिट्टी ही के तो हैं, गिरें तो चकनाचूर हो जाय"
+    },
+    {
+      "who": "narrator",
+      "text": "उसे खयाल आया, दादी के पास चिमटा नहीं है। तवे से रोटियाँ उतारती हैं, तो हाथ जल जाता है"
+    },
+    {
+      "who": "hamid",
+      "text": "यह चिमटा कितने का है?"
+    },
+    {
+      "who": "seller",
+      "text": "वह तुम्हारे काम का नहीं है जी!"
+    },
+    {
+      "who": "hamid",
+      "text": "तो बताते क्यों नहीं, के पैसे का है?"
+    },
+    {
+      "who": "seller",
+      "text": "छः पैसे लगेंगे।"
+    },
+    {
+      "who": "narrator",
+      "text": "हामिद का दिल बैठ गया।"
+    },
+    {
+      "who": "hamid",
+      "text": "ठीक ठीक बताओ!"
+    },
+    {
+      "who": "seller",
+      "text": "ठीक-ठीक पाँच पैसे लगेंगे, लेना हो लो, नहीं चलते बनो।"
+    },
+    {
+      "who": "hamid",
+      "text": "तीन पैसे लोगे?"
+    },
+    {
+      "who": "narrator",
+      "text": "लेकिन दूकानदार ने घुड़कियाँ नहीं दीं। बुलाकर चिमटा दे दिया।",
+      "cue": "tongs"
+    },
+    {
+      "who": "mohsin",
+      "text": "यह चिमटा क्यों लाया पगले! इसे क्या करेगा?"
+    },
+    {
+      "who": "hamid",
+      "text": "मेरा बहादुर शेर है—चिमटा।"
+    },
+    {
+      "who": "ameena",
+      "text": "यह चिमटा कहाँ था?",
+      "cue": "home"
+    },
+    {
+      "who": "hamid",
+      "text": "मैंने मोल लिया है।"
+    },
+    {
+      "who": "ameena",
+      "text": "कै पैसे में?"
+    },
+    {
+      "who": "hamid",
+      "text": "तीन पैसे दिये।"
+    },
+    {
+      "who": "ameena",
+      "text": "सारे मेले में तुझे और कोई चीज न मिली, जो यह लोहे का चिमटा उठा लाया?"
+    },
+    {
+      "who": "hamid",
+      "text": "तुम्हारी उँगलियाँ तवे से जल जाती थीं; इसलिए मैंने इसे लिया।"
+    },
+    {
+      "who": "narrator",
+      "text": "बुढ़िया का क्रोध तुरन्त स्नेह में बदल गया",
+      "cue": "heart"
+    },
+    {
+      "who": "narrator",
+      "text": "वह रोने लगी। दामन फैलाकर हामिद को दुआएँ देती जाती थी और आँसू की बड़ी-बड़ी बूँदें गिराती जाती थी। हामिद इसका रहस्य क्या समझता!"
+    }
+  ]
+}

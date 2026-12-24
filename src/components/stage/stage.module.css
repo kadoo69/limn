@@ -1,0 +1,109 @@
+/* A warm room around one book. The canvas fills it, and the words stand on the table in front. */
+.stage { position: relative; height: 100dvh; min-height: 560px; overflow: hidden; isolation: isolate; background: var(--haze); }
+.stage:focus { outline: none; }
+
+/* The light of the day behind the book. One sheet for each, so a change is a slow cross-fade. */
+.room, .room i { position: absolute; inset: 0; }
+.room { z-index: -2; }
+.room i { opacity: 0; transition: opacity 1.8s var(--soft); }
+.room i[data-on="true"] { opacity: 1; }
+.room [data-mood="dawn"] { background: linear-gradient(transparent 56%, var(--haze) 88%), radial-gradient(74% 74% at 54% 34%, color-mix(in srgb, var(--glow-mid) 88%, var(--haze)), color-mix(in srgb, var(--glow-mid) 50%, var(--haze)) 54%, color-mix(in srgb, var(--level-2) 60%, var(--haze))); }
+.room [data-mood="day"] { background: linear-gradient(transparent 56%, var(--haze) 88%), radial-gradient(76% 76% at 50% 32%, var(--haze), var(--level-1) 46%, var(--level-2)); }
+.room [data-mood="gold"] { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--level-1) 70%, var(--glow-mid)) 92%), radial-gradient(70% 74% at 50% 34%, var(--glow-mid), color-mix(in srgb, var(--level-3) 32%, var(--glow-mid)) 60%, color-mix(in srgb, var(--level-3) 76%, var(--level-2))); }
+.room [data-mood="hearth"] { background: linear-gradient(transparent 58%, var(--level-2) 94%), radial-gradient(46% 56% at 50% 42%, color-mix(in srgb, var(--glow-core) 74%, var(--glow-mid)), color-mix(in srgb, var(--level-3) 60%, var(--glow-core)) 42%, color-mix(in srgb, var(--level-4) 82%, var(--level-3)) 92%, var(--level-4)); }
+.room [data-mood="dusk"] { background: linear-gradient(transparent 58%, var(--level-1) 92%), radial-gradient(60% 66% at 50% 36%, color-mix(in srgb, var(--glow-mid) 80%, var(--level-2)), var(--level-3) 62%, color-mix(in srgb, var(--level-4) 40%, var(--level-3))); }
+
+.canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--soft); }
+.canvas[data-ready="true"] { opacity: 1; }
+
+.top { position: relative; display: flex; align-items: center; justify-content: space-between; height: var(--bar); padding: 0 var(--edge); }
+.top { color: var(--ink); transition: color 1.4s var(--soft); }
+.stage[data-mood="hearth"] .top { color: var(--level-1); }
+.tools { display: flex; gap: 2px; margin-right: -12px; }
+.tools > * { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; opacity: 0.84; transition: opacity 200ms, background 200ms; }
+.tools > *:hover:not(:disabled) { opacity: 1; background: rgb(var(--shade) / 0.09); }
+.tools > *:disabled { opacity: 0.35; }
+
+/* Who to be, and what to do afterwards, on the table in front of the book. */
+.foot[data-choose] h1 { font: 300 clamp(32px, 3vw, 44px)/1.1 var(--book); letter-spacing: -0.026em; }
+.foot[data-choose] h1:not(:lang(en)) { font-size: clamp(32px, 2.900vw, 42px); line-height: 1.3; letter-spacing: 0; }
+.foot h1 small { margin-left: 0.4em; font: italic 400 19px/1.3 var(--book); letter-spacing: 0; color: var(--ink-soft); }
+.foot h1:not(:lang(en)) small { font-style: normal; }
+.pick { margin-top: 4px; font: 400 18px/1.5 var(--ui); color: color-mix(in srgb, var(--ink) 80%, transparent); }
+.roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 18px; }
+.roles li { display: grid; }
+.roles button { display: grid; align-content: center; gap: 4px; width: 232px; min-height: 86px; padding: 12px 18px 13px; border-radius: 12px; text-align: left; background: color-mix(in srgb, var(--sheet) 90%, var(--glow-mid)); box-shadow: var(--near); transition: transform 380ms var(--soft), box-shadow 380ms var(--soft), background 240ms; }
+.roles button:is(:hover, :focus-visible) { transform: translateY(-4px); box-shadow: var(--lift); background: var(--sheet); }
+.roles button:active { transform: scale(0.985); transition-duration: 80ms; }
+.roles b { font: 400 22px/1.2 var(--book); letter-spacing: -0.014em; }
+.roles small { font: 400 15px/1.35 var(--ui); color: var(--ink-soft); }
+.share { margin-top: 6px; }
+.note { max-width: 46em; font: 400 15px/1.5 var(--ui); color: color-mix(in srgb, var(--ink) 74%, transparent); }
+.after { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 28px; margin: 18px 0 14px; }
+
+.parts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 30px; margin: 20px 0 6px; }
+.parts ul { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+.part { display: flex; align-items: center; gap: 11px; min-height: 48px; font: 400 20px/1.2 var(--book); }
+.part i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.500px var(--line); transition: box-shadow 260ms var(--soft), background 260ms; }
+.part[aria-pressed="true"] i { box-shadow: inset 0 0 0 5px var(--sheet), 0 0 0 1.500px var(--light), 0 0 14px 1px color-mix(in srgb, var(--glow-core) 50%, transparent); background: var(--light); }
+.partsTitle { font: 300 30px/1.2 var(--book); letter-spacing: -0.02em; }
+
+/* The lines, on the table in front of the book. */
+.foot { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; height: 33%; padding: 0 24px max(18px, env(safe-area-inset-bottom)); text-align: center; }
+section.foot { justify-content: center; }
+.lines { display: grid; grid-template-rows: 36px auto 36px; justify-items: center; width: min(100%, 920px); }
+.around { width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 19px/36px var(--book); color: var(--ink); opacity: 0.5; animation: settle 700ms var(--soft); }
+.around[data-place="after"] { margin-top: 6px; opacity: 0.4; animation-name: arriveAfter; }
+.now { padding: 8px 0 2px; animation: step 700ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.who { font: 400 16px/1.4 var(--ui); color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.line { margin-top: 2px; font: 400 clamp(26px, 2.500vw, 36px)/1.28 var(--book); letter-spacing: -0.016em; text-wrap: balance; }
+.line:not(:lang(en)) { font-weight: 300; font-size: clamp(24px, 2.200vw, 32px); line-height: 1.6; letter-spacing: 0; }
+.line[data-long="true"] { font-size: clamp(21px, 1.900vw, 27px); }
+.line span { transition: color 420ms var(--soft), text-shadow 420ms var(--soft); }
+.now[data-yours="true"] .who { font-weight: 500; color: var(--pen); }
+.now[data-yours="true"] .line span { color: color-mix(in srgb, var(--ink) 88%, var(--pen)); text-shadow: 0 0 26px color-mix(in srgb, var(--glow-core) 62%, transparent); }
+.now[data-yours="true"] .line span[data-lit="true"] { color: var(--pen); }
+@keyframes step { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
+@keyframes settle { from { opacity: 1; transform: translateY(24px) scale(1.12); } }
+@keyframes arriveAfter { from { opacity: 0; transform: translateY(14px); } }
+
+.turn { display: grid; justify-items: center; gap: 6px; margin-top: auto; opacity: 0; transition: opacity 300ms var(--soft); }
+.turn[data-shown="true"] { opacity: 1; }
+.said { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 22px 0 16px; border-radius: 12px; background: var(--sheet); box-shadow: var(--near); font: 500 17px/1 var(--ui); transition: transform 160ms var(--soft); }
+.said:active { transform: scale(0.98); }
+/* The one light again, here to listen. It swells with the voice. */
+.said i { --level: 0; width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.said i[data-on="true"] { background: radial-gradient(circle at 42% 38%, #ffe4c8, var(--glow-core) 46%, var(--light)); box-shadow: 0 0 calc(8px + 14px * var(--level)) calc(1px + 7px * var(--level)) color-mix(in srgb, var(--glow-core) 56%, transparent); transform: scale(calc(1 + 0.4 * var(--level))); }
+.taps { display: flex; gap: 12px; }
+.forMe { min-height: 48px; padding: 0 18px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); font: 500 17px/1 var(--ui); transition: background 200ms; }
+.forMe:hover { background: rgb(var(--shade) / 0.07); }
+.carry { position: absolute; bottom: max(30px, env(safe-area-inset-bottom)); }
+.turn .link { min-height: 32px; font-size: 15px; }
+.out { font: 400 15px/1.5 var(--ui); color: var(--ink-soft); }
+
+/* Without depth, the same paper laid flat. */
+.flat { position: absolute; inset: var(--bar) 0 33%; z-index: -1; width: 100%; height: calc(67% - var(--bar)); padding: 0 24px; transition: opacity 600ms var(--soft); }
+.flat[data-open="false"] { opacity: 0; }
+.flatPage { animation: appear 700ms var(--soft); }
+.flatSheet { filter: drop-shadow(0 0.500px 0.700px rgb(var(--shade) / 0.4)); transition: transform 500ms var(--soft); }
+.flatSheet[data-speaking="true"] { transform: translateY(-2.500px); }
+
+@media (max-width: 760px) {
+  .tools { gap: 0; }
+  .foot { height: 44%; padding-inline: 18px; }
+  .foot[data-choose] { height: auto; min-height: 44%; }
+  .foot[data-choose] h1, .foot[data-choose] h1:not(:lang(en)) { font-size: 32px; }
+  .pick { font-size: 17px; line-height: 1.4; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 14px; }
+  .roles button { width: 100%; height: 100%; min-height: 78px; padding: 10px 14px; }
+  .roles b { font-size: 20px; }
+  .around { font-size: 18px; }
+  .line, .line:not(:lang(en)) { font-size: 25px; line-height: 1.45; }
+  .line[data-long="true"], .line[data-long="true"]:not(:lang(en)) { font-size: 20px; }
+  .flat { inset-block-end: 44%; height: calc(56% - var(--bar)); padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes step { from { opacity: 0; } }
+  @keyframes settle { from { opacity: 0; } }
+  @keyframes arriveAfter { from { opacity: 0; } }
+}
