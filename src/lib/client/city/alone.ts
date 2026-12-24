@@ -43,6 +43,8 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
   let [now, goal] = night ? [1, 1] : [0, 0];
   let [last, drawn, slow] = [0, 0, 0];
   let ratio = Math.min(devicePixelRatio, 2);
+  let up = () => {};
+  const there = new Promise<void>((done) => { up = done; });
 
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
@@ -63,6 +65,7 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
     if (slow > 30 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); slow = 0; resize(); }
     now = Math.abs(goal - now) > 0.002 && !quiet ? now + (goal - now) * Math.min(1, clamp(gap, 0, 0.034) * 5) : goal;
     const moving = inside!.step(clamp(gap, 0, 0.034), now, lean) || now !== goal;
+    if (inside!.stands()) up();
     if (performance.now() - drawn > 9) inside!.draw();
     request = moving && !document.hidden ? requestAnimationFrame(loop) : 0;
     canvas.dataset.still = String(!request);
@@ -100,7 +103,7 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
       dress(rooms) { inside!.dress(rooms); wake(); },
       touch(room) { inside!.touch(room); wake(); },
       lamp(on) { goal = on ? 1 : 0; wake(); },
-      there: Promise.resolve(),
+      there,
       leave() { const mine = kept; if (mine?.canvas === canvas) mine.timer = setTimeout(end, 400); else end(); },
     };
     kept = { key: spec.key, canvas, near, end, timer: null };

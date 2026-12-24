@@ -128,7 +128,7 @@ export function Citadel({ citadel, onRoom, chosen, gate = false, taken = false, 
             <svg className={s.sheet} data-near="9" data-rises style={{ "--i": 3 + place.towers.length } as CSSProperties} viewBox={box} aria-hidden="true"><Front bookId={bookId} place={place} /></svg>
           </> : <>
             <svg className={s.light} aria-hidden="true"><Glow /></svg>
-            {there && <svg className={s.sheet} viewBox={box} aria-hidden="true">{place.towers.map((at) => <Things key={at.index} tower={towers[at.index]} at={at} people={people} over={within(towers[at.index], over)} taken={within(towers[at.index], taken ? chosen : null)} />)}</svg>}
+            {there && <svg className={s.sheet} viewBox={box} aria-hidden="true">{place.towers.map((at) => <Things key={at.index} tower={towers[at.index]} at={at} people={people} over={within(towers[at.index], over)} taken={within(towers[at.index], taken ? chosen : null)} chosen={within(towers[at.index], chosen)} />)}</svg>}
           </>}
           {/* One list of doors for the hand, the keyboard and the ear. Each lies over its window. */}
           <div inert={hush || chosen !== null || gate}>

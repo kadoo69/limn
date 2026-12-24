@@ -16,6 +16,8 @@ export interface Box { left: number; top: number; width: number; height: number 
 export interface City {
   /** The book opens, the city stands up, and the windows light. Settles at once when things should keep still. */
   open(): void;
+  /** For a reader whose address led to a book: they are in it from the start. It stands up by itself, and the city waits behind its gate. */
+  startIn(index: number): void;
   lamp(on: boolean): void;
   /** Lamps have been lit or have gone out. light: one list for each book, in the order they were given. */
   relight(light: number[][]): void;
@@ -317,6 +319,8 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     let visits = 0;
     let unneeded = false;
     let door = 0;
+    /** The reader has not seen the city yet, so there is no gate to pass and nothing to show until the book is there. */
+    let straight = false;
     let drawn = 0;
     let settled: (() => void)[] = [];
     const lean = { x: 0, y: 0, atX: 0, atY: 0 };
@@ -414,8 +418,9 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       }
       if (Math.abs(nightGoal - night) > 0.002) { night += (nightGoal - night) * Math.min(1, dt * 5); moving = true; } else night = nightGoal;
       const goal = target && near > 0.42 && flight?.to !== 0 && inside && !inside.chores.length ? 1 : flight?.to === 0 || near === 0 ? 0 : door;
+      if (straight && goal === 1) { straight = false; door = 1; inside!.rise(); moving = true; }
       if (door !== goal) { door = quiet ? goal : clamp(door + (goal > door ? dt / 1.35 : -dt / 1.1), 0, 1); moving = true; }
-      if (door === 1) { settled.forEach((f) => f()); settled = []; }
+      if (door === 1 && inside!.stands()) { settled.forEach((f) => f()); settled = []; }
       if (door === 0 && unneeded && inside) { inside.dispose(); inside = null; unneeded = false; }
       // On the way out the city is not left waiting behind the gate, and is not seen to move before it can be seen.
       if (flight && (flight.to === 1 || door < 0.75)) {
@@ -489,6 +494,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     };
     /** The city, the book inside the gate, or both at once. */
     const show = () => {
+      if (straight) return gl.clear();
       if (!inside || door === 0) return gl.render(scene, camera);
       inside.draw();
       if (door === 1) return;
@@ -538,7 +544,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     for (const texture of [grain, spot, ...book.textures]) { gl.initTexture(texture); await pause(); }
     gl.shadowMap.autoUpdate = false;
     const parts = [...grounds, before, ...stands.map((s) => s.group), sky, under];
-    for (const part of [grounds[0], stands[0].group, ...whole.children, under]) { gl.compile(part, camera, scene); await pause(); }
+    for (const part of [grounds[0], ...stands.slice(0, 1).map((s) => s.group), ...whole.children, under]) { gl.compile(part, camera, scene); await pause(); }
     await gl.compileAsync(scene, camera);
     await pause(true);
     await arch.ready(gl);
@@ -562,6 +568,19 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
 
     return {
       open() { if (clock < 0) clock = 0; wake(); },
+      startIn(index) {
+        target = stands.find((s) => s.slot.index === index) ?? stands[0];
+        [clock, settle, near] = [1e3, 1, 1];
+        pose(clock);
+        frame(0);
+        gl.shadowMap.needsUpdate = true;
+        gl.render(scene, camera);
+        straight = true;
+        show();
+        canvas.dataset.settled = "true";
+        place();
+        wake();
+      },
       lamp(on) { nightGoal = on ? 1 : 0; if (quiet) night = nightGoal; wake(); },
       relight(light) { for (const s of stands) for (const lit of [s.lights.pane, s.lights.halo]) lit.relight(light[s.slot.index] ?? []); wake(); },
       touch(index) { touch = index ?? -1; wake(); },
@@ -569,6 +588,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
         const next = stands.find((s) => s.slot.index === index) ?? null;
         if (next) target = next;
         const to = next ? 1 : 0;
+        if (!next) straight = false;
         flight?.done();
         flight = null;
         if (near === to) return Promise.resolve();

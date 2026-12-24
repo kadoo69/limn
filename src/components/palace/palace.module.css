@@ -1,23 +1,23 @@
 /* The palace fills the window. Words lie on it with nothing behind them, and the evening is there before anything else is. */
 .page { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(56% 62% at 50% 36%, #4a2717, #2e180f 48%, #180c07 100%); }
 .city, .near, .inside { position: absolute; inset: 0; }
-.city { transition: opacity 900ms var(--soft); }
-.city[data-unseen="true"] { opacity: 0; transition: none; }
-/* The drawing brings a greyer paper of its own. Over the evening it has to be as warm as the evening. */
-:global(:root[data-lamp="on"]) .near section[data-lamplit] { --paper: #1c0f09; --sheet: #2f1e15; }
+/* Where there is no depth, the drawing brings a greyer paper of its own. Over the evening it has to be as warm as the evening. */
+:global(:root[data-lamp="on"]) .page section[data-bare]:not([data-deep="true"]) { --paper: #1c0f09; --sheet: #2f1e15; }
 .near { --paper: #1c0f09; --ink: #f3dfc6; --ink-soft: #c5a48a; z-index: 2; color: var(--ink); animation: arrive 600ms var(--soft); }
 @keyframes arrive { from { opacity: 0; } }
 
 .home, .left, .right, .back { position: absolute; top: 16px; z-index: 3; }
 .home, .left { left: max(24px, var(--edge)); }
-.home { top: 14px; color: #f3dfc6; }
+.home { top: 14px; color: #f3dfc6; animation: arrive 500ms var(--soft) 250ms backwards; }
 .back { right: max(24px, var(--edge)); color: #f3dfc6; --ink: #f3dfc6; animation: arrive 900ms var(--soft) 500ms backwards; }
 .right { right: max(24px, var(--edge)); display: flex; gap: 26px; animation: arrive 600ms var(--soft); }
 
 /* The name of the book stands where the city wrote it. It makes room for the name of an idea. */
 .title { position: absolute; left: 24px; right: 24px; bottom: 19px; overflow: hidden; pointer-events: none; font: 300 23px/32px var(--book); letter-spacing: -0.012em; text-align: center; text-overflow: ellipsis; white-space: nowrap; transition: opacity 260ms var(--soft); }
 .title i { margin-left: 0.7em; font-size: 0.78em; font-style: italic; letter-spacing: 0; color: var(--ink-soft); }
+.page .inside p[data-on] { bottom: 18px; }
 .inside:has(p[data-on="true"]) .title { opacity: 0; transition-duration: 80ms; }
+.inside:has(section[data-deep="true"][data-there="false"]) .title { opacity: 0; }
 .notice { position: absolute; top: 64px; left: max(24px, var(--edge)); max-width: 24em; font-size: 15px; color: var(--ink-soft); }
 
 .ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 24px; }
@@ -68,7 +68,7 @@
   .right { top: auto; bottom: 10px; left: 20px; right: 20px; justify-content: center; gap: 18px; }
   .right > :global(.link) { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
   /* The name of an idea takes the place of the title, above what can be done. */
-  .inside p[data-on] { bottom: 62px; }
+  .page .inside p[data-on] { bottom: 66px; }
   .title { bottom: 60px; left: 20px; right: 20px; line-height: 27px; white-space: normal; text-wrap: balance; }
   .title i { display: block; margin: 0; }
   .how { font-size: 17px; }

@@ -59,7 +59,7 @@ export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, on
   useEffect(() => {
     if (walking) return; // The walk minds its own keys.
     const leave = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing) return;
+      if (e.key !== "Escape" || e.isComposing || root.current?.closest("[inert]")) return;
       if (chosen || withFriends) { setTurned(null); setChanging(null); goOut(home); } else goOut(cityPath(way.example));
     };
     window.addEventListener("keydown", leave);
