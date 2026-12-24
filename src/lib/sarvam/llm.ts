@@ -342,7 +342,7 @@ function buildPenPlannerSystemPrompt(input: {
   const allowQuotes = allowed.includes("UNDERLINE") || allowed.includes("REDLINE");
   const allowTrace = allowed.includes("TRACE");
   const lines = [
-    "You control DeepRead's ink pen on the reading page using one command per line.",
+    "You control Limn's ink pen on the reading page using one command per line.",
     "Use ONLY these commands (no other commands, no markdown fences, no commentary):",
     ...allowed.map((op) => COMMAND_SYNTAX[op]),
     "",
@@ -394,7 +394,7 @@ function buildPenPlannerSystemPrompt(input: {
 }
 
 const EXPLAIN_PLANNER_SYSTEM_PROMPT = [
-  "You control DeepRead's ink pen while the reader is still exploring the book.",
+  "You control Limn's ink pen while the reader is still exploring the book.",
   "Output only pen command lines (no markdown fences, no commentary):",
   "SAY <one or two short sentences>",
   "CIRCLE <nodeId>",

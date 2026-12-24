@@ -210,7 +210,8 @@ export function aroundPassages(whole: BookGraph, topicId: string | null = null):
   if (spans.size === 0) return book;
   const pages = book.pages.flatMap(({ page, text }) => {
     const found = spans.get(page)?.sort((a, b) => a[0] - b[0]);
-    if (!found) return [];
+    // A page nothing is asked about can still be opened by its number.
+    if (!found) return topic ? [] : [{ page, text: text.slice(0, wordEdge(text, AROUND, 1)) }];
     const joined: [number, number][] = [];
     for (const [from, to] of found) {
       const last = joined[joined.length - 1];

@@ -32,7 +32,7 @@ export function FoundWords({ book, work, onSee }: { book: BookGraph; work: Work;
         <Link className={`press ${a.press}`} href={`/read/${book.id}?start=1`}>Start</Link>
         {onSee
           ? <button type="button" className={`link ${a.link}`} onClick={onSee}>See the questions</button>
-          : <Link className={`link ${a.link}`} href={`/read/${book.id}`}>Read first</Link>}
+          : <Link className={`link ${a.link}`} href={`/read/${book.id}`}>See the contents</Link>}
       </div>
       <Made book={book} work={work} />
       <button type="button" className={s.another} onClick={desk.finish}>Add another chapter</button>

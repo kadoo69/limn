@@ -258,6 +258,14 @@ describe("antiCheat: applyTitleEcho and CHEAT_THRESHOLD", () => {
     expect(hiReal.capped).toBeUndefined();
   });
 
+  it("lets a short fact be told in few words, but not by its title alone", () => {
+    const base = createSampleGraph().nodes[0];
+    const node = { ...base, title: "Dantrolene", keyMechanism: "Dantrolene blocks calcium release from the sarcoplasmic reticulum." };
+    const score = makeScored(node.id, { explained: 0.9, mentioned: 0.05, absent: 0.05 });
+    expect(applyTitleEcho("Dantrolene stops calcium release in muscle", node, score).explained).toBe(0.9);
+    expect(applyTitleEcho("It was about dantrolene", node, score).capped).toBe(true);
+  });
+
   it("does not mark capped when explained is already at or below 0.25", () => {
     const node = createSampleGraph().nodes[0];
     const low = makeScored(node.id, { explained: 0.2, mentioned: 0.7, absent: 0.1 });

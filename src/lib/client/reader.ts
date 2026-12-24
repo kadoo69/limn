@@ -109,6 +109,12 @@ export class Reader {
     const place = readPlace(this.book.id);
     if (place && findTopic(this.book, place)) this.dispatch({ type: "place", topicId: place });
     this.dispatch({ type: "text-size", size: readTextSize() });
+    // "Start" on a chapter that was just added goes straight to its first pages.
+    if (new URLSearchParams(location.search).has("start")) {
+      history.replaceState(history.state, "", location.pathname);
+      const first = this.state.phase === "contents" ? this.upcoming() : null;
+      if (first) this.read(first.topic.id);
+    }
     return () => {
       this.calls.abort();
       this.capture?.cancel();
@@ -504,7 +510,7 @@ export class Reader {
             if (following || !transcript.trim()) return;
             following = true;
             const topicId = purpose === "answer" ? this.state.session?.topicId : null;
-            const hint = await api.follow({ ref: refOf(this.book), window: soFar.slice(-FOLLOW_CHARS), topicId }, this.calls.signal);
+            const hint = await api.follow({ ref: refOf(this.book, topicId), window: soFar.slice(-FOLLOW_CHARS), topicId }, this.calls.signal);
             this.dispatch({ type: "trace", job: "followed", trace: hint.trace });
             if (this.capture !== capture) return;
             const fresh = this.hearPoints(hint.heard ?? [], surety);

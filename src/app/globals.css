@@ -101,7 +101,7 @@ html { background: var(--paper); color: var(--ink); scroll-behavior: smooth; scr
 body { font: 400 16.500px/1.5 var(--ui); min-height: 100dvh; font-synthesis: none; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
-button, select, summary, a, label.file { cursor: pointer; }
+button, select, summary, a { cursor: pointer; }
 button:disabled, select:disabled { cursor: default; }
 /* The ring is the pen's light. */
 :focus-visible { outline: 2px solid var(--light); outline-offset: 3px; border-radius: 4px; }
@@ -193,41 +193,17 @@ summary::-webkit-details-marker { display: none; }
 .home { position: relative; overflow: clip; }
 .home main { position: relative; }
 .home h2 { font: 300 clamp(30px, 3.100vw, 42px)/1.08 var(--book); letter-spacing: -0.025em; }
-.hero { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 20fr); align-items: center; gap: clamp(32px, 4.500vw, 72px); min-height: min(calc(100dvh - var(--bar)), 860px); padding: 24px var(--edge) 48px; }
-.hero h1 { font: 300 clamp(42px, 4.700vw, 68px)/1.02 var(--book); letter-spacing: -0.032em; }
-.hero h1 em { font-style: italic; letter-spacing: -0.03em; }
-.entry { max-width: 19em; margin-top: clamp(40px, 7.500vh, 84px); font: 400 17px/1.45 var(--book); color: var(--ink-soft); }
-.entry strong { font-weight: 500; color: var(--ink); }
 
 
 #chapters, #add { padding: clamp(96px, 13vw, 168px) var(--edge) 0; }
-.volume { display: block; width: 100%; height: auto; overflow: visible; }
-
-.add { max-width: 660px; margin: 28px 0 150px; }
-.add form { display: grid; gap: 22px; }
-.add fieldset { display: grid; grid-template-columns: 1fr 180px; gap: 26px 32px; width: 100%; }
-.add fieldset:disabled { opacity: 0.55; }
-.add label { display: grid; gap: 2px; font-size: 15px; color: var(--ink-soft); }
-.add input:not([type="file"]), .add select, .add textarea, .resume-paste input, .copy-by-hand textarea, .note-ask input {
+.resume-paste input, .copy-by-hand textarea, .note-ask input {
   width: 100%; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--line); border-radius: 0; background-color: transparent; font: 400 20px/1.4 var(--book); color: var(--ink); transition: border-color 200ms;
 }
-.add :is(input, select, textarea):focus, .resume-paste input:focus, .note-ask input:focus, .copy-by-hand textarea:focus { outline: none; border-color: var(--light); box-shadow: 0 1px 0 var(--light), 0 9px 12px -11px var(--light); }
-.add select, .translate select, .dock-choices select {
+.resume-paste input:focus, .note-ask input:focus, .copy-by-hand textarea:focus { outline: none; border-color: var(--light); box-shadow: 0 1px 0 var(--light), 0 9px 12px -11px var(--light); }
+.translate select, .dock-choices select {
   appearance: none; padding-right: 22px; background-repeat: no-repeat; background-position: right 2px center; background-size: 12px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%236b625b' stroke-width='1.400' stroke-linecap='round'%3E%3Cpath d='m2 4.200 4 4 4-4'/%3E%3C/svg%3E");
 }
-.add textarea { font-size: 18px; line-height: 1.6; resize: vertical; }
-.add-wide { grid-column: 1 / -1; }
-.add small { font-size: 15px; color: var(--ink-soft); }
-.file { position: relative; justify-items: start; gap: 0 !important; padding: 26px 28px 28px; border-radius: 6px; background: var(--sheet); box-shadow: var(--near); transition: box-shadow 300ms var(--soft), transform 300ms var(--soft); }
-.file:hover { box-shadow: var(--lift); transform: translateY(-2px); }
-.file .link { font: 400 22px/1.3 var(--book); }
-.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.file:focus-within { outline: 2px solid var(--light); outline-offset: 3px; }
-.add fieldset > button { grid-column: 1 / -1; justify-self: start; }
-.add-status { display: grid; justify-items: start; gap: 8px; }
-.add-status:empty { display: none; }
-.add-problem { color: var(--pen); }
 progress { appearance: none; width: 260px; height: 3px; border: 0; border-radius: 9px; overflow: hidden; background: var(--hair); }
 progress::-webkit-progress-bar { background: var(--hair); }
 progress::-webkit-progress-value { background: var(--ink); transition: width 300ms var(--soft); }
@@ -240,9 +216,6 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .shelf h3 { font: 400 22px/1.3 var(--book); }
 .shelf li { display: flex; align-items: baseline; gap: 12px; }
 .shelf a { padding: 10px 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); }
-
-.recording { padding: clamp(80px, 10vw, 130px) var(--edge) 0; }
-.recording > .quiet { margin: 12px 0 20px; }
 
 /* The desk. Whatever is on it sits together in the middle, with air around it. */
 .reader { --read: 19px; position: relative; min-height: 100dvh; }
@@ -686,22 +659,12 @@ li[data-up="false"] .change-level { color: var(--pen); }
 
 .reading-bar { display: none; }
 
-@media (max-width: 1180px) and (min-width: 901px) {
-  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 48px; }
-  .entry { margin-top: 32px; }
-}
-
 @media (max-width: 900px) {
   :root { --edge: 20px; --bar: 60px; }
   .bar { gap: 10px; }
-  .bar-title, .bar-count span, .only-wide { display: none; }
+  .bar-title { display: none; }
   .bar-tools { margin-left: auto; gap: 10px; }
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 44px; min-height: 0; padding-top: 36px; padding-bottom: 0; }
-  .hero h1 { font-size: clamp(42px, 12.400vw, 60px); }
-  .entry { margin-top: 30px; }
   /* A phone has room for one page, so the cover turns away past the left edge of the screen. */
-  .add { margin-bottom: 96px; }
-  .add fieldset { grid-template-columns: minmax(0, 1fr); }
   [data-phase] .desk { grid-template-columns: minmax(0, 1fr); gap: 0; }
 
   [data-phase="contents"] .desk, [data-phase="finish"] .desk { padding-bottom: 72px; }
