@@ -3,9 +3,9 @@ import { desk, type AddState } from "@/lib/client/addChapter";
 import { FileButton } from "./FileButton";
 import s from "./add.module.css";
 
-const LEAVES = Array.from({ length: 11 }, (_, i) => i);
+const LEAVES = Array.from({ length: 12 }, (_, i) => i);
 /** The leaves that stand up, to show that a chapter is a few pages out of many. */
-const CHAPTER = { from: 5, to: 8 };
+const CHAPTER = { from: 4, to: 7 };
 const FIRST_NUMBER = 99;
 
 /** What is printed on a leaf: lines too small to read, and on one of them a picture. */

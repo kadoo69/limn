@@ -1,8 +1,8 @@
-.losing { display: grid; justify-items: center; padding: clamp(120px, 14vw, 210px) var(--edge) 0; text-align: center; scroll-margin-top: -60px; }
+.losing { display: grid; justify-items: center; padding: var(--gap) var(--edge) 13px; text-align: center; }
 .losing > p { max-width: 33em; margin-top: 18px; font-size: 18px; line-height: 1.55; color: var(--ink-soft); text-wrap: balance; }
 
 /* The same book the stories stand on, seen from above. */
-.book { --tall: 572px; position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 1120px); height: var(--tall); margin-top: clamp(38px, 3.6vw, 52px); border-radius: 3px; background: #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 13px #b53d1b, 0 2px 0 13px #8f2f14, 0 44px 60px 0 rgb(var(--shade) / 0.36), 0 14px 22px 8px rgb(var(--shade) / 0.18); }
+.book { --tall: 572px; position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100% - 26px, 1110px); height: var(--tall); margin-top: 61px; border-radius: 3px; background: #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 13px #b53d1b, 0 2px 0 13px #8f2f14, 0 44px 60px 0 rgb(var(--shade) / 0.36), 0 14px 22px 8px rgb(var(--shade) / 0.18); }
 /* The gutter lies over both pages, folded sheets and all. */
 .book::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, transparent calc(50% - 96px), rgb(var(--shade) / 0.05) calc(50% - 46px), rgb(var(--shade) / 0.13) calc(50% - 12px), rgb(var(--shade) / 0.34) 50%, rgb(var(--shade) / 0.11) calc(50% + 12px), rgb(var(--shade) / 0.04) calc(50% + 40px), transparent calc(50% + 84px)); }
 

@@ -52,9 +52,9 @@ function linked(book: BookGraph, width: number, leaf: number, narrow: boolean): 
   rows.forEach((row, r) => {
     const step = Math.min(width / row.length, narrow ? width / 2 : leaf + 74);
     row.forEach((id, i) => {
-      const off = row.length === 1 ? (r % 2 ? 1 : -1) * (narrow ? 26 : 54) : (i - (row.length - 1) / 2) * step;
-      // The outer leaves of a row hang a little, as they would on a crown.
-      const hang = narrow ? (i % 2) * 12 : Math.min(26, (off / width) ** 2 * 190) + (i % 2) * 7;
+      const off = (i - (row.length - 1) / 2) * step;
+      // The outer leaves of a row hang a little, as they would on a crown, and the same on both sides.
+      const hang = narrow ? 0 : Math.min(26, (off / width) ** 2 * 190);
       spots.set(id, [width / 2 + off, height - TRUNK - r * (TALL + gap) - TALL / 2 + hang]);
     });
   });
@@ -76,21 +76,19 @@ function linked(book: BookGraph, width: number, leaf: number, narrow: boolean): 
   return finish(width, height, leaf, spots, grown);
 }
 
-/** Three or so boughs from one trunk, each carrying the ideas of its part, two on either side. */
+/** Three or so boughs from one trunk, each carrying the ideas of its part in level pairs, so the crown is the same on both sides. */
 function boughs(groups: string[][], width: number, leaf: number): Tree {
   const room = width / groups.length;
   const most = Math.max(...groups.map((g) => g.length));
-  const rise = 64;
-  const height = TRUNK + 62 + most * rise + TALL;
+  const rise = 118;
+  const height = TRUNK + 62 + Math.ceil(most / 2) * rise + TALL;
   const spots = new Map<string, Point>();
   const grown = groups.flatMap((ids, g) => {
     const x = room * (g + 0.5);
     const outer = groups.length > 1 ? Math.abs(g - (groups.length - 1) / 2) / ((groups.length - 1) / 2) : 0;
     const foot = height - TRUNK - 66 + outer * 26;
-    const side = g % 2 ? -1 : 1;
-    ids.forEach((id, i) => spots.set(id, [x + (i % 2 ? 1 : -1) * side * (leaf / 2 + 17), foot - i * rise]));
-    const last = (ids.length % 2 ? -1 : 1) * side;
-    const line = bend([width / 2, height], [x + last * 26, foot - (ids.length - 1) * rise + 12], STEM);
+    ids.forEach((id, i) => spots.set(id, [x + paired(i, ids.length) * (leaf / 2 + 17), foot - Math.floor(i / 2) * rise]));
+    const line = bend([width / 2, height], [x, foot - Math.floor((ids.length - 1) / 2) * rise + 12], STEM);
     const main = { from: null, tip: ids[ids.length - 1], thick: 9, line, bough: ids };
     const twigs = ids.map((id, i) => {
       const to = spots.get(id) as Point;
@@ -102,13 +100,16 @@ function boughs(groups: string[][], width: number, leaf: number): Tree {
   return finish(width, height, leaf, spots, grown);
 }
 
+/** Which side of its bough a leaf is on. The odd one out sits at the tip. */
+const paired = (i: number, count: number) => (i === count - 1 && count % 2 ? 0 : i % 2 ? 1 : -1);
+
 /** One stem with a leaf on either side, for a phone or a chapter with many parts. */
 function climbing(ids: string[], width: number, leaf: number): Tree {
-  const rise = 56;
-  const height = TRUNK + ids.length * rise + TALL;
-  const spots = new Map<string, Point>(ids.map((id, i) => [id, [width / 2 + (i % 2 ? 1 : -1) * (leaf / 2 + 20), height - TRUNK - i * rise - TALL / 2 + 10]]));
-  const top = height - TRUNK - (ids.length - 1) * rise - 8;
-  const stem = bend([width / 2, height], [width / 2 + (ids.length % 2 ? -18 : 18), top], STEM);
+  const rise = 112;
+  const rows = Math.ceil(ids.length / 2);
+  const height = TRUNK + rows * rise + 20;
+  const spots = new Map<string, Point>(ids.map((id, i) => [id, [width / 2 + paired(i, ids.length) * (leaf / 2 + 20), height - TRUNK - Math.floor(i / 2) * rise - TALL / 2 + 10]]));
+  const stem = bend([width / 2, height], [width / 2, height - TRUNK - (rows - 1) * rise - TALL / 2 - 10], STEM);
   const grown = [
     { from: null, tip: ids[ids.length - 1], thick: 10, line: stem },
     ...ids.map((id) => {
@@ -133,7 +134,7 @@ function finish(width: number, height: number, leaf: number, spots: Map<string, 
   );
   return {
     width, height, leaf, sprigs,
-    leaves: [...spots].map(([id, [x, y]], i) => ({ id, x, y, tilt: [-1.6, 1.1, -0.6, 1.8, 0.4][i % 5] })),
+    leaves: [...spots].map(([id, [x, y]]) => ({ id, x, y, tilt: Math.sign(Math.round(x - width / 2)) * 1.2 })),
     branches: grown.map(({ from, tip, thick, line }, i) => ({ key: `${from ?? "trunk"}-${tip}-${i}`, from, tip, shape: taper(line.d, line.stem ? Math.max(thick, 10) + 7 : thick, Math.max(2, thick * 0.5)) })),
   };
 }

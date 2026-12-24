@@ -30,7 +30,7 @@
 .wood > path[data-lit] { fill: var(--wood-lit); }
 
 /* A leaf is one sheet of paper, pointed at two ends and creased from point to point. */
-.leaf { position: relative; display: grid; align-content: center; justify-items: center; gap: 3px; width: 100%; min-height: 78px; padding: 13px 22px 14px; border-radius: 3px 74px 3px 74px / 3px 56px 3px 56px; text-align: center; color: var(--on); background: linear-gradient(to top right, var(--deep) calc(50% - 0.4px), var(--leaf) calc(50% + 0.4px)); box-shadow: 0 0 0 0.6px rgb(var(--shade) / 0.34), 0 2px 3px rgb(var(--shade) / 0.18), -5px 12px 18px -8px rgb(var(--shade) / 0.42); rotate: var(--tilt); transform-origin: 100% 100%; transition: transform 520ms var(--soft), box-shadow 520ms var(--soft), opacity 420ms var(--soft); }
+.leaf { position: relative; display: grid; align-content: center; justify-items: center; gap: 3px; width: 100%; min-height: 92px; padding: 13px 22px 14px; border-radius: 3px 74px 3px 74px / 3px 56px 3px 56px; text-align: center; color: var(--on); background: linear-gradient(to top right, var(--deep) calc(50% - 0.4px), var(--leaf) calc(50% + 0.4px)); box-shadow: 0 0 0 0.6px rgb(var(--shade) / 0.34), 0 2px 3px rgb(var(--shade) / 0.18), -5px 12px 18px -8px rgb(var(--shade) / 0.42); rotate: var(--tilt); transform-origin: 100% 100%; transition: transform 520ms var(--soft), box-shadow 520ms var(--soft), opacity 420ms var(--soft); }
 .leaf[data-side="right"] { border-radius: 74px 3px 74px 3px / 56px 3px 56px 3px; background: linear-gradient(to top left, var(--deep) calc(50% - 0.4px), var(--leaf) calc(50% + 0.4px)); transform-origin: 0 100%; }
 .leaf strong { font: 400 18px/1.17 var(--book); letter-spacing: -0.012em; text-wrap: balance; overflow-wrap: break-word; }
 .leaf strong:lang(hi) { font-size: 16.5px; line-height: 1.42; letter-spacing: 0; }
@@ -63,7 +63,7 @@
 
 @media (max-width: 760px) {
   .tree { margin-top: 24px; }
-  .leaf { padding: 10px 14px 11px; }
+  .leaf { min-height: 82px; padding: 10px 14px 11px; }
   .leaf strong { font-size: 16.5px; }
   .book { height: 120px; }
 }

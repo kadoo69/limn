@@ -1,9 +1,10 @@
-.home { position: relative; overflow: clip; }
+/* Everything on Home hangs on one centre line. The wide things run from edge to edge, the books are 1136 across, and the same gap parts every section. */
+.home { --gap: clamp(88px, 11vw, 160px); position: relative; overflow: clip; }
 .home > main { position: relative; }
 .home > .sunrise { position: absolute; inset: 0 0 auto; height: 940px; opacity: 0.5; }
 .links { display: flex; gap: 26px; margin-left: auto; }
-.home h2 { font: 300 clamp(38px, 4.2vw, 60px)/1.04 var(--book); letter-spacing: -0.032em; }
-.home h2 + p { margin-top: 18px; max-width: 30em; font-size: 18px; line-height: 1.55; color: var(--ink-soft); }
+.home h2 { font: 300 clamp(38px, 4.2vw, 60px)/1.04 var(--book); letter-spacing: -0.032em; text-align: center; text-wrap: balance; }
+.home h2 + p { margin: 18px auto 0; max-width: 30em; font-size: 18px; line-height: 1.55; text-align: center; text-wrap: balance; color: var(--ink-soft); }
 /* The books stand right under the page they answer on, so a tall screen and a short one both show them. */
 .shelf { padding: 40px var(--edge) 0; scroll-margin-top: 60px; }
 .shelf > div:last-child { display: grid; justify-items: center; margin-top: 118px; text-align: center; }
@@ -21,7 +22,7 @@
   .home > header:has(.carry) .links { display: none; }
   .links { gap: 20px; }
   .shelf { padding-top: 0; }
-  .shelf > div:last-child { justify-items: start; margin-top: 0; text-align: left; }
+  .shelf > div:last-child { margin-top: 0; }
   .carry { margin-left: auto; padding: 0; border: 0; }
   .carry > span { max-width: 56vw; font-size: 17px; }
 }

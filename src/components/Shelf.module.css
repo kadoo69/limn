@@ -1,10 +1,10 @@
 /* Books stand side by side on a board cut from paper, wide enough for the row to make room on it. */
 .stand { position: relative; }
-.board { position: absolute; left: max(-1 * var(--edge), -8px); right: max(-1 * var(--edge), -8px); bottom: 0; height: 0; }
+.board { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
 .board i { position: absolute; inset: -7px 0 auto; height: 17px; background: #e6cfb2; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%); }.board::after { content: ""; position: absolute; inset: 10px 0 auto; height: 18px; border-radius: 0 0 3px 3px; background: linear-gradient(#d8b48f 0 1.5px, #c99a74 1.5px); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 16px 22px -8px rgb(var(--shade) / 0.42), 0 40px 44px -26px rgb(var(--shade) / 0.36); }
 .board svg { position: absolute; bottom: -3px; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 3px 5px rgb(var(--shade) / 0.26)); }
-.plant { left: 26px; width: 108px; }
-.cup { right: 22px; width: 92px; }
+.plant { left: 24px; width: 108px; }
+.cup { right: 24px; width: 92px; }
 .shelf { --book-height: clamp(320px, 27.5vw, 400px); position: relative; display: flex; align-items: flex-end; justify-content: safe center; gap: clamp(5px, 0.7vw, 11px); }
 .shelf li { position: relative; z-index: var(--near); flex: none; transition: transform 700ms var(--soft); }
 .shelf a { display: block; border-radius: 4px; }

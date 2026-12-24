@@ -1,6 +1,4 @@
-.stories { padding: clamp(90px, 11vw, 160px) var(--edge) 0; }
-.stories header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25em); align-items: end; gap: 16px 48px; }
-.stories header p { font-size: 18px; line-height: 1.55; color: var(--ink-soft); }
+.stories { padding: var(--gap) var(--edge) 0; }
 .stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px clamp(24px, 3.4vw, 52px); margin-top: clamp(20px, 3vw, 44px); }
 .stories li > * { display: grid; justify-items: center; border-radius: 8px; text-align: center; }
 .stories strong { margin-top: 6px; font: 400 26px/1.25 var(--book); letter-spacing: -0.015em; }
@@ -19,6 +17,6 @@
 .slot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 3px 5px rgb(var(--shade) / 0.26)); }
 
 @media (max-width: 760px) {
-  .stories header, .stories ul { grid-template-columns: minmax(0, 1fr); }
+  .stories ul { grid-template-columns: minmax(0, 1fr); }
   .stories ul { gap: 40px; }
 }

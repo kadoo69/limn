@@ -22,7 +22,7 @@ export function Leaves({ book, reader, state }: { book: BookGraph; reader: Reade
     return Math.min(19, Math.sqrt(room / (letters * 0.6)));
   }, [pages]);
   return (
-    <ol className="leaves" aria-label={t.leaves} data-marked={marks !== null} data-reading={state.busy === "weighing"} style={{ "--print": `${print}px` } as CSSProperties}>
+    <ol className="leaves" aria-label={t.leaves} data-marked={marks !== null} data-reading={state.busy === "weighing"} style={{ "--print": `${print}px`, "--n": pages.length } as CSSProperties}>
       {pages.map(([page, own], i) => {
         const found = own.flatMap((b) => marks?.get(b.key)?.mark ?? []);
         const says = [found.includes("against") && t.youTwoDisagree, found.length > 0 && found.every((m) => m === "known") && t.youKnowThis].filter(Boolean);

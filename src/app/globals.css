@@ -214,7 +214,7 @@ summary::-webkit-details-marker { display: none; }
 .home h2 { font: 300 clamp(30px, 3.100vw, 42px)/1.08 var(--book); letter-spacing: -0.025em; }
 
 
-#add { padding: clamp(96px, 13vw, 168px) var(--edge) 0; }
+#add { padding: var(--gap, 96px) var(--edge) 0; }
 .resume-paste input, .copy-by-hand textarea, .note-ask input {
   width: 100%; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--line); border-radius: 0; background-color: transparent; font: 400 20px/1.4 var(--book); color: var(--ink); transition: border-color 200ms;
 }
@@ -242,7 +242,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 /* Contents */
 [data-phase="contents"] .desk, [data-phase="finish"] .desk { max-width: calc(860px + 2 * var(--edge)); padding-bottom: 120px; }
 [data-phase="contents"] .desk { max-width: calc(1080px + 2 * var(--edge)); }
-.opening { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(36px, 6vw, 76px); padding: clamp(28px, 6vh, 72px) 0 clamp(48px, 8vh, 84px); }
+.opening { display: grid; grid-template-columns: auto minmax(0, max-content); align-items: center; justify-content: center; gap: clamp(36px, 6vw, 76px); padding: clamp(28px, 6vh, 72px) 0 clamp(48px, 8vh, 84px); }
 .opening h1 { font: 300 clamp(40px, 4.200vw, 58px)/1.04 var(--book); letter-spacing: -0.03em; text-wrap: balance; }
 .opening h1:not(:lang(en)) { font-size: clamp(32px, 3.400vw, 44px); line-height: 1.4; }
 .byline { margin: 14px 0 0; font: italic 400 19px/1.4 var(--book); color: var(--ink-soft); }
@@ -273,8 +273,9 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .marks i[data-disputed="true"] { background: var(--level-0); box-shadow: inset 0 0 0 2px var(--pen); }
 .topic-ask { font-size: 15px; font-weight: 400; color: var(--ink-soft); }
 .topic-ask:hover { color: var(--ink); }
-.opening-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 26px; margin-top: clamp(90px, 10vw, 130px); padding-top: 18px; border-top: 1px solid var(--hair); }
-.opening-end > details[open] { flex-basis: 100%; }
+.opening-end { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 26px; margin-top: clamp(90px, 10vw, 130px); padding-top: 18px; border-top: 1px solid var(--hair); }
+.opening-end > details:last-child:not([open]) { justify-self: end; }
+.opening-end > details[open] { grid-column: 1 / -1; }
 .opening-end > div { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .opening-end .link { font-size: 15px; font-weight: 400; }
 
@@ -315,12 +316,18 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 [data-focus] [data-far="4"] { opacity: 0.46; }
 [data-focus] [data-far="0"] [data-part]:not([data-lit]) { color: color-mix(in srgb, var(--ink) 62%, var(--paper)); }
 /* The pages of the chapter, small, with their real words on them. */
-.leaves { --spill: calc(50vw - 50% - 8px); display: flex; gap: 14px; margin-right: calc(-1 * var(--spill)); padding: 6px var(--edge) 18px 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+/* The row runs from one edge of the column to the other: each page is cut as wide as the count allows. */
+.leaves { --w: 101; display: flex; justify-content: safe center; gap: 14px; margin-inline: calc(-1 * var(--edge)); padding: 6px var(--edge) 18px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+@media (min-width: 1200px) {
+  .leaves { --w: clamp(70, 1094 / var(--n) - 14, 143); }
+  /* The turned book fills less than its box, so the pair is centred on what is seen. */
+  .opening .held-book { margin-right: -36px; }
+}
 .leaves li { flex: 0 0 auto; display: grid; justify-items: center; gap: 8px; scroll-snap-align: center; }
 .leaves small { font: italic 400 15px/1 var(--book); color: var(--ink-soft); }
-.leaf { position: relative; display: block; width: 101px; height: 144px; overflow: hidden; border-radius: 1px 3px 3px 1px; background: linear-gradient(90deg, rgb(var(--shade) / 0.1), transparent 9%), var(--sheet); box-shadow: 0 1px 1.500px rgb(var(--shade) / 0.14), 0 12px 22px -14px rgb(var(--shade) / 0.4); transition: transform 420ms var(--soft), box-shadow 420ms var(--soft); }
+.leaf { position: relative; display: block; width: calc(var(--w) * 1px); height: calc(var(--w) * 1.4286px); overflow: hidden; border-radius: 1px 3px 3px 1px; background: linear-gradient(90deg, rgb(var(--shade) / 0.1), transparent 9%), var(--sheet); box-shadow: 0 1px 1.500px rgb(var(--shade) / 0.14), 0 12px 22px -14px rgb(var(--shade) / 0.4); transition: transform 420ms var(--soft), box-shadow 420ms var(--soft); }
 .leaf:hover, .leaf:focus-visible { transform: translateY(-6px); box-shadow: 0 1px 2px rgb(var(--shade) / 0.14), 0 24px 30px -18px rgb(var(--shade) / 0.5); }
-.leaf-sheet { position: absolute; inset: 0 auto auto 0; display: block; width: 560px; height: 800px; padding: 52px; transform: scale(0.18); transform-origin: 0 0; text-align: left; font: 400 var(--print)/1.42 var(--book); }
+.leaf-sheet { position: absolute; inset: 0 auto auto 0; display: block; width: 560px; height: 800px; padding: 52px; transform: scale(calc(var(--w) / 560)); transform-origin: 0 0; text-align: left; font: 400 var(--print)/1.42 var(--book); }
 .leaf-sheet > span { display: block; margin-bottom: 0.7em; color: color-mix(in srgb, var(--ink) 62%, var(--sheet)); transition: color 700ms var(--soft) calc(var(--i) * 80ms); }
 .leaf-sheet > [data-kind="heading"] { font-size: 1.300em; line-height: 1.2; }
 /* The marks run through the chapter from the first page to the last. */
@@ -333,20 +340,20 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 @keyframes read-leaf { 0% { opacity: 0; transform: translateY(-60%); } 40%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(60%); } }
 
 /* What the reader already knows, in their own words. */
-.know { padding: 30px 0 clamp(40px, 7vh, 72px); }
+.know { padding: 30px 0 clamp(40px, 7vh, 72px); text-align: center; }
 .know h2, .still h2 { font: 300 clamp(26px, 2.600vw, 34px)/1.14 var(--book); letter-spacing: -0.024em; }
 .know-how { margin-top: 8px; color: var(--ink-soft); }
-.know-field { display: flex; align-items: center; gap: 22px; margin-top: 18px; padding: 10px 0; border-bottom: 1px solid var(--line); transition: border-color 200ms; }
+.know-field { display: flex; align-items: center; gap: 22px; max-width: 760px; margin: 18px auto 0; padding: 10px 0; text-align: left; border-bottom: 1px solid var(--line); transition: border-color 200ms; }
 .know-field:has(textarea:focus) { border-color: var(--light); }
 .know-field textarea, .know-field > p { flex: 1; min-width: 0; padding: 4px 0; font: 400 20px/1.42 var(--book); color: var(--ink); background: none; resize: none; field-sizing: content; min-height: 34px; max-height: 40dvh; }
 .know-field textarea:focus { outline: none; }
 .know-field textarea::placeholder { color: var(--ink-soft); font-style: italic; }
 .know-field > p[data-heard="false"] { color: var(--ink-soft); }
 .know-notice { margin-top: 12px; color: var(--pen); font-size: 15px; }
-.know-counts { display: flex; flex-wrap: wrap; gap: 4px 34px; font: 300 clamp(24px, 2.400vw, 32px)/1.25 var(--book); letter-spacing: -0.02em; }
+.know-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 34px; font: 300 clamp(24px, 2.400vw, 32px)/1.25 var(--book); letter-spacing: -0.02em; }
 .know-counts [data-mark="known"] { color: var(--ink-soft); }
 .know-counts [data-mark="against"], .part-says[data-mark="against"] { color: var(--pen); }
-.know-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; margin-top: 20px; }
+.know-ways { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 26px; margin-top: 20px; }
 .part-says { font-size: 15px; color: var(--ink); }
 .part-says[data-mark="known"] { color: var(--ink-soft); }
 
@@ -378,7 +385,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 
 [data-lit-lamp="true"] { color: var(--light); }
 .know-try { margin-top: 14px; color: var(--ink-soft); }
-.know-try button { display: inline; min-height: 0; font: italic 400 18px/1.5 var(--book); text-align: left; color: var(--ink); background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; transition: color 200ms; }
+.know-try button { display: inline; min-height: 0; font: italic 400 18px/1.5 var(--book); color: var(--ink); background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; transition: color 200ms; }
 .know-try button:hover { color: var(--pen); }
 
 /* The pool of light. One big still picture that only slides, so it costs nothing to move. */
@@ -824,7 +831,8 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .note { margin-inline: -8px; padding: 20px; }
   .page-end .press { justify-content: center; min-height: 52px; }
   .page-end > div .press { width: 100%; }
-  .leaves { margin: 0 calc(-1 * var(--edge)); padding-left: var(--edge); }
+  .opening-end { grid-template-columns: auto auto; justify-content: space-between; }
+  .opening-end > div { grid-column: 1 / -1; justify-content: space-between; }
   .know-field { flex-wrap: wrap; gap: 10px 16px; }
   .know-field textarea { flex-basis: 100%; order: -1; }
   .know-field .press { margin-left: auto; }

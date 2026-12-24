@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className={s.footer}>
       <div className={s.land} aria-hidden="true">
-        <Layer className={s.sun}><circle cx="420" cy="150" r="78" fill="#cf4419" /><circle cx="420" cy="150" r="97" fill="none" stroke="#d39d7a" strokeWidth="2" strokeDasharray="2 10" strokeLinecap="round" /></Layer>
+        <Layer className={s.sun}><circle cx="324" cy="150" r="78" fill="#cf4419" /><circle cx="324" cy="150" r="97" fill="none" stroke="#d39d7a" strokeWidth="2" strokeDasharray="2 10" strokeLinecap="round" /></Layer>
         <Layer className={s.far}><path fill="#ecd9bf" d="M0 206C150 150 300 160 470 204C620 128 800 106 980 172C1140 126 1300 142 1440 186V345H0Z" /></Layer>
         <Layer className={s.middle}><path fill="#d39d7a" d="M0 236C190 184 380 226 560 246C760 184 940 208 1100 236C1240 196 1360 206 1440 226V345H0Z" /></Layer>
         <Layer className={s.near}>
