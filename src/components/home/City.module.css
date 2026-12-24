@@ -1,0 +1,21 @@
+/* The last thing on the way: small, far off, on the centre line. Measured like the land it stands in. */
+.city { position: absolute; left: 50%; top: calc(2018 * var(--k)); width: 0; }
+.city a { position: absolute; left: calc(-350 * var(--k)); width: calc(700 * var(--k)); display: grid; justify-items: center; border-radius: 8px; color: #fbe9d2; }
+.picture { position: relative; display: block; width: 100%; }
+.picture img { display: block; width: 100%; height: auto; }
+.picture i { position: absolute; }
+.picture i::before { content: ""; position: absolute; inset: -190% -210%; background: radial-gradient(closest-side, rgb(255 166 92 / 0.62), rgb(255 146 72 / 0.2) 48%, transparent); opacity: var(--glow); }
+.picture i::after { content: ""; position: absolute; inset: 0; background: var(--lit) var(--at) / var(--size) no-repeat; opacity: var(--glow); }
+/* A single window has to be seen from far away. */
+.picture i[data-alone="true"]::before { inset: -420% -480%; background: radial-gradient(closest-side, rgb(255 178 104 / 0.8), rgb(255 146 72 / 0.3) 34%, rgb(255 146 72 / 0.08) 64%, transparent); }
+.words { position: relative; display: grid; justify-items: center; gap: 10px; margin-top: calc(132 * var(--k)); text-align: center; }
+.words strong { font: 300 max(calc(40 * var(--k)), 30px)/1.14 var(--book); letter-spacing: -0.026em; white-space: nowrap; }
+.words b { font: 500 16px/1.6 var(--ui); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--soft); }
+.words b::after { content: "\2192"; margin-left: 0.4em; font-weight: 400; }
+.city a:hover b, .city a:focus-visible b { background-size: 100% 1px; }
+@media (max-width: 700px) {
+  .city { top: calc(1846 * var(--k)); }
+  .city a { left: calc(-175 * var(--k)); width: calc(350 * var(--k)); }
+  .words { margin-top: calc(76 * var(--k)); }
+  .words strong { max-width: 11em; white-space: normal; text-wrap: balance; }
+}

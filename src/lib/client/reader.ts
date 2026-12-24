@@ -20,7 +20,8 @@ import { keepKnown, markBlocks, readKnown } from "./known";
 import { MapMotion } from "./mapMotion";
 import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
-import { keepStop, lastTime, nodesOf, planSkip, readStop } from "./readOn";
+import { forgetLast, keepLast } from "./lastRead";
+import { keepStop, lastTime, lineAt, nodesOf, planSkip, pullOf, readStop } from "./readOn";
 import { springs } from "./springs";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
@@ -149,11 +150,12 @@ export class Reader {
     this.dispatch({ type: "guesses", guesses: margins.guesses });
     const asked = new URLSearchParams(location.search);
     const at = asked.get("at");
-    if (at !== null || asked.has("start")) history.replaceState(history.state, "", location.pathname);
+    if (at !== null || asked.has("start") || asked.has("on")) history.replaceState(history.state, "", location.pathname);
     // The line that answered a belief on Home, or "Start" on a chapter that was just added.
     const { belief } = this.state;
     if (at && nodeById(this.book, at)) this.openAt(at, belief?.kind === "against" && belief.line.nodeId === at ? "red" : "ink");
-    else if (asked.has("start")) {
+    else if (asked.has("on") && this.state.stopped) this.carryOn();
+    else if (asked.has("start") || asked.has("on")) {
       const first = this.state.phase === "contents" ? this.upcoming() : null;
       if (first) this.read(first.topic.id);
     }
@@ -600,11 +602,31 @@ export class Reader {
     const { phase, part } = this.state;
     if (phase !== "reading" || !this.chapterEl || window.scrollY < 80) return;
     const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? Infinity;
-    if (end < window.innerHeight * 0.8) return keepStop(this.book.id, null);
+    if (end < window.innerHeight * 0.8) {
+      keepStop(this.book.id, null);
+      return this.keepNext();
+    }
     const lines = [...this.chapterEl.querySelectorAll<HTMLElement>("[data-sentence]")];
     const sentence = lines.find((l) => l.getBoundingClientRect().top > window.innerHeight * 0.2)?.dataset.sentence;
-    if (sentence) keepStop(this.book.id, { part, sentence });
+    if (!sentence) return;
+    keepStop(this.book.id, { part, sentence });
+    const found = lineAt(this.parts, sentence);
+    if (found) this.keepLine(found.line, found.page, false);
   };
+
+  /** Home shows this line to somebody who comes back. */
+  private keepLine(line: string, page: number, next: boolean) {
+    const { id, title, author, language } = this.book;
+    keepLast({ bookId: id, title, author: author ?? "", lang: language, line, page, next });
+  }
+
+  /** A part was read to its end, so what waits is a line from the next one. */
+  private keepNext() {
+    const next = this.partAfter();
+    const pull = next && pullOf(this.book, this.parts, next);
+    if (pull) this.keepLine(pull.verbatimPassage, pull.pageNumber ?? next.topic.page, true);
+    else forgetLast(this.book.id);
+  }
 
   /** Opens the book at the sentence the reader stopped at. */
   carryOn = () => {

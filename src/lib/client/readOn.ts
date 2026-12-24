@@ -59,14 +59,21 @@ export function lastTime(book: BookGraph, parts: Part[], kept: unknown): LastTim
   const { part, sentence } = (kept ?? {}) as Partial<Stop>;
   if (typeof sentence !== "string" || (part !== null && typeof part !== "string")) return null;
   if (part !== null && !parts.some((p) => p.topic.id === part)) return null;
+  const found = lineAt(parts, sentence);
+  if (!found) return null;
+  const { blocks, at, nth, line, page } = found;
+  const before = passed(book, blocks, at, nth).slice(-TOLD).map((n) => n.id);
+  return { part, sentence, before, line, page };
+}
+
+/** The words of one sentence of the page, by the name the page gives it. */
+export function lineAt(parts: Part[], sentence: string) {
   const blocks = parts.flatMap((p) => p.blocks);
   const cut = sentence.lastIndexOf("/");
   const [key, nth] = [sentence.slice(0, cut), Number(sentence.slice(cut + 1))];
   const at = blocks.findIndex((b) => b.rows.flat().some((c) => c.key === key));
   const line = blocks[at]?.rows.flat().find((c) => c.key === key)?.sentences[nth]?.trim();
-  if (!line) return null;
-  const before = passed(book, blocks, at, nth).slice(-TOLD).map((n) => n.id);
-  return { part, sentence, before, line, page: blocks[at].page };
+  return line ? { blocks, at, nth, line, page: blocks[at].page } : null;
 }
 
 /** The ideas printed before one sentence, in book order. */

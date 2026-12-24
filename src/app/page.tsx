@@ -4,13 +4,14 @@ import { Answer } from "@/components/home/Answer";
 import { CarryOn } from "@/components/home/CarryOn";
 import { Footer } from "@/components/home/Close";
 import s from "@/components/home/Home.module.css";
-import { Knows } from "@/components/home/Knows";
-import { Losing } from "@/components/home/Losing";
+import { City } from "@/components/home/City";
+import { Land } from "@/components/home/Land";
+import { Ribbon } from "@/components/home/Ribbon";
 import { Stories } from "@/components/home/Stories";
 import { Shelf } from "@/components/Shelf";
 import { Wordmark } from "@/components/Wordmark";
 import { BRAND } from "@/lib/brand";
-import type { BookGraph } from "@/lib/types";
+import type { BookGraph, BookLine } from "@/lib/types";
 import { listSamples } from "./read/samples";
 
 const about = "Say something you believe, and a writer answers in the exact words of their book.";
@@ -22,13 +23,21 @@ const outline = (book: BookGraph): BookGraph => ({
   nodes: book.nodes.map((n) => ({ ...n, summary: "", keyMechanism: "", commonMisconception: "", verbatimPassage: "", questions: { open: "", narrower: "", devil: "", fresh: "" } })),
 });
 
+/** The first thing anybody reads here: a belief we put to the shelf, and the line it chose. Both are in docs/SHELF-CHECK.md. */
+const FIRST = { said: "Travelling somewhere new will fix how I feel.", bookId: "emerson-self-reliance", nodeId: "travel-cannot-escape" };
+
+function firstLine(samples: BookGraph[]): BookLine | null {
+  const book = samples.find((b) => b.id === FIRST.bookId);
+  const node = book?.nodes.find((n) => n.id === FIRST.nodeId);
+  if (!book || !node) return null;
+  return { bookId: book.id, title: book.title, author: book.author ?? "", year: book.year ?? "", language: book.language, nodeId: node.id, idea: node.title, page: node.pageNumber ?? 1, passage: node.verbatimPassage };
+}
+
 export default async function Home() {
   const samples = await listSamples();
-  const smith = samples.find((b) => b.id === "adam-smith-division-of-labour");
-  const seneca = samples.find((b) => b.id === "seneca-shortness-of-life");
+  const line = firstLine(samples);
   return (
     <div className={s.home}>
-      <div className={`dawn ${s.sunrise}`} aria-hidden="true" />
       <header className="bar">
         <Wordmark />
         <nav className={s.links} aria-label="On this page">
@@ -37,21 +46,21 @@ export default async function Home() {
         <CarryOn outlines={samples.map(outline)} />
       </header>
       <main>
-        <Answer />
-        <section id="shelf" className={s.shelf} aria-labelledby="shelf-title">
-          <Shelf books={samples} />
-          <div>
-            <h2 id="shelf-title">The shelf that answers you.</h2>
-            <p>Each book is a chapter you can finish in one sitting. When one of them has something to say to you, it comes out by itself.</p>
+        <div className={s.room}>
+          <div className={s.desk}>
+            <span className={s.table} aria-hidden="true" />
+            <Answer first={line && { said: FIRST.said, line }} />
           </div>
-        </section>
-        <Stories />
-        {seneca && <Losing book={seneca} />}
-        {smith && <Knows book={smith} />}
-        <section id="add" aria-labelledby="add-title">
-          <h2 id="add-title">Add your own.</h2>
-          <AddChapter />
-        </section>
+          <div className={s.case}>
+            <div className={s.lip} aria-hidden="true" />
+            <section id="shelf" className={`${s.niche} ${s.shelf}`} aria-label="The shelf"><Shelf books={samples} /></section>
+            <div className={s.rail} aria-hidden="true"><p>Take one down.</p></div>
+            <section id="add" className={`${s.niche} ${s.own}`} aria-label="Add your own"><AddChapter /></section>
+            <div className={s.plinth} aria-hidden="true" />
+            <Ribbon className={s.ribbon} />
+          </div>
+        </div>
+        <Land><Stories /><City /></Land>
       </main>
       <Footer />
     </div>

@@ -1,11 +1,37 @@
-.stories { padding: var(--gap) var(--edge) 0; }
-.stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px clamp(24px, 3.4vw, 52px); margin-top: clamp(20px, 3vw, 44px); }
-.stories li > * { display: grid; justify-items: center; border-radius: 8px; text-align: center; }
-.stories strong { margin-top: 6px; font: 400 26px/1.25 var(--book); letter-spacing: -0.015em; }
-.stories strong:lang(hi) { font-size: 25px; line-height: 1.35; letter-spacing: 0; }
-.stories li > * > span:not(.pop) { margin-top: 4px; font-size: 16px; color: var(--ink-soft); }
-.stories em { margin-top: 8px; font: italic 400 18px/1.4 var(--book); background: linear-gradient(var(--pen), var(--pen)) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--soft); }
-.stories a:hover em, .stories a:focus-visible em { background-size: 100% 1px; }
+/* Each story stands on a hill of the picture behind it, so its place is measured the same way: --k is one pixel of a 1440 wide screen. */
+.stories { position: absolute; inset: 0; pointer-events: none; }
+.stories li { position: absolute; left: calc(50% + var(--x) * var(--k)); top: calc(var(--y) * var(--k)); pointer-events: auto; }
+.stories li:nth-child(1) { --x: -590; --y: 398; --size: 500; color: #2e1a14; }
+.stories li:nth-child(2) { --x: 30; --y: 780; --size: 520; color: #2a140c; }
+.stories li:nth-child(3) { --x: -590; --y: 1196; --size: 540; color: #fdeeda; }
+.stories li > * { position: relative; display: block; width: calc(var(--size) * var(--k)); border-radius: 8px; }
+.words { position: absolute; bottom: calc(60 * var(--k)); left: calc(100% + 14 * var(--k)); display: grid; justify-items: start; width: max-content; max-width: calc(330 * var(--k)); }
+.stories li:nth-child(2) .words { bottom: calc(44 * var(--k)); left: auto; right: calc(100% + 14 * var(--k)); justify-items: end; text-align: right; }
+.words strong { font: 300 max(calc(38 * var(--k)), 27px)/1.12 var(--book); letter-spacing: -0.026em; }
+.words strong:lang(hi) { font-size: max(calc(36 * var(--k)), 26px); line-height: 1.4; letter-spacing: 0; }
+.words > span { margin-top: calc(6 * var(--k)); font-size: 16px; opacity: 0.86; }
+/* This hill is in between light and dark, so its small line is not thinned. */
+.stories li:nth-child(2) .words > span { opacity: 1; }
+.words em { margin-top: calc(12 * var(--k)); font: italic 400 19px/1.4 var(--book); }
+.words b { margin-top: calc(14 * var(--k)); font: 500 16px/1.4 var(--ui); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--soft); }
+.stories a .words b::after { content: "\2192"; margin-left: 0.4em; font-weight: 400; }
+.stories a:hover b, .stories a:focus-visible b { background-size: 100% 1px; }
+
+@media (min-width: 701px) and (max-width: 1160px) {
+  .words { max-width: none; }
+  .words em { font-size: 17px; }
+}
+@media (max-width: 700px) {
+  .stories li:nth-child(1) { --x: -183; --y: 225; --size: 330; }
+  .stories li:nth-child(2) { --x: -147; --y: 690; --size: 330; }
+  .stories li:nth-child(3) { --x: -183; --y: 1156; --size: 330; }
+  .words, .stories li:nth-child(2) .words { position: static; max-width: none; width: auto; margin-top: 4px; padding-inline: calc(10 * var(--k)); }
+  .words strong, .words strong:lang(hi) { font-size: 30px; }
+  .words strong:lang(hi) { line-height: 1.3; }
+  .words > span { margin-top: 2px; }
+  .words em { max-width: 15em; text-wrap: balance; margin-top: 6px; font-size: 18px; }
+  .words b { margin-top: 8px; }
+}
 
 /* One spread, seen from a little above. */
 .pop { --deep: 52cqw; container-type: inline-size; display: block; width: 100%; aspect-ratio: 1 / 0.94; perspective: 1300px; perspective-origin: 50% 24%; }
@@ -14,9 +40,6 @@
 .pop { position: relative; transform-style: flat; }
 .floor { position: absolute; left: -5%; right: -5%; bottom: -2px; height: calc(var(--deep) * 1.08); transform: translateZ(3cqw) rotateX(90deg); transform-origin: 50% 100%; border-radius: 4px; background: linear-gradient(90deg, transparent calc(50% - 7cqw), rgb(var(--shade) / 0.12) calc(50% - 1cqw), rgb(var(--shade) / 0.36) 50%, rgb(var(--shade) / 0.12) calc(50% + 1cqw), transparent calc(50% + 7cqw)), linear-gradient(rgb(var(--shade) / 0.2), transparent 74%), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 11px #b53d1b, 0 24px 40px 10px rgb(var(--shade) / 0.34); }
 .slot { position: absolute; inset: 0; }
-.slot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 3px 5px rgb(var(--shade) / 0.26)); }
+/* The pictures are wider than the drawings in them, because their shadows are in them too. */
+.slot img { position: absolute; left: -6%; top: -14.667%; width: 112%; max-width: none; height: 117.333%; transform-origin: 50% 97.727%; }
 
-@media (max-width: 760px) {
-  .stories ul { grid-template-columns: minmax(0, 1fr); }
-  .stories ul { gap: 40px; }
-}

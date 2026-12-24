@@ -1,0 +1,50 @@
+/* One picture from the window to the city. Everything in it is measured in --k, one pixel of a 1440 wide screen, so it keeps its shape on any of them. */
+.land { content-visibility: auto; position: relative; height: calc(2846 * var(--k)); overflow: clip; color: #2e1a14; background: linear-gradient(#fdeccb 0, #fbdfb4 calc(260 * var(--k)), #f6cd99 calc(560 * var(--k)), #1d0d0d calc(1640 * var(--k)), #1d0d0d calc(1986 * var(--k)), #2c150c calc(2416 * var(--k)), #1a0c07 calc(2676 * var(--k))); }
+.sky { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; }
+.sky > * { position: absolute; }
+.range, .hills { left: calc(-1000 * var(--k)); width: calc(2000 * var(--k)); max-width: none; height: auto; }
+.range { top: calc(250 * var(--k)); }
+.hills { top: calc(240 * var(--k) + var(--at) * 542 * var(--k) - var(--at) * 0.6px); }
+.window { top: -1px; left: calc(-1280 * var(--k)); width: calc(2560 * var(--k)); height: calc(660 * var(--k)); }
+.wall { fill: var(--wall-foot); }
+.way { top: 0; left: calc(-720 * var(--k)); width: calc(1440 * var(--k)); height: calc(2760 * var(--k)); overflow: visible; }
+.wayPhone, .hillsPhone { display: none; }
+.stitches { fill: none; stroke: #f3a177; stroke-opacity: 0.55; stroke-width: 1; }
+.shade { fill: rgb(56 18 6); fill-opacity: 0.16; }
+
+/* The sun and the moon are rings of paper, one before the other. */
+.sun, .moon { width: 0; height: 0; }
+.sun { top: calc(330 * var(--k)); left: calc(300 * var(--k)); }
+.moon { top: calc(2202 * var(--k)); left: 0; }
+.sun i, .moon i { --r: var(--big); position: absolute; width: calc(var(--r) * 2 * var(--k)); height: calc(var(--r) * 2 * var(--k)); left: calc(var(--r) * -1 * var(--k)); top: calc(var(--r) * -1 * var(--k)); border-radius: 50%; }
+.sun i:nth-child(1) { --big: 178; background: #fbd8a8; }
+.sun i:nth-child(2) { --big: 142; background: #f8bf86; }
+.sun i:nth-child(3) { --big: 102; background: #d9481c; }
+.moon i:nth-child(1) { --big: 190; background: #351a0f; }
+.moon i:nth-child(2) { --big: 152; background: #4d2817; }
+.moon i:nth-child(3) { --big: 112; background: #dfae82; }
+
+/* The sun goes down behind the hills as the page is read, and the far hills stay behind a little. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .land { view-timeline: --land block; }
+    .sun, .range { animation: sink linear both; animation-timeline: --land; animation-range: entry 0% entry 100%; }
+    .sun { --from: -60; --to: 64; }
+    .range { --from: 40; --to: -14; }
+    @media (max-width: 700px) { .sun { --from: -24; --to: 26; } .range { --from: 12; --to: -5; } }
+    @keyframes sink { from { transform: translateY(calc(var(--from) * var(--k))); } to { transform: translateY(calc(var(--to) * var(--k))); } }
+  }
+}
+
+/* A phone looks at the same place through a window of its own shape. --k is one pixel of a 390 wide screen here. */
+@media (max-width: 700px) {
+  .land { height: calc(2330 * var(--k)); background: linear-gradient(#fdeccb 0, #fbdfb4 calc(150 * var(--k)), #f6cd99 calc(300 * var(--k)), #1d0d0d calc(1600 * var(--k)), #1d0d0d calc(1770 * var(--k)), #2c150c calc(2040 * var(--k)), #1a0c07 calc(2240 * var(--k))); }
+  .hills, .way { display: none; }
+  .hillsPhone { display: block; left: calc(-260 * var(--k)); top: calc(150 * var(--k) + var(--at) * 805 * var(--k) - var(--at) * 0.6px); width: calc(520 * var(--k)); max-width: none; height: auto; }
+  .wayPhone { display: block; top: 0; left: calc(-195 * var(--k)); width: calc(390 * var(--k)); height: calc(2300 * var(--k)); overflow: visible; }
+  .range { top: calc(84 * var(--k)); left: calc(-460 * var(--k)); width: calc(900 * var(--k)); }
+  .window { left: calc(-270 * var(--k)); width: calc(540 * var(--k)); height: calc(300 * var(--k)); }
+  .sun { top: calc(130 * var(--k)); left: calc(60 * var(--k)); }
+  .moon { top: calc(1950 * var(--k)); }
+  .sun i, .moon i { --r: calc(var(--big) * 0.5); }
+}

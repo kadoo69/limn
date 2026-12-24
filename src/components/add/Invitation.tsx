@@ -27,8 +27,8 @@ export function Invitation({ state, over, live }: { state: AddState; over: boole
   return (
     <div className={s.invite}>
       <div className={s.inviteWords}>
-        <h3 className={s.lead}>{over ? <>Let go, <em>and it opens.</em></> : <>Drop a whole book. <em>Pick a chapter.</em></>}</h3>
-        <p>Lecture notes and exam answers work just as well. So do photos of pages, or text you paste.</p>
+        <h3 className={s.lead}>{over ? <>Let go, <em>and it opens.</em></> : <>Lay your own <em>book here.</em></>}</h3>
+        <p>A whole book, a few photos of pages, or text you paste.</p>
         <div className={s.actions}>
           <FileButton className={`press ${s.press}`} disabled={opening}>Choose a file</FileButton>
           <button type="button" className={`link ${s.link}`} disabled={opening} onClick={() => desk.openText("")}>Paste text</button>
@@ -40,7 +40,7 @@ export function Invitation({ state, over, live }: { state: AddState; over: boole
         <p className={s.small}>
           {live === false
             ? "This copy of Limn has no Sarvam key, so it can open a book but cannot read one. The chapters on the shelf work without a key."
-            : "The book stays in this browser. Only the pages you choose go to Sarvam Document AI, which keeps them for 45 days."}
+            : "It stays in this browser. Only the pages you choose go to Sarvam Document AI, which keeps them for 45 days."}
         </p>
       </div>
       <div className={s.leaves} aria-hidden="true" data-over={over} data-opening={opening}>

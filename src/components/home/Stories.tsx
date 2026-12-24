@@ -17,29 +17,25 @@ async function openScenes(): Promise<string[]> {
   return files.filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
 }
 
-/** Three scenes with a part left open. */
+/** Three scenes with a part left open, each standing on its own hill beside the ribbon. */
 export async function Stories() {
   const open = await openScenes();
   return (
-    <section id="stories" className={s.stories} aria-labelledby="stories-title">
-      <header>
-        <h2 id="stories-title">Step into a story.</h2>
-        <p>Take a part and say the lines. The others in the scene speak back, word for word as they were written.</p>
-      </header>
+    <section id="stories" className={s.stories} aria-label="Stories">
       <ul>
         {STORIES.map(({ id, scene, title, lang, from, say }) => {
           const card = (
             <>
               <PopUp scene={scene} />
-              <strong lang={lang}>{title}</strong>
-              <span>{from}</span>
+              <span className={s.words}>
+                <strong lang={lang}>{title}</strong>
+                <span>{from}</span>
+                <em>{say}</em>
+                <b>{open.includes(id) ? "Take a part" : "Opening soon"}</b>
+              </span>
             </>
           );
-          return (
-            <li key={id}>
-              {open.includes(id) ? <Link href={`/play/${id}`}>{card}<em>{say}</em></Link> : <div>{card}<em>Opening soon</em></div>}
-            </li>
-          );
+          return <li key={id}>{open.includes(id) ? <Link href={`/play/${id}`}>{card}</Link> : <div>{card}</div>}</li>;
         })}
       </ul>
     </section>

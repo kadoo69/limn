@@ -7,7 +7,9 @@
 .facet { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(rgb(255 255 255 / 0.28) 1px, transparent 1px 3.6%, var(--line) 3.6% 3.9%, transparent 3.9% 4.8%, var(--line) 4.8% 5.1%, transparent 5.1% 94.9%, var(--line) 94.9% 95.2%, transparent 95.2% 96.1%, var(--line) 96.1% 96.4%, transparent 96.4%), color-mix(in srgb, var(--deep) var(--dark), var(--cloth)); }
 .board { overflow: hidden; border-radius: 1px 4px 4px 1px; transform: translateZ(calc(var(--thick) * 0.5 * var(--u))); }
 .board { background: color-mix(in srgb, var(--deep) 70%, var(--cloth)); }
-/* The cover is only drawn on a book that is coming out. In the row there is a sliver of dark cloth. */
+/* The cover is only laid out and drawn on a book that is coming out. In the row there is a sliver of dark cloth. */
+.board { content-visibility: hidden; transition: content-visibility 500ms allow-discrete; }
+:is(a:hover, a:focus-visible, li[data-out] > a) > .volume .board, .held .board { content-visibility: visible; }
 .board svg { display: block; width: 100%; height: 100%; opacity: 0; visibility: hidden; transition: opacity 500ms var(--soft), visibility 0s 500ms; }
 
 .back { position: absolute; left: calc(var(--thick) * -0.5 * var(--u)); top: 0; width: calc(var(--thick) * var(--u)); height: 100%; padding: calc(11 * var(--u)) 0; display: flex; align-items: center; justify-content: space-between; writing-mode: vertical-rl; white-space: nowrap; color: var(--line); }
@@ -18,7 +20,7 @@
 
 /* Where the book meets the ground: dark and tight at the foot, then gone. */
 .ground { position: absolute; left: -10%; right: -10%; bottom: -5px; height: 10px; border-radius: 50%; background: rgb(var(--shade) / 0.6); filter: blur(5px); transition: opacity 700ms var(--soft); }
-.ground::after { content: ""; position: absolute; inset: 2px -14px -22px; border-radius: 50%; background: rgb(var(--shade) / 0.34); filter: blur(12px); }
+.ground::after { content: ""; position: absolute; inset: 2px -14px -2px; border-radius: 50%; background: rgb(var(--shade) / 0.34); filter: blur(12px); }
 
 /* A book you reach for, or one that answers, slides up and turns until its cover shows. The others that could have spoken only lean out. */
 @media (prefers-reduced-motion: no-preference) {
