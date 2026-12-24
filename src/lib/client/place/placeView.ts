@@ -208,7 +208,9 @@ export class PlaceView {
       make(s.field, box);
       return lights;
     });
-    for (const one of el.querySelectorAll<HTMLElement>(`.${s.light1}, .${s.light2}, .${s.sun}, .${s.climb}`)) one.dataset.follows = "";
+    // The top of the window is only air, whatever stands behind it, so the bar is easy to read until it stands on its own strip.
+    skies.push(make(s.veil, el));
+    for (const one of el.querySelectorAll<HTMLElement>(`.${s.veil}, .${s.light1}, .${s.light2}, .${s.sun}, .${s.climb}`)) one.dataset.follows = "";
     const stand: Stand = { at, el, canvases, skies, alive: true, lamp: lampStore.get() };
     this.dress(stand);
     this.root.append(el);
@@ -223,7 +225,8 @@ export class PlaceView {
     const { sun, moving } = sceneOf(this.bookId, frame, moment);
     const horizon = Math.round(frame.oy + 214 * frame.u);
     stand.skies.forEach((sky, i) => {
-      const [top, middle, low] = airOf(i as Light, stand.lamp).sky;
+      const [top, middle, low] = airOf((i % LIGHTS.length) as Light, stand.lamp).sky;
+      if (i === LIGHTS.length) return void (sky.style.background = `linear-gradient(${top}, ${top}e0 34%, ${top}70 66%, ${top}00)`);
       sky.style.background = `linear-gradient(${top}, ${middle} ${Math.round(horizon * 0.56)}px, ${low} ${horizon}px)`;
     });
     const { style } = stand.el;

@@ -28,6 +28,8 @@
 .light0, .light1 { opacity: 1; }
 .light2 { opacity: 0; }
 
+.veil { position: absolute; inset: 0 0 auto; height: 150px; opacity: 0; }
+
 .sun, .climb { position: absolute; left: 0; top: 0; }
 .sun { transform: translateX(var(--x1)); }
 .climb { transform: translateY(var(--y1)); }
@@ -42,11 +44,15 @@
 @supports (animation-timeline: scroll()) {
   .light1, .light2, .sun, .climb, .piece { animation: day linear both; animation-timeline: scroll(root); will-change: transform; }
   .light1, .light2 { will-change: opacity; }
+  /* Goes as the strip of paper comes in behind the bar, over the same few steps (globals.css, strip). */
+  .veil { animation: lift linear both; animation-timeline: scroll(root); animation-range: 30px 110px; }
+  @media (max-width: 1040px) { .veil { animation-range: 26svh 40svh; } }
   .light2 { animation-name: evening; }
   .sun { animation-name: across; }
   .climb { animation-name: climb; }
   .piece { animation-name: told; }
 }
+@keyframes lift { from { opacity: 1; } to { opacity: 0; } }
 @keyframes day { 0%, 4% { opacity: 0; animation-timing-function: ease-in-out; } 40%, 100% { opacity: 1; } }
 @keyframes evening { 0%, 50% { opacity: 0; animation-timing-function: ease-in-out; } 95%, 100% { opacity: 1; } }
 @keyframes across { from { transform: translateX(var(--x0)); } 50% { transform: translateX(var(--x1)); } to { transform: translateX(var(--x2)); } }

@@ -195,7 +195,7 @@ export function ChapterText({ book, reader, state }: Props) {
       </div>
       {/* The page is cut here. The evening of the place stands in the opening, and the next part lies under it. */}
       <footer className="page-end">
-        <div className="page-gap" aria-hidden="true"><CutEdge down /></div>
+        <div className="page-gap" aria-hidden="true"><span><CutEdge down /></span></div>
         <div className="page-last">
         <CutEdge />
         {next ? (

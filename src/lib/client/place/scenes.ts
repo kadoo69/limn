@@ -76,8 +76,16 @@ class View {
     const line = this.hill(wide ? 484 : 326, 10, 130, 91, -44);
     const [step, h] = grows === "reeds" ? [46, 92] : [34, 46];
     const tufts = (on: (x: number) => number, seed: number, size: number) => this.along(step * size, seed, (x, random) => blades(x, on(x) + 8, h * size * (0.6 + random() * 0.6), grows === "reeds" ? 7 : 6, random));
-    if (!wide) return [{ near: 1, shapes: [this.land("umber", line), { ink: "umber", d: tufts(line, 92, 0.62) }] }];
-    const last = this.hill(654, 14, 150, 93, 34);
+    // On a phone the near ground is seen twice: small in the opening above the page, and whole under its last line.
+    const last = wide ? this.hill(654, 14, 150, 93, 34) : this.hill(this.f.b - 66, 9, 120, 93, 20);
+    if (!wide) {
+      const bank = this.hill(this.f.b - 150, 11, 140, 95, -30);
+      return [
+        { near: 0.9, shapes: [this.land("umber", line), { ink: "umber", d: tufts(line, 92, 0.62) }] },
+        { near: 0.95, shapes: [this.land("umber", bank), { ink: "umber", d: tufts(bank, 96, 1) }] },
+        { near: 1, shapes: [this.land("dark", last), { ink: "dark", d: tufts(last, 94, 1.5) }] },
+      ];
+    }
     return [
       { near: 0.92, shapes: [this.land("umber", line), { ink: "umber", d: tufts(line, 92, 1) }] },
       { near: 1, shapes: [this.land("dark", last), { ink: "dark", d: tufts(last, 94, 1.9) }] },
@@ -85,19 +93,25 @@ class View {
   }
 
   /** Clouds and birds, a few of each, as the moment has them. */
-  sky(low = 70): Sheet[] {
+  sky(low = 70, indoors = false): Sheet[] {
     const random = this.random(5);
     const { l, r, t } = this.f;
-    const clouds = Array.from({ length: this.m.clouds * (this.f.wide ? 2 : 1) }, () => cloud(l + random() * (r - l) * 0.9, Math.max(t + 90, -40) + random() * low, 90 + random() * 130)).join("");
-    const birds = Array.from({ length: this.m.birds }, (_, i) => bird(70 + i * 34 + random() * 26, 52 + random() * 46, 0.42 + random() * 0.34)).join("");
-    return [...(clouds ? [{ near: 0.03, shapes: [{ ink: "cream", d: clouds } as Shape] }] : []), ...(birds ? [{ near: 0.4, shapes: [{ ink: "rust", d: birds } as Shape] }] : [])];
+    // Each has its own stretch of the sky, clear of the edges of the window.
+    const many = this.m.clouds * (this.f.wide ? 2 : 1);
+    const room = (r - l - 40) / Math.max(1, many);
+    const clouds = Array.from({ length: many }, (_, i) => {
+      const w = Math.min(room - 20, 70 + random() * 90);
+      return cloud(l + 24 + room * i + random() * (room - w - 14), Math.max(t + 92, -30) + random() * low, w);
+    }).join("");
+    const birds = Array.from({ length: indoors ? 0 : this.m.birds }, (_, i) => bird(70 + i * 34 + random() * 26, 52 + random() * 46, 0.42 + random() * 0.34)).join("");
+    return [...(clouds ? [{ near: 0.03, shapes: [{ ink: "cloud", d: clouds } as Shape] }] : []), ...(birds ? [{ near: 0.4, shapes: [{ ink: "rust", d: birds } as Shape] }] : [])];
   }
 
   /** The sun comes up behind the thing in the middle, crosses behind the page, and goes down over the far land. */
   sun(r: number, rise: [number, number], horizon: number): Scene["sun"] {
     const { l, r: right, wide } = this.f;
     const x = this.m.flip ? 344 - rise[0] : rise[0];
-    return { r, way: [[x, rise[1]], [wide ? (x + right) / 2 : 172, rise[1] - 62], [wide ? l + (right - l) * 0.64 : 250, horizon - r * (wide ? 1.5 : 0.9)]] };
+    return { r, way: [[x, rise[1]], [wide ? (x + right) / 2 : 172, rise[1] - 62], [wide ? l + (right - l) * 0.64 : 250, horizon - r * (wide ? 1.05 : 0.8)]] };
   }
 }
 
@@ -119,13 +133,13 @@ const pond: Draw = (v) => {
       ...v.sky(),
       sheet(0.12, v.land("sand", far)),
       sheet(0.2, v.land("straw", mid), s("straw", v.along(17, 3, (x, random) => pine(x, mid(x) + 5, 24 + random() * 22)))),
-      sheet(0.3, s("clay", v.along(27, 4, (x, random) => pine(x, 186, 46 + random() * 58 + 60 * v.rise(x), random), v.m.flip ? [28, 128] : [216, 316])), v.land("clay", () => 180)),
+      sheet(0.3, s("clay", v.along(27, 4, (x, random) => pine(x, 198, 58 + random() * 58 + 60 * v.rise(x), random), v.m.flip ? [28, 128] : [216, 316])), v.land("clay", () => 196)),
       field(0.36, s("umber", box(238, 142, 68, 40)), s("rust", "M228 146L272 108L316 146ZM290 104H300V130H290Z"), s("lamp", box(250, 154, 13, 13)), s("cream", box(280, 151, 14, 31))),
       sheet(0.38, v.land("straw", water(184, 5)), s("cream", glint(192, 11))),
       sheet(0.46, v.land("clay", water(214, 6)), s("straw", glint(222, 12))),
       sheet(0.56, v.land("rust", water(262, 8)), s("clay", glint(276, 13))),
       sheet(0.72, v.land("rust", bank)),
-      sheet(0.8, s("umber", v.sides(9, (x, foot, h, _, random) => pine(x, foot, h * 1.12, random)))),
+      sheet(0.8, s("umber", v.sides(9, (x, foot, h, _, random) => pine(x, foot, h * 1.12, random), { step: 104 }))),
       sheet(0.84, v.land("rust", v.hill(v.f.wide ? 446 : 330, 9, 90, 10, 60))),
       ...v.fore("reeds"),
     ],
@@ -163,7 +177,7 @@ const hourglass: Draw = (v) => {
       sheet(0.7, v.land("rust", v.hill(v.f.wide ? 366 : 300, 10, 130, 7, 70)), s("umber", v.sides(8, (x, foot, h) => cypress(x, foot, h), { foot: 540, tall: 400, step: 92, out: 34 }))),
       ...(shafts ? [sheet(0.82, s("clay", shafts), s("rust", hollows))] : []),
       // The low wall of the terrace.
-      sheet(0.94, s("umber", under(l - 60, r + 60, () => rail, v.floor)), s("rust", v.f.wide ? v.along(38, 9, (x) => box(x, rail + 18, 15, 70)) : "")),
+      sheet(0.94, s("umber", under(l - 60, r + 60, () => rail, v.floor)), s("rust", v.f.wide ? Array.from({ length: Math.ceil((r - l) / 30) + 1 }, (_, i) => box(l + i * 30, rail + 18, 13, 70)).join("") : "")),
       ...v.fore("grass"),
     ],
     moving: [
@@ -194,7 +208,7 @@ const torch: Draw = (v) => {
       sheet(0.72, v.land("rust", v.hill(v.f.wide ? 372 : 312, 9, 110, 8, 70)), s("umber", v.sides(9, (x, foot, h, _, random) => tree(x, foot, h, random), { tall: 440, step: 150, foot: 560 }))),
       sheet(0.86, s("umber", crowd(v.f.wide ? 420 : 316, 1.7, 62, 10)), v.land("umber", v.hill(v.f.wide ? 452 : 336, 6, 120, 11))),
       sheet(0.94, s("umber", crowd(v.f.wide ? 500 : 342, 2.3, 92, 12)), v.land("umber", v.hill(v.f.wide ? 536 : 372, 6, 120, 13))),
-      ...(v.f.wide ? [sheet(1, s("dark", crowd(660, 3.3, 134, 14)))] : []),
+      ...(v.f.wide ? [sheet(1, s("dark", crowd(v.f.b - 14, 3.3, 134, 14)))] : []),
     ],
     moving: [{ over: "mid", shapes: [s("red", "M226 52C222 70 240 82 240 102C240 116 230 124 216 124C201 124 192 114 194 98C195 88 203 82 204 70C210 76 211 82 211 86C220 78 218 64 226 52Z"), s("lamp", "M218 88C218 98 226 102 225 111C224 118 220 121 215 121C208 121 205 115 206 109C207 102 215 98 218 88Z")], scale: [0.8, 1.34], about: [216, 122] }],
     sun: v.sun(52, [214, 104], 196),
@@ -214,11 +228,11 @@ const path: Draw = (v) => {
       sheet(0.42, v.land("clay", v.hill(228, 3, 160, 6, 30))),
       field(0.44, s("cream", "M196 226C176 232 150 236 158 246C168 258 236 256 226 276C214 300 120 300 96 372H222C228 326 292 300 284 270C276 246 190 248 196 238C198 234 206 230 204 226Z")),
       field(0.62, s("rust", "M-2600 900V300C-1600 270 -500 300 -190 290C-110 270 -40 262 20 268C64 272 92 300 84 340L66 900ZM310 900L286 344C288 306 310 280 372 272C480 266 700 292 960 280C1500 270 2000 300 2800 290V900Z")),
-      sheet(0.7, v.land("rust", slope), s("umber", v.sides(7, (x, foot, h, _, random) => pine(x, foot, h * 1.1, random), { tall: 460 }))),
+      sheet(0.7, v.land("rust", slope), s("umber", v.sides(7, (x, foot, h, _, random) => pine(x, foot, h * 1.1, random), { tall: 460, step: 104 }))),
       sheet(0.84, v.land("rust", v.hill(v.f.wide ? 432 : 320, 12, 110, 8, 60))),
       ...v.fore(),
     ],
-    moving: [{ over: "mid", shapes: [s("red", man(190, 292, 1.12)), s("dark", "M180 224C180 214 200 214 200 224L205 226H175ZM207 246L216 292H213L203 250Z")], x: [0, 13], y: [0, -56], scale: [1, 0.42], about: [190, 292] }],
+    moving: [{ over: "mid", shapes: [s("red", man(190, 292, 1.12)), s("clay", disc(190, 227, 9.2)), s("dark", "M180 224C180 214 200 214 200 224L205 226H175ZM207 246L216 292H213L203 250Z")], x: [0, 13], y: [0, -56], scale: [1, 0.42], about: [190, 292] }],
     sun: v.sun(44, [110, 100], 172),
   };
 };
@@ -232,6 +246,14 @@ const pins: Draw = (v) => {
   const roofs = v.random(3);
   const town = Array.from({ length: Math.ceil((r - l) / 58) + 1 }, (_, i) => house(l + i * 58 + roofs() * 14, 176, 46 + roofs() * 16));
   const yard = v.f.wide ? 420 : 316;
+  // A barrel with its two hoops, or a box with its planks.
+  const goods = (near: number, foot: number, k: number, seed: number): Sheet => {
+    const kinds = v.random(seed + 20);
+    const places = Array.from({ length: Math.ceil((r - l) / (86 * k)) + 1 }, (_, i) => ({ x: l - 14 + i * 86 * k + kinds() * 16, tub: kinds() > 0.42, h: (62 + kinds() * 22) * k }));
+    const bodies = places.map(({ x, tub, h }) => (tub ? `M${x} ${foot}C${x - 9 * k} ${foot - h * 0.34} ${x - 9 * k} ${foot - h * 0.66} ${x} ${foot - h}H${x + 42 * k}C${x + 51 * k} ${foot - h * 0.66} ${x + 51 * k} ${foot - h * 0.34} ${x + 42 * k} ${foot}Z` : box(x, foot - h * 0.8, 62 * k, h * 0.8)));
+    const bands = places.map(({ x, tub, h }) => (tub ? [0.3, 0.72].map((s) => box(x - 5 * k, foot - h * s, 52 * k, 3.4 * k)).join("") : [0.24, 0.5].map((s) => box(x, foot - h * s, 62 * k, 1.8 * k)).join("")));
+    return sheet(near, s("umber", bodies.join("")), s("rust", bands.join("")));
+  };
   return {
     sheets: [
       ...v.sky(40),
@@ -243,10 +265,11 @@ const pins: Draw = (v) => {
       field(0.56, s("umber", "M-6 272H350V285H-6ZM10 285H22V372H10ZM322 285H334V372H322Z")),
       sheet(0.6, v.land("clay", v.hill(346, 2, 160, 4))),
       sheet(0.74, s("umber", v.sides(5, (x, foot, h, side) => chimney(x, foot, h * 0.92, 54) + `M${x - side * 30} ${foot}V${foot - h * 0.34}L${x - side * 78} ${foot - h * 0.46}L${x - side * 126} ${foot - h * 0.34}V${foot}Z`, { step: 150, tall: 480 })), s("lamp", v.f.wide ? v.sides(5, (x, foot, h, side) => arch(x - side * 78 - 11, foot - h * 0.3, 22, 40), { step: 150, tall: 480 }) : "")),
-      sheet(0.86, v.land("umber", v.hill(yard, 3, 150, 6, 20))),
+      sheet(0.84, v.land("rust", v.hill(yard, 3, 150, 6, 20))),
       // Barrels and boxes waiting for the cart.
-      sheet(0.94, s("umber", v.along(74, 7, (x, rnd) => (rnd() > 0.45 ? `M${x} ${yard + 90}C${x - 9} ${yard + 60} ${x - 9} ${yard + 34} ${x} ${yard + 10}H${x + 42}C${x + 51} ${yard + 34} ${x + 51} ${yard + 60} ${x + 42} ${yard + 90}Z` : box(x, yard + 30 - rnd() * 24, 58, 120)))), v.land("umber", () => yard + 78)),
-      ...(v.f.wide ? [sheet(1, v.land("dark", () => 664), s("dark", v.along(120, 8, (x, rnd) => box(x, 640 - rnd() * 40, 84, 90))))] : []),
+      goods(0.92, yard + 86, 1, 7),
+      sheet(0.95, v.land("umber", () => yard + 78)),
+      ...(v.f.wide ? [goods(0.98, 690, 1.7, 8), sheet(1, v.land("dark", () => 676))] : [goods(0.98, v.f.b - 40, 1.1, 8), sheet(1, v.land("dark", () => v.f.b - 48))]),
     ],
     moving: [{ over: "mid", shapes: [s("red", `${disc(36, 261, 9)}M42 258.500H100L112 261L100 263.500H42Z`)], x: [0, 214] }],
     sun: v.sun(38, [296, 70], 140),
@@ -265,7 +288,7 @@ const ironString: Draw = (v) => {
       sheet(0.42, v.land("clay", v.hill(270, 6, 130, 6, 24))),
       field(0.5, s("cream", "M150 98H152.500V244H150ZM161 98H163.500V246H161ZM181 98H183.500V246H181ZM192 98H194.500V244H192Z"), s("red", "M170.200 98H174V248H170.200Z"), s("rust", "M124 66C104 96 104 142 126 176C142 200 142 222 136 246L150 254C160 226 158 200 144 176C128 150 124 118 138 92C146 78 140 62 124 66ZM220 66C240 96 240 142 218 176C202 200 202 222 208 246L194 254C184 226 186 200 200 176C216 150 220 118 206 92C198 78 204 62 220 66Z"), s("umber", "M126 90H218V100H126ZM128 242H216C218 262 206 284 172 284C138 284 126 262 128 242Z")),
       sheet(0.6, v.land("rust", v.hill(292, 8, 110, 7, 30)), s("rust", v.along(30, 8, (x, random) => blades(x, 300, 26 + random() * 18, 5, random)))),
-      sheet(0.74, v.land("rust", v.hill(v.f.wide ? 382 : 314, 12, 120, 9, 80)), s("umber", v.sides(10, (x, foot, h, _, random) => pine(x, foot, h * 1.15, random)))),
+      sheet(0.74, v.land("rust", v.hill(v.f.wide ? 382 : 314, 12, 120, 9, 80)), s("umber", v.sides(10, (x, foot, h, _, random) => pine(x, foot, h * 1.15, random), { step: 104 }))),
       sheet(0.84, v.land("rust", v.hill(v.f.wide ? 440 : 330, 10, 100, 11, 50))),
       ...v.fore(),
     ],
@@ -305,7 +328,7 @@ const cage: Draw = (v) => {
   const [right, rightFolds] = curtain(r + 6, t - 40, v.floor, wide ? Math.min(210, r - v.f.br + 40) : 70, 1);
   return {
     sheets: [
-      ...v.sky(40),
+      ...v.sky(40, true),
       sheet(0.1, v.land("sand", v.hill(196, 18, 130, 1))),
       sheet(0.18, s("straw", v.along(64, 3, (x, random) => tree(x, lawn(x) + 8, 70 + random() * 46, random)))),
       sheet(0.24, v.land("clay", lawn), s("rust", v.along(150, 5, (x, random) => cypress(x, lawn(x) + 8, 60 + random() * 40)))),
@@ -338,7 +361,7 @@ const minusOne: Draw = (v) => {
       sheet(0.62, v.land("rust", () => 320), s("rust", people(332, 1.62, 54, 7, [112, 232]))),
       sheet(0.76, s("umber", people(v.f.wide ? 404 : 366, 2.1, 78, 8, v.f.wide ? undefined : [40, 304])), v.land("umber", () => (v.f.wide ? 392 : 352))),
       ...(v.f.wide ? [sheet(0.9, s("umber", v.sides(9, (x, foot, h) => man(x, foot + 60, h / 82), { step: 130, tall: 440, foot: 560 })))] : []),
-      ...(v.f.wide ? [sheet(0.95, s("umber", people(548, 2.9, 112, 10)), v.land("umber", () => 536)), sheet(1, s("dark", people(720, 4, 156, 11)))] : []),
+      ...(v.f.wide ? [sheet(0.95, s("umber", people(548, 2.9, 112, 10)), v.land("umber", () => 536)), sheet(1, s("dark", people(v.f.b + 26, 4, 156, 11)))] : []),
     ],
     moving: [{ over: "mid", shapes: [s("red", man(172, 334, 1.86))], y: [14, -14] }],
     sun: v.sun(60, [172, 118], 204),
@@ -411,7 +434,7 @@ const press: Draw = (v) => {
   const shelf = v.f.wide ? v.sides(5, (x, foot, h, side) => [0, 1, 2].map((i) => box(x - side * 17 - (side < 0 ? 0 : 118), foot - h * 0.6 + i * 84, 118, 9) + [8, 30, 48, 74, 92].map((b, j) => box(x - side * 17 - (side < 0 ? 0 : 118) + b, foot - h * 0.6 + i * 84 - 34 - ((i + j) % 3) * 8, 15, 34 + ((i + j) % 3) * 8)).join("")).join(""), { step: 150, tall: 470 }) : "";
   return {
     sheets: [
-      ...v.sky(40),
+      ...v.sky(40, true),
       sheet(0.12, s("straw", town.map((h) => h.walls + h.roof).join("") + v.along(330, 3, (x) => `M${x} 210V120L${x + 12} 70L${x + 24} 120V210Z`)), s("lamp", town.map((h) => h.window).join(""))),
       sheet(0.32, s("sand", `${box(l - 60, t - 60, r - l + 120, v.floor - t + 80)}${windows.map((x) => box(x, 36, 240, 168)).join("")}`, { holes: true }), s("sand", windows.map((x) => box(x + 77, 36, 6, 168) + box(x + 157, 36, 6, 168) + box(x, 116, 240, 6)).join(""))),
       sheet(0.36, s("cream", windows.map((x) => box(x - 8, 204, 256, 9)).join(""))),

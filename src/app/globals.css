@@ -347,6 +347,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 /* The end of a part. The page is cut, and the evening of the place stands in the opening. */
 .page-end { position: relative; }
 .page-gap { position: relative; height: clamp(210px, 33vh, 330px); }
+.page-gap span { position: absolute; inset: 0 0 auto; z-index: 1; }
 .page-last { padding-top: 40px; padding-bottom: 52px; }
 .page-last > svg:last-child { display: none; }
 .page-palace { flex: 1 1 190px; min-height: 44px; }
@@ -423,6 +424,8 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .listen-hold:active { transform: scale(0.95); }
 .listen-bar[data-idle] { display: none; }
 @media (hover: hover) { .reader[data-quiet="true"] .listen-bar:not(:hover, :focus-within) { opacity: 0; } }
+/* On a phone the offer steps off the words while they are being read, and a tap or a scroll back brings it in again. */
+@media (hover: none) { .reader[data-quiet="true"] .listen-bar[data-idle]:not(:focus-within) { opacity: 0; pointer-events: none; } }
 /* The words being said are in full light. The rest of the page waits in the shade. */
 .reader[data-aloud] .chapter-text [data-lit] { color: var(--ink); background: color-mix(in srgb, var(--glow-mid) 20%, transparent); }
 
@@ -1074,7 +1077,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .open-book::before { content: ""; position: absolute; inset: 0; border: solid var(--cloth); border-width: 7px 14px 13px; border-radius: 9px; box-shadow: 0 0 0 1px var(--cloth-deep), 0 2px 5px rgb(var(--shade) / 0.3), 0 30px 60px -22px rgb(var(--shade) / 0.62), 0 0 50px -8px rgb(var(--shade) / 0.3); pointer-events: none; }
   /* The leaves under the open ones, seen at their edges. */
   .open-book::after { --cut: color-mix(in srgb, var(--ink) 25%, var(--sheet)); content: ""; position: absolute; inset: 9px 5px 5px; border-radius: 5px; pointer-events: none; background: repeating-linear-gradient(90deg, var(--cut) 0 1px, var(--sheet) 1px 3px) 0 0 / 9px 100% no-repeat, repeating-linear-gradient(90deg, var(--cut) 0 1px, var(--sheet) 1px 3px) 100% 0 / 9px 100% no-repeat, repeating-linear-gradient(var(--cut) 0 1px, var(--sheet) 1px 3px) 0 100% / 100% 8px no-repeat; }
-  .facing { z-index: 29; overflow: clip; border-radius: 5px 0 0 5px; }
+  .facing { z-index: 29; overflow: clip; border-radius: 5px 0 0; }
   /* The fold falls over the picture and the words alike. */
   .facing::after { content: ""; position: absolute; inset: 0; z-index: 40; pointer-events: none; background: linear-gradient(270deg, rgb(var(--shade) / 0.26), rgb(var(--shade) / 0.1) 3%, rgb(var(--shade) / 0.03) 9%, transparent 18%); }
   .facing-in { position: sticky; top: 0; display: flex; flex-direction: column; height: calc(100dvh - var(--bar) - 21px); }
@@ -1089,9 +1092,8 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .more-ways { position: absolute; inset: auto 0 0; padding: 18px 34px 26px; }
   .page { transform-origin: 0 0; }
   .page-paper { border-radius: 0 5px 0 0; }
-  .page-last { border-radius: 0 0 5px 0; }
   .page-gap { box-shadow: inset 9px 0 12px -8px rgb(var(--shade) / 0.5), inset -6px 0 9px -7px rgb(var(--shade) / 0.4); }
-  .page::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(var(--shade) / 0.22), rgb(var(--shade) / 0.08) 1.600%, rgb(var(--shade) / 0.02) 5%, transparent 9%); }
+  .page::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, rgb(var(--shade) / 0.22), rgb(var(--shade) / 0.08) 1.600%, rgb(var(--shade) / 0.02) 5%, transparent 9%); }
   [data-dive] .page-paper { box-shadow: 0 40px 90px -40px rgb(var(--shade) / 0.6); }
   .chapter-text { margin-top: 0; }
 

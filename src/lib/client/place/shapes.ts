@@ -100,11 +100,11 @@ export function blades(x: number, foot: number, h: number, count: number, random
 
 export const bird = (x: number, y: number, s: number) => `M${n(x)} ${n(y)}C${n(x + 6 * s)} ${n(y - 9 * s)} ${n(x + 14 * s)} ${n(y - 8 * s)} ${n(x + 18 * s)} ${n(y - 1 * s)}C${n(x + 23 * s)} ${n(y - 8 * s)} ${n(x + 31 * s)} ${n(y - 9 * s)} ${n(x + 37 * s)} ${n(y - 1 * s)}C${n(x + 29 * s)} ${n(y - 4 * s)} ${n(x + 23 * s)} ${n(y - 1 * s)} ${n(x + 18 * s)} ${n(y + 6 * s)}C${n(x + 13 * s)} ${n(y - 1 * s)} ${n(x + 7 * s)} ${n(y - 4 * s)} ${n(x)} ${n(y)}Z`;
 
-/** A long flat cloud, rounded at both ends, with one lower step. */
+/** A low cloud with a flat foot and three soft heads. */
 export function cloud(x: number, y: number, w: number): string {
-  const r = w * 0.055;
-  const bar = (at: number, top: number, long: number, half: number) => `M${n(at)} ${n(top)}h${n(long)}a${n(half)} ${n(half)} 0 0 1 0 ${n(half * 2)}h${n(-long)}a${n(half)} ${n(half)} 0 0 1 0 ${n(-half * 2)}Z`;
-  return bar(x, y, w * 0.62, r) + bar(x + w * 0.2, y + r * 1.5, w * 0.7, r * 0.86);
+  const half = w * 0.048;
+  const foot = `M${n(x + w)} ${n(y - half * 2)}h${n(-w)}a${n(half)} ${n(half)} 0 0 0 0 ${n(half * 2)}h${n(w)}a${n(half)} ${n(half)} 0 0 0 0 ${n(-half * 2)}Z`;
+  return foot + disc(x + w * 0.27, y - w * 0.07, w * 0.07) + disc(x + w * 0.48, y - w * 0.098, w * 0.098) + disc(x + w * 0.69, y - w * 0.062, w * 0.062);
 }
 
 /** A wall with teeth along its top. */
