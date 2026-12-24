@@ -29,7 +29,7 @@ vi.mock("@/lib/verify/grounding", async (original) => {
   };
 });
 
-import { buildPageLayout } from "@/lib/sarvam/documentAi";
+import { extractPages, buildPageLayout } from "@/lib/sarvam/documentAi";
 import {
   compileGraph,
   formatPageTextForModel,
@@ -776,6 +776,19 @@ describe("points and questions", () => {
     const [full] = completeTables([{ ...topic!, points: [{ ...part, verbatimPassage: last }, topic!.points[1]] }], [page]);
     expect(full.points[0].verbatimPassage).toBe(part.verbatimPassage);
     expect(full.points).toHaveLength(topic!.points.length);
+
+    // What the text beside the table says stays in the question.
+    const beside = { ...part, id: "beside", title: "Beside", verbatimPassage: "Both tissues run side by side through the stem." };
+    const [both] = completeTables([{ ...topic!, points: [...topic!.points, beside] }], [page]);
+    expect(both.points.map((p) => p.id)).toContain("beside");
+  });
+
+  it("keeps page numbers when a page fails, and says which one", () => {
+    const page = (n: number) => ({ page_num: n, blocks: [{ text: `Words of page ${n}`, layout_tag: "paragraph", reading_order: 1 }] });
+    const results = { job_id: "j", status: "partially_completed", usage: { pages_failed: 1 }, documents: [{ page_count: 3, pages: [page(1), page(3)] }] };
+    const { pages, failed } = extractPages(results);
+    expect(pages.map((p) => p.page)).toEqual([1, 3]);
+    expect(failed).toEqual([2]);
   });
 
   it("asks again for a heading the model skipped, and keeps book order", async () => {

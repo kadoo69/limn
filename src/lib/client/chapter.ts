@@ -53,11 +53,25 @@ export function exampleAnswers(book: BookGraph, node: ConceptNode | null, writte
 export const MAX_PAGES = 60;
 export const MAX_CHARS = 180_000;
 
+/** Cuts a long paragraph at the last line, sentence or word that ends in time. */
+function shorter(paragraph: string, size: number): string[] {
+  const out: string[] = [];
+  let rest = paragraph;
+  while (rest.length > size) {
+    const piece = rest.slice(0, size);
+    const sentence = Math.max(...[". ", "? ", "! ", "। "].map((end) => piece.lastIndexOf(end) + 1));
+    const at = [piece.lastIndexOf("\n"), sentence, piece.lastIndexOf(" ")].find((place) => place > size / 2) ?? size;
+    out.push(rest.slice(0, at).trimEnd());
+    rest = rest.slice(at).trimStart();
+  }
+  return rest ? [...out, rest] : out;
+}
+
 /** Pasted text has no pages, so it is cut near 3,000 characters at paragraph breaks. */
 export function pagesFromText(text: string): BookPage[] {
   const size = Math.max(3_000, Math.ceil(text.length / (MAX_PAGES - 1)));
   const pages: string[] = [""];
-  for (const paragraph of text.replace(/\r/g, "").split(/\n\s*\n/)) {
+  for (const paragraph of text.replace(/\r/g, "").split(/\n\s*\n/).flatMap((p) => shorter(p, size))) {
     const last = pages.length - 1;
     if (pages[last] && pages[last].length + paragraph.length > size && pages.length < MAX_PAGES) pages.push(paragraph);
     else pages[last] = pages[last] ? `${pages[last]}\n\n${paragraph}` : paragraph;

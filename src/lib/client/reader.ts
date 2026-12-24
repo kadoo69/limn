@@ -12,7 +12,7 @@ import { api, ApiError, refOf } from "./api";
 import { closeOver, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
 import { recede } from "./focus";
-import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, penLang, weakest } from "./levels";
+import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, penLang, wasAsked, weakest } from "./levels";
 import { MapMotion } from "./mapMotion";
 import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
@@ -144,7 +144,7 @@ export class Reader {
     const { place, session, saved, phase } = this.state;
     const now = saved ?? session;
     const left = phase === "contents" ? this.parts.find((p) => p.topic.id === place) : undefined;
-    if (left && !now?.history.some((r) => r.scored.some((s) => left.topic.nodeIds.includes(s.nodeId)))) return left;
+    if (left && !left.topic.nodeIds.some((id) => wasAsked(now, id))) return left;
     return nextPart(this.book, this.parts, now, phase === "contents" ? null : (now?.topicId ?? null));
   };
 
@@ -191,7 +191,6 @@ export class Reader {
     const topic = first && topicOfNode(this.book, first);
     if (!topic) return;
     this.voice.unlock();
-    forgetTomorrow(this.book.id);
     const session = openTopic(this.book, this.kept, topic.id);
     this.begin(
       { ...session, topicTurns: MAX_TOPIC_TURNS - 1, currentAction: "interleaved_review", currentNodeId: first },
@@ -200,10 +199,15 @@ export class Reader {
     this.promised = rest;
   };
 
+  /** An idea promised for today is let go once it has been asked and answered, not before. */
+  private answered() {
+    if (this.state.reviewing) forgetTomorrow(this.book.id, this.state.reviewing);
+  }
+
   /** The idea most worth one question from last time. */
   fromLastTime = (): string | null => {
     const { saved } = this.state;
-    const met = saved?.history.flatMap((r) => r.scored.filter((s) => s.absent < 0.5).map((s) => s.nodeId)) ?? [];
+    const met = this.book.nodes.filter((n) => levelOf(saved, n.id) > 0 || isDisputed(saved, n.id)).map((n) => n.id);
     if (!saved || met.length === 0) return null;
     return (weakest(this.book, saved, this.book.nodes.length).find((n) => met.includes(n.id))?.id ?? met[0]) || null;
   };
@@ -307,8 +311,8 @@ export class Reader {
     if (!this.state.live) return this.takeUnscored(transcript, source, aboutId);
 
     this.setBusy("weighing");
+    const { signal } = this.calls;
     try {
-      const { signal } = this.calls;
       const ref = refOf(this.book);
       const asked = source !== "example" && transcript.split(/\s+/).length <= ACT_WORDS;
       const about = { currentNodeId: this.idea(), topicId: session.topicId };
@@ -324,17 +328,21 @@ export class Reader {
         this.setBusy("idle");
         return await this.carryOut(act.act);
       }
-      const response = this.closed(await scoring);
+      const scored = await scoring;
+      if (signal.aborted) return;
+      const response = this.closed(scored);
       const closing = response.session.currentAction === "complete";
       // A finished question lays the book's line beside every point, so nothing has to open for it.
       const moment = closing ? null : momentIn(response, transcript);
       if (closing) void openFrom(this.cloth);
       this.dispatch({ type: "turn", response, transcript, source, aboutId, moment });
       keepSession(this.book.id, encodeState(response.session));
+      if (!response.cheatBlocked) this.answered();
       // The question on the page still stands after a trick, so there is nothing new to ask.
       if (response.cheatBlocked || closing) return this.setBusy("idle");
       await this.askNext(moment ? this.showDisagreement(moment.nodeId) : []);
     } catch (error) {
+      if (signal.aborted) return;
       this.dispatch({ type: "draft", text: transcript });
       this.fail(error);
     }
@@ -355,6 +363,7 @@ export class Reader {
     this.dispatch({ type: "session", session: result.session });
     keepSession(this.book.id, encodeState(result.session));
     if (command === "just_tell_me") {
+      this.answered();
       this.pen.hush();
       if (result.session.currentAction === "complete") return;
       return this.askNext([]);
@@ -550,15 +559,20 @@ export class Reader {
       return this.say(this.t.silent, true);
     }
     this.setBusy("hearing");
+    // Words belong to the question they were said for. Once the reader has left it, they go nowhere.
+    const { signal } = this.calls;
     let text: string;
     try {
-      const parts = await Promise.all(clips.map((c) => api.transcribe(c, this.state.lang, this.calls.signal)));
+      const parts = await Promise.all(clips.map((c) => api.transcribe(c, this.state.lang, signal)));
+      if (signal.aborted) return;
       this.dispatch({ type: "trace", job: "heard", trace: parts.flatMap((p) => p.trace) });
       // An empty result for the whole clip does not undo the pieces that were already on screen.
       text = parts.map((p) => p.transcript.trim()).join(" ").trim() || pieces.filter(Boolean).join(" ");
     } catch (error) {
-      text = pieces.filter(Boolean).join(" ");
-      if (!text) return this.fail(error);
+      if (signal.aborted) return;
+      // The pieces may miss the end, so the reader finishes the answer and sends it.
+      if (purpose === "answer") this.dispatch({ type: "draft", text: pieces.filter(Boolean).join(" ") });
+      return this.fail(error);
     }
     this.dispatch({ type: "heard", text });
     this.setBusy("idle");
@@ -675,6 +689,7 @@ export class Reader {
   private takeUnscored(transcript: string, source: AnswerSource, aboutId: string | null) {
     void openFrom(this.cloth);
     this.dispatch({ type: "unscored", transcript, source, aboutId });
+    this.answered();
   }
 
   /** Light answers a voice at once and lets go of it slowly. */

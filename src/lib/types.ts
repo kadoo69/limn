@@ -238,7 +238,8 @@ export interface TranslateResponse { text: string; trace: ProductTrace[] }
 export interface IngestStartResponse { jobId: string; trace: ProductTrace[] }
 export type IngestStatusResponse =
   | { status: "running"; pagesDone: number; pagesTotal: number }
-  | { status: "done"; pages: BookPage[] }
+  /** failed: pages in this file that could not be read, counted from 1. */
+  | { status: "done"; pages: BookPage[]; failed?: number[] }
   | { status: "failed"; message: string };
 
 export interface CompileRequest { title: string; pages: BookPage[]; language: Lang; sourceType: "pdf" | "photo" | "text" }

@@ -24,7 +24,19 @@ export function tellsTheFact(question: string, node: Pick<ConceptNode, "title" |
   const hidden = [...stems(node.keyMechanism)].filter((word) => !name.has(word));
   const said = stems(question);
   const told = hidden.filter((word) => said.has(word)).length;
-  return told >= TOLD_WORDS && told / hidden.length >= TOLD_SHARE;
+  // A fact with one word of its own is told by that word.
+  return hidden.length > 0 && (told === hidden.length || (told >= TOLD_WORDS && told / hidden.length >= TOLD_SHARE));
+}
+
+/** The question a topic opens with, unless it tells one of its points. Words that several points share are its subject. */
+export function askingTopic(topic: { title: string; question: string }, points: Pick<ConceptNode, "title" | "keyMechanism">[], language: Lang): string {
+  const seen = new Map<string, number>();
+  for (const point of points) for (const word of stems(`${point.title} ${point.keyMechanism}`)) seen.set(word, (seen.get(word) ?? 0) + 1);
+  const subject = [...stems(topic.question)].filter((word) => (seen.get(word) ?? 0) > 1).join(" ");
+  const tells = points.some((point) => tellsTheFact(topic.question, { ...point, title: `${point.title} ${topic.title} ${subject}` }));
+  if (!tells && !wantsYesOrNo(topic.question)) return topic.question;
+  const title = topic.title.trim().replace(/[?.!।]+$/g, "");
+  return language === "hi-IN" ? `किताब इस बारे में क्या कहती है: ${title}?` : `What does the text say about ${title}?`;
 }
 
 /** Questions that name a point and give nothing away, for when Sarvam's own cannot be used. */

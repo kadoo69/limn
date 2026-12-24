@@ -51,8 +51,10 @@ export function checkRateLimit(
   bucket: RateLimitBucket,
   ip: string,
   now = Date.now(),
+  times = 1,
 ): RateLimitResult {
-  const rule = RATE_LIMITS[bucket];
+  const { limit, windowMs } = RATE_LIMITS[bucket];
+  const rule = { limit: limit * times, windowMs };
   const key = `${bucket}:${ip || "unknown"}`;
 
   if (buckets.size > MAX_TRACKED_KEYS) {
@@ -83,9 +85,12 @@ export function checkRateLimit(
   };
 }
 
+/** Everyone together may use this many times one reader's share, so a made-up address cannot spend without end. */
+const EVERYONE = 25;
+
 export function assertRateLimit(req: Request, bucket: RateLimitBucket): void {
-  const ip = getClientIp(req);
-  const result = checkRateLimit(bucket, ip);
+  const own = checkRateLimit(bucket, getClientIp(req));
+  const result = own.allowed ? checkRateLimit(bucket, "everyone", Date.now(), EVERYONE) : own;
   if (!result.allowed) {
     throw new HttpError(
       429,

@@ -266,6 +266,14 @@ describe("antiCheat: applyTitleEcho and CHEAT_THRESHOLD", () => {
     expect(applyTitleEcho("It was about dantrolene", node, score).capped).toBe(true);
   });
 
+  it("accepts a fact with one word of its own once that word is said", () => {
+    const base = createSampleGraph().nodes[0];
+    const node = { ...base, title: "Largest planet", keyMechanism: "Jupiter is the largest planet." };
+    const score = makeScored(node.id, { explained: 0.95, mentioned: 0.03, absent: 0.02 });
+    expect(applyTitleEcho("Jupiter is the largest planet.", node, score).explained).toBe(0.95);
+    expect(applyTitleEcho("It was about the largest planet.", node, score).capped).toBe(true);
+  });
+
   it("does not mark capped when explained is already at or below 0.25", () => {
     const node = createSampleGraph().nodes[0];
     const low = makeScored(node.id, { explained: 0.2, mentioned: 0.7, absent: 0.1 });

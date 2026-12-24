@@ -43,11 +43,9 @@ export function jsonError(
 }
 
 export function getClientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
+  // The last address was added by the proxy nearest to us. Anything before it is whatever the caller wrote.
+  const nearest = req.headers.get("x-forwarded-for")?.split(",").pop()?.trim();
+  if (nearest) return nearest;
   const realIp = req.headers.get("x-real-ip")?.trim();
   if (realIp) return realIp;
   return "unknown";

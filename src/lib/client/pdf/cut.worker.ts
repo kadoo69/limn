@@ -1,5 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import type { CutAnswer, CutAsk } from "./cut";
+import { liftPages } from "./lift";
 
 // Cutting a long book takes a second or two of hard work, so it happens away from the page.
 let source: PDFDocument | null = null;
@@ -12,7 +13,7 @@ async function answer(ask: CutAsk): Promise<ArrayBuffer | null> {
   const part = await PDFDocument.create();
   if (ask.op === "cut") {
     if (!source) throw new Error("No file is open");
-    for (const page of await part.copyPages(source, ask.pages.map((n) => n - 1))) part.addPage(page);
+    for (const page of await liftPages(source, part, ask.pages)) part.addPage(page);
   } else {
     for (const jpeg of ask.photos) {
       const image = await part.embedJpg(jpeg);

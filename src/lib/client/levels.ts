@@ -69,6 +69,13 @@ export function isDisputed(session: SessionState | null, nodeId: string): boolea
   return session?.beliefs[nodeId]?.status === "misconception";
 }
 
+/** True once an answer has touched this idea. Read from its standing, because a saved session keeps no history. */
+export function wasAsked(session: SessionState | null, nodeId: string): boolean {
+  const belief = session?.beliefs[nodeId];
+  if (!belief) return false;
+  return belief.level > 0 || belief.attempts > 0 || belief.status !== "unknown" || belief.lastCheckedTurn !== null || belief.lastRevealTurn !== null;
+}
+
 /** The one label for an idea after the book is closed. The map, the detail and Finish all use it. */
 export function standing(session: SessionState | null, node: ConceptNode, t: Words): string {
   if (!isDisputed(session, node.id)) return t.levels[levelOf(session, node.id)];

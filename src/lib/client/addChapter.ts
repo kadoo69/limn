@@ -427,7 +427,7 @@ class AddDesk {
   private async readPart(id: string, signal: AbortSignal) {
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await this.askForPart(id, signal);
+        return await this.askForPart(id, signal, attempt > 0);
       } catch (error) {
         if (signal.aborted || (error instanceof ApiError && HOPELESS.test(error.code))) {
           if (!signal.aborted) this.setPart(id, { state: "waiting" });
@@ -440,7 +440,8 @@ class AddDesk {
     }
   }
 
-  private async askForPart(id: string, signal: AbortSignal) {
+  /** last: there is no further try, so pages that failed are left out and named. */
+  private async askForPart(id: string, signal: AbortSignal, last: boolean) {
     const part = this.state.work?.parts.find((p) => p.id === id);
     const language = this.state.work?.language ?? "en-IN";
     if (!part) return;
@@ -462,7 +463,10 @@ class AddDesk {
       try {
         const status = await api.ingestStatus(jobId, signal);
         lost = 0;
-        if (status.status === "done") return this.keepPages(id, status.pages);
+        if (status.status === "done") {
+          if (status.failed && !last) throw new ApiError("INGEST", 422, "Some pages could not be read.");
+          return this.keepPages(id, status.pages, status.failed ?? []);
+        }
         if (status.status === "failed") throw new ApiError("INGEST", 422, status.message);
         if (status.pagesDone > done) {
           done = Math.min(status.pagesDone, part.at.length);
@@ -481,7 +485,7 @@ class AddDesk {
     throw new ApiError("TIMEOUT", 0, "");
   }
 
-  private keepPages(id: string, pages: BookPage[]) {
+  private keepPages(id: string, pages: BookPage[], failed: number[]) {
     const { work } = this.state;
     const part = work?.parts.find((p) => p.id === id);
     if (!work || !part) return;
@@ -492,7 +496,9 @@ class AddDesk {
       read[at] = { text: page?.text ?? "", ...(page?.blocks ? { blocks: page.blocks } : {}) };
       this.known.texts.set(work.numbers[at - 1], read[at]);
     });
-    this.setWork({ read });
+    const lost = failed.flatMap((n) => work.numbers[part.at[n - 1] - 1] ?? []);
+    const left = lost.length > 0 ? `Limn could not read page ${lost.join(", ")}, so ${lost.length === 1 ? "it is" : "they are"} left out.` : null;
+    this.setWork({ read, ...(left ? { note: [work.note, left].filter(Boolean).join(" ").slice(0, 500) } : {}) });
     this.setPart(id, { state: "read", done: part.at.length });
     void this.save();
   }

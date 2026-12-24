@@ -20,7 +20,7 @@ import {
   topicProgress,
   topicView,
 } from "../graph/topics";
-import { applyTitleEcho, CHEAT_THRESHOLD } from "../verify/antiCheat";
+import { applyTitleEcho, CHEAT_THRESHOLD, copiesTheLine } from "../verify/antiCheat";
 import { normalizeText } from "../verify/grounding";
 import { isVerbatim } from "../verify/quotes";
 
@@ -827,6 +827,19 @@ function advanceBook(
         // Right after a reveal: no independent check and no level promotion yet.
         curr.level = prev.level;
         curr.status = curr.level >= 4 ? "mastered" : "partial";
+      } else if (session.topicId && prev.status === "misconception" && prev.lastCheckedTurn === session.turn) {
+        // The book has just opened at this line. Typing it out proves nothing, and saying it anew is done with help.
+        if (copiesTheLine(input.transcript, nodeMap.get(s.nodeId)?.verbatimPassage ?? "")) {
+          curr.level = prev.level;
+          curr.belief = prev.belief;
+          curr.status = "misconception";
+        } else {
+          curr.level = Math.max(prev.level, 3) as MasteryLevel;
+          curr.status = statusForLevel(curr.level, curr.belief, "partial");
+          if (curr.level !== prev.level) {
+            levelChanges.push({ nodeId: s.nodeId, from: prev.level, to: curr.level, reason: "Put right after the book disagreed." });
+          }
+        }
       } else {
         const earnedCheck = prev.lastCheckedTurn !== nextTurn;
         const nextChecks = earnedCheck ? prev.independentChecks + 1 : prev.independentChecks;

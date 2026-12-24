@@ -26,9 +26,13 @@ export function dueToday(bookId: string): string[] {
   }
 }
 
-export function forgetTomorrow(bookId: string) {
+/** Lets go of one idea and keeps the rest of the promise. */
+export function forgetTomorrow(bookId: string, id: string) {
   try {
-    localStorage.removeItem(AGAIN + bookId);
+    const kept = JSON.parse(localStorage.getItem(AGAIN + bookId) ?? "null") as Kept | null;
+    const ids = kept && Array.isArray(kept.ids) ? kept.ids.filter((other) => other !== id) : [];
+    if (kept && ids.length > 0) localStorage.setItem(AGAIN + bookId, JSON.stringify({ day: kept.day, ids } satisfies Kept));
+    else localStorage.removeItem(AGAIN + bookId);
   } catch {
     // Storage is blocked, so there was nothing kept to drop.
   }

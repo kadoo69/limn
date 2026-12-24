@@ -12,6 +12,7 @@ import type {
 import { MAX_PARSE_PAGES, MAX_TABLE_CELLS_PER_PAGE } from "@/lib/server/validate";
 import { callSarvam, DEFAULT_TIMEOUTS_MS, SARVAM_MODELS } from "./client";
 
+const FAILED_PAGE = /fail|error|reject/i;
 const TERMINAL_SUCCESS = new Set(["completed", "partially_completed"]);
 const TERMINAL_FAILURE = new Set(["failed", "rejected"]);
 
@@ -401,25 +402,35 @@ export function buildPageLayout(rawBlocks: RawDocBlock[]): { text: string; block
   return { text: chunks.join(""), blocks };
 }
 
-function extractPages(results: SarvamAI.DocAiParseResults): { pages: BookPage[]; rawPageCount: number } {
+/** Pages keep the number they have in the file, so one that failed leaves a gap instead of moving the rest up. */
+export function extractPages(results: SarvamAI.DocAiParseResults): { pages: BookPage[]; rawPageCount: number; failed: number[] } {
   const pages: BookPage[] = [];
-  let nextPage = 1;
+  const seen = new Set<number>();
+  let before = 0;
 
   for (const doc of results.documents ?? []) {
     const docPages = [...(doc.pages ?? [])].sort((a, b) => (a.page_num ?? 0) - (b.page_num ?? 0));
+    let last = before;
     for (const page of docPages) {
+      const number = Math.max(last + 1, before + (page.page_num ?? 0));
+      last = number;
+      if (page.status && FAILED_PAGE.test(page.status)) continue;
+      seen.add(number);
       const layout = buildPageLayout(page.blocks ?? []);
       if (layout.text) {
         pages.push({
-          page: nextPage,
+          page: number,
           text: layout.text,
           ...(layout.blocks.length > 0 ? { blocks: layout.blocks } : {}),
         });
       }
-      nextPage += 1;
     }
+    before = Math.max(last, before + (doc.page_count ?? 0));
   }
-  return { pages, rawPageCount: nextPage - 1 };
+  // A gap counts as lost only when Sarvam says that pages failed. Otherwise the page was blank.
+  const missing = Array.from({ length: before }, (_, i) => i + 1).filter((n) => !seen.has(n));
+  const lost = results.status === "partially_completed" || (results.usage?.pages_failed ?? 0) > 0;
+  return { pages, rawPageCount: before, failed: lost ? missing : [] };
 }
 
 export async function getParseJobStatus(
@@ -469,7 +480,7 @@ export async function getParseJobStatus(
     };
   }
 
-  const { pages, rawPageCount } = extractPages(results);
+  const { pages, rawPageCount, failed } = extractPages(results);
   if (rawPageCount > MAX_PARSE_PAGES || pages.length > MAX_PARSE_PAGES) {
     return {
       status: "failed",
@@ -483,5 +494,5 @@ export async function getParseJobStatus(
     };
   }
 
-  return { status: "done", pages };
+  return { status: "done", pages, ...(failed.length > 0 ? { failed } : {}) };
 }

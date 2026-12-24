@@ -15,7 +15,7 @@ import type {
   Topic,
 } from "@/lib/types";
 import { joinRepeats } from "@/lib/graph/repeats";
-import { askingOnly } from "@/lib/socratic/questions";
+import { askingOnly, askingTopic } from "@/lib/socratic/questions";
 import { findPassage, groundGraph, normalizeText } from "@/lib/verify/grounding";
 import { extractContentWords } from "@/lib/verify/text";
 import {
@@ -1228,6 +1228,8 @@ export function completeTables(topics: ParsedTopic[], pages: BookPage[]): Parsed
         if (known) return [{ ...known, verbatimPassage: passage }];
         return [{ id: `row_${i + 1}`, title: row[0].slice(0, 80), summary: passage, keyMechanism: passage, commonMisconception: "", verbatimPassage: passage }];
       });
+      // What the text around the table says is still part of the question.
+      whole.push(...points.filter((point) => rowOf(point) < 0));
       const ids = new Set(whole.map((point) => point.id));
       done[at] = { ...done[at], points: whole, edges: done[at].edges.filter((e) => ids.has(e.from) && ids.has(e.to)) };
     }
@@ -1275,13 +1277,15 @@ function mergeAndNamespaceTopics(
       }
 
       const localToGlobal = new Map<string, string>();
-      const isTable = incoming.points.every((point) => point.verbatimPassage.includes("\t"));
+      const isTable = incoming.points.some((point) => point.verbatimPassage.includes("\t"));
       const pointLimit = continuesPrev || isTable ? MAX_JOINED_TOPIC_POINTS : MAX_TOPIC_POINTS;
       for (const raw of incoming.points) {
         if (target.nodes.length >= pointLimit) break;
         const point = { ...raw, verbatimPassage: normalizeTablePassage(raw.verbatimPassage, pages) };
         const { title, fact } = factFor(point, pages);
-        const same = target.nodes.find((node) => node.keyMechanism === fact);
+        // Rows of a table can hold the same values, and their first cell tells them apart.
+        const isRow = point.verbatimPassage.includes("\t");
+        const same = target.nodes.find((node) => node.keyMechanism === fact && (!isRow || node.title === title));
         if (same) {
           localToGlobal.set(point.id, same.id);
           continue;
@@ -1394,7 +1398,7 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
     groundedTopics.push({
       id: topic.id,
       title: topic.title,
-      question: topic.question,
+      question: topic.fromBook ? topic.question : askingTopic(topic, keptNodes, input.language),
       fromBook: topic.fromBook,
       page: topicPage,
       nodeIds: keptNodes.map((n) => n.id),

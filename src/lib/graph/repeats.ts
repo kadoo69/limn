@@ -22,7 +22,9 @@ const alike = (a: string, b: string) => {
   return both / Math.max(1, x.size + y.size - both);
 };
 
-const sameLine = (a: ConceptNode, b: ConceptNode) => within(a.verbatimPassage, b.verbatimPassage) >= SAME_LINE;
+/** Two rows of a table can read alike. Their first cell says which is which. */
+const otherRow = (a: string, b: string) => a.includes("\t") && b.includes("\t") && a.split("\t")[0].trim() !== b.split("\t")[0].trim();
+const sameLine = (a: ConceptNode, b: ConceptNode) => !otherRow(a.verbatimPassage, b.verbatimPassage) && within(a.verbatimPassage, b.verbatimPassage) >= SAME_LINE;
 const samePoint = (a: ConceptNode, b: ConceptNode) => sameLine(a, b) && within(a.keyMechanism, b.keyMechanism) >= SAME_FACT;
 
 /**

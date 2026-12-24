@@ -93,6 +93,21 @@ describe("topic-scoped engine, pen, and act", () => {
     expect(res.session.beliefs.n_flywheel.status).toBe("mastered");
   });
 
+  it("gives nothing for typing out the line the book has just opened at, and takes the reader's own words", () => {
+    const book = createTwoTopicBook();
+    const score = (contradicted: number, explained: number) => [makeScored("n_plasticity", { contradicted, explained, mentioned: 0.02, absent: 0.02 })];
+    const answer = { source: "typed" as const, cheat: 0, command: null, prismMs: 30 };
+    const wrong = advance(book, openTopic(book, newSession(book), "t_mechanism"), { ...answer, transcript: "It never changes at all once it is made.", scored: score(0.9, 0.02) });
+    const line = book.nodes.find((n) => n.id === "n_plasticity")!.verbatimPassage;
+
+    const copied = advance(book, wrong.session, { ...answer, transcript: line, scored: score(0.01, 0.95) });
+    expect(copied.session.beliefs.n_plasticity).toMatchObject({ level: 0, status: "misconception" });
+
+    const own = advance(book, wrong.session, { ...answer, transcript: GOOD_EXPLANATION, scored: score(0.01, 0.95) });
+    expect(own.levelChanges[0]).toMatchObject({ to: 3, reason: "Put right after the book disagreed." });
+    expect(own.session.beliefs.n_plasticity.independentChecks).toBe(0);
+  });
+
   it("closes a topic as soon as every point reaches level 3 or more", () => {
     const book = createTwoTopicBook();
     const s0 = openTopic(book, newSession(book), "t_mechanism");
