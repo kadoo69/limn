@@ -6,7 +6,7 @@ import { styleEffect, transformValue } from "motion";
 import { keepBelief } from "@/lib/client/belief";
 import { langOfText, SPEECH_LANGS } from "@/lib/client/levels";
 import { typeset } from "@/lib/client/typeset";
-import type { SpeechLang } from "@/lib/types";
+import type { BookLine, SpeechLang } from "@/lib/types";
 import s from "./Answer.module.css";
 import { Asking, MAX_BELIEF, WORD_MS, type AskState, type Reply } from "./asking";
 import { nameOf } from "./bindings";
@@ -19,7 +19,7 @@ import { Ink } from "./ink";
 /** Things people really say. Each one goes to the shelf like anything typed. */
 const SAYINGS = [
   "Some people are just born talented.",
-  "Travelling somewhere new will fix how I feel.",
+  "Life is too short to do everything I want.",
   "Yaar, news roz follow karna zaroori hai.",
   "कहानियाँ बस समय काटने के लिए होती हैं।",
 ];
@@ -27,8 +27,11 @@ const SAYINGS = [
 const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
 const langOf = (text: string) => langOfText(text, "en-IN").slice(0, 2);
 
+/** What was said, and the line that answered it, for the page to open on. */
+export interface First { said: string; line: BookLine }
+
 /** Home's first screen: an open pop-up book. You write on its upright page, and the writer who answers stands up at the desk beside your words. */
-export function Answer() {
+export function Answer({ first }: { first: First | null }) {
   const [asking] = useState(() => new Asking());
   const state = useSyncExternalStore(asking.subscribe, asking.getState, asking.getServerState);
   const page = useRef<HTMLDivElement>(null);
@@ -69,18 +72,18 @@ export function Answer() {
       <div className={s.book} ref={page}>
         <span className={s.upright} aria-hidden="true" />
         <span className={s.flat} aria-hidden="true"><i /></span>
-        <Desk className={s.room} writer={phase === "answered" ? replies[at].line.bookId : null} lit={phase === "sent" || phase === "answered"} />
+        <Desk className={s.room} writer={phase === "answered" ? replies[at].line.bookId : phase === "silent" ? null : (first?.line.bookId ?? null)} lit={phase === "sent" || phase === "answered"} />
         <canvas ref={canvas} className={s.ink} aria-hidden="true" />
         {phase === "answered" ? <Answered key={at} rise={rise} asking={asking} state={state} reply={replies[at]} />
           : phase === "silent" ? <Silent asking={asking} text={state.text} />
-            : <Ask asking={asking} state={state} written={written} />}
+            : <Ask asking={asking} state={state} written={written} first={first} />}
         <p className={s.folio}>Built on Sarvam</p>
       </div>
     </section>
   );
 }
 
-function Ask({ asking, state, written }: { asking: Asking; state: AskState; written: RefObject<HTMLParagraphElement | null> }) {
+function Ask({ asking, state, written, first }: { asking: Asking; state: AskState; written: RefObject<HTMLParagraphElement | null>; first: First | null }) {
   const { phase, text, penned, notice, live, lang } = state;
   const field = useRef<HTMLTextAreaElement>(null);
   const lamp = useRef<HTMLElement>(null);
@@ -114,8 +117,9 @@ function Ask({ asking, state, written }: { asking: Asking; state: AskState; writ
     >
       <div className={s.words}>
         <div className={s.lead}>
-          <h1>Tell it something <em>you believe.</em></h1>
-          <p>A writer on this shelf will answer you, in the exact words of their book.</p>
+          {first && <p className={s.said}><span className="unseen">Somebody said: </span>{first.said}</p>}
+          <h1>{first ? `“${typeset(first.line.passage)}”` : "Tell it something you believe."}</h1>
+          {first && <p className={s.by}><span>{first.line.author}, page {first.line.page}</span><Link className="link onward" href={`/read/${first.line.bookId}?at=${encodeURIComponent(first.line.nodeId)}`}>Read on from here</Link></p>}
         </div>
         <div className={s.field}>
           <p ref={written} className={s.written} lang={langOf(text)} data-penned={penned} aria-hidden="true">
@@ -125,7 +129,7 @@ function Ask({ asking, state, written }: { asking: Asking; state: AskState; writ
           </p>
           <textarea
             ref={field} rows={1} maxLength={MAX_BELIEF} value={text} readOnly={listening || busy} spellCheck={false}
-            aria-label="Something you believe" placeholder={listening ? "" : "Write it here"} lang={langOf(text)}
+            aria-label="Something you believe" placeholder={listening ? "" : "Now you. What do you believe?"} lang={langOf(text)}
             onChange={(e) => asking.type(e.target.value)} onKeyDown={keyed}
           />
         </div>

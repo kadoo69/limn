@@ -1,33 +1,6 @@
-.footer { margin-top: clamp(32px, 5vw, 70px); color: #e9d5bf; }
-/* Sheets of paper, one behind the other. Each throws its shadow on the one further away. */
-.land { position: relative; height: max(300px, 23.6vw); clip-path: inset(-300px 0 0); }
-.land svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 -2px 5px rgb(var(--shade) / 0.3)); }
-.land .sun { filter: none; }
-.colophon { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px clamp(28px, 3.4vw, 48px); position: relative; margin-top: -8px; padding: 52px var(--edge) 72px; background: #3a2018; font-size: 15px; line-height: 1.65; }
-.entry { max-width: 17em; font: 400 20px/1.45 var(--book); }
-.entry strong { margin-right: 4px; font-weight: 300; font-size: 58px; line-height: 1; letter-spacing: -0.04em; color: #fdf6ea; }
-.meaning { display: block; margin-top: 12px; font-size: 22px; line-height: 1.35; color: #fdf6ea; }
-.colophon div { display: contents; }
-.colophon div p { padding-top: 22px; }
-/* A phone has room for the tree and the reader, and the sun moves over to join them. */
-@media (max-width: 760px) {
-  .land svg { left: -790px; width: 1271px; }
-  .land .sun { left: -200px; }
-}
-@media (max-width: 1000px) {
-  .colophon { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 24px; }
-  .colophon div p { padding-top: 0; }
-}
-/* The hills come up, and the sun goes down behind them, as the last page is reached. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .land { view-timeline: --land block; }
-    .land svg { animation: rise linear both; animation-timeline: --land; animation-range: entry 0% cover 62%; }
-    .land .sun { --by: -26%; }
-    .land .far { --by: 14%; }
-    .land .middle { --by: 22%; }
-    .land .near { --by: 30%; }
-    .land .front { --by: 0%; }
-    @keyframes rise { from { transform: translateY(var(--by)); } }
-  }
-}
+.footer { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px clamp(28px, 3.4vw, 48px); padding: 24px var(--edge) 56px; font-size: 14px; line-height: 1.6; color: #c9ab8f; background: #1a0c07; }
+.entry { max-width: 17em; font: 400 17px/1.4 var(--book); }
+.entry strong { margin-right: 4px; font-weight: 300; font-size: 40px; line-height: 1; letter-spacing: -0.04em; color: #fdf6ea; }
+.meaning { display: block; margin-top: 6px; color: #ecd6bb; }
+.footer p + p { padding-top: 14px; }
+@media (max-width: 1000px) { .footer { grid-template-columns: minmax(0, 1fr); gap: 16px; } .footer p + p { padding-top: 0; } }

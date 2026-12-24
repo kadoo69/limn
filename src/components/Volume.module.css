@@ -18,7 +18,7 @@
 
 /* Where the book meets the ground: dark and tight at the foot, then gone. */
 .ground { position: absolute; left: -10%; right: -10%; bottom: -5px; height: 10px; border-radius: 50%; background: rgb(var(--shade) / 0.6); filter: blur(5px); transition: opacity 700ms var(--soft); }
-.ground::after { content: ""; position: absolute; inset: 2px -14px -22px; border-radius: 50%; background: rgb(var(--shade) / 0.34); filter: blur(12px); }
+.ground::after { content: ""; position: absolute; inset: 2px -14px -2px; border-radius: 50%; background: rgb(var(--shade) / 0.34); filter: blur(12px); }
 
 /* A book you reach for, or one that answers, slides up and turns until its cover shows. The others that could have spoken only lean out. */
 @media (prefers-reduced-motion: no-preference) {

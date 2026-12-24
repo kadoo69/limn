@@ -1,11 +1,19 @@
-.stories { padding: var(--gap) var(--edge) 0; }
-.stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px clamp(24px, 3.4vw, 52px); margin-top: clamp(20px, 3vw, 44px); }
-.stories li > * { display: grid; justify-items: center; border-radius: 8px; text-align: center; }
-.stories strong { margin-top: 6px; font: 400 26px/1.25 var(--book); letter-spacing: -0.015em; }
-.stories strong:lang(hi) { font-size: 25px; line-height: 1.35; letter-spacing: 0; }
-.stories li > * > span:not(.pop) { margin-top: 4px; font-size: 16px; color: var(--ink-soft); }
-.stories em { margin-top: 8px; font: italic 400 18px/1.4 var(--book); background: linear-gradient(var(--pen), var(--pen)) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--soft); }
-.stories a:hover em, .stories a:focus-visible em { background-size: 100% 1px; }
+/* Each story stands on a hill of the picture behind it, so its place is measured the same way: --k is one pixel of a 1440 wide screen. */
+.stories { position: absolute; inset: 0; pointer-events: none; }
+.stories li { position: absolute; left: calc(50% + var(--x) * var(--k)); top: calc(var(--y) * var(--k)); pointer-events: auto; }
+.stories li:nth-child(1) { --x: -590; --y: 398; --size: 500; color: #2e1a14; }
+.stories li:nth-child(2) { --x: 30; --y: 700; --size: 520; color: #2a140c; }
+.stories li:nth-child(3) { --x: -590; --y: 1076; --size: 540; color: #fdeeda; }
+.stories li > * { position: relative; display: block; width: calc(var(--size) * var(--k)); border-radius: 8px; }
+.words { position: absolute; bottom: calc(60 * var(--k)); left: calc(100% + 14 * var(--k)); display: grid; justify-items: start; width: max-content; max-width: calc(330 * var(--k)); }
+.stories li:nth-child(2) .words { bottom: calc(44 * var(--k)); left: auto; right: calc(100% + 14 * var(--k)); justify-items: end; text-align: right; }
+.words strong { font: 300 calc(38 * var(--k))/1.12 var(--book); letter-spacing: -0.026em; }
+.words strong:lang(hi) { font-size: calc(36 * var(--k)); line-height: 1.4; letter-spacing: 0; }
+.words > span { margin-top: calc(6 * var(--k)); font-size: 16px; opacity: 0.86; }
+.words em { margin-top: calc(12 * var(--k)); font: italic 400 19px/1.4 var(--book); }
+.words b { margin-top: calc(14 * var(--k)); font: 500 16px/1.4 var(--ui); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 420ms var(--soft); }
+.stories a .words b::after { content: "\2192"; margin-left: 0.4em; font-weight: 400; }
+.stories a:hover b, .stories a:focus-visible b { background-size: 100% 1px; }
 
 /* One spread, seen from a little above. */
 .pop { --deep: 52cqw; container-type: inline-size; display: block; width: 100%; aspect-ratio: 1 / 0.94; perspective: 1300px; perspective-origin: 50% 24%; }
@@ -16,7 +24,3 @@
 .slot { position: absolute; inset: 0; }
 .slot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 3px 5px rgb(var(--shade) / 0.26)); }
 
-@media (max-width: 760px) {
-  .stories ul { grid-template-columns: minmax(0, 1fr); }
-  .stories ul { gap: 40px; }
-}

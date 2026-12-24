@@ -30,8 +30,8 @@ const wall = (
 );
 const chair = (
   <g>
-    <path fill={umber} fillRule="evenodd" d="M160 420V222C160 184 194 166 226 166C258 166 292 184 292 222V420H276V330H176V420ZM176 316H276V226C276 200 252 182 226 182C200 182 176 200 176 226Z" />
-    <path fill={umber} d="M196 200H204V320H196ZM222 182H230V320H222ZM248 200H256V320H248Z" />
+    <path fill={clay} fillRule="evenodd" d="M160 420V222C160 184 194 166 226 166C258 166 292 184 292 222V420H276V330H176V420ZM176 316H276V226C276 200 252 182 226 182C200 182 176 200 176 226Z" />
+    <path fill={clay} d="M196 200H204V320H196ZM222 182H230V320H222ZM248 200H256V320H248Z" />
   </g>
 );
 const desk = (
@@ -97,7 +97,7 @@ export function Desk({ className, writer, lit }: { className: string; writer: st
           <Sheet depth={-46}>{wall}</Sheet>
           <Sheet depth={-22}>{chair}</Sheet>
           <span className={`${s.sheet} ${s.riser}`} style={{ transform: "translateZ(-10px)" }}><span>
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               {writer && (
                 <motion.svg
                   key={writer} viewBox="0 0 480 520" preserveAspectRatio="xMidYMax" initial={{ rotateX: FOLDED, y: "14%", opacity: 0 }} animate={{ rotateX: 0, y: "0%", opacity: 1 }}

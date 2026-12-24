@@ -17,8 +17,9 @@
 .ask, .answer { position: relative; z-index: 2; grid-area: 1 / 2 / 3 / 3; display: grid; grid-template-rows: subgrid; }
 .words { position: relative; align-self: center; padding: 34px var(--in) 26px; }
 .lead h1 { font: 300 clamp(44px, 4.9vw, 74px)/0.98 var(--book); letter-spacing: -0.038em; }
-.lead h1 em { display: block; font-style: italic; letter-spacing: -0.034em; }
-.lead p { margin-top: 16px; font-size: 18px; line-height: 1.5; color: var(--ink-soft); }
+.lead .said { font: 400 27px/1.25 var(--font-hand), var(--font-hand-hindi), var(--book); color: var(--ink-soft); }
+.lead h1 { margin-top: 10px; text-indent: -0.42em; }
+.lead .by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin-top: 8px; font: italic 400 18px/1.4 var(--book); color: var(--ink-soft); }
 
 /* The words are drawn once by the page and once, unseen, by the field on top, which keeps the caret and the selection true. */
 .field { --hand: var(--font-hand), var(--font-hand-hindi), var(--book); position: relative; display: grid; margin: clamp(14px, 2.6vh, 32px) 0 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); transition: border-color 300ms; }
@@ -96,7 +97,6 @@
   .book { grid-template-rows: minmax(clamp(356px, calc(100dvh - var(--bar) - 266px), 420px), auto) var(--ground); }
   .words { padding-block: 22px 18px; }
   .lead h1 { font-size: clamp(42px, 4.2vw, 58px); }
-  .lead p { margin-top: 10px; }
   .line[data-size="large"] { font-size: 36px; }
   .line[data-size="middle"] { font-size: 29px; }
   .line[data-size="small"] { font-size: 24px; }
@@ -127,7 +127,6 @@
   .ask, .answer { grid-area: 2 / 1; display: block; padding: 0 18px 56px; }
   .words, .reply { padding: 30px 0 0; }
   .lead h1 { font-size: clamp(40px, 11.6vw, 58px); }
-  .lead p { margin-top: 10px; font-size: 17px; }
   .field { margin-top: 8px; }
   .field > * { font-size: 31px; }
   .tools { margin-top: 8px; gap: 6px 16px; }
