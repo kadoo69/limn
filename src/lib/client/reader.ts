@@ -22,6 +22,7 @@ import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
+import { blocksOfNode } from "./pageLayout";
 import { nextPart, partOfNode, partsOf, topicOfNode, type Part } from "./sittings";
 import { dropSession, keepSession, readSession } from "./storage";
 import { findRange } from "./textRange";
@@ -45,6 +46,13 @@ export const MAX_ANSWER = 2_000;
 
 /** How long the page waits before it follows the voice again, once the reader has scrolled away. */
 const LOOK_AROUND_MS = 5_000;
+
+/** How much larger the page is while the reader is down among its lines. */
+const CLOSER = 1.13;
+const CAMERA_MS = 1_150;
+/** The book opens before the dive starts. */
+const OPENING_MS = 950;
+const BETWEEN_MS = 650;
 
 /** One real run against the Sarvam API, written by `npm run record`. */
 export interface Recording {
@@ -78,6 +86,9 @@ export class Reader {
   private calls = new AbortController();
   /** Which reading aloud is the current one. An older one that wakes up sees that it is over. */
   private aloudRun = 0;
+  private diveRun = 0;
+  /** How close the page is. 1 is where it lies when nobody is diving. */
+  private near = 1;
   private movedAt = -Infinity;
   private gliding: { stop: () => void } | null = null;
   private slowTimer = 0;
@@ -140,6 +151,7 @@ export class Reader {
       this.motion.name(null);
       clearTimeout(this.slowTimer);
       this.stopAloud();
+      this.stopDive(true);
       this.pen.hush();
       if (this.state.busy !== "idle") this.dispatch({ type: "busy", busy: "idle" });
     };
@@ -333,6 +345,7 @@ export class Reader {
   readAloud = async (from?: string) => {
     if (!this.state.live) return;
     this.stopAloud();
+    this.stopDive(true);
     const run = this.aloudRun;
     this.voice.unlock();
     this.pen.hush();
@@ -377,6 +390,119 @@ export class Reader {
     this.dispatch({ type: "aloud", aloud: null });
     this.focus(null);
   };
+
+  /** Back to the first line of the open part. */
+  fromTheTop = () => this.glideTo(document.querySelector(".chapter-text"), "start");
+
+  // ---- The dive
+
+  /** The ideas printed in the open part, in the order they are printed. */
+  stopsHere = (): ConceptNode[] => {
+    const open = this.state.part;
+    const blocks = this.partNow();
+    const place = (node: ConceptNode) => blocksOfNode(this.book, blocks, node)?.[0] ?? -1;
+    return this.book.nodes
+      .filter((n) => (open === null || partOfNode(this.book, this.parts, n.id)?.topic.id === open) && place(n) >= 0)
+      .sort((a, b) => place(a) - place(b));
+  };
+
+  /** Opens a part and goes straight down into it. */
+  diveInto = (topicId: string) => {
+    this.read(topicId);
+    const { signal } = this.calls;
+    void pause(OPENING_MS, signal).then(() => {
+      if (!signal.aborted) void this.dive();
+    });
+  };
+
+  /** Goes from one key line of the part to the next. The voice says each in plain words while the pen marks where the author says it. */
+  dive = async (from = 0) => {
+    const nodes = this.stopsHere();
+    if (nodes.length === 0) return;
+    const stops = nodes.map((n) => n.id);
+    this.stopAloud();
+    this.pen.hush();
+    this.voice.unlock();
+    if (this.state.muted) this.toggleSound();
+    this.dispatch({ type: "note", note: null });
+    const run = ++this.diveRun;
+    const { signal } = this.calls;
+    const spoken = (n: ConceptNode) => langOfText(n.keyMechanism, this.book.language);
+    for (let at = Math.max(0, Math.min(from, nodes.length - 1)); at < nodes.length; at++) {
+      const node = nodes[at];
+      this.dispatch({ type: "dive", dive: { stops, at, held: false, over: false } });
+      for (const near of nodes.slice(at, at + 2)) void this.voice.prepare(near.keyMechanism, spoken(near));
+      const root = this.pages.get(node.pageNumber ?? this.book.pages[0]?.page);
+      const line = root ? findRange(root, firstLineOf(node)) : null;
+      this.focus(line);
+      this.camera(line, CLOSER);
+      await pause(CAMERA_MS, signal);
+      if (run !== this.diveRun) return;
+      const began = performance.now();
+      await this.pen.run([{ op: "say", text: node.keyMechanism }, this.underlining(node.id, "ink")], spoken(node));
+      // A key that steers the dive is also a touch, so it is given time to do its own work first.
+      await pause(this.pen.touchedSince(began) ? 40 : BETWEEN_MS, signal);
+      if (run !== this.diveRun) return;
+      if (this.pen.touchedSince(began)) return this.holdDive();
+    }
+    this.focus(null);
+    this.camera(null, 1);
+    this.dispatch({ type: "dive", dive: { stops, at: nodes.length - 1, held: false, over: true } });
+  };
+
+  /** The page stays where it is, so the reader can look around and then go on. */
+  holdDive = () => {
+    const { dive } = this.state;
+    if (!dive || dive.held || dive.over) return;
+    this.diveRun++;
+    this.gliding?.stop();
+    this.pen.hush();
+    this.dispatch({ type: "dive", dive: { ...dive, held: true } });
+  };
+
+  steerDive = (step: number) => {
+    const { dive } = this.state;
+    if (dive) void this.dive(dive.over && step === 0 ? 0 : dive.at + step);
+  };
+
+  /** at once: the page is about to be put away, so it does not travel back first. */
+  stopDive = (atOnce = false) => {
+    if (!this.state.dive) return;
+    this.diveRun++;
+    this.pen.hush();
+    this.dispatch({ type: "dive", dive: null });
+    if (!atOnce) return this.camera(null, 1);
+    this.gliding?.stop();
+    this.near = 1;
+    const page = document.querySelector<HTMLElement>("[data-page]");
+    if (page) page.style.transform = "";
+  };
+
+  /** Moves the page nearer or further, with the line, or whatever is being looked at, coming to rest a little above the middle. */
+  private camera(line: Range | null, wanted: number) {
+    this.gliding?.stop();
+    const page = document.querySelector<HTMLElement>("[data-page]");
+    if (!page) return;
+    const box = page.getBoundingClientRect();
+    const from = this.near;
+    // It never grows past the edge of the window, so a phone only travels.
+    const room = (window.innerWidth - 20 - box.left) / (box.width / from);
+    const to = window.innerWidth > 1040 ? Math.max(1, Math.min(wanted, room)) : 1;
+    const middle = window.innerHeight * 0.42;
+    const seen = line?.getBoundingClientRect();
+    const within = ((seen ? seen.top + Math.min(seen.height, window.innerHeight * 0.5) / 2 : middle) - box.top) / from;
+    const start = window.scrollY;
+    const end = Math.max(0, start + box.top + within * to - middle);
+    const place = (p: number) => {
+      this.near = from + (to - from) * p;
+      page.style.transform = this.near === 1 ? "" : `scale(${this.near})`;
+      window.scrollTo({ top: start + (end - start) * p, behavior: "instant" });
+      this.pen.refresh();
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return place(1);
+    // It ends when it says it does, so it never pulls against the reader's own scroll afterwards.
+    this.gliding = animate(0, 1, { duration: CAMERA_MS / 1_000, ease: [0.45, 0, 0.15, 1], onUpdate: place, onComplete: () => place(1) });
+  }
 
   /** A wheel or a finger on the page means the reader is looking around. The voice carries on without the page. */
   lookedAround = () => {
@@ -796,6 +922,7 @@ export class Reader {
   /** Everything that listens, speaks or waits belongs to the screen being left. */
   private leave() {
     this.stopAloud();
+    this.stopDive(true);
     this.capture?.cancel();
     this.capture = null;
     this.glow(0);

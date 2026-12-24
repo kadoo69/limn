@@ -39,6 +39,7 @@ export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderSta
   }, [aloud, reader]);
 
   const trouble = !aloud && !note ? notice : null;
+  if (state.dive) return null;
   if (!aloud && !trouble) {
     return state.live ? (
       <div className="listen-bar" data-idle data-shown={moved && !note} inert={!moved || Boolean(note)}>

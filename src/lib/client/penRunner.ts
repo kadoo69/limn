@@ -118,7 +118,8 @@ export class PenRunner {
     const listening = new AbortController();
     const passive = { capture: true, passive: true, signal: listening.signal };
     motion.addEventListener("change", readMotion, { signal: listening.signal });
-    for (const kind of TOUCHES) window.addEventListener(kind, () => this.touch(), passive);
+    // The buttons that steer a dive are not a hand on the page.
+    for (const kind of TOUCHES) window.addEventListener(kind, (e) => !(e.target instanceof Element && e.target.closest("[data-keep-pen]")) && this.touch(), passive);
     window.addEventListener("pointermove", (e) => this.pointerMoved(e), passive);
     window.addEventListener("scroll", () => this.refresh(), passive);
     window.addEventListener("resize", () => this.refresh(), passive);
@@ -250,6 +251,11 @@ export class PenRunner {
     if (this.active !== controller) return;
     this.active = null;
     void this.comeHome();
+  }
+
+  /** True when the reader's hand has been on the page since then. */
+  touchedSince(time: number): boolean {
+    return this.lastTouch > time;
   }
 
   /** Stops the pen and the voice. Used when the reader starts talking or leaves the page. */
