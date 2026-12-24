@@ -1,0 +1,91 @@
+{
+  "bookId": "franklin-autobiography",
+  "joins": [
+    {
+      "from": "winning-is-not-right",
+      "to": "speak-with-diffidence",
+      "why": "After dropping debate tricks that won undeserved victories, Franklin kept only modest, diffident speech.",
+      "quote": "I continu'd this method some few years, but gradually left it, retaining only the habit of expressing myself in terms of modest diffidence;"
+    },
+    {
+      "from": "pride-hides-everywhere",
+      "to": "speak-with-diffidence",
+      "why": "Because inner pride resisted cure, Franklin practised humility's outward habit through modest speech.",
+      "quote": "I cannot boast of much success in acquiring the reality of this virtue, but I had a good deal with regard to the appearance of it."
+    },
+    {
+      "from": "plain-frugal-living",
+      "to": "luxury-creeps-in",
+      "why": "Even in a plain frugal household, a china bowl and silver spoon crept in against principle.",
+      "quote": "But mark how luxury will enter families, and make a progress, in spite of principle: being call'd one morning to breakfast, I found it in a China bowl, with a spoon of silver!"
+    },
+    {
+      "from": "one-habit-first",
+      "to": "speckled-axe-temptation",
+      "why": "Struggling hard with one virtue showed how easily people quit and accept a flawed character.",
+      "quote": "found the difficulty of obtaining good and breaking bad habits in other points of vice and virtue, have given up the struggle, and concluded that \"a speckled ax was best\";"
+    },
+    {
+      "from": "reason-serves-appetite",
+      "to": "speckled-axe-temptation",
+      "why": "Reason-like excuses tempted Franklin to stop polishing his Order just as excuses defended eating cod.",
+      "quote": "for something, that pretended to be reason, was every now and then suggesting to me that such extream nicety as I exacted of myself might be a kind of foppery in morals"
+    },
+    {
+      "from": "speckled-axe-temptation",
+      "to": "trying-still-helps",
+      "why": "Though he never cured every speck, Franklin says trying still made him better and happier.",
+      "quote": "tho' I never arrived at the perfection I had been so ambitious of obtaining, but fell far short of it, yet I was, by the endeavour, a better and a happier man"
+    }
+  ],
+  "objects": {
+    "winning-is-not-right": {
+      "object": "knot",
+      "why": "Socratic traps tied rivals in awkward knots."
+    },
+    "speak-with-diffidence": {
+      "object": "feather",
+      "why": "Softened phrases win ears without provoking pushback."
+    },
+    "reason-serves-appetite": {
+      "object": "scales",
+      "why": "Hot codfish tips reason toward what smells good."
+    },
+    "fair-to-vanity": {
+      "object": "mirror",
+      "why": "Wanting to look well often sparks real good."
+    },
+    "industry-earns-credit": {
+      "object": "lantern",
+      "why": "Late-night workshop light earned Dr. Baird's trust."
+    },
+    "reading-repairs-schooling": {
+      "object": "ladder",
+      "why": "Daily study climbs back missed school years."
+    },
+    "luxury-creeps-in": {
+      "object": "jug",
+      "why": "A surprise china bowl snuck luxury home."
+    },
+    "plain-frugal-living": {
+      "object": "anchor",
+      "why": "Plain meals keep a young shop afloat."
+    },
+    "one-habit-first": {
+      "object": "seed",
+      "why": "Weed one garden bed before the next."
+    },
+    "speckled-axe-temptation": {
+      "object": "wheel",
+      "why": "Turning the grindstone feels too tiring to finish."
+    },
+    "trying-still-helps": {
+      "object": "compass",
+      "why": "Aiming at perfection guides your hand straighter."
+    },
+    "pride-hides-everywhere": {
+      "object": "mask",
+      "why": "Pride peeks out wearing humble virtue's mask."
+    }
+  }
+}

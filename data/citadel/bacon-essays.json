@@ -1,0 +1,91 @@
+{
+  "bookId": "bacon-essays",
+  "joins": [
+    {
+      "from": "read-to-weigh",
+      "to": "some-books-chewed",
+      "why": "Reading to weigh and consider leads to matching each book with the depth it deserves.",
+      "quote": "but to weigh and consider. Some books are to be tasted, others to be swallowed, and some few to be chewed and digested;"
+    },
+    {
+      "from": "heart-needs-a-friend",
+      "to": "talking-clears-thought",
+      "why": "Beyond easing the burdened heart, speaking with a friend clarifies and orders tangled thoughts.",
+      "quote": "The second fruit of friendship, is healthful and sovereign for the understanding, as the first is for the affections."
+    },
+    {
+      "from": "riches-are-baggage",
+      "to": "use-only-in-giving",
+      "why": "Because great wealth hinders virtue like army baggage, its only real use lies in giving it away.",
+      "quote": "It cannot be spared, nor left behind, but it hindereth the march; yea, and the care of it, sometimes loseth or disturbeth the victory. Of great riches there is no real use, except it be in the distribution;"
+    },
+    {
+      "from": "use-only-in-giving",
+      "to": "honest-gain-is-slow",
+      "why": "Since riches only serve in giving, Bacon advises seeking modest wealth justly and sharing it cheerfully.",
+      "quote": "Seek not proud riches, but such as thou mayest get justly, use soberly, distribute cheerfully, and leave contentedly."
+    },
+    {
+      "from": "limit-not-erase",
+      "to": "buy-time-first",
+      "why": "Because anger should be limited rather than erased, winning time is the best way to hold it back.",
+      "quote": "But in all refrainings of anger, it is the best remedy to win time;"
+    },
+    {
+      "from": "forgiving-is-higher",
+      "to": "wounds-stay-green",
+      "why": "Unlike passing over an injury, dwelling on revenge keeps a person's own wounds open instead of healing.",
+      "quote": "This is certain, that a man that studieth revenge, keeps his own wounds green, which otherwise would heal, and do well."
+    }
+  ],
+  "objects": {
+    "read-to-weigh": {
+      "object": "scales",
+      "why": "Read not to win, only to weigh."
+    },
+    "some-books-chewed": {
+      "object": "seed",
+      "why": "A few books deserve digesting into nourishment."
+    },
+    "heart-needs-a-friend": {
+      "object": "key",
+      "why": "Only a true friend opens the heart."
+    },
+    "talking-clears-thought": {
+      "object": "mirror",
+      "why": "Speech unfolds packed thoughts into clear view."
+    },
+    "riches-are-baggage": {
+      "object": "anchor",
+      "why": "Wealth drags virtue down like army baggage."
+    },
+    "use-only-in-giving": {
+      "object": "jug",
+      "why": "Great wealth only works when poured out."
+    },
+    "honest-gain-is-slow": {
+      "object": "ladder",
+      "why": "Just wealth climbs slowly, ill gains run."
+    },
+    "scorners-of-money": {
+      "object": "mask",
+      "why": "Scorning riches often masks despair of getting."
+    },
+    "limit-not-erase": {
+      "object": "knot",
+      "why": "Rein anger in instead of killing it."
+    },
+    "buy-time-first": {
+      "object": "hourglass",
+      "why": "Delay cools anger before it does harm."
+    },
+    "forgiving-is-higher": {
+      "object": "crown",
+      "why": "It is a prince's part to pardon."
+    },
+    "wounds-stay-green": {
+      "object": "pin",
+      "why": "Studying revenge keeps pressing your own wound."
+    }
+  }
+}

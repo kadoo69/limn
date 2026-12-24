@@ -1,0 +1,103 @@
+{
+  "bookId": "seneca-shortness-of-life",
+  "joins": [
+    {
+      "from": "busy-for-others",
+      "to": "we-waste-it",
+      "why": "Letting everyone else claim our attention is a main way we waste our own life.",
+      "quote": "no one lays claim to his own self, every one wastes his time over some one else."
+    },
+    {
+      "from": "we-waste-it",
+      "to": "long-enough-if-used",
+      "why": "Because life feels short only when squandered, arranging our days rightly makes it long enough.",
+      "quote": "We do not have a very short time assigned to us, but we lose a great deal of it: life is long enough to carry out the most important projects:"
+    },
+    {
+      "from": "as-if-immortal",
+      "to": "retirement-comes-late",
+      "why": "Forgetting mortality tricks people into postponing real living until fifty or sixty.",
+      "quote": "What a foolish forgetfulness of our mortality, to put off wholesome counsels until our fiftieth or sixtieth year, and to choose that our lives shall begin at a point which few of us ever reach."
+    },
+    {
+      "from": "as-if-immortal",
+      "to": "waiting-loses-today",
+      "why": "Treating time as endless makes people trade away today while waiting for an uncertain tomorrow.",
+      "quote": "you spend it as though you had an abundant and overflowing store of it, though all the while that day which you devote to some man or to some thing is perhaps your last."
+    },
+    {
+      "from": "busy-for-others",
+      "to": "old-age-unnoticed",
+      "why": "Constant busyness blinds travellers on life's journey so they suddenly find old age has arrived.",
+      "quote": "so in this fast and never-ceasing journey of life, which we make at the same pace whether we are asleep or awake, busy people never notice that they are moving till they are at the end of it."
+    },
+    {
+      "from": "time-seems-free",
+      "to": "guarding-money-not-time",
+      "why": "Because time cannot be seen like property, people guard money tightly while giving time away cheaply.",
+      "quote": "yet it escapes men’s notice, because it is an incorporeal thing, and because it does not come before our eyes; and therefore it is held very cheap, nay, hardly any value whatever is put upon it."
+    },
+    {
+      "from": "time-seems-free",
+      "to": "no-year-returns",
+      "why": "Though people give time away as if free, once a year passes no one can ever restore it.",
+      "quote": "therefore they are able to endure the waste of what is not seen: yet no one will give you back your years, no one will restore them to you again:"
+    },
+    {
+      "from": "choose-your-forebears",
+      "to": "books-lengthen-life",
+      "why": "Adopting a family of great thinkers lets you share their wisdom and extend your own short life.",
+      "quote": "These will open to you the path which leads to eternity, and will raise you to a height from whence none shall cast you down. By this means alone can you prolong your mortal life"
+    }
+  ],
+  "objects": {
+    "we-waste-it": {
+      "object": "jug",
+      "why": "A fortune poured carelessly runs empty fast."
+    },
+    "long-enough-if-used": {
+      "object": "compass",
+      "why": "Used with direction, one life is ample."
+    },
+    "busy-for-others": {
+      "object": "knot",
+      "why": "Everyone tied up in someone else's errands."
+    },
+    "guarding-money-not-time": {
+      "object": "scales",
+      "why": "We guard coins tightly yet spill hours."
+    },
+    "as-if-immortal": {
+      "object": "mask",
+      "why": "We act immortal despite forgetting our frailty."
+    },
+    "retirement-comes-late": {
+      "object": "door",
+      "why": "Trying to enter life when leaving it."
+    },
+    "waiting-loses-today": {
+      "object": "anchor",
+      "why": "Waiting anchors today to an uncertain morrow."
+    },
+    "old-age-unnoticed": {
+      "object": "boat",
+      "why": "Travellers reach journey's end before noticing motion."
+    },
+    "time-seems-free": {
+      "object": "feather",
+      "why": "Time feels weightless because eyes cannot see."
+    },
+    "no-year-returns": {
+      "object": "hourglass",
+      "why": "No hand can turn spent years back."
+    },
+    "books-lengthen-life": {
+      "object": "ladder",
+      "why": "Great minds raise us past mortal limits."
+    },
+    "choose-your-forebears": {
+      "object": "seed",
+      "why": "Adopt great thinkers and inherit their estate."
+    }
+  }
+}

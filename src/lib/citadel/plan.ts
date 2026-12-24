@@ -6,7 +6,7 @@ import type { Plan } from "./types";
  * The place, worked out from the book and nothing else, so the same book always gives the same citadel.
  * One tower for each part and one room for each idea. A stair stands only where the book joins two ideas.
  */
-export function planOf(book: BookGraph): Plan {
+export function planOf(book: BookGraph, between: { from: string; to: string }[] = book.edges): Plan {
   const titles = new Map(book.nodes.map((n) => [n.id, n.title]));
   const placed = new Set<string>();
   const place = (nodeId: string) => {
@@ -26,7 +26,7 @@ export function planOf(book: BookGraph): Plan {
   }
 
   const joined = new Set<string>();
-  const joins = book.edges.flatMap(({ from, to }) => {
+  const joins = between.flatMap(({ from, to }) => {
     const pair = JSON.stringify([from, to].sort());
     if (from === to || !placed.has(from) || !placed.has(to) || joined.has(pair)) return [];
     joined.add(pair);

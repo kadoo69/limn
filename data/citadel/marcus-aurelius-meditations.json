@@ -1,0 +1,91 @@
+{
+  "bookId": "marcus-aurelius-meditations",
+  "joins": [
+    {
+      "from": "made-for-cooperation",
+      "to": "difficult-people-ahead",
+      "why": "Because humans are made to cooperate like hands and feet, Marcus refuses anger toward difficult people.",
+      "quote": "nor can I be angry with my kinsman, nor hate him. For we are made for co-operation, like feet, like hands, like eyelids, like the rows of the upper and lower teeth."
+    },
+    {
+      "from": "made-for-cooperation",
+      "to": "rise-to-work",
+      "why": "Seeing how small creatures work together pushes Marcus out of bed to do human work.",
+      "quote": "the little birds, the ants, the spiders, the bees working together to put in order their several parts of the universe? And art thou unwilling to do the work of a human being"
+    },
+    {
+      "from": "made-for-cooperation",
+      "to": "retreat-within",
+      "why": "Recalling inside yourself that people exist for one another brings quiet when others act badly.",
+      "quote": "For with what art thou discontented? With the badness of men? Recall to thy mind this conclusion, that rational animals exist for one another"
+    },
+    {
+      "from": "fame-is-empty",
+      "to": "retreat-within",
+      "why": "Seeing how soon everyone forgets calms the mind inside itself when fame tempts it.",
+      "quote": "But perhaps the desire of the thing called fame will torment thee.--See how soon everything is forgotten"
+    },
+    {
+      "from": "harm-is-opinion",
+      "to": "thoughts-dye-the-mind",
+      "why": "Events cannot reach the soul on their own, so its judgments color and move its state.",
+      "quote": "the soul turns and moves itself alone, and whatever judgments it may think proper to make, such it makes for itself the things which present themselves to it."
+    },
+    {
+      "from": "only-the-present",
+      "to": "be-it-now",
+      "why": "Because the present moment is all you hold, acting as if each deed were the last brings peace now.",
+      "quote": "And thou wilt give thyself relief if thou doest every act of thy life as if it were the last"
+    }
+  ],
+  "objects": {
+    "difficult-people-ahead": {
+      "object": "bell",
+      "why": "Morning reminder before meeting rude, ungrateful people."
+    },
+    "made-for-cooperation": {
+      "object": "bridge",
+      "why": "Humans work together like two paired hands."
+    },
+    "do-good-quietly": {
+      "object": "seed",
+      "why": "A good deed asks nothing, like grapevines."
+    },
+    "revenge-by-difference": {
+      "object": "mirror",
+      "why": "Refuse to mirror the wrongdoer's own conduct."
+    },
+    "harm-is-opinion": {
+      "object": "scales",
+      "why": "Drop your verdict, and the injury vanishes."
+    },
+    "thoughts-dye-the-mind": {
+      "object": "jug",
+      "why": "Habitual thoughts dye the soul their color."
+    },
+    "retreat-within": {
+      "object": "door",
+      "why": "Quiet retreat stands open inside your soul."
+    },
+    "willing-to-be-wrong": {
+      "object": "key",
+      "why": "Truth unlocks growth when you gladly change."
+    },
+    "rise-to-work": {
+      "object": "nest",
+      "why": "Birds, ants, and bees rise to work."
+    },
+    "only-the-present": {
+      "object": "hourglass",
+      "why": "Only this falling moment can be lost."
+    },
+    "fame-is-empty": {
+      "object": "feather",
+      "why": "Fame vanishes once every rememberer dies too."
+    },
+    "be-it-now": {
+      "object": "anchor",
+      "why": "Stop talking about goodness; act right now."
+    }
+  }
+}

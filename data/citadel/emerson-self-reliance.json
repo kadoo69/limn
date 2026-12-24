@@ -1,0 +1,97 @@
+{
+  "bookId": "emerson-self-reliance",
+  "joins": [
+    {
+      "from": "your-thought-counts",
+      "to": "conformity-against-self",
+      "why": "The inner conviction heard in solitude grows faint once society presses a person to conform.",
+      "quote": "These are the voices which we hear in solitude, but they grow faint and inaudible as we enter into the world."
+    },
+    {
+      "from": "imitation-is-suicide",
+      "to": "your-own-gift",
+      "why": "Refusing to imitate lets you offer your own cultivated gift instead of a half-borrowed talent.",
+      "quote": "Your own gift you can present every moment with the cumulative force of a whole life's cultivation; but of the adopted talent of another, you have only an extemporaneous, half possession."
+    },
+    {
+      "from": "conformity-against-self",
+      "to": "others-do-not-decide",
+      "why": "Because society punishes nonconformity, a person must judge by duty rather than crowd approval.",
+      "quote": "For nonconformity the world whips you with its displeasure. And therefore a man must know how to estimate a sour face."
+    },
+    {
+      "from": "others-do-not-decide",
+      "to": "foolish-consistency",
+      "why": "Clinging to past statements comes from fearing how others judge you rather than trusting today's mind.",
+      "quote": "The other terror that scares us from self-trust is our consistency; a reverence for our past act or word, because the eyes of others have no other data for computing our orbit than our past acts"
+    },
+    {
+      "from": "foolish-consistency",
+      "to": "misunderstood-greatness",
+      "why": "Speaking today's truth even when it contradicts yesterday brings misunderstanding, which marks greatness.",
+      "quote": "though it contradict everything you said to-day.--\"Ah, so you shall be sure to be misunderstood.\"--Is it so bad, then, to be misunderstood?"
+    },
+    {
+      "from": "travel-cannot-escape",
+      "to": "peace-from-yourself",
+      "why": "Because you carry the same sad self everywhere you travel, peace can come only from yourself.",
+      "quote": "there beside me is the stern fact, the sad self, unrelenting, identical, that I fled from."
+    },
+    {
+      "from": "progress-takes-something",
+      "to": "tools-weaken-us",
+      "why": "Coaches and crutches illustrate how every new convenience takes away an old human strength.",
+      "quote": "The civilized man has built a coach, but has lost the use of his feet. He is supported on crutches, but lacks so much support of muscle."
+    }
+  ],
+  "objects": {
+    "your-thought-counts": {
+      "object": "compass",
+      "why": "Private inner gleam guides better than books."
+    },
+    "imitation-is-suicide": {
+      "object": "seed",
+      "why": "Only your own ground yields nourishing corn."
+    },
+    "conformity-against-self": {
+      "object": "mask",
+      "why": "Crowd pressure replaces creators with safe customs."
+    },
+    "stop-apologising": {
+      "object": "crown",
+      "why": "Stand upright instead of bowing to please."
+    },
+    "others-do-not-decide": {
+      "object": "anchor",
+      "why": "Keep solitude's steady footing inside the crowd."
+    },
+    "foolish-consistency": {
+      "object": "shell",
+      "why": "Leave yesterday's coat behind like old skin."
+    },
+    "misunderstood-greatness": {
+      "object": "bell",
+      "why": "New truths sound strange before being heard."
+    },
+    "travel-cannot-escape": {
+      "object": "boat",
+      "why": "Sailing to Naples carries the same self."
+    },
+    "your-own-gift": {
+      "object": "key",
+      "why": "No master teaches what unlocks your gift."
+    },
+    "progress-takes-something": {
+      "object": "scales",
+      "why": "For everything society gains, something is lost."
+    },
+    "tools-weaken-us": {
+      "object": "wheel",
+      "why": "Coaches spare wheels while weakening our feet."
+    },
+    "peace-from-yourself": {
+      "object": "knot",
+      "why": "Chain Fortune's wheel through steady will."
+    }
+  }
+}

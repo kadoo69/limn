@@ -1,0 +1,103 @@
+{
+  "bookId": "thoreau-walden",
+  "joins": [
+    {
+      "from": "possessions-enslave",
+      "to": "no-leisure-to-live",
+      "why": "Carrying needless inherited burdens leaves people too worn out to enjoy the finer fruits of life.",
+      "quote": "Most men, even in this comparatively free country, through mere ignorance and mistake, are so occupied with the factitious cares and superfluously coarse labors of life that its finer fruits cannot be plucked by them."
+    },
+    {
+      "from": "no-leisure-to-live",
+      "to": "quiet-desperation",
+      "why": "Exhausting work spills into rest so that even amusements hide an unconscious despair.",
+      "quote": "A stereotyped but unconscious despair is concealed even under what are called the games and amusements of mankind. There is no play in them, for this comes after work."
+    },
+    {
+      "from": "quiet-desperation",
+      "to": "live-deliberately",
+      "why": "Refusing to practice the resignation of quiet desperation drove Thoreau to live deliberately in the woods.",
+      "quote": "I did not wish to live what was not life, living is so dear; nor did I wish to practise resignation, unless it was quite necessary."
+    },
+    {
+      "from": "improved-means-unimproved-end",
+      "to": "haste-without-content",
+      "why": "The telegraph illustrates improved means pursued in haste when people may have nothing worth saying.",
+      "quote": "We are in great haste to construct a magnetic telegraph from Maine to Texas; but Maine and Texas, it may be, have nothing important to communicate."
+    },
+    {
+      "from": "improved-means-unimproved-end",
+      "to": "earning-to-live-later",
+      "why": "Working to pay for the faster railroad keeps a traveller stuck working instead of arriving sooner than on foot.",
+      "quote": "Instead of going to Fitchburg, you will be working here the greater part of the day."
+    },
+    {
+      "from": "haste-without-content",
+      "to": "news-is-not-needed",
+      "why": "Connecting distant places at great speed mainly delivers petty gossip rather than anything memorable.",
+      "quote": "perchance the first news that will leak through into the broad, flapping American ear will be that the Princess Adelaide has the whooping cough."
+    },
+    {
+      "from": "hurry-wastes-life",
+      "to": "news-is-not-needed",
+      "why": "Restless hurry makes people crave fresh news immediately after every brief rest.",
+      "quote": "Hardly a man takes a half hour’s nap after dinner, but when he wakes he holds up his head and asks, “What’s the news?” as if the rest of mankind had stood his sentinels."
+    },
+    {
+      "from": "morning-is-wakefulness",
+      "to": "live-deliberately",
+      "why": "Keeping oneself truly awake is the condition for elevating life and living deliberately.",
+      "quote": "We must learn to reawaken and keep ourselves awake, not by mechanical aids, but by an infinite expectation of the dawn, which does not forsake us in our soundest sleep."
+    }
+  ],
+  "objects": {
+    "possessions-enslave": {
+      "object": "anchor",
+      "why": "Inherited barns weigh down a young life."
+    },
+    "no-leisure-to-live": {
+      "object": "knot",
+      "why": "Tangled in needless chores, no time remains."
+    },
+    "quiet-desperation": {
+      "object": "mask",
+      "why": "Resignation hides despair beneath games and calm."
+    },
+    "luxury-as-hindrance": {
+      "object": "crown",
+      "why": "Comforts act like heavy trappings, not help."
+    },
+    "new-clothes-or-wearer": {
+      "object": "shell",
+      "why": "Snake casts skin only by inner growth."
+    },
+    "improved-means-unimproved-end": {
+      "object": "kite",
+      "why": "Pretty toys distract from serious human ends."
+    },
+    "haste-without-content": {
+      "object": "bridge",
+      "why": "Fast wires link places with nothing said."
+    },
+    "earning-to-live-later": {
+      "object": "hourglass",
+      "why": "Best years traded for dubious late liberty."
+    },
+    "morning-is-wakefulness": {
+      "object": "compass",
+      "why": "Dawn points the soul back awake."
+    },
+    "live-deliberately": {
+      "object": "seed",
+      "why": "Strip life down to its living marrow."
+    },
+    "hurry-wastes-life": {
+      "object": "bell",
+      "why": "One parish bell-rope pulls everyone running."
+    },
+    "news-is-not-needed": {
+      "object": "mirror",
+      "why": "Same old gossip repeats under new names."
+    }
+  }
+}

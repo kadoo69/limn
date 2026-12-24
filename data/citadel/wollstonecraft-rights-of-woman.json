@@ -1,0 +1,97 @@
+{
+  "bookId": "wollstonecraft-rights-of-woman",
+  "joins": [
+    {
+      "from": "neglected-education",
+      "to": "ignorance-called-innocence",
+      "why": "Keeping women in ignorance produces the very follies that men later blame on them.",
+      "quote": "Men complain, and with reason, of the follies and caprices of our sex, when they do not keenly satirize our headstrong passions and groveling vices. Behold, I should answer, the natural effect of ignorance!"
+    },
+    {
+      "from": "neglected-education",
+      "to": "snatches-of-learning",
+      "why": "Treating education as secondary forces women into scattered learning that never builds clear judgment.",
+      "quote": "as learning is with them, in general, only a secondary thing, they do not pursue any one branch with that persevering ardour necessary to give vigour to the faculties, and clearness to the judgment."
+    },
+    {
+      "from": "ignorance-called-innocence",
+      "to": "weakness-is-no-virtue",
+      "why": "Praising adults as innocent politely disguises weakness instead of real strength.",
+      "quote": "Children, I grant, should be innocent; but when the epithet is applied to men, or women, it is but a civil term for weakness."
+    },
+    {
+      "from": "ignorance-called-innocence",
+      "to": "beauty-as-a-cage",
+      "why": "Hiding truth to guard innocence forces women into an artificial character built around beauty.",
+      "quote": "for, in order to preserve their innocence, as ignorance is courteously termed, truth is hidden from them, and they are made to assume an artificial character"
+    },
+    {
+      "from": "reason-makes-virtue",
+      "to": "equal-standard-for-both",
+      "why": "Because real virtue grows from exercising reason, Wollstonecraft extends Rousseau's educational rule to women.",
+      "quote": "In fact, it is a farce to call any being virtuous whose virtues do not result from the exercise of its own reason. This was Rousseau's opinion respecting men: I extend it to women"
+    },
+    {
+      "from": "one-rule-of-right",
+      "to": "equal-standard-for-both",
+      "why": "Since only one path leads all humans to virtue, men and women share the same standard.",
+      "quote": "Yet it should seem, allowing them to have souls, that there is but one way appointed by providence to lead MANKIND to either virtue or happiness."
+    },
+    {
+      "from": "independence-through-duty",
+      "to": "dolls-without-purpose",
+      "why": "Because fulfilling duty brings independence, excusing wealthy women from duty degrades them into dolls.",
+      "quote": "The rank in life which dispenses with their fulfilling this duty, necessarily degrades them by making them mere dolls."
+    }
+  ],
+  "objects": {
+    "neglected-education": {
+      "object": "seed",
+      "why": "Flowers forced in rich soil fade early."
+    },
+    "ignorance-called-innocence": {
+      "object": "mask",
+      "why": "Polite innocence hides deliberately enforced ignorance."
+    },
+    "weakness-is-no-virtue": {
+      "object": "feather",
+      "why": "Polite praise turns adult helplessness into charm."
+    },
+    "beauty-as-a-cage": {
+      "object": "crown",
+      "why": "Beauty's sceptre traps minds in gilt cages."
+    },
+    "reason-makes-virtue": {
+      "object": "compass",
+      "why": "Only your own reason steers toward virtue."
+    },
+    "equal-standard-for-both": {
+      "object": "scales",
+      "why": "One fair standard weighs men and women."
+    },
+    "snatches-of-learning": {
+      "object": "spool",
+      "why": "Scraps of learning never spin steady judgment."
+    },
+    "one-rule-of-right": {
+      "object": "anchor",
+      "why": "One eternal rule anchors all human virtue."
+    },
+    "custom-proves-nothing": {
+      "object": "knot",
+      "why": "Past subjection cannot justify keeping people bound."
+    },
+    "do-not-weaken-further": {
+      "object": "ladder",
+      "why": "Starting behind never justifies pulling steps away."
+    },
+    "independence-through-duty": {
+      "object": "key",
+      "why": "Real duties unlock a woman's own independence."
+    },
+    "dolls-without-purpose": {
+      "object": "mirror",
+      "why": "Idle privilege turns thinking women into dolls."
+    }
+  }
+}

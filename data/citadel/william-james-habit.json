@@ -1,0 +1,151 @@
+{
+  "bookId": "william-james-habit",
+  "joins": [
+    {
+      "from": "plasticity",
+      "to": "nerve-paths",
+      "why": "Because nervous tissue is plastic, once a nerve current crosses a path it crosses more easily again.",
+      "quote": "So nothing is easier than to imagine how, when a current once has traversed a path, it should traverse it more readily still a second time."
+    },
+    {
+      "from": "nerve-paths",
+      "to": "new-path",
+      "why": "When a block pushes a current onto an unused line, repeating it wears a new nerve path.",
+      "quote": "blocks may from time to time occur, and make currents shoot through unwonted lines. Such an unwonted line would be a new-created path, which if traversed repeatedly, would become the beginning of a new reflex arc."
+    },
+    {
+      "from": "nerve-paths",
+      "to": "simplifies",
+      "why": "As nerve paths grow to repeated exercise, habit cuts wasted motion, improves accuracy and reduces fatigue.",
+      "quote": "The first result of it is that habit simplifies the movements required to achieve a given result, makes them more accurate and diminishes fatigue."
+    },
+    {
+      "from": "simplifies",
+      "to": "need-for-habit",
+      "why": "Because humans attempt far more than instinct covers, habit saving energy keeps life manageable.",
+      "quote": "If practice did not make perfect, nor habit economize the expense of nervous and muscular energy, he would therefore be in a sorry plight."
+    },
+    {
+      "from": "nerve-paths",
+      "to": "attention",
+      "why": "Once repeated paths link each step to the next, conscious attention drops out of the act.",
+      "quote": "The next result is that habit diminishes the conscious attention with which our acts are performed."
+    },
+    {
+      "from": "attention",
+      "to": "sensation-cue",
+      "why": "Without conscious thought picking each step, the feeling of the last movement cues the next.",
+      "quote": "In action grown habitual, what instigates each new muscular contraction to take place in its appointed order is not a thought or a perception, but the sensation occasioned by the muscular contraction just finished."
+    },
+    {
+      "from": "sensation-cue",
+      "to": "free-mind",
+      "why": "When sensation alone guides each movement, the higher brain and mind are left free for other work.",
+      "quote": "In an habitual action, mere sensation is a sufficient guide, and the upper regions of brain and mind are set comparatively free."
+    },
+    {
+      "from": "nerve-paths",
+      "to": "set-early",
+      "why": "Repeated paths formed in youth harden over time until character sets like plaster by about thirty.",
+      "quote": "It is well for the world that in most of us, by the age of thirty, the character has set like plaster, and will never soften again."
+    },
+    {
+      "from": "set-early",
+      "to": "fly-wheel",
+      "why": "Because early habits leave people unfit to start over, fixed character holds society in its existing shape.",
+      "quote": "It dooms us all to fight out the battle of life upon the lines of our nurture or our early choice"
+    },
+    {
+      "from": "free-mind",
+      "to": "ally",
+      "why": "Making useful daily acts automatic turns the nervous system into an ally that frees higher thought.",
+      "quote": "The more of the details of our daily life we can hand over to the effortless custody of automatism, the more our higher powers of mind will be set free for their own proper work."
+    },
+    {
+      "from": "nerve-paths",
+      "to": "strong-start",
+      "why": "Launching a new habit with full force gives the new path momentum against early breakdown.",
+      "quote": "This will give your new beginning such a momentum that the temptation to break down will not occur as soon as it otherwise might;"
+    },
+    {
+      "from": "nerve-paths",
+      "to": "no-exception",
+      "why": "Unbroken repetition trains the nervous system to fire rightly, whereas one slip unwinds many turns.",
+      "quote": "Continuity of training is the great means of making the nervous system act infallibly right."
+    },
+    {
+      "from": "nerve-paths",
+      "to": "act-on-resolve",
+      "why": "Only acting on a resolve produces motor effects that physically reshape the brain's pathways.",
+      "quote": "It is not in the moment of their forming, but in the moment of their producing motor effects, that resolves and aspirations communicate the new 'set' to the brain."
+    },
+    {
+      "from": "act-on-resolve",
+      "to": "wasted-feeling",
+      "why": "Letting feelings pass without acting trains them to evaporate instead of driving action later.",
+      "quote": "Every time a resolve or a fine glow of feeling evaporates without bearing practical fruit is worse than a chance lost; it works so as positively to hinder future resolutions and emotions from taking the normal path of discharge."
+    }
+  ],
+  "objects": {
+    "plasticity": {
+      "object": "jug",
+      "why": "Shaped softly yet holds its molded form."
+    },
+    "nerve-paths": {
+      "object": "bridge",
+      "why": "Currents cross a worn path more easily."
+    },
+    "new-path": {
+      "object": "door",
+      "why": "Blocked routes force current through new openings."
+    },
+    "simplifies": {
+      "object": "feather",
+      "why": "Practice makes movements lighter, surer, less tiring."
+    },
+    "need-for-habit": {
+      "object": "nest",
+      "why": "Unlike instinct-born animals, humans build habits to cope."
+    },
+    "attention": {
+      "object": "key",
+      "why": "One cue unlocks the whole automatic chain."
+    },
+    "sensation-cue": {
+      "object": "bell",
+      "why": "Each finished movement rings in the next."
+    },
+    "free-mind": {
+      "object": "kite",
+      "why": "Upper thought flies free once habit guides."
+    },
+    "set-early": {
+      "object": "anchor",
+      "why": "By thirty, early character sets like plaster."
+    },
+    "fly-wheel": {
+      "object": "wheel",
+      "why": "Enormous fly-wheel holding every class in place."
+    },
+    "ally": {
+      "object": "compass",
+      "why": "Trained nerves guide daily chores for us."
+    },
+    "strong-start": {
+      "object": "boat",
+      "why": "Launch a new habit with full momentum."
+    },
+    "no-exception": {
+      "object": "spool",
+      "why": "One slip drops and unwinds the string."
+    },
+    "act-on-resolve": {
+      "object": "seed",
+      "why": "Resolutions take root only through motor action."
+    },
+    "wasted-feeling": {
+      "object": "mask",
+      "why": "Fine feeling without deed is empty show."
+    }
+  }
+}

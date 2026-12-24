@@ -1,0 +1,103 @@
+{
+  "bookId": "tagore-nationalism",
+  "joins": [
+    {
+      "from": "history-of-man",
+      "to": "humanity-above-country",
+      "why": "Because every nation's history is merely one chapter inside human history, humanity must stand above country.",
+      "quote": "There is only one history--the history of man. All national histories are merely chapters in the larger one."
+    },
+    {
+      "from": "cooperation-makes-civilisation",
+      "to": "coexist-or-perish",
+      "why": "Because cooperation allowed early societies to survive, a crowded world must now choose cooperation or ruin.",
+      "quote": "So the time has come when man's moral nature must deal with this great fact with all seriousness or perish."
+    },
+    {
+      "from": "coexist-or-perish",
+      "to": "rivalry-ends-violently",
+      "why": "Refusing coexistence while piling up arms and machines drives nations toward suicidal destruction.",
+      "quote": "If this persists indefinitely, and armaments go on exaggerating themselves to unimaginable absurdities, and machines and storehouses envelop this fair earth with their dirt and smoke and ugliness, then it will end in a conflagration of suicide."
+    },
+    {
+      "from": "organisation-numbs-conscience",
+      "to": "nationalism-as-menace",
+      "why": "Handing conscience over to an organized power makes ordinary people dangerously proud while doing harm.",
+      "quote": "Yet in this he feels all the satisfaction of moral exaltation and therefore becomes supremely dangerous to humanity."
+    },
+    {
+      "from": "greed-never-finishes",
+      "to": "limits-keep-health",
+      "why": "Unlike bodily appetites, boundless greed for wealth and power ignores the limit that keeps moral health.",
+      "quote": "We know that to exceed that limit is to exceed the limit of health. But has this lust for wealth and power no bounds beyond which is death's dominion?"
+    },
+    {
+      "from": "limits-keep-health",
+      "to": "making-things-neglecting-ideals",
+      "why": "Ignoring moral limits pushes nations to pour their vital energy into producing goods while neglecting ideals.",
+      "quote": "In these national carnivals of materialism are not the Western peoples spending most of their vital energy in merely producing things and neglecting the creation of ideals?"
+    },
+    {
+      "from": "greed-never-finishes",
+      "to": "rivalry-ends-violently",
+      "why": "Competition born from endless greed for wealth and power can only end in a violent death.",
+      "quote": "because its genesis is the greed of wealth and power it can never come to any other end but to a violent death."
+    },
+    {
+      "from": "ideals-over-things",
+      "to": "making-things-neglecting-ideals",
+      "why": "Measuring the future by moral ideals contrasts directly with spending energy merely to make things.",
+      "quote": "that future is waiting for those who are rich in moral ideals and not in mere things."
+    }
+  ],
+  "objects": {
+    "humanity-above-country": {
+      "object": "bridge",
+      "why": "Human ideals span wider than national borders."
+    },
+    "history-of-man": {
+      "object": "spool",
+      "why": "One long thread binds every nation's chapter."
+    },
+    "cooperation-makes-civilisation": {
+      "object": "nest",
+      "why": "Peoples survive by building fellowship together."
+    },
+    "coexist-or-perish": {
+      "object": "door",
+      "why": "Two doors open before a crowded world."
+    },
+    "organisation-numbs-conscience": {
+      "object": "mask",
+      "why": "The nation-machine hides cruelty behind moral pride."
+    },
+    "nationalism-as-menace": {
+      "object": "wheel",
+      "why": "Mechanical power crushes living human conscience."
+    },
+    "borrowed-history-crushes": {
+      "object": "shell",
+      "why": "Borrowed shell crushes life growing from within."
+    },
+    "ideals-over-things": {
+      "object": "lantern",
+      "why": "Modest household lamps outlast dazzling fireworks."
+    },
+    "greed-never-finishes": {
+      "object": "knot",
+      "why": "Thin lines cross and tangle without depth."
+    },
+    "limits-keep-health": {
+      "object": "scales",
+      "why": "Exceeding appetite's balance ruins body and nation."
+    },
+    "making-things-neglecting-ideals": {
+      "object": "jug",
+      "why": "Gorging on material things ignores moral health."
+    },
+    "rivalry-ends-violently": {
+      "object": "hourglass",
+      "why": "Reckless rivalry runs out in violent death."
+    }
+  }
+}

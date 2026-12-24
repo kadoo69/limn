@@ -1,0 +1,97 @@
+{
+  "bookId": "gandhi-hind-swaraj",
+  "joins": [
+    {
+      "from": "comfort-as-life-goal",
+      "to": "slaves-to-temptation",
+      "why": "Making bodily comfort the goal replaces physical slavery with slavery to money and luxuries.",
+      "quote": "Formerly, men were made slaves under physical compulsion, now they are enslaved by temptation of money and of the luxuries that money can buy."
+    },
+    {
+      "from": "comfort-as-life-goal",
+      "to": "immorality-called-morality",
+      "why": "Pursuing bodily comforts offers no inducement to morality and lets immorality pose as morality.",
+      "quote": "immorality is often taught in the name of morality. Even a child can understand that in all I have described above there can be no inducement to morality."
+    },
+    {
+      "from": "comfort-as-life-goal",
+      "to": "machinery-impoverishes",
+      "why": "Gandhi calls machinery the chief symbol of the comfort-seeking modern civilization he condemns.",
+      "quote": "Machinery is the chief symbol of modern civilization; it represents a great sin."
+    },
+    {
+      "from": "machinery-impoverishes",
+      "to": "give-up-gradually",
+      "why": "Because established mills cannot vanish overnight, people can gradually stop buying machine-made goods.",
+      "quote": "But, if the thought is sound, we will always find out what we can give up, and will gradually cease to use this."
+    },
+    {
+      "from": "suffering-over-violence",
+      "to": "unjust-laws",
+      "why": "Soul-force works by refusing to obey an unjust law while willingly accepting its penalty.",
+      "quote": "If I do not obey the law and accept the penalty for its breach, I use soul-force. It involves sacrifice of self."
+    },
+    {
+      "from": "majority-can-be-wrong",
+      "to": "unjust-laws",
+      "why": "Because majorities can command wrong acts, rejecting the duty to obey unjust laws ends slavery.",
+      "quote": "If among a band of robbers, a knowledge of robbing is obligatory, is a pious man to accept the obligation? So long as the superstition that men should obey unjust laws exists, so long will their slavery exist."
+    },
+    {
+      "from": "suffering-over-violence",
+      "to": "courage-not-weakness",
+      "why": "Enduring suffering to defy an unjust law requires deeper courage than fighting with arms.",
+      "quote": "Physical force men are strangers to the courage that is requisite in a passive resister. Do you believe that a coward can ever disobey a law that he dislikes?"
+    }
+  ],
+  "objects": {
+    "comfort-as-life-goal": {
+      "object": "jug",
+      "why": "Chasing bodily comforts never truly satisfies."
+    },
+    "defenders-in-a-dream": {
+      "object": "mask",
+      "why": "Hypnotised defenders mistake their dream for truth."
+    },
+    "slaves-to-temptation": {
+      "object": "knot",
+      "why": "Desire for luxury ties workers without chains."
+    },
+    "immorality-called-morality": {
+      "object": "mirror",
+      "why": "Bad conduct wears the reflection of virtue."
+    },
+    "machinery-impoverishes": {
+      "object": "wheel",
+      "why": "Factory wheels drain craft and Indian livelihood."
+    },
+    "give-up-gradually": {
+      "object": "spool",
+      "why": "Spin and drop machine goods step by step."
+    },
+    "lawyers-feed-quarrels": {
+      "object": "scales",
+      "why": "Courts profit by stretching quarrels, not ending."
+    },
+    "cure-without-control": {
+      "object": "key",
+      "why": "Quick pills unlock repeating the same excess."
+    },
+    "suffering-over-violence": {
+      "object": "bridge",
+      "why": "Personal suffering reaches rights without drawing blood."
+    },
+    "unjust-laws": {
+      "object": "door",
+      "why": "Refuse an unjust law; take its penalty."
+    },
+    "majority-can-be-wrong": {
+      "object": "compass",
+      "why": "Minorities often steer reform past wrong majorities."
+    },
+    "courage-not-weakness": {
+      "object": "crown",
+      "why": "Passive resisters stand free like fearless kings."
+    }
+  }
+}

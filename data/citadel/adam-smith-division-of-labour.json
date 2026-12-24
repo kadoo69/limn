@@ -1,0 +1,141 @@
+{
+  "bookId": "adam-smith-division-of-labour",
+  "joins": [
+    {
+      "from": "division",
+      "to": "output",
+      "why": "Splitting one task among workers lets the same group make vastly more than each could alone.",
+      "quote": "This great increase in the quantity of work, which, in consequence of the division of labour, the same number of people are capable of performing, is owing to three different circumstances;"
+    },
+    {
+      "from": "division",
+      "to": "dexterity",
+      "why": "Reducing a worker's job to one simple operation sharpens speed and skill at that task.",
+      "quote": "the division of labour, by reducing every man’s business to some one simple operation, and by making this operation the sole employment of his life, necessarily increases very much the dexterity of the workman."
+    },
+    {
+      "from": "division",
+      "to": "time-saved",
+      "why": "Keeping each worker on one task removes the slow switch between different tools and places.",
+      "quote": "Secondly, the advantage which is gained by saving the time commonly lost in passing from one sort of work to another, is much greater than we should at first view be apt to imagine it."
+    },
+    {
+      "from": "division",
+      "to": "machines",
+      "why": "Focusing a worker's whole mind on one simple step prompts the invention of labour-saving machines.",
+      "quote": "I shall only observe, therefore, that the invention of all those machines by which labour is so much facilitated and abridged, seems to have been originally owing to the division of labour."
+    },
+    {
+      "from": "machines",
+      "to": "worker-invents",
+      "why": "Ordinary workers, like the boy tying a string to a valve, invented machine improvements themselves.",
+      "quote": "One of the greatest improvements that has been made upon this machine, since it was first invented, was in this manner the discovery of a boy who wanted to save his own labour."
+    },
+    {
+      "from": "output",
+      "to": "opulence",
+      "why": "Multiplied output lets every worker swap surplus goods so general plenty reaches even the lowest ranks.",
+      "quote": "It is the great multiplication of the productions of all the different arts, in consequence of the division of labour, which occasions, in a well-governed society, that universal opulence"
+    },
+    {
+      "from": "propensity",
+      "to": "specialise",
+      "why": "The human urge to barter and trade gradually leads each person to focus on one craft.",
+      "quote": "it is this same trucking disposition which originally gives occasion to the division of labour."
+    },
+    {
+      "from": "self-interest",
+      "to": "specialise",
+      "why": "Trading surplus goods for a better return makes it serve self-interest to stick to one trade.",
+      "quote": "From a regard to his own interest, therefore, the making of bows and arrows grows to be his chief business, and he becomes a sort of armourer."
+    },
+    {
+      "from": "division",
+      "to": "specialise",
+      "why": "Dividing a trade into separate branches turns each single step into a worker's own specialty.",
+      "quote": "not only the whole work is a peculiar trade, but it is divided into a number of branches, of which the greater part are likewise peculiar trades."
+    },
+    {
+      "from": "specialise",
+      "to": "talent-effect",
+      "why": "Working in separate occupations from youth widens small initial differences into distinct adult talents.",
+      "quote": "About that age, or soon after, they come to be employed in very different occupations. The difference of talents comes then to be taken notice of, and widens by degrees"
+    },
+    {
+      "from": "specialise",
+      "to": "market-extent",
+      "why": "Without a market big enough to absorb surplus goods, nobody can afford to focus on one trade.",
+      "quote": "When the market is very small, no person can have any encouragement to dedicate himself entirely to one employment"
+    },
+    {
+      "from": "market-extent",
+      "to": "water-carriage",
+      "why": "Transport by water widens the market to the whole world, so industry first grows on coasts and rivers.",
+      "quote": "it is natural that the first improvements of art and industry should be made where this conveniency opens the whole world for a market to the produce of every sort of labour"
+    },
+    {
+      "from": "water-carriage",
+      "to": "inland-late",
+      "why": "Cut off from sea and rivers, inland regions have smaller markets and develop later than coastal towns.",
+      "quote": "no other market for the greater part of their goods, but the country which lies round about them, and separates them from the sea-coast, and the great navigable rivers."
+    }
+  ],
+  "objects": {
+    "division": {
+      "object": "pin",
+      "why": "Eighteen steps split making one tiny pin."
+    },
+    "output": {
+      "object": "ladder",
+      "why": "Output climbs far past lone work."
+    },
+    "dexterity": {
+      "object": "feather",
+      "why": "Hands grow light and quick through repetition."
+    },
+    "time-saved": {
+      "object": "hourglass",
+      "why": "No sand wasted switching between scattered jobs."
+    },
+    "machines": {
+      "object": "wheel",
+      "why": "Focused attention invents machines doing many tasks."
+    },
+    "worker-invents": {
+      "object": "knot",
+      "why": "The boy tied a string to play."
+    },
+    "opulence": {
+      "object": "jug",
+      "why": "Plenty pours down to the lowest ranks."
+    },
+    "propensity": {
+      "object": "bridge",
+      "why": "Humans naturally reach across to swap things."
+    },
+    "self-interest": {
+      "object": "scales",
+      "why": "Bargains balance my need against your gain."
+    },
+    "specialise": {
+      "object": "key",
+      "why": "Certainty of trade unlocks taking one craft."
+    },
+    "talent-effect": {
+      "object": "seed",
+      "why": "Occupations cultivate small starts into adult genius."
+    },
+    "market-extent": {
+      "object": "shell",
+      "why": "Small markets hold workers in a shell."
+    },
+    "water-carriage": {
+      "object": "boat",
+      "why": "Ships open the whole world as market."
+    },
+    "inland-late": {
+      "object": "anchor",
+      "why": "Landlocked towns stay anchored to nearby buyers."
+    }
+  }
+}

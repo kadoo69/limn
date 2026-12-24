@@ -1,0 +1,109 @@
+{
+  "bookId": "mill-on-liberty",
+  "joins": [
+    {
+      "from": "never-surely-false",
+      "to": "assuming-you-cannot-err",
+      "why": "Because we cannot know a silenced view is false, silencing it assumes we cannot err.",
+      "quote": "First, if any opinion is compelled to silence, that opinion may, for aught we can certainly know, be true. To deny this is to assume our own infallibility."
+    },
+    {
+      "from": "never-surely-false",
+      "to": "open-to-disproof",
+      "why": "Since we lack certainty, keeping beliefs open to disproof is what justifies acting on them.",
+      "quote": "Complete liberty of contradicting and disproving our opinion, is the very condition which justifies us in assuming its truth for purposes of action;"
+    },
+    {
+      "from": "never-surely-false",
+      "to": "truth-can-be-crushed",
+      "why": "Silencing a possibly true opinion risks losing it because persecution can crush truth just like error.",
+      "quote": "It is a piece of idle sentimentality that truth, merely as truth, has any inherent power denied to error, of prevailing against the dungeon and the stake."
+    },
+    {
+      "from": "only-your-side",
+      "to": "hear-real-believers",
+      "why": "To understand both sides, you must hear opposing views from people who genuinely believe them.",
+      "quote": "He must be able to hear them from persons who actually believe them; who defend them in earnest, and do their very utmost for them."
+    },
+    {
+      "from": "only-your-side",
+      "to": "truth-held-blindly",
+      "why": "Knowing only your own side leaves even a true conclusion held without real understanding.",
+      "quote": "Their conclusion may be true, but it might be false for anything they know: they have never thrown themselves into the mental position of those who think differently from them"
+    },
+    {
+      "from": "contest-keeps-it-rational",
+      "to": "truth-held-blindly",
+      "why": "Without vigorous contest, even a wholly true belief hardens into prejudice without rational grounds.",
+      "quote": "unless it is suffered to be, and actually is, vigorously and earnestly contested, it will, by most of those who receive it, be held in the manner of a prejudice, with little comprehension or feeling of its rational grounds."
+    },
+    {
+      "from": "truth-held-blindly",
+      "to": "dead-beliefs",
+      "why": "A belief held only as a formal prejudice loses its living power over character and conduct.",
+      "quote": "the dogma becoming a mere formal profession, inefficacious for good, but cumbering the ground, and preventing the growth of any real and heartfelt conviction"
+    },
+    {
+      "from": "errors-contain-truth",
+      "to": "silencing-half",
+      "why": "Because minority errors often contain missing truth, quietly suppressing them suppresses half the truth.",
+      "quote": "Not the violent conflict between parts of the truth, but the quiet suppression of half of it, is the formidable evil:"
+    },
+    {
+      "from": "silencing-half",
+      "to": "calm-bystander-gains",
+      "why": "Preventing suppression helps the calm onlooker judge fairly even when partisans refuse to change.",
+      "quote": "But it is not on the impassioned partisan, it is on the calmer and more disinterested bystander, that this collision of opinions works its salutary effect."
+    }
+  ],
+  "objects": {
+    "never-surely-false": {
+      "object": "scales",
+      "why": "Weigh certainty carefully before silencing any opinion."
+    },
+    "assuming-you-cannot-err": {
+      "object": "crown",
+      "why": "Censors crown themselves infallible judges of truth."
+    },
+    "open-to-disproof": {
+      "object": "door",
+      "why": "Leave every belief's door open to disproof."
+    },
+    "truth-can-be-crushed": {
+      "object": "seed",
+      "why": "Suppressed truth waits like a buried seed."
+    },
+    "truth-held-blindly": {
+      "object": "mask",
+      "why": "Blindly accepted truth becomes mere superstitious prejudice."
+    },
+    "only-your-side": {
+      "object": "mirror",
+      "why": "Hearing only your side mirrors yourself back."
+    },
+    "hear-real-believers": {
+      "object": "bell",
+      "why": "Hear earnest believers ring their strongest argument."
+    },
+    "dead-beliefs": {
+      "object": "shell",
+      "why": "Unchallenged creeds harden into empty outer shells."
+    },
+    "silencing-half": {
+      "object": "bridge",
+      "why": "Keep both halves of truth meeting openly."
+    },
+    "calm-bystander-gains": {
+      "object": "compass",
+      "why": "Clash of views steers the calm onlooker."
+    },
+    "errors-contain-truth": {
+      "object": "key",
+      "why": "A flawed view may hold missing truth."
+    },
+    "contest-keeps-it-rational": {
+      "object": "knot",
+      "why": "Vigorous contest keeps truth tied to reasons."
+    }
+  }
+}
