@@ -16,6 +16,8 @@ import { LampLight } from "./LampLight";
 import { LiveInkCursor } from "./LiveInkCursor";
 import { ReaderHeader } from "./ReaderHeader";
 import { ReadingBar } from "./ReadingBar";
+import { Facing } from "./Facing";
+import { Morning } from "./Morning";
 import { FinishHead, FinishRest } from "./Receipt";
 import { useQuiet } from "./useQuiet";
 
@@ -59,10 +61,11 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
 
   return (
     <div
-      ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
-      style={{ "--dawn": dawn } as CSSProperties}
+      ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-dive={state.dive && !state.dive.over ? "" : undefined} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
+      style={{ "--dawn": dawn, "--cloth": clothOf(book.id).cloth, "--cloth-deep": clothOf(book.id).deep } as CSSProperties}
     >
       <div className="dawn" aria-hidden="true" />
+      {phase === "reading" && <Morning />}
       <ReaderHeader book={book} reader={reader} state={state} />
       {/* Keyed by part, so turning to the next one starts at its first line. */}
       <main className="desk" key={place} ref={main} tabIndex={-1}>
@@ -74,7 +77,11 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
         )}
         {phase === "reading" && (
           <>
-            <ChapterText book={book} reader={reader} state={state} />
+            <div className="open-book">
+              <Facing book={book} reader={reader} state={state} />
+              <ChapterText book={book} reader={reader} state={state} />
+            </div>
+            <div className="depth" aria-hidden="true" />
             <LampLight aloud={state.aloud === "reading"} />
             <ReadingBar reader={reader} state={state} />
           </>

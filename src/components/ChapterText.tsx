@@ -1,15 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
-import { plain, type Cell, type LaidBlock } from "@/lib/client/pageLayout";
+import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { PageBlocks } from "./PageBlocks";
-import { PlayIcon } from "./icons";
 import { PassageNote } from "./PassageNote";
 import { StillThink } from "./StillThink";
 
@@ -71,6 +71,7 @@ export function ChapterText({ book, reader, state }: Props) {
 
   const pick = (cell: string, words: string) => {
     reader.stopAloud();
+    reader.stopDive();
     const text = flat(words).slice(0, MAX_QUOTE);
     if (text.length > 1) reader.dispatch({ type: "note", note: { paragraph: cell, quote: text } });
   };
@@ -133,16 +134,8 @@ export function ChapterText({ book, reader, state }: Props) {
   // A large first letter, only where the part opens on a full paragraph of Latin print.
   const opening = first?.kind === "text" ? first.rows[0][0].sentences.join("") : "";
   const initial = /^[A-Z][a-z ]/.test(opening) && opening.length > 220 && !marks?.has(first.key);
-  const name = part ? part.topic.title : null;
-  const repeated = name !== null && blocks.slice(0, 3).some((b) => b.kind === "heading" && plain(b.rows[0][0].sentences[0]) === plain(name));
   return (
     <article className="page" data-page data-initial={initial}>
-      <header className="page-head">
-        <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : t.tapHint}</p>
-        {part && at === 0 && state.live && <p className="quiet">{t.tapHint}</p>}
-        {part ? name && !repeated && <h1 lang={book.language}>{name}</h1> : <h1 lang={book.language}>{book.title}</h1>}
-        {state.live && !state.aloud && <button type="button" className="listen" onClick={() => void reader.readAloud()}><span><PlayIcon /></span>{t.readToMe}</button>}
-      </header>
       <div className="chapter-text" lang={book.language} data-focus-root ref={(el) => reader.placeChapter(el)} onClick={clicked} onKeyDown={pressed}>
         {pages.map(({ page, blocks: own }) => (
           <section
@@ -167,6 +160,7 @@ export function ChapterText({ book, reader, state }: Props) {
             <button type="button" className="press" onClick={reader.contents}>{t.contents}</button>
           )}
           <button type="button" className="link" title={t.sayWhatStayedNote} onClick={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())}>{t.sayWhatStayed}</button>
+          {!next && <Link className="link" href="/#stories">{t.intoStory}</Link>}
         </div>
         {next && <p className="page-next" lang={book.language}>{next.topic.title}</p>}
       </footer>

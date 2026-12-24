@@ -58,3 +58,20 @@ export function LampIcon({ on }: { on: boolean }) {
     </svg>
   );
 }
+
+/** Down through the surface. */
+export function DiveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3.500v16M7 14.500l5 5 5-5" /><path d="M3 9.500c1.500-1.300 3-1.300 4.500 0M16.500 9.500c1.500-1.300 3-1.300 4.500 0" opacity="0.6" />
+    </svg>
+  );
+}
+
+export function StepIcon({ back = false }: { back?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeLinejoin="round">
+      <path d={back ? "M12 19V5M6.500 10.500 12 5l5.500 5.500" : "M12 5v14M6.500 13.500 12 19l5.500-5.500"} />
+    </svg>
+  );
+}

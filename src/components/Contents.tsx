@@ -38,6 +38,7 @@ export function Contents({ book, reader, state }: Props) {
                 {back || state.place ? t.carryOn : t.readFirst}<small>{t.minutes(next.minutes)}</small>
               </button>
             )}
+            {next && !due && <button type="button" className="link" onClick={() => reader.diveInto(next.topic.id)}>{t.dive}</button>}
           </div>
         </div>
       </header>

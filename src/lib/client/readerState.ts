@@ -101,6 +101,8 @@ export interface ReaderState {
   belief: Belief | null;
   /** The book being read to the reader. Null when it is not. */
   aloud: Aloud | null;
+  /** The dive through the part's own lines. Null when the reader is reading by themselves. */
+  dive: Dive | null;
   /** True when the best next step is to press Talk again. */
   tryAgain: boolean;
   checks: Checks;
@@ -108,10 +110,14 @@ export interface ReaderState {
 
 export type Aloud = "waiting" | "reading" | "paused";
 
+/** stops: the ideas it goes down to, in the order they are printed. */
+export interface Dive { stops: string[]; at: number; held: boolean; over: boolean }
+
 export type ReaderAction =
   | { type: "known"; known: Known | null }
   | { type: "belief"; belief: Belief | null }
   | { type: "aloud"; aloud: Aloud | null }
+  | { type: "dive"; dive: Dive | null }
   | { type: "health"; live: boolean }
   | { type: "saved"; session: SessionState }
   | { type: "due"; ids: string[] }
@@ -154,7 +160,7 @@ export function initialState(book: BookGraph): ReaderState {
     words: wordsFor(book.language), phase: "contents", session: null, saved: null, live: null, lang: book.language, muted: false, busy: "idle", slow: false,
     heard: "", draft: "", lines: [], last: null, passageId: null, openPage: null, said: null, answered: 0, due: [], note: null, cardId: null, view: "list", opened: [],
     part: null, place: null, bySitting: true, reviewing: null, topicStart: 0, provisional: [], fading: [], handsFree: "off",
-    translations: {}, notice: null, textSize: 0, known: null, belief: null, aloud: null, tryAgain: false, checks: NO_CHECKS,
+    translations: {}, notice: null, textSize: 0, known: null, belief: null, aloud: null, dive: null, tryAgain: false, checks: NO_CHECKS,
   };
 }
 
@@ -306,6 +312,8 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       return { ...state, belief: action.belief };
     case "aloud":
       return { ...state, aloud: action.aloud, notice: action.aloud ? null : state.notice };
+    case "dive":
+      return { ...state, dive: action.dive, notice: action.dive ? null : state.notice };
     case "text-size":
       return { ...state, textSize: action.size };
     case "trace":
