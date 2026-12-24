@@ -24,7 +24,7 @@ describe.each(scenes.map((s) => [s.id, s] as const))("scene %s", (id, scene) => 
 
   it("is acted without changing a word", () => {
     const { names, says } = JSON.parse(readFileSync(path.join(process.cwd(), "data", "performances", `${id}.json`), "utf8")) as { names: Record<string, string>; says: string[] };
-    // Only these tags are known to Sarvam's latest TTS model. Any other would be read aloud.
+    // Only these tags are known to Bulbul. Any other would be read aloud.
     // Checked where the recordings are made.
     expect(plain).toEqual(scene.lines.map((l) => l.text));
     for (const say of says) expect(say.length).toBeLessThanOrEqual(500);
