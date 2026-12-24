@@ -27,6 +27,19 @@ const otherRow = (a: string, b: string) => a.includes("\t") && b.includes("\t") 
 const sameLine = (a: ConceptNode, b: ConceptNode) => !otherRow(a.verbatimPassage, b.verbatimPassage) && within(a.verbatimPassage, b.verbatimPassage) >= SAME_LINE;
 const samePoint = (a: ConceptNode, b: ConceptNode) => sameLine(a, b) && within(a.keyMechanism, b.keyMechanism) >= SAME_FACT;
 
+const STRETCH = 3;
+
+/**
+ * One question is about one stretch of the chapter. A point matched to a line many pages away would be asked
+ * about before the reader has got there, so it is left out.
+ */
+export function sameStretch(points: ConceptNode[]): ConceptNode[] {
+  const pages = points.flatMap((p) => p.pageNumber ?? []).sort((a, b) => a - b);
+  const middle = pages[Math.floor((pages.length - 1) / 2)];
+  if (middle === undefined) return points;
+  return points.filter((p) => p.pageNumber === null || Math.abs(p.pageNumber - middle) <= STRETCH);
+}
+
 /**
  * Sections are read apart, so two of them can ask nearly the same question. A question that stands on the same
  * lines as one beside it is joined to it, and a point is only listened for once.

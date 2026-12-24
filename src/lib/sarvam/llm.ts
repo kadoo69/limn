@@ -14,7 +14,7 @@ import type {
   SocraticAction,
   Topic,
 } from "@/lib/types";
-import { joinRepeats } from "@/lib/graph/repeats";
+import { joinRepeats, sameStretch } from "@/lib/graph/repeats";
 import { justDisputed } from "@/lib/pen/script";
 import { askingOnly, askingTopic } from "@/lib/socratic/questions";
 import { findPassage, groundGraph, normalizeText } from "@/lib/verify/grounding";
@@ -1390,7 +1390,7 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
     if (grounded.nodes.length < MIN_TOPIC_POINTS) continue;
 
     const budgetLeft = MAX_TOTAL_POINTS - groundedNodes.length;
-    const keptNodes = grounded.nodes.slice(0, budgetLeft);
+    const keptNodes = sameStretch(grounded.nodes).slice(0, budgetLeft);
     if (keptNodes.length < MIN_TOPIC_POINTS) continue;
 
     const keptIds = new Set(keptNodes.map((n) => n.id));

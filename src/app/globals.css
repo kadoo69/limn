@@ -649,7 +649,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
 .reread .onward::after { margin-left: 7px; }
 .reread .onward { font-size: 15px; color: var(--ink-soft); transition: color 200ms; }
 .reread:hover .onward { color: var(--ink); }
-.tomorrow { margin-top: 18px; }
+.tomorrow { display: grid; justify-items: center; grid-column: 1 / -1; text-align: center; }
 .tomorrow p { max-width: 28em; }
 .finish-rest footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 30px; padding-top: 26px; border-top: 1px solid var(--hair); }
 .finish-rest footer .link { font-size: 15px; font-weight: 400; color: var(--ink-soft); }

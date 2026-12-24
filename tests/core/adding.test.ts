@@ -1,8 +1,10 @@
 import { PDFArray, PDFDocument, PDFName } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { pagesFromText } from "@/lib/client/chapter";
+import { numberedAsInFile, pagesFromText } from "@/lib/client/chapter";
 import { liftPages } from "@/lib/client/pdf/lift";
+import { sameStretch } from "@/lib/graph/repeats";
 import { askingTopic } from "@/lib/socratic/questions";
+import { createSampleGraph } from "./fixture";
 
 describe("adding a chapter", () => {
   it("takes only the chosen page, even when it links to every other page", async () => {
@@ -26,6 +28,20 @@ describe("adding a chapter", () => {
     const pages = pagesFromText("One line of a long chapter that never leaves a gap.\n".repeat(1_800));
     expect(pages.length).toBeGreaterThan(20);
     expect(Math.max(...pages.map((p) => p.text.length))).toBeLessThanOrEqual(3_000);
+  });
+
+  it("shows the page numbers of the reader's own file", () => {
+    const book = createSampleGraph();
+    const numbers = book.pages.map((_, i) => 61 + i);
+    const shown = numberedAsInFile(book, numbers);
+    expect(shown.pages.map((p) => p.page)).toEqual(numbers);
+    shown.nodes.forEach((n, i) => expect(n.pageNumber).toBe(book.nodes[i].pageNumber === null ? null : book.nodes[i].pageNumber! + 60));
+  });
+
+  it("keeps a question to one stretch of the chapter", () => {
+    const [node] = createSampleGraph().nodes;
+    const at = (pageNumber: number) => ({ ...node, id: `n${pageNumber}`, pageNumber });
+    expect(sameStretch([at(1), at(2), at(13)]).map((n) => n.pageNumber)).toEqual([1, 2]);
   });
 
   it("asks by the subject when the opening question tells a point", () => {

@@ -155,6 +155,17 @@ export function blocksOf(text: string): PageBlock[] {
   return blocks.some((b) => b.kind !== "text") ? blocks : [];
 }
 
+/** Pages are sent and matched by their place in the chapter, then shown with the numbers they have in the reader's own file. */
+export function numberedAsInFile(book: BookGraph, numbers: number[]): BookGraph {
+  const inFile = (page: number) => numbers[page - 1] ?? page;
+  return {
+    ...book,
+    pages: book.pages.map((p) => ({ ...p, page: inFile(p.page) })),
+    nodes: book.nodes.map((n) => ({ ...n, pageNumber: n.pageNumber === null ? null : inFile(n.pageNumber) })),
+    ...(book.topics ? { topics: book.topics.map((t) => ({ ...t, page: inFile(t.page) })) } : {}),
+  };
+}
+
 /** An ordinary pace for reading to understand. The page says it, so the time can be checked. */
 export const WORDS_A_MINUTE = 200;
 const SITTING_MINUTES = 8;

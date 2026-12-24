@@ -1,6 +1,6 @@
 import type { BookGraph, BookPage, Lang, ProductTrace } from "@/lib/types";
 import { api, ApiError } from "./api";
-import { coverLines, MAX_CHARS, MAX_PAGES, pagesFromText } from "./chapter";
+import { coverLines, MAX_CHARS, MAX_PAGES, numberedAsInFile, pagesFromText } from "./chapter";
 import type { Page, Slice } from "./pdf/cut";
 import { guessLanguage, titleFromFile, titleFromText } from "./pdf/guess";
 import type { OpenBook } from "./pdf/open";
@@ -336,7 +336,7 @@ class AddDesk {
     }
     let note: string | null = null;
     if (source.kind === "pdf" && numbers.length < source.book.pages) {
-      note = `${pageRange(numbers[0], numbers[numbers.length - 1]).replace("p", "P")} of “${source.book.title}”.${numbers[0] > 1 ? ` Page 1 here is page ${numbers[0]} in your file.` : ""}`;
+      note = `${pageRange(numbers[0], numbers[numbers.length - 1]).replace("p", "P")} of “${source.book.title}”.`;
     }
     this.draftId = crypto.randomUUID();
     this.set({
@@ -532,7 +532,8 @@ class AddDesk {
     this.setWork({ title, phase: "mapping", mapping: began, trouble: null, cover: coverLines(pages) });
     const { book, trace } = await api.compile({ title, pages, language: work.language, sourceType: work.sourceType }, signal);
     // The pages are kept as they were read here, layout and all.
-    this.setWork({ mapMs: Date.now() - began, trace, book: { ...book, title, pages, ...(work.note ? { sourceNote: work.note } : {}) } });
+    const kept = { ...book, title, pages, ...(work.note ? { sourceNote: work.note } : {}) };
+    this.setWork({ mapMs: Date.now() - began, trace, book: numberedAsInFile(kept, work.numbers) });
     this.shelve();
   }
 

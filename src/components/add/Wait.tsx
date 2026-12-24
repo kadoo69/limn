@@ -124,7 +124,7 @@ export function Wait({ work, canChoose }: { work: Work; canChoose: boolean }) {
             })}
           </ol>
         )}
-        {ready && width > 0 && <Found book={book} numbers={work.numbers} width={width} from={{ width: coverWide, height: coverTall }} />}
+        {ready && width > 0 && <Found book={book} width={width} from={{ width: coverWide, height: coverTall }} />}
         {bound && (
           <div className={s.book} data-open={ready} style={{ width: coverWide, height: coverTall, "--after": pictures ? "760ms" : "0ms" } as CSSProperties}>
             <OwnCover title={work.title} lang={work.language} rows={cover} drawing={phase === "mapping" ? "now" : "done"} />

@@ -62,7 +62,7 @@ const SOFT = [0.22, 0.8, 0.24, 1] as const;
 const AFTER_COVER = 0.95;
 
 /** The book lies open at its contents, and the questions write themselves in, in the order the pages ask them. */
-export function Found({ book, numbers, width, from }: { book: BookGraph; numbers: number[]; width: number; from: { width: number; height: number } }) {
+export function Found({ book, width, from }: { book: BookGraph; width: number; from: { width: number; height: number } }) {
   const calm = useReducedMotion();
   const topics = book.topics ?? [];
   const sittings = sittingsOf(book);
@@ -70,9 +70,9 @@ export function Found({ book, numbers, width, from }: { book: BookGraph; numbers
     ? sittings.map((sitting, i) => ({
         name: sittings.length > 1 ? `${ORDINALS[i] ?? `Sitting ${i + 1}`}${ORDINALS[i] ? " sitting" : ""}` : null,
         minutes: minutesOf(sitting.words),
-        lines: topics.filter((t) => sitting.topicIds.includes(t.id)).map((t) => ({ id: t.id, words: t.question, page: numbers[t.page - 1] ?? t.page })),
+        lines: topics.filter((t) => sitting.topicIds.includes(t.id)).map((t) => ({ id: t.id, words: t.question, page: t.page })),
       }))
-    : [{ name: null, minutes: 0, lines: book.nodes.map((n) => ({ id: n.id, words: n.title, page: n.pageNumber && (numbers[n.pageNumber - 1] ?? n.pageNumber) })) }];
+    : [{ name: null, minutes: 0, lines: book.nodes.map((n) => ({ id: n.id, words: n.title, page: n.pageNumber })) }];
   const order = new Map(groups.flatMap((g) => g.lines).map((line, i) => [line.id, i]));
   // Twenty questions take no longer to appear than about four seconds.
   const step = Math.min(0.34, 4 / Math.max(1, order.size));

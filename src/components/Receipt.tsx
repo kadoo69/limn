@@ -39,7 +39,9 @@ export function FinishRest({ book, reader, state, session }: Props) {
     .filter((n) => levelOf(session, n.id) >= EXPLAINED && !isDisputed(session, n.id))
     .sort((a, b) => levelOf(session, b.id) - levelOf(session, a.id) || a.depth - b.depth);
   // Only what the reader has met. A part they have not read is not a gap.
-  const again = weakest(book, session, book.nodes.length).filter((n) => wasAsked(session, n.id)).slice(0, MOST_AGAIN);
+  const again = weakest(book, session, book.nodes.length).filter((n) => wasAsked(session, n.id) && (levelOf(session, n.id) < EXPLAINED || isDisputed(session, n.id))).slice(0, MOST_AGAIN);
+  // With nothing left to put right, tomorrow is for saying the same things again.
+  const tomorrow = again.length > 0 ? again : can.slice(0, MOST_AGAIN);
   return (
     <div className="finish-rest">
       {can.length > 0 && (
@@ -76,12 +78,14 @@ export function FinishRest({ book, reader, state, session }: Props) {
               );
             })}
           </ul>
-          <div className="tomorrow">
-            {kept ? <p role="status">{t.tomorrowSet}</p> : (
-              <button type="button" className="press" onClick={() => setKept(askTomorrow(book.id, again.map((n) => n.id)))}>{t.tomorrow}</button>
-            )}
-          </div>
         </section>
+      )}
+      {tomorrow.length > 0 && (
+        <div className="tomorrow">
+          {kept ? <p role="status">{t.tomorrowSet}</p> : (
+            <button type="button" className="press" onClick={() => setKept(askTomorrow(book.id, tomorrow.map((n) => n.id)))}>{t.tomorrow}</button>
+          )}
+        </div>
       )}
       <footer>
         <button type="button" className="link" onClick={() => void copy(t.notesCopied, toMarkdownNotes(book, session))}>{t.copyNotes}</button>

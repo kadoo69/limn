@@ -9,6 +9,8 @@ export const MAX_TRANSCRIPT_CHARS = 2_000;
 export const MAX_FOLLOW_WINDOW_CHARS = 2_000;
 export const MAX_CHAPTER_CHARS = 180_000;
 export const MAX_PAGES = 60;
+/** A chapter keeps the page numbers of the file it was cut from, so its first page can be any page of a long book. */
+export const MAX_PAGE_NUMBER = 20_000;
 export const MAX_PARSE_PAGES = 20;
 export const MAX_BLOCKS_PER_PAGE = 200;
 export const MAX_TABLE_CELLS_PER_PAGE = 600;
@@ -58,7 +60,7 @@ export const ConceptNodeSchema = z.object({
   keyMechanism: z.string().max(1_500),
   commonMisconception: z.string().max(1_000),
   verbatimPassage: z.string().min(1).max(2_000),
-  pageNumber: z.number().int().min(1).max(MAX_PAGES).nullable(),
+  pageNumber: z.number().int().min(1).max(MAX_PAGE_NUMBER).nullable(),
   grounded: z.boolean(),
   depth: z.number().int().min(0).max(100),
   questions: ConceptQuestionsSchema,
@@ -151,7 +153,7 @@ export const TopicSchema = z.object({
   title: z.string().min(1).max(200),
   question: z.string().min(1).max(500),
   fromBook: z.boolean(),
-  page: z.number().int().min(1).max(MAX_PAGES),
+  page: z.number().int().min(1).max(MAX_PAGE_NUMBER),
   nodeIds: z.array(z.string().min(1).max(120)).min(1).max(20),
 });
 
@@ -186,7 +188,7 @@ export function sanitizeTopics(rawTopics: unknown[] | undefined, validNodeIds: S
 
 export const BookPageSchema = z
   .object({
-    page: z.number().int().min(1).max(MAX_PAGES),
+    page: z.number().int().min(1).max(MAX_PAGE_NUMBER),
     text: z.string().max(MAX_CHAPTER_CHARS),
     blocks: z.array(z.unknown()).max(500).optional(),
   })
