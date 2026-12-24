@@ -211,7 +211,7 @@ summary::-webkit-details-marker { display: none; }
 .home h2 { font: 300 clamp(30px, 3.100vw, 42px)/1.08 var(--book); letter-spacing: -0.025em; }
 
 
-#shelf, #add { padding: clamp(96px, 13vw, 168px) var(--edge) 0; }
+#add { padding: clamp(96px, 13vw, 168px) var(--edge) 0; }
 .resume-paste input, .copy-by-hand textarea, .note-ask input {
   width: 100%; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--line); border-radius: 0; background-color: transparent; font: 400 20px/1.4 var(--book); color: var(--ink); transition: border-color 200ms;
 }

@@ -1,23 +1,25 @@
 .knows { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(40px, 6vw, 104px); padding: clamp(110px, 13vw, 190px) var(--edge) 0; }
 .words > p { max-width: 25em; margin-top: 20px; font-size: 18px; line-height: 1.55; color: var(--ink-soft); }
-.said { display: grid; gap: 14px; margin: 30px 0; padding-left: 20px; border-left: 2px solid var(--light); }
+.said { display: grid; gap: 14px; margin: 30px 0; padding-left: 20px; border-left: 1px solid var(--line); }
 .said p { max-width: 17em; font: 400 27px/1.3 var(--font-hand), var(--book); }
 .words > .small { font-size: 16px; }
 .words > a { margin-top: 14px; }
 .page { padding: clamp(26px, 3.4vw, 50px) clamp(22px, 3.6vw, 54px) clamp(30px, 3.6vw, 54px) 0; border-radius: 2px 6px 6px 2px; background: linear-gradient(90deg, #eadcc8, #f8f1e6 26px, rgb(255 253 249 / 0) 110px), #fffdf9; box-shadow: 1px 0 0 #e9dccb, 3px 1px 0 #fbf4ea, 4px 1px 0 #dccab4, var(--lift); }
-.page li { display: grid; grid-template-columns: 8.6em minmax(0, 1fr); padding: 13px 0; }
-.note { padding: 5px 18px 0 0; text-align: right; font: italic 400 16px/1.35 var(--book); color: var(--ink-soft); }
+.page li { display: grid; grid-template-columns: 12.6em minmax(0, 1fr); padding: 13px 0; }
+.note { padding: 5px 0 0 34px; text-align: right; font: italic 400 16px/1.35 var(--book); color: var(--ink-soft); }
 .note span { display: block; }
-.text { padding-left: 20px; border-left: 2px solid transparent; font: 400 20px/1.52 var(--book); }
-/* Known words step back. They are still there to read. */
-.page [data-mark="known"] .text { color: var(--unread); font-size: 19px; }
-.page [data-mark="new"] .text { border-color: var(--light); }
-.page [data-mark="new"] .note { color: var(--pen); }
-.page [data-mark="against"] .text { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--pen) 62%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.text { padding-left: 26px; font: 400 20px/1.52 var(--book); }
+/* The same marks as in the reader. Known words step back, new ones keep their full ink, and only a clash is red. */
+.note .margin { margin-top: 8px; font-size: 17px; line-height: 1.4; }
+.page [data-mark="known"] .text { color: var(--ink-soft); }
+.page [data-mark="against"] .note { color: var(--pen); }
+.page [data-mark="against"] .text { text-decoration: underline; text-decoration-color: var(--pen); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
 @media (max-width: 900px) {
   .knows { grid-template-columns: minmax(0, 1fr); }
   .page { padding: 18px 20px 24px; }
   .page li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 0; }
-  .note { display: flex; justify-content: space-between; padding: 0; text-align: left; }
-  .text, .page [data-mark="known"] .text { padding-left: 14px; font-size: 18px; }
+  .note { padding: 0; text-align: left; }
+  .note > p:first-child { display: flex; justify-content: space-between; }
+  .note .margin { margin: 2px 0 4px; }
+  .text { padding: 0; font-size: 18px; }
 }

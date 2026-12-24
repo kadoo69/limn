@@ -10,6 +10,8 @@ import type { SpeechLang } from "@/lib/types";
 import s from "./Answer.module.css";
 import { Asking, MAX_BELIEF, WORD_MS, type AskState, type Reply } from "./asking";
 import { nameOf } from "./bindings";
+import { callOut } from "./called";
+import { excerpt } from "./excerpt";
 import { hand } from "./hand";
 import { Ink } from "./ink";
 
@@ -48,6 +50,13 @@ export function Answer() {
       drawn.stop();
     };
   }, [asking]);
+
+  // The book that answers comes out of the row under the page, and the others that could have lean out.
+  useEffect(() => {
+    if (phase !== "answered") return;
+    callOut(replies[at].line.bookId, replies.map(({ line }) => line.bookId));
+    return () => callOut();
+  }, [phase, replies, at]);
 
   // A phone may have scrolled down to the sayings. The answer comes up at the top of the page.
   useEffect(() => {
@@ -131,7 +140,7 @@ function Ask({ asking, state, written }: { asking: Asking; state: AskState; writ
       </div>
       <p className={s.notice} role="status">{listening ? "Listening. Stop for a moment when you are done." : phase === "hearing" ? "Writing down what you said" : notice}</p>
       <aside className={s.margin} aria-labelledby="sayings" inert={sent}>
-        <h2 id="sayings">Or take one that people say</h2>
+        <p id="sayings">Or take one that people say</p>
         <ul>
           {SAYINGS.map((said) => <li key={said}><button type="button" lang={langOf(said)} disabled={busy || listening} onClick={() => void asking.send(said)}>{said}</button></li>)}
         </ul>
@@ -165,7 +174,7 @@ function Answered({ rise, asking, state, reply: { kind, line } }: { rise: (line:
       <div className={s.reply}>
         <p className={s.yours}><span className="unseen">You said: </span><span lang={langOf(text)}>{text}</span></p>
         <h1 ref={heading} tabIndex={-1}><strong>{nameOf(line)} {sides(kind)}</strong>{line.year && `, ${line.year}`}, page {line.page}</h1>
-        <blockquote><p ref={passage} className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(line.passage)}”</p></blockquote>
+        <blockquote><p ref={passage} className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(excerpt(line.passage))}”</p></blockquote>
         <div className={s.after}>
           <p>From <cite lang={lang}>{line.title}</cite></p>
           <div className={s.actions}>

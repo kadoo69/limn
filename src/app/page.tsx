@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AddChapter } from "@/components/AddChapter";
-import { readAccuracy } from "@/components/home/accuracy";
 import { Answer } from "@/components/home/Answer";
 import { CarryOn } from "@/components/home/CarryOn";
 import { Footer } from "@/components/home/Close";
@@ -23,7 +22,7 @@ const outline = (book: BookGraph): BookGraph => ({
 });
 
 export default async function Home() {
-  const [samples, accuracy] = await Promise.all([listSamples(), readAccuracy()]);
+  const samples = await listSamples();
   const smith = samples.find((b) => b.id === "adam-smith-division-of-labour");
   return (
     <div className={s.home}>
@@ -31,19 +30,21 @@ export default async function Home() {
       <header className="bar">
         <Wordmark />
         <nav className={s.links} aria-label="On this page">
-          <a className="link" href="#stories">Stories</a><a className="link" href="#shelf">The shelf</a><a className="link" href="#add">Add your own</a>
+          <a className="link" href="#shelf">The shelf</a><a className="link" href="#stories">Stories</a><a className="link" href="#add">Add your own</a>
         </nav>
         <CarryOn outlines={samples.map(outline)} />
       </header>
       <main>
         <Answer />
-        <Stories />
-        {smith && <Knows book={smith} accuracy={accuracy} />}
         <section id="shelf" className={s.shelf} aria-labelledby="shelf-title">
-          <h2 id="shelf-title">The shelf.</h2>
-          <p>Each one is a chapter you can finish in one sitting. These are the books that answer you.</p>
           <Shelf books={samples} />
+          <div>
+            <h2 id="shelf-title">The shelf that answers you.</h2>
+            <p>Each book is a chapter you can finish in one sitting. When one of them has something to say to you, it comes out by itself.</p>
+          </div>
         </section>
+        <Stories />
+        {smith && <Knows book={smith} />}
         <section id="add" aria-labelledby="add-title">
           <h2 id="add-title">Add your own.</h2>
           <AddChapter />
