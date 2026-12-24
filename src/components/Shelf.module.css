@@ -22,5 +22,5 @@
 }
 
 @media (max-width: 900px) {
-  .shelf { --book-height: 330px; justify-content: flex-start; gap: 6px; margin-inline: calc(-1 * var(--edge)); padding: 64px calc(var(--edge) + 150px) 118px var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .shelf { --book-height: 330px; justify-content: flex-start; gap: 6px; margin: -30px calc(-1 * var(--edge)) 0; padding: 64px calc(var(--edge) + 150px) 118px var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 }
