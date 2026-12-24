@@ -1,13 +1,13 @@
 .home { position: relative; overflow: clip; }
 .home > main { position: relative; }
-.home > .sunrise { position: absolute; inset: 0 0 auto; height: 940px; opacity: 0.6; }
+.home > .sunrise { position: absolute; inset: 0 0 auto; height: 940px; opacity: 0.5; }
 .links { display: flex; gap: 26px; margin-left: auto; }
 .home h2 { font: 300 clamp(38px, 4.2vw, 60px)/1.04 var(--book); letter-spacing: -0.032em; }
 .home h2 + p { margin-top: 18px; max-width: 30em; font-size: 18px; line-height: 1.55; color: var(--ink-soft); }
 /* The books stand right under the page they answer on, so a tall screen and a short one both show them. */
-.shelf { padding: 26px var(--edge) 0; scroll-margin-top: 60px; }
-.shelf > div { display: grid; justify-items: center; margin-top: 122px; text-align: center; }
-.home .shelf h2 { font-size: clamp(28px, 2.7vw, 38px); line-height: 1.15; letter-spacing: -0.026em; }
+.shelf { padding: 40px var(--edge) 0; scroll-margin-top: 60px; }
+.shelf > div:last-child { display: grid; justify-items: center; margin-top: 118px; text-align: center; }
+.home .shelf h2 { font-size: clamp(31px, 3.1vw, 44px); line-height: 1.12; letter-spacing: -0.028em; }
 .home .shelf h2 + p { margin-top: 12px; text-wrap: balance; }
 
 .carry { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 48px; margin-left: 8px; padding-left: 24px; border-left: 1px solid var(--hair); font-size: 16px; }
@@ -21,7 +21,7 @@
   .home > header:has(.carry) .links { display: none; }
   .links { gap: 20px; }
   .shelf { padding-top: 0; }
-  .shelf > div { justify-items: start; margin-top: 0; text-align: left; }
+  .shelf > div:last-child { justify-items: start; margin-top: 0; text-align: left; }
   .carry { margin-left: auto; padding: 0; border: 0; }
   .carry > span { max-width: 56vw; font-size: 17px; }
 }

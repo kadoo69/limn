@@ -1,0 +1,16 @@
+/* The room stands on the flat page and leans against the upright one. The same paper and shadow as the stories. */
+.desk { position: relative; z-index: 1; pointer-events: none; aspect-ratio: 480 / 520; perspective: 1300px; perspective-origin: 60% 40%; }
+.stage, .sheet { position: absolute; inset: 0; }
+.stage { transform-style: preserve-3d; transform-origin: 50% 100%; }
+.sheet { transform-style: preserve-3d; perspective: 1100px; }
+.sheet > svg, .riser svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 70%; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 4px 5px rgb(var(--shade) / 0.26)); }
+/* The writer comes up between the chair and the desk, and is never seen below its drawers. */
+.riser { transform-style: flat; container-type: inline-size; }
+.riser > span { position: absolute; inset: 0; perspective: 1100px; clip-path: inset(-20% -20% 20.6cqw); }
+.riser svg svg { position: static; filter: none; width: 312px; height: 364px; overflow: hidden; }
+/* Its shadow on the page it stands on. */
+.cast { position: absolute; left: 4%; right: 0; bottom: -1.5%; height: 13%; border-radius: 50%; background: rgb(var(--shade) / 0.3); filter: blur(14px); }
+/* The lamp is lit once somebody has been asked. */
+.beam { opacity: 0; transition: opacity 700ms var(--soft); }
+.beam > svg { filter: none; }
+.desk[data-lit="true"] .beam { opacity: 0.62; }
