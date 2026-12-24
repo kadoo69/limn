@@ -185,7 +185,8 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 .wordmark-i i { position: absolute; left: 0.135em; top: 0.078em; width: 0.16em; height: 0.16em; margin: -0.08em 0 0 -0.08em; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #ffe4c8, var(--glow-core) 46%, var(--light)); box-shadow: 0 0 0.24em 0.05em color-mix(in srgb, var(--glow-core) 60%, transparent); transition: opacity 260ms var(--soft), background 300ms, box-shadow 300ms; }
 /* There is one light. While the pen or Talk has it, the dot of the i is only ink. */
 [data-light-out] .reader .wordmark-i i, .reader:has(.talk) .wordmark-i i { background: currentColor; box-shadow: none; }
-.bar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 17px/1.4 var(--book); color: var(--ink-soft); }
+/* The title sits on the centre line of the page, whatever stands on either side of it. */
+.bar-title { position: absolute; left: 50%; max-width: calc(100% - 2 * var(--edge) - 420px); translate: -50% 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 17px/1.4 var(--book); color: var(--ink-soft); }
 .bar-tools { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .text-size { display: flex; align-items: baseline; justify-content: center; gap: 1px; font: 400 21px/44px var(--book); }
 .text-size span:first-child { font-size: 14px; }

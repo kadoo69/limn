@@ -8,10 +8,8 @@
 
 /* A page taken out of the book. Each lies a little askew on the same column. */
 .again li + li { margin-top: 20px; }
-.slip { position: relative; display: grid; gap: 8px; width: 100%; padding: 28px 30px 24px 38px; text-align: left; border-radius: 1px 4px 4px 1px; color: var(--ink); background: linear-gradient(90deg, rgb(var(--shade) / 0.13), transparent 7%), var(--sheet); box-shadow: 0 0 0.7px rgb(var(--shade) / 0.7), 0 1px 2px rgb(var(--shade) / 0.12), 0 22px 34px -20px rgb(var(--shade) / 0.42); transform: rotate(var(--lie, -0.7deg)); transition: transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1); }
-.again li:nth-child(2) .slip { --lie: 0.7deg; }
-.again li:nth-child(3) .slip { --lie: -0.4deg; }
-.slip:is(:hover, :focus-visible) { z-index: 1; transform: translateY(-6px) rotate(0deg); }
+.slip { position: relative; display: grid; gap: 8px; width: 100%; padding: 28px 30px 24px 38px; text-align: left; border-radius: 1px 4px 4px 1px; color: var(--ink); background: linear-gradient(90deg, rgb(var(--shade) / 0.13), transparent 7%), var(--sheet); box-shadow: 0 0 0.7px rgb(var(--shade) / 0.7), 0 1px 2px rgb(var(--shade) / 0.12), 0 22px 34px -20px rgb(var(--shade) / 0.42); transition: transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.slip:is(:hover, :focus-visible) { z-index: 1; transform: translateY(-6px); }
 .slip:focus-visible { border-radius: 4px; }
 .slip h3 { font: italic 400 17px/1.4 var(--book); letter-spacing: 0; color: var(--ink-soft); }
 .slip :global(.book-line) { font: 400 21px/1.46 var(--book); letter-spacing: -0.008em; }
