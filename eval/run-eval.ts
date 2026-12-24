@@ -54,7 +54,7 @@ async function main() {
   const { scoreTurn } = await import("../src/lib/sarvam/prism");
   const { applyTitleEcho, CHEAT_THRESHOLD } = await import("../src/lib/verify/antiCheat");
   const { groundGraph } = await import("../src/lib/verify/grounding");
-  const { pickCandidates } = await import("../src/lib/graph/candidates");
+  const { openTopic, topicsOf } = await import("../src/lib/graph/topics");
   const { newSession } = await import("../src/lib/socratic/engine");
 
   const books = new Map<string, BookGraph>();
@@ -77,9 +77,11 @@ async function main() {
     const graph = book(item.bookId);
     const node = graph.nodes.find((n) => n.id === item.nodeId);
     if (!node) throw new Error(`unknown idea ${item.nodeId} in ${item.bookId}`);
-    const session = { ...newSession(graph), currentAction: "next_bottleneck" as const, currentNodeId: node.id };
-    const nodeIds = pickCandidates(graph, session, item.text);
-    if (!nodeIds.includes(node.id)) nodeIds.push(node.id);
+    // Scored as the reader is: against every point of the question that holds this one.
+    const topic = topicsOf(graph).find((t) => t.nodeIds.includes(node.id));
+    if (!topic) throw new Error(`${node.id} belongs to no question in ${item.bookId}`);
+    const session = { ...openTopic(graph, newSession(graph), topic.id), currentNodeId: node.id };
+    const nodeIds = topic.nodeIds.slice(0, 8);
     const result = await scoreTurn({ book: graph, session, candidateIds: nodeIds, transcript: item.text });
     latencies.push(result.trace.ms);
     model = result.trace.model;
