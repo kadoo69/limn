@@ -7,12 +7,14 @@ import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
+import { Landing } from "./Bird";
+import { Branch, Trunk } from "./Tree";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState; points: Point[] }
 
 /**
- * The points this question is after. A point is a quiet empty line until the reader says it, so the list
- * tells how many there are and never what they are.
+ * The points this question is after, as the branches of one tree. A branch is bare until the reader says its point,
+ * and then a bird comes down on it. So the list tells how many there are and never what they are.
  */
 export function ListeningFor({ book, reader, state, points }: Props) {
   const t = state.words;
@@ -62,7 +64,7 @@ export function ListeningFor({ book, reader, state, points }: Props) {
                   )}
                 </p>
               )}
-              <i className="point-line" aria-hidden="true" />
+              <Branch at={i}>{is === "earned" && <Landing level={level} className="point-bird" delay={0.24 + 0.16 * i} />}</Branch>
               {expanded && (
                 <div className="point-more">
                   {(is === "partly" || is === "named") && <p>{noteFor(is, t)}</p>}
@@ -74,6 +76,7 @@ export function ListeningFor({ book, reader, state, points }: Props) {
           );
         })}
       </ol>
+      <Trunk />
     </section>
   );
 }

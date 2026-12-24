@@ -118,6 +118,7 @@ export function OpenPage({ book, reader, state }: { book: BookGraph; reader: Rea
             <PageBlocks blocks={blocks} cell={(c) => c.sentences.map((s, i) => <span key={i} data-part>{typeset(s)}</span>)} />
           </div>
         </div>
+        <i className="spread-ribbon" aria-hidden="true" />
         <button type="button" className="round spread-close" aria-label={t.closeBook} onClick={reader.shutPage}><CloseIcon /></button>
       </div>
     </section>

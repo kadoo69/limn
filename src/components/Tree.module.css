@@ -1,0 +1,35 @@
+/* Paper, in the colours of the pop-ups on Home. By lamplight the same sheets are lit from one side. */
+.shade, .branch, .trunk, .small { --far: #f6ead7; --near-hill: #efdfc6; --crown-back: #f1e2cb; --crown-front: #e8d1b2; --bark: #7a3f28; --lit: #96543a; --bare: #dcc2a2; --loose: #d9b78f; }
+:global(:root[data-lamp="on"]) :is(.shade, .branch, .trunk, .small) { --far: #271e18; --near-hill: #30251d; --crown-back: #2a201a; --crown-front: #35281f; --bark: #6a4030; --lit: #7d4d39; --bare: #574437; --loose: #4a392d; }
+
+.shade { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transition: opacity 400ms var(--soft); }
+.shade[data-over] { z-index: 2; }
+:global(.reader[data-open="true"]) :is(.crown, .trunk) { opacity: 0; }
+.small { display: none; }
+.hills { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(120px, 21vh, 210px); }
+.far { fill: var(--far); }
+.near { fill: var(--near-hill); }
+.hills path { filter: drop-shadow(0 -1px 2px rgb(var(--shade) / 0.09)); }
+.crown { position: absolute; top: -104px; right: calc(max(var(--edge), 50% - 560px) - 296px); width: 540px; overflow: visible; filter: drop-shadow(0 0 0.5px rgb(var(--shade) / 0.4)) drop-shadow(-3px 5px 8px rgb(var(--shade) / 0.16)); transition: opacity 400ms var(--soft); }
+.crownBack { fill: var(--crown-back); }
+.crownFront { fill: var(--crown-front); }
+.loose { fill: var(--loose); }
+.trunk { position: absolute; top: 30px; bottom: 34px; right: max(-64px, -1 * var(--edge)); z-index: 1; width: 128px; height: calc(100% - 64px); pointer-events: none; overflow: visible; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.6)) drop-shadow(-4px 4px 6px rgb(var(--shade) / 0.26)); }
+.bark { fill: var(--bark); }
+.lit { fill: var(--lit); }
+
+.branch { position: relative; display: block; width: 100%; height: 24px; margin: -4px 0 -14px; }
+.branch > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 0.5px rgb(var(--shade) / 0.5)) drop-shadow(-2px 3px 3px rgb(var(--shade) / 0.18)); }
+.bare { fill: var(--bare); }
+.said { fill: var(--wood, var(--bark)); transform: scaleX(var(--said, 0)); transform-origin: 100% 50%; opacity: var(--said, 0); transition: transform 900ms cubic-bezier(0.3, 0.1, 0.3, 1), opacity 300ms var(--soft), fill 700ms var(--soft); }
+.said .leaf { fill: color-mix(in srgb, var(--wood, var(--bark)) 62%, #ecd9bf); }
+
+@media (max-width: 900px) {
+  .shade[data-over], .shade .crown { display: none; }
+  .shade { opacity: 0.6; }
+  .hills { height: 150px; }
+  .small { display: block; position: absolute; top: -26px; right: calc(-1 * var(--edge)); z-index: 2; width: 142px; pointer-events: none; filter: drop-shadow(-2px 4px 6px rgb(var(--shade) / 0.16)); }
+  .branch { width: calc(100% - 24px); }
+  .trunk { top: 40px; bottom: 4px; right: calc(-1 * var(--edge)); width: 86px; height: calc(100% - 44px); }
+}
+@media (prefers-reduced-motion: reduce) { .said { transform: none; } }

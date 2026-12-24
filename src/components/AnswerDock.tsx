@@ -63,13 +63,15 @@ export function AnswerDock({ book, reader, state, examples }: Props) {
     menu.current.open = false;
     menu.current.querySelector("summary")?.focus();
   };
-  /** The menu opens upwards and stops short of the question. */
+  /** The menu opens to the side with more room, and stops short of the question. */
   const fit = () => {
     const [el, panel] = [menu.current, menu.current?.querySelector<HTMLElement>(":scope > div")];
     if (!el?.open || !panel) return;
     const question = document.querySelector(".question h1")?.getBoundingClientRect().bottom ?? 0;
-    const dock = el.closest("[data-dock]")?.getBoundingClientRect().top ?? window.innerHeight;
-    panel.style.setProperty("--room", `${Math.max(180, dock - question - 24)}px`);
+    const dock = el.closest("[data-dock]")?.getBoundingClientRect();
+    const [above, below] = [(dock?.top ?? window.innerHeight) - question - 24, window.innerHeight - (dock?.bottom ?? window.innerHeight) - 30];
+    el.dataset.down = String(below > above);
+    panel.style.setProperty("--room", `${Math.max(180, above, below)}px`);
   };
 
   return (
