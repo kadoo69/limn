@@ -227,7 +227,8 @@ export interface ExplainResponse {
   trace: ProductTrace[];
 }
 
-export interface SpeakRequest { text: string; lang: Lang }
+/** voice: one of the voices a scene casts. Left out, the language's own narrator speaks. */
+export interface SpeakRequest { text: string; lang: Lang; voice?: string }
 export interface SpeakResponse { audioBase64: string; mime: string; trace: ProductTrace[] }
 
 export interface TranscribeResponse { transcript: string; languageCode: string | null; trace: ProductTrace[] }
@@ -244,6 +245,67 @@ export type IngestStatusResponse =
 
 export interface CompileRequest { title: string; pages: BookPage[]; language: Lang; sourceType: "pdf" | "photo" | "text" }
 export interface CompileResponse { book: BookGraph; trace: ProductTrace[] }
+
+/** One line of a book on the shelf, with everything needed to show where it stands. */
+export interface BookLine {
+  bookId: string;
+  title: string;
+  author: string;
+  year: string;
+  language: Lang;
+  nodeId: string;
+  idea: string;
+  page: number;
+  /** The author's exact words. */
+  passage: string;
+}
+
+/** The reader says something they believe, and one book answers. */
+export interface AnswerBackRequest { text: string }
+export interface AnswerBackResponse {
+  /** against: the author disagrees. with: the author agrees. silent: nothing on the shelf speaks to it. */
+  kind: "against" | "with" | "silent";
+  line: BookLine | null;
+  /** Other books that speak to it as clearly, at most two, never the same book twice. */
+  others: { kind: "against" | "with"; line: BookLine }[];
+  trace: ProductTrace[];
+}
+
+/** The reader says what they already know, and the whole chapter is marked for them. */
+export interface KnowRequest { ref: BookRef; text: string }
+export type KnowMark = "known" | "against" | "new";
+export interface KnowResponse {
+  /** One for every idea in the chapter, in book order. said is the reader's own sentence, word for word. */
+  marks: { nodeId: string; mark: KnowMark; said?: string }[];
+  /** True when the words were an instruction to the marker. Then every mark is "new". */
+  tricked: boolean;
+  trace: ProductTrace[];
+}
+
+/** One scene from a story, cut into lines for a cast. Every line is the book's exact text. */
+export interface SceneRole { id: string; name: string; /** A Bulbul voice. */ voice: string; playable: boolean; about: string }
+export interface SceneLine {
+  /** A role's id, or "narrator". */
+  who: string;
+  text: string;
+  /** What the pop-up stage does as this line begins, by name. */
+  cue?: string;
+}
+export interface Scene {
+  id: string;
+  /** Which pop-up stage to build. */
+  stage: string;
+  book: string;
+  author: string;
+  year: string;
+  language: Lang;
+  title: string;
+  blurb: string;
+  sourceNote: string;
+  narrator: { voice: string };
+  cast: SceneRole[];
+  lines: SceneLine[];
+}
 
 export interface HealthResponse { live: boolean }
 

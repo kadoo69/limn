@@ -176,6 +176,17 @@ export function listSampleIds(): string[] {
   return getDefaultLoader().listIds();
 }
 
+/** Every sample on the shelf. The folder also holds files that are not books, and those are passed over. */
+export function listBooks(): BookGraph[] {
+  return listSampleIds().flatMap((bookId) => {
+    try {
+      return [getDefaultLoader().loadSample(bookId)];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export function resolveBook(ref: BookRef): BookGraph {
   return getDefaultLoader().resolve(ref);
 }

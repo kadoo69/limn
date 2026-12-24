@@ -1,4 +1,5 @@
 import "server-only";
+import { STAGE_VOICES } from "@/lib/stageVoices";
 
 import path from "node:path";
 import { z } from "zod";
@@ -377,6 +378,19 @@ export const SpeakRequestSchema = z.object({
     .min(1, "Text cannot be empty.")
     .max(MAX_TTS_CHARS, "Speech text must be 2,500 characters or fewer."),
   lang: LangSchema,
+  voice: z.enum(STAGE_VOICES).optional(),
+});
+
+/** A belief is a sentence or two, not an essay. */
+const MAX_BELIEF_CHARS = 600;
+
+export const AnswerBackRequestSchema = z.object({
+  text: z.string().trim().min(3, "Say a little more.").max(MAX_BELIEF_CHARS, "Keep it to 600 characters or fewer."),
+});
+
+export const KnowRequestSchema = z.object({
+  ref: BookRefSchema,
+  text: z.string().trim().min(3, "Say a little more.").max(MAX_TRANSCRIPT_CHARS, "Keep it to 2,000 characters or fewer."),
 });
 
 export const TranslateRequestSchema = z.object({

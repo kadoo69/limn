@@ -1,6 +1,6 @@
 import type {
-  ActRequest, ActResponse, AskRequest, AskResponse, BookGraph, BookRef, CompileRequest, CompileResponse, ExplainRequest, ExplainResponse,
-  FollowRequest, FollowResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, Lang, SpeakRequest,
+  ActRequest, ActResponse, AnswerBackRequest, AnswerBackResponse, AskRequest, AskResponse, BookGraph, BookRef, CompileRequest, CompileResponse, ExplainRequest, ExplainResponse,
+  FollowRequest, FollowResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, KnowRequest, KnowResponse, Lang, SpeakRequest,
   SpeakResponse, SpeechLang, TranscribeResponse, TranslateRequest, TranslateResponse, TurnRequest, TurnResponse,
 } from "@/lib/types";
 import { aroundPassages } from "./chapter";
@@ -90,6 +90,10 @@ export const api = {
   act: (body: ActRequest, signal?: AbortSignal) => post<ActResponse>("/api/act", body, 4_000, signal),
   explain: (body: ExplainRequest, signal?: AbortSignal) => post<ExplainResponse>("/api/explain", body, 30_000, signal),
   speak: (body: SpeakRequest, signal?: AbortSignal) => post<SpeakResponse>("/api/speak", body, 15_000, signal),
+  /** Something the reader believes. One book on the shelf answers. */
+  answer: (body: AnswerBackRequest, signal?: AbortSignal) => post<AnswerBackResponse>("/api/answer", body, 20_000, signal),
+  /** What the reader already knows. The whole chapter is marked for them. */
+  know: (body: KnowRequest, signal?: AbortSignal) => post<KnowResponse>("/api/know", body, 30_000, signal),
   translate: (body: TranslateRequest) => post<TranslateResponse>("/api/translate", body, 25_000),
   compile: (body: CompileRequest, signal?: AbortSignal) => post<CompileResponse>("/api/compile", body, 180_000, signal),
 

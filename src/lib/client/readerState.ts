@@ -93,12 +93,17 @@ export interface ReaderState {
   notice: string | null;
   /** 0, 1 or 2: how large the book is printed. Kept in this browser. */
   textSize: number;
+  /** The book being read to the reader. Null when it is not. */
+  aloud: Aloud | null;
   /** True when the best next step is to press Talk again. */
   tryAgain: boolean;
   checks: Checks;
 }
 
+export type Aloud = "waiting" | "reading" | "paused";
+
 export type ReaderAction =
+  | { type: "aloud"; aloud: Aloud | null }
   | { type: "health"; live: boolean }
   | { type: "saved"; session: SessionState }
   | { type: "due"; ids: string[] }
@@ -141,7 +146,7 @@ export function initialState(book: BookGraph): ReaderState {
     words: wordsFor(book.language), phase: "contents", session: null, saved: null, live: null, lang: book.language, muted: false, busy: "idle", slow: false,
     heard: "", draft: "", lines: [], last: null, passageId: null, openPage: null, said: null, answered: 0, due: [], note: null, cardId: null, view: "list", opened: [],
     part: null, place: null, bySitting: true, reviewing: null, topicStart: 0, provisional: [], fading: [], handsFree: "off",
-    translations: {}, notice: null, textSize: 0, tryAgain: false, checks: NO_CHECKS,
+    translations: {}, notice: null, textSize: 0, aloud: null, tryAgain: false, checks: NO_CHECKS,
   };
 }
 
@@ -287,6 +292,8 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       return { ...state, lang: action.lang };
     case "muted":
       return { ...state, muted: action.muted };
+    case "aloud":
+      return { ...state, aloud: action.aloud, notice: action.aloud ? null : state.notice };
     case "text-size":
       return { ...state, textSize: action.size };
     case "trace":

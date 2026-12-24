@@ -339,7 +339,7 @@ describe("rateLimit", () => {
     expect(RATE_LIMITS.turn.limit).toBe(40);
     expect(RATE_LIMITS.ask.limit).toBe(40);
     expect(RATE_LIMITS.follow.limit).toBe(120);
-    expect(RATE_LIMITS.speak.limit).toBe(60);
+    expect(RATE_LIMITS.speak.limit).toBe(150);
     expect(RATE_LIMITS.transcribe.limit).toBe(150);
     expect(RATE_LIMITS.ingestStart.limit).toBe(18);
     expect(RATE_LIMITS.ingestStatus.limit).toBe(300);

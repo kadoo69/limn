@@ -9,6 +9,7 @@ import type {
 } from "@/lib/types";
 import { disagrees } from "@/lib/verify/marks";
 import { dueToday, forgetTomorrow } from "./again";
+import { breathsOf, type Breath } from "./aloud";
 import { api, ApiError, refOf } from "./api";
 import { closeOver, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
@@ -40,6 +41,9 @@ const ACT_WORDS = 25;
 const LINE_CHARS = 170;
 export const MAX_ANSWER = 2_000;
 
+/** How long the page waits before it follows the voice again, once the reader has scrolled away. */
+const LOOK_AROUND_MS = 5_000;
+
 /** One real run against the Sarvam API, written by `npm run record`. */
 export interface Recording {
   recordedAt: string;
@@ -70,6 +74,10 @@ export class Reader {
   private readonly voice = new VoicePlayer();
   private capture: VoiceCapture | null = null;
   private calls = new AbortController();
+  /** Which reading aloud is the current one. An older one that wakes up sees that it is over. */
+  private aloudRun = 0;
+  private movedAt = -Infinity;
+  private gliding: { stop: () => void } | null = null;
   private slowTimer = 0;
 
   /** cloth: the colour the book is bound in, for the book that flies between screens. */
@@ -123,6 +131,7 @@ export class Reader {
       this.glow(0);
       this.motion.name(null);
       clearTimeout(this.slowTimer);
+      this.stopAloud();
       this.pen.hush();
       if (this.state.busy !== "idle") this.dispatch({ type: "busy", busy: "idle" });
     };
@@ -246,6 +255,88 @@ export class Reader {
     this.read(topic?.id ?? null);
     this.showOnPage(nodeId);
   };
+
+  /** Bulbul reads the open part. The page follows, and only the words being said keep their full ink. */
+  readAloud = async (from?: string) => {
+    if (!this.state.live) return;
+    this.stopAloud();
+    const run = this.aloudRun;
+    this.voice.unlock();
+    this.pen.hush();
+    if (this.state.muted) this.toggleSound();
+    this.dispatch({ type: "note", note: null });
+    const breaths = breathsOf([...new Set(this.partNow())]);
+    const at = from ? breaths.findIndex((b) => b.ids.includes(from)) : breaths.findIndex((b) => (this.placeOf(b)?.getBoundingClientRect().bottom ?? 0) > window.innerHeight * 0.16);
+    this.movedAt = -Infinity;
+    const lang = this.book.language;
+    for (const [i, breath] of breaths.entries()) {
+      if (i < at) continue;
+      this.dispatch({ type: "aloud", aloud: "waiting" });
+      this.followTo(breath);
+      const reading = this.voice.read(breath.text, lang, () => run === this.aloudRun && this.state.aloud === "waiting" && this.dispatch({ type: "aloud", aloud: "reading" }));
+      // The next two are fetched while this one is heard, so there is no gap between them.
+      for (const next of breaths.slice(i + 1, i + 3)) void this.voice.prepare(next.text, lang);
+      const how = await reading;
+      if (run !== this.aloudRun) return;
+      if (how === "ended") continue;
+      this.stopAloud();
+      if (how === "failed") this.say(this.t.noVoice);
+      return;
+    }
+    this.stopAloud();
+    // The part is over, so the next thing to do comes into view.
+    this.glideTo(document.querySelector(".page-end"));
+  };
+
+  holdAloud = () => {
+    const { aloud } = this.state;
+    if (!aloud) return;
+    const held = aloud !== "paused";
+    this.voice.hold(held);
+    this.dispatch({ type: "aloud", aloud: held ? "paused" : "reading" });
+  };
+
+  stopAloud = () => {
+    this.aloudRun++;
+    this.gliding?.stop();
+    if (!this.state.aloud) return;
+    this.voice.stop();
+    this.dispatch({ type: "aloud", aloud: null });
+    this.focus(null);
+  };
+
+  /** A wheel or a finger on the page means the reader is looking around. The voice carries on without the page. */
+  lookedAround = () => {
+    this.movedAt = performance.now();
+    this.gliding?.stop();
+  };
+
+  private placeOf({ ids }: Breath): Range | null {
+    const find = (id: string) => this.chapterEl?.querySelector(`[data-sentence="${id}"]`);
+    const [first, last] = [find(ids[0]), find(ids[ids.length - 1])];
+    if (!first || !last) return null;
+    const range = document.createRange();
+    range.setStart(first, 0);
+    range.setEnd(last, last.childNodes.length);
+    return range;
+  }
+
+  private followTo(breath: Breath) {
+    const range = this.placeOf(breath);
+    this.focus(range);
+    if (performance.now() - this.movedAt > LOOK_AROUND_MS) this.glideTo(range);
+  }
+
+  /** Brings a place a little above the middle of the window, or to the top when it is taller than that. */
+  private glideTo(place: Range | Element | null) {
+    this.gliding?.stop();
+    if (!place) return;
+    const box = place.getBoundingClientRect();
+    const top = Math.max(96, (window.innerHeight - box.height) * 0.4);
+    const target = Math.max(0, window.scrollY + box.top - top);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
+    this.gliding = animate(window.scrollY, target, { type: "spring", visualDuration: 0.9, bounce: 0, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
+  }
 
   askAboutPassage = async (question: string) => {
     const { note, lang, live } = this.state;
@@ -629,6 +720,7 @@ export class Reader {
 
   /** Everything that listens, speaks or waits belongs to the screen being left. */
   private leave() {
+    this.stopAloud();
     this.capture?.cancel();
     this.capture = null;
     this.glow(0);

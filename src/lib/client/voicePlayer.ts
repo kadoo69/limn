@@ -18,6 +18,7 @@ export class VoicePlayer {
   live = false;
   muted = false;
   onTrace: (trace: ProductTrace[]) => void = () => {};
+  private held = false;
   private audio: HTMLAudioElement | null = null;
   private clips = new Map<string, Promise<string | null>>();
   private finish: (() => void) | null = null;
@@ -38,21 +39,22 @@ export class VoicePlayer {
     return this.speaking;
   }
 
-  prepare(text: string, preferred: Lang): Promise<string | null> {
+  prepare(text: string, preferred: Lang, voice?: string): Promise<string | null> {
     if (!this.live || this.muted) return Promise.resolve(null);
-    const known = this.clips.get(text);
+    const key = `${voice ?? ""}|${text}`;
+    const known = this.clips.get(key);
     if (known) return known;
-    const clip = api.speak({ text, lang: langOfText(text, preferred) }).then(
+    const clip = api.speak({ text, lang: langOfText(text, preferred), voice }).then(
       (r) => {
         this.onTrace(r.trace);
         return `data:${r.mime};base64,${r.audioBase64}`;
       },
       () => {
-        this.clips.delete(text);
+        this.clips.delete(key);
         return null;
       },
     );
-    this.clips.set(text, clip);
+    this.clips.set(key, clip);
     if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value as string);
     return clip;
   }
@@ -94,7 +96,44 @@ export class VoicePlayer {
     return { started, done };
   }
 
+  /** Plays one passage of the book to its end. Without a clip it says so, and never pretends to be reading. */
+  read(text: string, preferred: Lang, onStart: () => void, voice?: string): Promise<"ended" | "stopped" | "failed"> {
+    this.stop();
+    return new Promise((resolve) => {
+      let over = false;
+      const end = (how: "ended" | "stopped" | "failed") => {
+        if (over) return;
+        over = true;
+        resolve(how);
+      };
+      this.finish = () => end("stopped");
+      void this.prepare(text, preferred, voice).then(async (source) => {
+        if (over) return;
+        const audio = this.audio;
+        if (!source || !audio) return end("failed");
+        audio.onended = () => end("ended");
+        audio.onerror = () => end("failed");
+        audio.src = source;
+        onStart();
+        if (this.held) return;
+        await audio.play().catch(() => {
+          // A pause while it was starting is not a failure.
+          if (!this.held) end("failed");
+        });
+      });
+    });
+  }
+
+  /** Stops where it is and keeps the place. */
+  hold(held: boolean) {
+    this.held = held;
+    if (!this.audio || !this.finish) return;
+    if (held) this.audio.pause();
+    else if (this.audio.src !== SILENCE) this.audio.play().catch(() => {});
+  }
+
   stop() {
+    this.held = false;
     if (this.audio) {
       this.audio.onended = null;
       this.audio.onerror = null;

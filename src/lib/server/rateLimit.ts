@@ -12,7 +12,10 @@ export const RATE_LIMITS = {
   follow: { limit: 120, windowMs: TEN_MINUTES_MS },
   act: { limit: 120, windowMs: TEN_MINUTES_MS },
   explain: { limit: 40, windowMs: TEN_MINUTES_MS },
-  speak: { limit: 60, windowMs: TEN_MINUTES_MS },
+  // A chapter read aloud takes a line every few seconds.
+  speak: { limit: 150, windowMs: TEN_MINUTES_MS },
+  answer: { limit: 40, windowMs: TEN_MINUTES_MS },
+  know: { limit: 30, windowMs: TEN_MINUTES_MS },
   transcribe: { limit: 150, windowMs: TEN_MINUTES_MS },
   translate: { limit: 60, windowMs: TEN_MINUTES_MS },
   ingestStart: { limit: 18, windowMs: ONE_HOUR_MS },

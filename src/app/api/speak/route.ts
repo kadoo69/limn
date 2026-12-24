@@ -12,11 +12,13 @@ export async function POST(req: Request) {
     assertRateLimit(req, "speak");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(SpeakRequestSchema, raw);
-    const cache = isSampleAuthoredQuestion(body.text);
+    // The same scene is played again and again, always with the same lines.
+    const cache = body.voice !== undefined || isSampleAuthoredQuestion(body.text);
 
     const result: SpeakResponse = await synthesizeSpeech({
       text: body.text,
       lang: body.lang,
+      voice: body.voice,
       cache,
     });
     return jsonOk(result);

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SarvamAI } from "sarvamai";
+import type { StageVoice } from "@/lib/stageVoices";
 import type { Lang, ProductTrace } from "@/lib/types";
 import { callSarvam, DEFAULT_TIMEOUTS_MS, SARVAM_MODELS, SarvamRequestError } from "./client";
 
@@ -30,8 +31,8 @@ interface CachedSpeech {
 
 const speechCache = new Map<string, CachedSpeech>();
 
-function cacheKey(lang: Lang, text: string): string {
-  return `${lang}\0${text}`;
+function cacheKey(speaker: string, lang: Lang, text: string): string {
+  return `${speaker}\0${lang}\0${text}`;
 }
 
 export function clearSpeechCache(): void {
@@ -41,6 +42,7 @@ export function clearSpeechCache(): void {
 export interface SynthesizeInput {
   text: string;
   lang: Lang;
+  voice?: StageVoice;
   cache?: boolean;
   retryDelayMs?: number;
 }
@@ -52,7 +54,8 @@ export interface SynthesizeResult {
 }
 
 export async function synthesizeSpeech(input: SynthesizeInput): Promise<SynthesizeResult> {
-  const key = cacheKey(input.lang, input.text);
+  const speaker = input.voice ?? BULBUL_SPEAKERS[input.lang];
+  const key = cacheKey(speaker, input.lang, input.text);
   if (input.cache) {
     const hit = speechCache.get(key);
     if (hit) {
@@ -60,7 +63,6 @@ export async function synthesizeSpeech(input: SynthesizeInput): Promise<Synthesi
     }
   }
 
-  const speaker = BULBUL_SPEAKERS[input.lang];
   const { data: response, trace } = await callSarvam(
     {
       product: "Bulbul",
