@@ -22,6 +22,7 @@ export class VoicePlayer {
   private audio: HTMLAudioElement | null = null;
   private clips = new Map<string, Promise<string | null>>();
   private finish: (() => void) | null = null;
+  private failed: (() => void) | null = null;
   private speaking: Promise<void> = Promise.resolve();
 
   unlock() {
@@ -41,16 +42,17 @@ export class VoicePlayer {
 
   prepare(text: string, preferred: Lang, voice?: string): Promise<string | null> {
     if (!this.live || this.muted) return Promise.resolve(null);
-    const key = `${voice ?? ""}|${text}`;
+    const lang = langOfText(text, preferred);
+    const key = `${lang}|${voice ?? ""}|${text}`;
     const known = this.clips.get(key);
     if (known) return known;
-    const clip = api.speak({ text, lang: langOfText(text, preferred), voice }).then(
+    const clip = api.speak({ text, lang, voice }).then(
       (r) => {
         this.onTrace(r.trace);
         return `data:${r.mime};base64,${r.audioBase64}`;
       },
       () => {
-        this.clips.delete(key);
+        if (this.clips.get(key) === clip) this.clips.delete(key);
         return null;
       },
     );
@@ -99,18 +101,23 @@ export class VoicePlayer {
   /** Plays one passage of the book to its end. Without a clip it says so, and never pretends to be reading. */
   read(text: string, preferred: Lang, onStart: () => void, voice?: string): Promise<"ended" | "stopped" | "failed"> {
     this.stop();
-    return new Promise((resolve) => {
+    if (!this.audio || !this.live || this.muted) return Promise.resolve("failed");
+    const reading = new Promise<"ended" | "stopped" | "failed">((resolve) => {
       let over = false;
       const end = (how: "ended" | "stopped" | "failed") => {
         if (over) return;
         over = true;
+        // Another clip may already have taken over.
+        if (this.finish === stopped) this.finish = this.failed = null;
         resolve(how);
       };
-      this.finish = () => end("stopped");
+      const stopped = () => end("stopped");
+      this.finish = stopped;
+      this.failed = () => end("failed");
       void this.prepare(text, preferred, voice).then(async (source) => {
         if (over) return;
         const audio = this.audio;
-        if (!source || !audio) return end("failed");
+        if (!source || !audio || this.muted) return end("failed");
         audio.onended = () => end("ended");
         audio.onerror = () => end("failed");
         audio.src = source;
@@ -122,6 +129,8 @@ export class VoicePlayer {
         });
       });
     });
+    this.speaking = reading.then(() => {});
+    return reading;
   }
 
   /** Stops where it is and keeps the place. */
@@ -129,7 +138,7 @@ export class VoicePlayer {
     this.held = held;
     if (!this.audio || !this.finish) return;
     if (held) this.audio.pause();
-    else if (this.audio.src !== SILENCE) this.audio.play().catch(() => {});
+    else if (this.audio.src !== SILENCE) this.audio.play().catch(() => !this.held && this.failed?.());
   }
 
   stop() {
@@ -140,6 +149,6 @@ export class VoicePlayer {
       this.audio.pause();
     }
     this.finish?.();
-    this.finish = null;
+    this.finish = this.failed = null;
   }
 }
