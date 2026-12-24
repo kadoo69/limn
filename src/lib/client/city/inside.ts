@@ -24,6 +24,8 @@ export interface Inside {
   /** Moves everything on by so many seconds. True while something still moves. lean: where the hand is, from -1 to 1. */
   step(dt: number, night: number, lean: { x: number; y: number }, from?: Away): boolean;
   draw(): void;
+  /** Everything that has to be sent to the graphics card before it is first seen, a piece at a time. Each one is done within a frame, before the frame is drawn. */
+  chores: (() => void)[];
   dispose(): void;
 }
 /** The whole picture seen smaller, and that many pixels to the side: the way it looks through a gate that is still some way off. */
@@ -418,8 +420,18 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
     fog.far = away + mix(230, 150, night);
   };
 
+  const parts: THREE.Object3D[] = [ground, front, behind, ...groups.map((g) => g.group), sky, clouds, stars, fittings, ...(ways ? [ways] : [])];
+  const chores = parts.map((part) => () => {
+    const seen = parts.map((p) => p.visible);
+    parts.forEach((p) => { p.visible = p === part; });
+    gl.setScissor(0, 0, 1, 1);
+    gl.setScissorTest(true);
+    gl.render(scene, camera);
+    gl.setScissorTest(false);
+    parts.forEach((p, i) => { p.visible = seen[i]; });
+  });
   const inside: Inside = {
-    key: spec.key,
+    key: spec.key, chores,
     aim(stage, next) { shot = { stage, shot: next }; view(HERE); },
     dress(next) {
       const changed = next.some((r, i) => r.look !== rooms[i]?.look);
@@ -463,6 +475,7 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
   };
 
   inside.step(0, night, at);
+  for (const part of [ground, ...groups.map((g) => g.group), ...whole.children]) { gl.compile(part, camera, scene); await pause(); }
   await gl.compileAsync(scene, camera);
   await pause(true);
   return inside;

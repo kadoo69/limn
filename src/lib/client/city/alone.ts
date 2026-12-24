@@ -46,7 +46,7 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
 
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
-    if (width) { gl.setPixelRatio(ratio); gl.setSize(width, height, false); }
+    if (width) { if (gl.getPixelRatio() !== ratio) gl.setPixelRatio(ratio); gl.setSize(width, height, false); }
   }
   function wake() { if (!request && !gone && inside && !document.hidden) { last = performance.now(); request = requestAnimationFrame(loop); } }
   function point(e: PointerEvent) {
@@ -70,11 +70,13 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
 
   try {
     const pause = slices(signal, () => gone);
+    await pause(true);
     gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     owned.push(gl);
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = THREE.PCFShadowMap;
     gl.shadowMap.autoUpdate = false;
+    await pause(true);
     resize();
     await pause(true);
     const grain = paperGrain();
@@ -83,6 +85,7 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
     const box = canvas.getBoundingClientRect();
     inside = await buildInside(spec, { gl, grain, night: now, quiet, pause }, box.width / box.height < 0.8);
     owned.push(inside);
+    for (const chore of inside.chores.splice(0)) { chore(); await pause(true); }
     canvas.addEventListener("webglcontextlost", () => { if (!gone) { end(); onLost(); } });
     watch.observe(canvas);
     addEventListener("pointermove", point, { passive: true });

@@ -9,6 +9,10 @@
 .depth canvas { opacity: 0; transition: opacity 260ms linear; }
 .depth canvas[data-ready="true"] { opacity: 1; }
 .light { position: absolute; width: 0; height: 0; }
+/* Room under the book for two lines of names and the name of the room below them. */
+.stage[data-deep="true"] .camera { padding-bottom: 48px; }
+.stage[data-deep="true"] .view { width: min(100cqw - 48px, (100cqh - 100px) * var(--ratio)); }
+.stage[data-deep="true"] .seen { bottom: 10px; font-size: 23px; }
 /* Under the book, clear of its cover and of the ribbon. */
 .stage[data-deep="true"] .names { translate: 0 clamp(8px, 1.8cqh, 18px); }
 .stage[data-deep="true"] .names li { font-size: clamp(14px, 2.2cqh, 20px); line-height: 1.22; color: var(--ink); }
@@ -40,7 +44,7 @@
 
 /* On a phone the book runs to the edges of the screen, so that every window is still wide enough for a thumb. */
 @container (max-width: 600px) {
-  .view { width: min(106cqw, (100cqh - 76px) * var(--ratio)); }
+  .view, .stage[data-deep="true"] .view { width: min(106cqw, (100cqh - 76px) * var(--ratio)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage:not([data-bare="true"]) .sheet[data-rises] { animation: appear 300ms linear backwards; }

@@ -14,7 +14,7 @@ It is a memory palace built from the book's own argument. It must be useful to o
 - If a reader spends longer in the palace than in the book, we have built the wrong thing.
 
 ## The palace of books
-- All the books stand in one paper city that rises out of one open book, a palace of everything you have read. Each book is a quarter with its own buildings, made from the same kit of parts, so Seneca, Smith and Premchand can be told apart by outline alone. Without WebGL the older flat landscape is shown instead.
+- All the books stand in one paper city that rises out of one open book, a palace of everything you have read. Each book is a quarter with its own buildings, made from the same kit of parts, so Seneca, Smith and Premchand can be told apart by outline alone. Pressing a quarter leads through its paper gate into that book, seen from close by in the same light. Without WebGL the older flat landscape is shown instead.
 - A book you have not read is not a locked prize. It is only open ground, with room left for it.
 
 ## Speed

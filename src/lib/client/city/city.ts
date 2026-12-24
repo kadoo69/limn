@@ -97,6 +97,8 @@ function gateway(grain: THREE.Texture) {
       const free = 1 - fills;
       return { pull: 0.9 * Math.min(1, wide / full) + 0.1 * smooth((wide - full) / (large * 0.8 - full)), dx: (hole.position.x - w / 2) * free, dy: (hole.position.y - wide * 0.75 - h * 0.47) * free };
     },
+    /** Made ready while the city is built, so that the gate opens without a halt. */
+    async ready(gl: THREE.WebGLRenderer) { await gl.compileAsync(cut, eye); await gl.compileAsync(frame, eye); },
     cut(gl: THREE.WebGLRenderer) { gl.render(cut, eye); },
     frame(gl: THREE.WebGLRenderer) { gl.render(frame, eye); },
     dispose() { owned.forEach((o) => o.dispose()); },
@@ -411,7 +413,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
         if (clock > OPENING + 0.2) { clock = 1e3; canvas.dataset.settled = "true"; place(); } else moving = true;
       }
       if (Math.abs(nightGoal - night) > 0.002) { night += (nightGoal - night) * Math.min(1, dt * 5); moving = true; } else night = nightGoal;
-      const goal = target && near > 0.42 && flight?.to !== 0 && inside ? 1 : flight?.to === 0 || near === 0 ? 0 : door;
+      const goal = target && near > 0.42 && flight?.to !== 0 && inside && !inside.chores.length ? 1 : flight?.to === 0 || near === 0 ? 0 : door;
       if (door !== goal) { door = quiet ? goal : clamp(door + (goal > door ? dt / 1.35 : -dt / 1.1), 0, 1); moving = true; }
       if (door === 1) { settled.forEach((f) => f()); settled = []; }
       if (door === 0 && unneeded && inside) { inside.dispose(); inside = null; unneeded = false; }
@@ -471,7 +473,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       const now = canvas.getBoundingClientRect();
       if (!now.width) return;
       [w, h] = [now.width, now.height];
-      gl.setPixelRatio(ratio);
+      if (gl.getPixelRatio() !== ratio) gl.setPixelRatio(ratio);
       gl.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -502,9 +504,11 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       last = now;
       // A machine that cannot keep up gets fewer pixels, never fewer frames.
       slow = gap > 0.024 && gap < 0.2 ? slow + 1 : Math.max(0, slow - 0.5);
-      if (slow > 30 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); slow = 0; gl.setPixelRatio(ratio); gl.setSize(w, h, false); }
+      if (slow > 30 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); slow = 0; if (gl.getPixelRatio() !== ratio) gl.setPixelRatio(ratio); gl.setSize(w, h, false); }
       const dt = clamp(gap, 0, 0.034);
-      let moving = frame(dt);
+      const chore = inside?.chores.shift();
+      chore?.();
+      let moving = frame(dt) || Boolean(chore);
       if (door > 0 && inside!.step(dt, night, lean, door < 1 ? passing() : undefined)) moving = true;
       if (door < 1 || performance.now() - drawn > 9) show();
       request = moving && !document.hidden ? requestAnimationFrame(loop) : 0;
@@ -533,9 +537,16 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     frame(0);
     for (const texture of [grain, spot, ...book.textures]) { gl.initTexture(texture); await pause(); }
     gl.shadowMap.autoUpdate = false;
-    await gl.compileAsync(scene, camera);
-    await pause();
     const parts = [...grounds, before, ...stands.map((s) => s.group), sky, under];
+    for (const part of [grounds[0], stands[0].group, ...whole.children, under]) { gl.compile(part, camera, scene); await pause(); }
+    await gl.compileAsync(scene, camera);
+    await pause(true);
+    await arch.ready(gl);
+    await pause(true);
+    arch.set(w, h, 0, 0, 0.5, night);
+    arch.cut(gl);
+    arch.frame(gl);
+    await pause(true);
     for (const part of parts) part.visible = false;
     for (const part of parts) { part.visible = true; gl.render(scene, camera); await pause(true); }
     gl.shadowMap.needsUpdate = true;
