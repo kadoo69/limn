@@ -16,6 +16,8 @@ export interface Plan {
 /** How many stand in each row, from the top of the hill to its foot. The foot has the same number on both sides, so that the gate stands on the fold of the book. */
 const WIDE = [[], [1], [2], [1, 2], [1, 1, 2], [1, 2, 2], [1, 1, 2, 2], [1, 2, 4], [1, 3, 4], [1, 2, 2, 4], [1, 2, 3, 4], [1, 3, 3, 4], [1, 2, 2, 3, 4], [1, 2, 3, 3, 4], [1, 2, 3, 4, 4], [1, 2, 2, 3, 3, 4], [1, 2, 3, 3, 3, 4], [1, 2, 3, 3, 4, 4], [1, 2, 3, 4, 4, 4], [1, 2, 2, 3, 3, 4, 4], [1, 2, 3, 3, 3, 4, 4]];
 export function rowsOf(n: number, tall: boolean): number[] {
+  // Before the first book there is one row of open ground.
+  if (n === 0) return [0];
   if (tall) return n % 2 ? [1, ...Array<number>((n - 1) / 2).fill(2)] : n < 3 ? [1, 1].slice(0, n) : [1, 1, ...Array<number>((n - 2) / 2).fill(2)];
   if (n < WIDE.length) return WIDE[n];
   const more = Math.ceil((n - 20) / 4);
@@ -37,7 +39,7 @@ export function arrange(books: { bookId: string; rooms: number[] }[], tall: bool
     // The tallest of a row stands nearest the middle, so the outline falls away to both sides.
     const line: typeof order = [];
     items.forEach((item, i) => ((i + down.length) % 2 ? line.unshift(item) : line.push(item)));
-    down.push({ items: line, wide: line.reduce((sum, i) => sum + i.wide, 0) + GAP * (count - 1) });
+    down.push({ items: line, wide: count ? line.reduce((sum, i) => sum + i.wide, 0) + GAP * (count - 1) : tall ? 28 : 52 });
   }
   const up = down.toReversed();
   const zFront = (up.length * STEP) / 2 - 6;

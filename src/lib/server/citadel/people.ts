@@ -29,7 +29,7 @@ function checkRooms(bookId: string, nodeIds: string[]) {
   if (!nodeIds.every((id) => rooms.has(id))) throw new HttpError(400, "NO_SUCH_ROOM", "That room is not in this book.");
 }
 
-const nothingHere = () => new HttpError(404, "CITADEL_NOT_FOUND", "There is no citadel at this link.");
+const nothingHere = () => new HttpError(404, "CITADEL_NOT_FOUND", "There is no palace at this link.");
 
 function checkId(id: string): string {
   if (!CITADEL_ID.test(id)) throw nothingHere();
@@ -39,7 +39,7 @@ function checkId(id: string): string {
 /** The hash of the secret this request carries. Nothing past this line ever holds the secret itself. */
 export function hashOf(req: Request): string {
   const secret = req.headers.get(SECRET_HEADER) ?? "";
-  if (!SECRET.test(secret)) throw new HttpError(401, "NO_SECRET", "This browser has no key to this citadel.");
+  if (!SECRET.test(secret)) throw new HttpError(401, "NO_SECRET", "This browser has no key to this palace.");
   return createHash("sha256").update(secret).digest("hex");
 }
 
@@ -53,7 +53,7 @@ function personWith(citadel: StoredCitadel, hash: string): StoredPerson | null {
 
 function mustBeInside(citadel: StoredCitadel, hash: string): StoredPerson {
   const me = personWith(citadel, hash);
-  if (!me) throw new HttpError(403, "NOT_INSIDE", "You are not in this citadel.");
+  if (!me) throw new HttpError(403, "NOT_INSIDE", "You are not in this palace.");
   return me;
 }
 
@@ -82,7 +82,7 @@ async function change<T>(id: string, work: (citadel: StoredCitadel) => { keep: S
   const done = await citadelStore().change(checkId(id), (citadel) => {
     const next = work(citadel);
     if (next.keep && Buffer.byteLength(JSON.stringify(next.keep), "utf8") > MAX_CITADEL_BYTES) {
-      throw new HttpError(413, "CITADEL_FULL", "This citadel cannot hold any more.");
+      throw new HttpError(413, "CITADEL_FULL", "This palace cannot hold any more.");
     }
     return next;
   });
@@ -108,7 +108,7 @@ export async function makeCitadel(bookId: string): Promise<MadeCitadel> {
   roomsIn(bookId);
   const id = randomBytes(16).toString("hex");
   if (!(await citadelStore().add({ id, bookId, made: Date.now(), people: [] }))) {
-    throw new HttpError(503, "NO_SPACE", "There is no space for another shared citadel just now. Yours is still in this browser.");
+    throw new HttpError(503, "NO_SPACE", "There is no space for another shared palace just now. Yours is still in this browser.");
   }
   return { id };
 }

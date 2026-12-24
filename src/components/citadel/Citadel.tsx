@@ -128,7 +128,7 @@ export function Citadel({ citadel, onRoom, chosen, gate = false, taken = false, 
             <svg className={s.sheet} data-near="9" data-rises style={{ "--i": 3 + place.towers.length } as CSSProperties} viewBox={box} aria-hidden="true"><Front bookId={bookId} place={place} /></svg>
           </> : <>
             <svg className={s.light} aria-hidden="true"><Glow /></svg>
-            {there && <svg className={s.sheet} viewBox={box} aria-hidden="true">{place.towers.map((at) => <Things key={at.index} tower={towers[at.index]} at={at} people={people} over={within(towers[at.index], over)} taken={within(towers[at.index], taken ? chosen : null)} />)}</svg>}
+            {there && <svg className={s.sheet} viewBox={box} aria-hidden="true">{place.towers.map((at) => <Things key={at.index} tower={towers[at.index]} at={at} people={people} over={within(towers[at.index], over)} taken={within(towers[at.index], taken ? chosen : null)} chosen={within(towers[at.index], chosen)} />)}</svg>}
           </>}
           {/* One list of doors for the hand, the keyboard and the ear. Each lies over its window. */}
           <div inert={hush || chosen !== null || gate}>
@@ -136,7 +136,7 @@ export function Citadel({ citadel, onRoom, chosen, gate = false, taken = false, 
               const tower = citadel.towers[at.index];
               return tower.rooms.map((room, floor) => (
                 <button
-                  key={room.nodeId} type="button" className={s.door} lang={langOfText(room.title, "en-IN")} aria-disabled={!room.open} aria-label={say.room(room, tower.title, floor)}
+                  key={room.nodeId} type="button" data-room={room.nodeId} className={s.door} lang={langOfText(room.title, "en-IN")} aria-disabled={!room.open} aria-label={say.room(room, tower.title, floor)}
                   style={{ left: part(at.x - WINDOW.w / 2 - 8, w), top: part(at.sills[floor] - WINDOW.h - 10, h), width: part(WINDOW.w + 16, w), height: part(STOREY - 12, h) }}
                   onClick={() => { lean(0); if (room.open) onRoom(room.nodeId); }} onPointerEnter={() => setOver(room.nodeId)} onPointerLeave={() => setOver(null)} onFocus={() => setOver(room.nodeId)} onBlur={() => setOver(null)}
                 />

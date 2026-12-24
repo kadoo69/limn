@@ -1,4 +1,5 @@
 import type { BookGraph } from "@/lib/types";
+import { dropCitadel } from "./citadelKept";
 
 const BOOK = "deepread:book:";
 const SESSION = "deepread:session:";
@@ -65,6 +66,7 @@ export function dropBook(id: string) {
   drop(SESSION + id);
   drop(`limn:notes:${id}`);
   drop(`limn:guesses:${id}`);
+  dropCitadel(id);
   put(SHELF, JSON.stringify(readShelf().filter((entry) => entry.id !== id)));
   shelfChanged();
 }

@@ -45,9 +45,11 @@
 @media (max-width: 900px) {
   /* The leaves stand where the ribbon hangs, so it goes behind them as it does behind the books. */
   .own { content-visibility: visible; }
-  /* A phone has room for one of these, and the book someone is in the middle of comes first. */
-  :global(html:not([data-back])) .home > header:has(.carry) .links { display: none; }
-  .links { gap: 20px; }
+  /* A phone has room for the palace and the book someone is in the middle of. */
+  :global(html:not([data-back])) .home > header:has(.carry) .links a:not([href="/palace"]) { display: none; }
+  .links { gap: 20px; white-space: nowrap; }
   .carry { margin-left: auto; padding: 0; border: 0; }
   .carry > span { max-width: 56vw; font-size: 17px; }
 }
+/* The shelf ends with the same way to add a chapter. */
+@media (max-width: 600px) { .links a[href="#add"] { display: none; } }

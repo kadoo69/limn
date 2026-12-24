@@ -100,7 +100,7 @@ export function street(m: Model, points: [number, number][], y: number, half = 1
 function greens(m: Model, plan: Plan, i: number) {
   const row = plan.rows[i];
   const here = plan.slots.filter((s) => s.row === i);
-  const [l, r] = [Math.min(...here.map((s) => s.x - s.wide / 2)), Math.max(...here.map((s) => s.x + s.wide / 2))];
+  const [l, r] = here.length ? [Math.min(...here.map((s) => s.x - s.wide / 2)), Math.max(...here.map((s) => s.x + s.wide / 2))] : [-row.half * 0.62, row.half * 0.62];
   const free = row.half;
   for (const s of [-1, 1]) {
     const from = s < 0 ? -l : r;

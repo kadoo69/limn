@@ -21,6 +21,8 @@ export interface Inside {
   touch(room: number | null): void;
   /** Stands it up out of the page. Without this it already stands. */
   rise(): void;
+  /** It is up, so what stands in its windows has something to stand on. */
+  stands(): boolean;
   /** Moves everything on by so many seconds. True while something still moves. lean: where the hand is, from -1 to 1. */
   step(dt: number, night: number, lean: { x: number; y: number }, from?: Away): boolean;
   draw(): void;
@@ -390,7 +392,10 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
     const later = seconds > RISE.spread + RISE.each * 0.8;
     fittings.visible = later;
     if (ways) ways.visible = later;
-    sky.position.set(0, mix(-radius, moonY, glide(seconds / 1.3)), -74);
+    // It grows as it climbs, so that nothing of it is seen under the book.
+    const moonUp = glide(seconds / 1.3);
+    sky.position.set(0, moonY * moonUp, -74);
+    sky.scale.setScalar(Math.max(0.001, moonUp));
     clouds.children.forEach((one, i) => one.scale.setScalar(Math.max(0.001, glide((seconds - 0.3 - i * 0.05) / 1.1))));
     uniforms.uClock.value = seconds - LIGHT.from;
   };
@@ -441,6 +446,7 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
     },
     touch(room) { touched = room ?? -1; },
     rise() { if (!quiet) { clock = 0; pose(0); } },
+    stands: () => clock > LIGHT.from,
     step(dt, goal, lean, from = HERE) {
       let moving = false;
       if (clock < 900) {

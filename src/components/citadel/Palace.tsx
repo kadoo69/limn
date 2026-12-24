@@ -43,15 +43,17 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
   const doors = useRef<HTMLDivElement>(null);
   const [city, setCity] = useState<City | null>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
-  const [arrived, setArrived] = useState<string | null>(null);
+  /** A reader whose address led to a book is in it from the start. */
+  const [arrived, setArrived] = useState(open);
   const [over, setOver] = useState<number | null>(null);
   const lamp = useSyncExternalStore(lampStore.subscribe, lampStore.get, lampStore.getOnServer);
   const tall = useSyncExternalStore(watchShape, () => window.innerWidth / window.innerHeight < 0.8, () => false);
 
   /** The city is built again only when a book or a room is new. Lamps that come and go only change the light. */
   const shape = JSON.stringify(books.map(({ citadel }) => [citadel.bookId, citadel.towers.map((t) => t.rooms.length)]));
-  const latest = useRef({ books, lamp, print });
-  useEffect(() => { latest.current = { books, lamp, print }; });
+  const index = open === null ? -1 : books.findIndex((book) => book.citadel.bookId === open);
+  const latest = useRef({ books, lamp, print, index });
+  useEffect(() => { latest.current = { books, lamp, print, index }; });
 
   useEffect(() => {
     const cancel = new AbortController();
@@ -70,7 +72,7 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
         });
         if (cancel.signal.aborted) return made.dispose();
         setCity(made);
-        made.open();
+        if (latest.current.index >= 0) made.startIn(latest.current.index); else made.open();
       } catch (error) {
         if (process.env.NODE_ENV === "development" && !cancel.signal.aborted) console.warn(error);
         if (!cancel.signal.aborted) onFail();
@@ -87,7 +89,6 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
 
   useEffect(() => city?.lamp(lamp), [city, lamp]);
   useEffect(() => city?.relight(books.map((book) => cityBook(book).light)), [city, books]);
-  const index = open === null ? -1 : books.findIndex((book) => book.citadel.bookId === open);
   const last = useRef(-1);
   useEffect(() => {
     if (!city) return;
@@ -101,6 +102,15 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
     });
     return () => { left = true; };
   }, [city, index, open]);
+
+  // Someone who came through the gate with the keyboard goes on from the first thing they can press.
+  const page = useRef<HTMLDivElement>(null);
+  const near = open !== null && arrived === open;
+  const came = useRef(near);
+  useEffect(() => {
+    if (near && !came.current && document.activeElement === document.body) page.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    came.current = near;
+  }, [near]);
 
   const touch = (next: number | null) => { setOver(next); city?.touch(next); };
   /** The arrow keys go to the nearest building that way. */
@@ -124,7 +134,7 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
   const depth = useMemo(() => boxes.map((box) => Math.round(box.top + box.height)), [boxes]);
 
   return (
-    <section className={`${s.palace} ${b.tones}`} data-lamplit data-open={open !== null} data-near={open !== null && arrived === open} data-ready={city !== null} aria-label={say.palace}>
+    <section className={`${s.palace} ${b.tones}`} data-lamplit data-open={open !== null} data-near={near} data-ready={city !== null} aria-label={say.palace}>
       <canvas ref={canvas} className={s.city} aria-hidden="true" />
       <div ref={doors} className={s.doors} inert={open !== null} onKeyDown={step}>
         {books.map(({ citadel, title, author }, i) => (
@@ -139,7 +149,7 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
         <span data-on={!seen}>{say.city}</span>
         {seen && <span key={seen.citadel.bookId} className={s.name} data-on lang={langOfText(seen.title, "en-IN")}>{seen.title}{seen.author && <i>{seen.author}</i>}</span>}
       </p>
-      {inside && <div className={s.near} data-left={open === null} inert={open === null || arrived !== open}><World value={city ?? "coming"}>{inside}</World></div>}
+      {inside && <div ref={page} className={s.near} data-left={open === null} inert={!near}><World value={city ?? "coming"}>{inside}</World></div>}
     </section>
   );
 }

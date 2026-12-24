@@ -42,3 +42,6 @@
 .halo[data-light="dim"] { opacity: 0.34; }
 @keyframes kindle { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { :global(:root[data-lamp="on"]) .halo { animation: none; } .thing[data-over="true"] { transform: none; } .set { animation: none; } }
+/* Before one window, what the floors above and below it hold does not hang into the view. */
+.held { transition: opacity 300ms var(--soft); }
+.held[data-away="true"] { opacity: 0; }
