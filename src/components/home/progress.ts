@@ -2,37 +2,25 @@ import { decodeState } from "@/lib/export/markdown";
 import { readBook, readSession, readShelf } from "@/lib/client/storage";
 import type { BookGraph, SessionState } from "@/lib/types";
 
-export interface Unfinished { book: BookGraph; own: boolean; done: number; parts: number; next: string | null; begun: boolean; can: number; words: string | null }
+export interface Unfinished { book: BookGraph; begun: boolean }
 
 const COUNTS = 2;
 
-/** How far someone has got, and the last thing they explained, in their own words. */
-function reached(book: BookGraph, session: SessionState): Omit<Unfinished, "book" | "own" | "begun"> {
-  const has = (id: string) => (session.beliefs[id]?.level ?? 0) >= COUNTS;
-  const topics = book.topics ?? [];
-  const known = book.nodes.filter((n) => has(n.id));
-  const latest = known.map((n) => session.beliefs[n.id]).filter((b) => b.evidenceSpan).sort((a, b) => (b.lastCheckedTurn ?? 0) - (a.lastCheckedTurn ?? 0))[0];
-  const gained = { can: known.length, words: latest?.evidenceSpan ?? null };
-  if (topics.length === 0) return { ...gained, done: known.length, parts: book.nodes.length, next: null };
-  const open = topics.filter((t) => !t.nodeIds.every(has));
-  // The part they were in, if it still has something left, or else the first one after it that does.
-  const at = topics.findIndex((t) => t.id === session.topicId);
-  const now = open.find((t) => topics.indexOf(t) >= at) ?? open[0];
-  return { ...gained, done: topics.length - open.length, parts: topics.length, next: now?.title ?? null };
+/** True while some part of the chapter still has a point left to explain. */
+function open(book: BookGraph, session: SessionState): boolean {
+  return book.nodes.some((n) => (session.beliefs[n.id]?.level ?? 0) < COUNTS);
 }
 
-/** The chapter to put first for someone who has been here before: their own newest one, then a sample they had begun. */
+/** The chapter to offer someone who has been here before: their own newest one, then a sample they had begun. */
 export function findUnfinished(samples: BookGraph[]): Unfinished | null {
   const own = readShelf().flatMap(({ id }) => readBook(id) ?? []);
-  const begun = [...own.map((book) => ({ book, own: true })), ...samples.map((book) => ({ book, own: false }))].flatMap(({ book, own: mine }) => {
+  const seen = [...own, ...samples].flatMap((book) => {
     const kept = readSession(book.id);
     const session = kept ? decodeState(kept, book) : null;
-    return session && session.turn > 0 ? [{ book, own: mine, begun: true, turn: session.turn, ...reached(book, session) }] : [];
+    return session && session.turn > 0 ? [{ book, session, mine: own.includes(book) }] : [];
   });
-  const open = begun.filter((b) => b.done < b.parts).sort((a, b) => Number(b.own) - Number(a.own) || b.turn - a.turn)[0];
-  if (open) return open;
+  const begun = seen.filter(({ book, session }) => open(book, session)).sort((a, b) => Number(b.mine) - Number(a.mine) || b.session.turn - a.session.turn)[0];
+  if (begun) return { book: begun.book, begun: true };
   const unread = own[0];
-  if (!unread || begun.some((b) => b.book.id === unread.id)) return null;
-  const topics = unread.topics ?? [];
-  return { book: unread, own: true, begun: false, can: 0, words: null, done: 0, parts: topics.length || unread.nodes.length, next: topics[0]?.title ?? null };
+  return unread && !seen.some(({ book }) => book.id === unread.id) ? { book: unread, begun: false } : null;
 }

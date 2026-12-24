@@ -1,5 +1,0 @@
-.thread { position: relative; }
-.thread > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
-.thread > svg path { fill: none; stroke: var(--pen); stroke-width: 2px; stroke-linecap: round; }
-.thread > i { position: absolute; z-index: 2; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 44% 40%, #fff1df, var(--glow-core) 52%, var(--light)); box-shadow: 0 0 18px 5px color-mix(in srgb, var(--glow-core) 40%, transparent); opacity: 0; transition: opacity 500ms; pointer-events: none; }
-.thread[data-running="true"] > i { opacity: 1; }

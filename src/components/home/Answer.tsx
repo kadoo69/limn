@@ -1,0 +1,204 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
+import { styleEffect, transformValue } from "motion";
+import { keepBelief } from "@/lib/client/belief";
+import { langOfText, SPEECH_LANGS } from "@/lib/client/levels";
+import { typeset } from "@/lib/client/typeset";
+import type { SpeechLang } from "@/lib/types";
+import s from "./Answer.module.css";
+import { Asking, MAX_BELIEF, WORD_MS, type AskState, type Reply } from "./asking";
+import { nameOf } from "./bindings";
+import { hand } from "./hand";
+import { Ink } from "./ink";
+
+/** Things people really say. Each one goes to the shelf like anything typed. */
+const SAYINGS = [
+  "Some people are just born talented.",
+  "Travelling somewhere new will fix how I feel.",
+  "Yaar, news roz follow karna zaroori hai.",
+  "कहानियाँ बस समय काटने के लिए होती हैं।",
+];
+
+const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
+const langOf = (text: string) => langOfText(text, "en-IN").slice(0, 2);
+
+/** Home's first screen: a page you write on, and a book that answers on the same page. */
+export function Answer() {
+  const [asking] = useState(() => new Asking());
+  const state = useSyncExternalStore(asking.subscribe, asking.getState, asking.getServerState);
+  const page = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const written = useRef<HTMLParagraphElement>(null);
+  const ink = useRef<Ink | null>(null);
+  const { phase, replies, at } = state;
+  const rise = useCallback((line: HTMLElement) => void ink.current?.rise(line), []);
+
+  useEffect(() => {
+    if (!canvas.current) return;
+    const drawn = new Ink(canvas.current);
+    ink.current = drawn;
+    const idle = setTimeout(() => drawn.warm(), 400);
+    const words = () => written.current!;
+    const leave = asking.mount({ sink: () => drawn.sink(words()), surface: () => drawn.surface(words()), release: () => drawn.release() });
+    return () => {
+      clearTimeout(idle);
+      leave();
+      drawn.stop();
+    };
+  }, [asking]);
+
+  // A phone may have scrolled down to the sayings. The answer comes up at the top of the page.
+  useEffect(() => {
+    if (phase === "sent" && isPhone()) page.current?.scrollIntoView({ block: "start" });
+  }, [phase]);
+
+  return (
+    <section className={`${s.scene} ${hand}`} aria-label="Ask the shelf">
+      <div className={s.board}>
+        <div className={s.page} ref={page}>
+          <canvas ref={canvas} className={s.ink} aria-hidden="true" />
+          {phase === "answered" ? <Answered key={at} rise={rise} asking={asking} state={state} reply={replies[at]} />
+            : phase === "silent" ? <Silent asking={asking} text={state.text} />
+              : <Ask asking={asking} state={state} written={written} />}
+          <p className={s.folio}>Built on Sarvam</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Ask({ asking, state, written }: { asking: Asking; state: AskState; written: RefObject<HTMLParagraphElement | null> }) {
+  const { phase, text, penned, notice, live, lang } = state;
+  const field = useRef<HTMLTextAreaElement>(null);
+  const lamp = useRef<HTMLElement>(null);
+  const listening = phase === "listening";
+  const sent = phase === "sent";
+  const busy = sent || phase === "hearing";
+
+  // Someone with a keyboard can start writing at once. On a phone that would throw a keyboard over the page.
+  useEffect(() => {
+    if (phase !== "writing" || window.scrollY > 40 || location.hash || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    field.current?.focus({ preventScroll: true });
+  }, [phase]);
+  useEffect(() => {
+    if (!lamp.current) return;
+    return styleEffect(lamp.current, { scale: transformValue(() => 1 + 0.4 * asking.volume.get()) });
+  }, [asking]);
+
+  const keyed = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    void asking.send();
+  };
+
+  return (
+    <form
+      className={s.ask} data-sent={sent}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void asking.send();
+      }}
+    >
+      <div className={s.lead}>
+        <h1>Tell it something <em>you believe.</em></h1>
+        <p>A writer on this shelf will answer you, in the exact words of their book.</p>
+      </div>
+      <div className={s.field}>
+        <p ref={written} className={s.written} lang={langOf(text)} data-penned={penned} aria-hidden="true">
+          {text.split(/(\s+)/).map((word, i) => (/\S/.test(word) ? <span key={i} style={{ "--i": `${(i / 2) * WORD_MS}ms` } as CSSProperties}>{word}</span> : word))}
+          {/* The field ends one line lower after a break, and so must its double. */}
+          {text.endsWith("\n") && <br />}
+        </p>
+        <textarea
+          ref={field} rows={1} maxLength={MAX_BELIEF} value={text} readOnly={listening || busy} spellCheck={false}
+          aria-label="Something you believe" placeholder={listening ? "" : "Write it here"} lang={langOf(text)}
+          onChange={(e) => asking.type(e.target.value)} onKeyDown={keyed}
+        />
+      </div>
+      <div className={s.tools} inert={sent}>
+        <button type="button" className="talk" disabled={busy || live === false} data-listening={listening} onClick={() => (listening ? asking.stopListening() : void asking.listen())}>
+          <span className="lamp" aria-hidden="true"><i ref={lamp} /><b /></span>
+          <span className="talk-word">{listening ? "Done" : "Say it"}</span>
+        </button>
+        <label className={s.lang}><span className="unseen">I will speak</span>
+          <select value={lang} disabled={listening || busy} onChange={(e) => asking.setLang(e.target.value as SpeechLang)}>
+            {SPEECH_LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+          </select>
+        </label>
+        {text.trim() !== "" && !listening && phase !== "hearing" && <button type="submit" className={`press ${s.send}`}>See who answers</button>}
+      </div>
+      <p className={s.notice} role="status">{listening ? "Listening. Stop for a moment when you are done." : phase === "hearing" ? "Writing down what you said" : notice}</p>
+      <aside className={s.margin} aria-labelledby="sayings" inert={sent}>
+        <h2 id="sayings">Or take one that people say</h2>
+        <ul>
+          {SAYINGS.map((said) => <li key={said}><button type="button" lang={langOf(said)} disabled={busy || listening} onClick={() => void asking.send(said)}>{said}</button></li>)}
+        </ul>
+      </aside>
+      {sent && <p className={s.looking} role="status">Looking along the shelf</p>}
+    </form>
+  );
+}
+
+/** A long line is set smaller, so any answer fits the page without scrolling. */
+const sizeOf = (passage: string) => (passage.length < 130 ? "large" : passage.length < 230 ? "middle" : passage.length < 340 ? "small" : "least");
+const sides = (kind: Reply["kind"]) => (kind === "against" ? "disagrees" : "agrees");
+
+function Answered({ rise, asking, state, reply: { kind, line } }: { rise: (line: HTMLElement) => void; asking: Asking; state: AskState; reply: Reply }) {
+  const passage = useRef<HTMLParagraphElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { text, replies, at, passed } = state;
+  const lang = line.language.slice(0, 2);
+  const others = replies.flatMap((other, i) => (i === at || passed.includes(i) ? [] : [{ ...other, i }]));
+
+  // Before the first paint, so the line is never seen before it rises.
+  useLayoutEffect(() => {
+    if (!passage.current) return;
+    passage.current.dataset.inked = "";
+    rise(passage.current);
+    heading.current?.focus({ preventScroll: true });
+  }, [rise]);
+
+  return (
+    <article className={s.answer}>
+      <div className={s.reply}>
+        <p className={s.yours}><span className="unseen">You said: </span><span lang={langOf(text)}>{text}</span></p>
+        <h1 ref={heading} tabIndex={-1}><strong>{nameOf(line)} {sides(kind)}</strong>{line.year && `, ${line.year}`}, page {line.page}</h1>
+        <blockquote><p ref={passage} className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(line.passage)}”</p></blockquote>
+        <div className={s.after}>
+          <p>From <cite lang={lang}>{line.title}</cite></p>
+          <div className={s.actions}>
+            <Link className="press" href={`/read/${line.bookId}?at=${encodeURIComponent(line.nodeId)}`} onClick={() => keepBelief({ text, kind, line })}>Read on from here</Link>
+            <button type="button" className="link" onClick={() => asking.again(false)}>Say something else</button>
+            <button type="button" className={`link ${s.quiet}`} onClick={asking.missed}>That is not what I meant</button>
+          </div>
+        </div>
+      </div>
+      {others.length > 0 && (
+        <aside className={s.margin} aria-label="Other books that speak to this">
+          <ul>
+            {others.map((other) => <li key={other.i}><button type="button" className={s.other} onClick={() => asking.show(other.i)}>{nameOf(other.line)} {sides(other.kind)} with you</button></li>)}
+          </ul>
+        </aside>
+      )}
+    </article>
+  );
+}
+
+function Silent({ asking, text }: { asking: Asking; text: string }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  return (
+    <article className={s.answer}>
+      <div className={s.reply}>
+        <p className={s.yours}><span className="unseen">You said: </span><span lang={langOf(text)}>{text}</span></p>
+        <h1 ref={heading} tabIndex={-1} className={s.silent}>No book on this shelf speaks to that yet. Try something about work, habit, freedom, time or money.</h1>
+        <div className={s.actions}>
+          <button type="button" className="press" onClick={() => asking.again(false)}>Say something else</button>
+          <button type="button" className="link" onClick={() => asking.again(true)}>Change my words</button>
+        </div>
+      </div>
+    </article>
+  );
+}
