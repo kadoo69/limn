@@ -28,7 +28,7 @@ export function PastedText({ state, source, live }: { state: AddState; source: E
           ref={sheet} className={s.sheet} value={text} lang={state.language} aria-label="Your text" placeholder="Paste it here" spellCheck={false}
           onChange={(e) => desk.setText(e.target.value)}
         />
-        <Details state={state} live={live} action="Find the questions" sends={words ? "This text goes to Sarvam 105B, which finds the questions in it. The chapter itself is kept in this browser." : "Nothing is sent until you ask for the questions."} ready={words > 0} />
+        <Details state={state} live={live} action="Make it a book" sends={words ? "This text goes to Sarvam 105B, which finds its parts and key lines. The chapter itself is kept in this browser." : "Nothing is sent until you ask for the questions."} ready={words > 0} />
       </div>
     </section>
   );

@@ -138,7 +138,7 @@ export function Wait({ work, canChoose }: { work: Work; canChoose: boolean }) {
 function headline({ phase, title, numbers, trouble, note }: Work, count: number): string {
   if (phase === "cutting") return note ? "Taking out your pages" : "Getting your pages ready";
   if (phase === "reading") return count === 0 ? "Reading your pages" : `${count} of ${numbers.length} ${numbers.length === 1 ? "page" : "pages"} read`;
-  if (phase === "mapping") return "Finding the questions in your chapter";
+  if (phase === "mapping") return "Finding the parts of your chapter";
   if (phase === "ready") return title;
   return trouble?.heading ?? "";
 }

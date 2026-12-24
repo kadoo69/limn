@@ -41,11 +41,11 @@ export function ReadAhead({ work }: { work: Work }) {
         <p className={s.end} lang="en">
           {pages.length < work.numbers.length
             ? work.phase === "reading" ? "The next pages are still being read. They will join here." : "The next page could not be read."
-            : start ? <>That is the whole chapter. <Link className={`link ${a.link}`} href={start}>Start with the first question</Link></> : "That is the whole chapter. Your questions are on their way."}
+            : start ? <>That is the whole chapter. <Link className={`link ${a.link}`} href={start}>Open it as a book</Link></> : "That is the whole chapter. It is still being bound."}
         </p>
       </div>
       <div className={s.shelfbar} lang="en">
-        {start ? <><span>Your questions are ready</span><Link className={`press ${a.press}`} href={start}>Start</Link></> : <span>{status(work)}</span>}
+        {start ? <><span>Your book is ready</span><Link className={`press ${a.press}`} href={start}>Start</Link></> : <span>{status(work)}</span>}
       </div>
     </article>
   );
@@ -54,8 +54,8 @@ export function ReadAhead({ work }: { work: Work }) {
 export function status(work: Work): string {
   const read = Object.keys(work.read).length;
   if (work.phase === "reading") return `${read} of ${work.numbers.length} pages ready to read`;
-  if (work.phase === "mapping") return "Finding the questions while you read";
-  if (work.phase === "ready") return "Your questions are ready";
+  if (work.phase === "mapping") return "Finding the parts while you read";
+  if (work.phase === "ready") return "Your book is ready";
   return work.trouble?.heading ?? "Getting your pages ready";
 }
 

@@ -108,7 +108,7 @@ function why(error: unknown): string {
   if (code === "BAD_KEY" || code === "AUTH_ERROR") return "Sarvam did not accept this copy's key. Whoever runs this copy needs to check it.";
   if (code === "OUT_OF_CREDIT" || status === 402 || code === "SEAT_BUDGET_EXHAUSTED") return "The Sarvam credit for this copy has run out. The chapters on the shelf still work.";
   if (status === 429) return "Too many chapters were sent in a short time. Wait a few minutes, then go on from here.";
-  if (code === "INVALID_MODEL_OUTPUT") return "Sarvam sent back questions Limn could not use.";
+  if (code === "INVALID_MODEL_OUTPUT") return "Sarvam sent back something Limn could not use.";
   if (code === "UNGROUNDED_GRAPH") return "Too few points could be matched to an exact line in your pages, and Limn does not keep a point it cannot show you. Short extracts, tables and blurred scans cause this most.";
   if (code === "FILE_TOO_LARGE" || code === "PAYLOAD_TOO_LARGE" || status === 413) return "It was too large to send. Choose fewer pages.";
   if (code === "TIMEOUT" || status === 504) return "Sarvam took too long to answer.";
@@ -554,7 +554,7 @@ class AddDesk {
     if (!work?.book) return;
     const kept = keepBook(work.book, work.cover);
     if (!kept) {
-      return this.trouble({ heading: "Your questions are ready, but there is no room to keep them", words: "This browser’s storage is full. Remove a chapter from your shelf below, then keep this one. It is safe until you do.", fix: "keep" });
+      return this.trouble({ heading: "Your book is ready, but there is no room to keep them", words: "This browser’s storage is full. Remove a chapter from your shelf below, then keep this one. It is safe until you do.", fix: "keep" });
     }
     this.setWork({ phase: "ready", book: kept });
     this.forget();
@@ -632,8 +632,8 @@ class CutError extends Error {}
 
 function mapTrouble(error: unknown): Trouble {
   const code = error instanceof ApiError ? error.code : "";
-  if (code === "UNGROUNDED_GRAPH") return { heading: "The questions did not hold", words: `${why(error)} You can try once more, or choose other pages.`, fix: "map" };
-  return { heading: "No questions yet", words: `${why(error)} Your pages are read and kept, so trying again starts from there.`, fix: "map" };
+  if (code === "UNGROUNDED_GRAPH") return { heading: "The parts did not hold", words: `${why(error)} You can try once more, or choose other pages.`, fix: "map" };
+  return { heading: "Not a book yet", words: `${why(error)} Your pages are read and kept, so trying again starts from there.`, fix: "map" };
 }
 
 /** Phone photos are often far over the limit and much larger than reading needs. */

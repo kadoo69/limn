@@ -204,7 +204,7 @@ const SECTION_TOPICS_SYSTEM_PROMPT = [
   "- Never add an overview point that only sums up the others.",
   "- id: short lowercase snake_case slug unique within this topic.",
   "- title: 2 to 5 words.",
-  "- keyMechanism: the fact itself in one sentence under 30 words, using only what verbatimPassage says. Never add a reason, term or example that is not in the text, even a correct one. Never write an instruction that starts with a word like Explain or Describe.",
+  "- keyMechanism: the fact itself in one whole sentence under 30 words that makes sense on its own, with its subject named, using only what verbatimPassage says. Never add a reason, term or example that is not in the text, even a correct one. Never write an instruction that starts with a word like Explain or Describe.",
   "- commonMisconception: a concrete wrong belief that contradicts this point, under 20 words.",
   "- verbatimPassage: copy 25 to 200 characters word-for-word from one entry in source_pages, preserving language and script. Tables are shown with \" | \" between cells; quote from a single cell or one row.",
   "Rules for edges:",

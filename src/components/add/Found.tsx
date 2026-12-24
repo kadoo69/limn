@@ -25,13 +25,13 @@ export function FoundWords({ book, work, onSee }: { book: BookGraph; work: Work;
   return (
     <>
       <p className={s.sum}>
-        {questions > 0 ? many(questions, "question") : many(book.nodes.length, "idea")}. {many(minutes, "minute")} of reading
+        {questions > 0 ? many(questions, "part") : many(book.nodes.length, "idea")}. {many(minutes, "minute")} of reading
         {sittings.length > 1 ? `, in ${sittings.length} ${short}sittings` : ""}.
       </p>
       <div className={a.actions}>
         <Link className={`press ${a.press}`} href={`/read/${book.id}?start=1`}>Start</Link>
         {onSee
-          ? <button type="button" className={`link ${a.link}`} onClick={onSee}>See the questions</button>
+          ? <button type="button" className={`link ${a.link}`} onClick={onSee}>See the parts</button>
           : <Link className={`link ${a.link}`} href={`/read/${book.id}`}>See the contents</Link>}
       </div>
       <Made book={book} work={work} />
@@ -50,7 +50,7 @@ function Made({ book, work }: { book: BookGraph; work: Work }) {
         {work.readMs > 0 && (
           <div><dt>Sarvam Document AI</dt><dd>read {many(work.numbers.length, "page")} in {many(work.parts.length, "file")}, {seconds(work.readMs)}</dd></div>
         )}
-        <div><dt>Sarvam 105B{model ? <small>{model}</small> : null}</dt><dd>found the questions and points{work.trace.length > 0 ? ` in ${many(work.trace.length, "call")}` : ""}, {seconds(work.mapMs)}</dd></div>
+        <div><dt>Sarvam 105B{model ? <small>{model}</small> : null}</dt><dd>found the parts and key lines{work.trace.length > 0 ? ` in ${many(work.trace.length, "call")}` : ""}, {seconds(work.mapMs)}</dd></div>
         <div><dt>Limn, in plain code</dt><dd>matched {many(book.nodes.length, "point")} to an exact line, dropped {book.droppedUngroundedCount}</dd></div>
         <div><dt>Reading time</dt><dd>{many(wordsIn(book), "word")} at {WORDS_A_MINUTE} a minute</dd></div>
       </dl>
@@ -70,7 +70,7 @@ export function Found({ book, width, from }: { book: BookGraph; width: number; f
     ? sittings.map((sitting, i) => ({
         name: sittings.length > 1 ? `${ORDINALS[i] ?? `Sitting ${i + 1}`}${ORDINALS[i] ? " sitting" : ""}` : null,
         minutes: minutesOf(sitting.words),
-        lines: topics.filter((t) => sitting.topicIds.includes(t.id)).map((t) => ({ id: t.id, words: t.question, page: t.page })),
+        lines: topics.filter((t) => sitting.topicIds.includes(t.id)).map((t) => ({ id: t.id, words: t.title, page: t.page })),
       }))
     : [{ name: null, minutes: 0, lines: book.nodes.map((n) => ({ id: n.id, words: n.title, page: n.pageNumber })) }];
   const order = new Map(groups.flatMap((g) => g.lines).map((line, i) => [line.id, i]));

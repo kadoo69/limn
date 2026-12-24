@@ -54,5 +54,5 @@ function Gained({ book }: { book: ShelfEntry }) {
     return session ? Object.values(session.beliefs).filter((b) => b.level >= SOAKED).length : 0;
   }, [kept, book.id]);
   if (known > 0) return <p className={s.small}>You can explain {known} of its {book.ideas} ideas</p>;
-  return <p className={s.small}>{book.questions ? `${book.questions} ${book.questions === 1 ? "question" : "questions"}` : `${book.ideas} ideas`}</p>;
+  return <p className={s.small}>{book.questions ? `${book.questions} ${book.questions === 1 ? "part" : "parts"}` : `${book.ideas} ideas`}</p>;
 }

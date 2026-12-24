@@ -895,6 +895,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
 
 /* Reduced motion: things fade where they stand. Nothing travels. */
 /* The open book. Cream paper on a warm table is kinder to the eyes than white on white. */
+:root:not([data-lamp="on"]) .reader:is([data-phase="contents"], [data-phase="finish"], [data-phase="recall"]) { --paper: #faf4ea; --tone: #f3eadc; --sheet: #fffaf1; --ink: #2c221b; --ink-soft: #6d5f53; background: var(--paper); color: var(--ink); }
 :root:not([data-lamp="on"]) .reader[data-phase="reading"] { --paper: #f4ebde; --tone: #efe4d4; --sheet: #fcf6ec; --ink: #2c221b; --ink-soft: #6d5f53; }
 .reader[data-phase="reading"] { background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--sheet) 70%, var(--paper)), var(--paper) 46%, color-mix(in srgb, var(--cloth) 5%, var(--paper))) fixed; color: var(--ink); transition: background-color 900ms var(--soft); }
 .facing { position: relative; }

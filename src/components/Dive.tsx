@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, type CSSProperties } from "react";
-import { nodeById } from "@/lib/client/levels";
+import { langOfText, nodeById } from "@/lib/client/levels";
+import { plain } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
-import { langOfText } from "@/lib/client/levels";
 import { CloseIcon, PauseIcon, PlayIcon, StepIcon } from "./icons";
 
 /** What the reader hears on the way down, one key line at a time, with where they are and how to steer. */
@@ -43,6 +43,8 @@ export function Dive({ book, reader, state }: { book: BookGraph; reader: Reader;
   const node = dive && nodeById(book, dive.stops[dive.at]);
   if (!dive || !node) return null;
   const lang = langOfText(node.keyMechanism, book.language);
+  // In a chapter the reader added, the short version can be the line itself, and then it is not called plain words.
+  const own = plain(node.verbatimPassage).includes(plain(node.keyMechanism));
   const next = reader.partAfter();
   return (
     <section className="dive" data-over={dive.over} data-held={dive.held} aria-label={t.dive} data-keep-pen>
@@ -61,7 +63,7 @@ export function Dive({ book, reader, state }: { book: BookGraph; reader: Reader;
           <p className="dive-say" lang={lang} role="status">
             {node.keyMechanism.split(/(?<= )/).map((word, i) => <span key={i} style={{ "--i": i } as CSSProperties}>{word}</span>)}
           </p>
-          <p className="quiet dive-plain">{t.divePlain(t.page(node.pageNumber ?? 1))}</p>
+          <p className="quiet dive-plain">{(own ? t.diveOwn : t.divePlain)(t.page(node.pageNumber ?? 1))}</p>
         </div>
       )}
       <ol className="dive-stops" aria-label={t.diveStops}>

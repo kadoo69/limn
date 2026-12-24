@@ -46,7 +46,7 @@ export function ChoosePages({ state, source, live }: { state: AddState; source: 
         <PageStrip book={book} range={range} open={open} look={look} onTap={short ? undefined : (page) => desk.tap(page)} />
         <Details
           state={state} live={live} ready={range !== null && !open}
-          action={count === book.pages ? "Find the questions" : `Read ${count === 1 ? "this page" : `these ${count} pages`}`}
+          action={count === book.pages ? "Make it a book" : `Read ${count === 1 ? "this page" : `these ${count} pages`}`}
           sends={!range || open ? "Nothing has left this device. Only the pages you choose will." : `${leave} this device. Sarvam Document AI reads ${them} and keeps ${them} for 8 days.`}
         />
       </div>
