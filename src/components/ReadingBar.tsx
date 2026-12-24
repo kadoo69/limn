@@ -1,15 +1,25 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 
-/** Phones only: the page and the map take turns, and closing the book is always in reach. */
+/** Phones only, once the page has moved: closing the book is always in reach. It steps aside at the end, where the page offers the same. */
 export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderState }) {
-  const tab = (view: "page" | "map", label: string) => (
-    <button type="button" aria-pressed={state.view === view} onClick={() => reader.dispatch({ type: "view", view })}>{label}</button>
-  );
+  const t = state.words;
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const look = () => {
+      const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? 0;
+      setShown(window.scrollY > 240 && end > window.innerHeight);
+    };
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, []);
+  const { part } = state;
   return (
-    <div className="reading-bar" data-dock>
-      <div className="switch" role="group" aria-label="Show">{tab("page", "Page")}{tab("map", "Map")}</div>
-      <button type="button" className="press" onClick={() => reader.closeBook()}>Close the book</button>
+    <div className="reading-bar" data-dock={shown ? "" : undefined} data-shown={shown} inert={!shown}>
+      <button type="button" className="press" onClick={() => (part ? reader.ask(part, true) : reader.askEverything())}>{t.sayBack}</button>
     </div>
   );
 }

@@ -95,8 +95,9 @@ export function linePath(x1: number, x2: number, y: number, seed: string, slope 
   return throughPoints(points);
 }
 
+/** One vermilion stroke under the words. It never crosses them, because a crossed-out idea reads as a deleted one. */
 export function strikePath(box: Box, seed: string): string {
-  return linePath(box.left - 6, box.left + box.width + 6, box.top + box.height / 2 + 3, seed, -6);
+  return linePath(box.left - 3, box.left + box.width + 4, box.top + box.height + 2, seed, -1.5);
 }
 
 export function tickPath(box: Box): string {

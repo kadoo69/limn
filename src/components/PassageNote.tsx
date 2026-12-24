@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type FormEvent } from "react";
-import { nodeById } from "@/lib/client/levels";
+import { nodeById, pageLabel } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { PageNote, ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
@@ -15,6 +15,7 @@ interface Props { book: BookGraph; reader: Reader; state: ReaderState; note: Pag
 export function PassageNote({ book, reader, state, note, text }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const t = state.words;
   const listening = state.busy === "listening";
   useEffect(() => {
     // Focus without a jump, and without raising the keyboard on a phone.
@@ -24,7 +25,7 @@ export function PassageNote({ book, reader, state, note, text }: Props) {
 
   const ask = (e: FormEvent) => {
     e.preventDefault();
-    void reader.askAboutPassage(field.current?.value.trim() || "What does this mean?");
+    void reader.askAboutPassage(field.current?.value.trim() || t.whatMeans);
   };
   const close = () => {
     reader.stopListening();
@@ -34,24 +35,24 @@ export function PassageNote({ book, reader, state, note, text }: Props) {
 
   return (
     <div className="note" ref={box} onKeyDown={(e) => e.key === "Escape" && close()}>
-      <button type="button" className="round detail-close" aria-label="Close" onClick={close}><CloseIcon /></button>
+      <button type="button" className="round detail-close" aria-label={t.close} onClick={close}><CloseIcon /></button>
       <p className="note-quote" lang={book.language}>{typeset(note.quote)}</p>
       {note.status !== "answered" && (
         <form className="note-ask" onSubmit={ask}>
           <button
             type="button" className="round" disabled={!state.live} aria-pressed={listening}
-            aria-label={listening ? "Stop and ask" : "Ask out loud"}
+            aria-label={listening ? t.stopAndAsk : t.askAloud}
             onClick={() => (listening ? reader.stopListening() : void reader.listen("note"))}
           >
             <MicIcon />
           </button>
-          <input ref={field} disabled={!state.live || note.status === "asking"} maxLength={400} aria-label="Your question" placeholder={listening ? "Listening" : "What does this mean?"} />
-          <button type="submit" className="send" aria-label="Ask" disabled={!state.live || note.status === "asking"}><SendIcon /></button>
+          <input ref={field} disabled={!state.live || note.status === "asking"} maxLength={400} aria-label={t.yourQuestion} placeholder={listening ? t.listeningShort : t.whatMeans} />
+          <button type="submit" className="send" aria-label={t.ask} disabled={!state.live || note.status === "asking"}><SendIcon /></button>
         </form>
       )}
       <div aria-live="polite">
-        {note.status === "asking" && <p className="quiet">{state.slow ? "Still working. The connection looks slow." : "Looking through the chapter"}</p>}
-        {state.live === false && <p className="quiet">Live answers and translation are off because this copy has no Sarvam key.</p>}
+        {note.status === "asking" && <p className="quiet">{state.slow ? t.stillWorking : t.looking}</p>}
+        {state.live === false && <p className="quiet">{t.answersOff}</p>}
         {state.notice && <p>{state.notice}</p>}
         {note.status === "answered" && (
           <>
@@ -62,8 +63,8 @@ export function PassageNote({ book, reader, state, note, text }: Props) {
       </div>
       <div className="detail-tools">
         {note.status === "answered" && related && (
-          <button type="button" className="link onward" onClick={() => reader.closeBook(note.wantsQuiz ? related.id : null)}>
-            {note.wantsQuiz ? `Close the book and ask me about ${related.title}` : "Close the book"}
+          <button type="button" className="link onward" onClick={() => (note.wantsQuiz ? reader.review([related.id]) : reader.openAt(related.id))}>
+            {note.wantsQuiz ? t.closeAndAsk(related.title) : t.showOn([related.title, pageLabel(related, t)].filter(Boolean).join(", "))}
           </button>
         )}
         {state.live && <Translate reader={reader} state={state} source={book.language} id={`paragraph-${note.paragraph}`} text={text} />}

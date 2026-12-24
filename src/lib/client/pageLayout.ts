@@ -1,0 +1,107 @@
+import type { BookGraph, BookPage, ConceptNode, PageBlock, TextRange } from "@/lib/types";
+import { sentencesOf } from "./chapter";
+
+/** A run of words the reader can choose from: a paragraph, a heading, a list item or a table cell. */
+export interface Cell { key: string; sentences: string[] }
+export interface LaidBlock {
+  key: string;
+  page: number;
+  kind: "heading" | "text" | "note" | "list" | "table";
+  level: 1 | 2 | 3;
+  /** One row of one cell, except in lists (one cell a row) and tables. */
+  rows: Cell[][];
+  headerRow: boolean;
+  start: number;
+  end: number;
+  words: number;
+}
+
+/** "3x Asked in: U-Oct25" and lines like it say something about the notes, and are not part of them. */
+const ABOUT_THE_NOTES = /^\s*(?:\d+\s*[x×]\s*)?(?:asked in|frequency|marks)\b/i;
+const LONE_NUMBER = /^\s*(?:\d+|[ivx]+|[a-z])[.)]\s*$/i;
+
+const tidy = (text: string) => text.replace(/\s*\n\s*/g, " ").trim();
+const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+/** Case, numbering and marks evened out, to tell when two headings are the same one. */
+export const plain = (text: string) =>
+  text.toLowerCase().replace(/^\s*\d+[.)]\s*/, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+
+function sentences(text: string): string[] {
+  const out = sentencesOf(tidy(text));
+  return out.length > 1 && LONE_NUMBER.test(out[0]) ? [out[0] + out[1], ...out.slice(2)] : out;
+}
+
+function paragraphBlocks({ text }: BookPage): PageBlock[] {
+  const blocks: PageBlock[] = [];
+  for (const match of text.matchAll(/\S[\s\S]*?(?=\n\s*\n|$(?![\s\S]))/g)) {
+    blocks.push({ kind: "text", range: [match.index, match.index + match[0].length] });
+  }
+  return blocks;
+}
+
+function layPage(page: BookPage, skip: Set<string>): LaidBlock[] {
+  const blocks = page.blocks && page.blocks.length > 0 ? page.blocks : paragraphBlocks(page);
+  const cut = ([start, end]: TextRange) => page.text.slice(start, end);
+  return blocks.flatMap((block, i): LaidBlock[] => {
+    const key = `${page.page}-${i}`;
+    const text = cut(block.range);
+    if (!text.trim() || (block.kind === "heading" && skip.has(plain(text)))) return [];
+    const base = { key, page: page.page, start: block.range[0], end: block.range[1], words: countWords(text), level: 2 as const, headerRow: false };
+    if (block.kind === "heading") return [{ ...base, kind: "heading", level: block.level, rows: [[{ key, sentences: [tidy(text)] }]] }];
+    if (block.kind === "list") {
+      return [{ ...base, kind: "list", rows: block.items.map((item, r) => [{ key: `${key}-${r}`, sentences: sentences(cut(item).replace(/^\s*[-•·*]\s+/, "")) }]) }];
+    }
+    if (block.kind === "table") {
+      const rows = block.rows.map((row, r) => row.map((cell, c) => ({ key: `${key}-${r}-${c}`, sentences: [tidy(cut(cell))] })));
+      return [{ ...base, kind: "table", headerRow: block.headerRow, rows }];
+    }
+    const note = ABOUT_THE_NOTES.test(text) && base.words < 24;
+    return [{ ...base, kind: note ? "note" : "text", rows: [[{ key, sentences: note ? [tidy(text)] : sentences(text) }]] }];
+  });
+}
+
+/** Every block of the chapter in order. A heading that only repeats the title is left out. */
+export function layOut(book: BookGraph): LaidBlock[] {
+  const skip = new Set([plain(book.title), plain(book.chapter)].filter(Boolean));
+  return book.pages.flatMap((page) => layPage(page, skip));
+}
+
+/** The byline, without a chapter line that says the title again. */
+export function bylineOf(book: BookGraph): string {
+  const [title, chapter] = [plain(book.title), plain(book.chapter)];
+  const repeats = !chapter || title.includes(chapter) || chapter === title;
+  return [repeats ? null : book.chapter, book.author, book.year].filter(Boolean).join(", ");
+}
+
+/** Where an idea's passage starts and ends, as blocks. */
+export function blocksOfNode(book: BookGraph, blocks: LaidBlock[], node: ConceptNode): [first: number, last: number] | null {
+  const loose = new RegExp(node.verbatimPassage.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+  const found = book.pages.flatMap((p) => {
+    const at = loose.exec(p.text);
+    return at ? [{ page: p.page, start: at.index, end: at.index + at[0].length }] : [];
+  });
+  const place = found.find((f) => f.page === node.pageNumber) ?? found[0];
+  if (!place) return null;
+  const inside = blocks.flatMap((b, i) => (b.page === place.page && b.start < place.end && b.end > place.start ? [i] : []));
+  return inside.length > 0 ? [inside[0], inside[inside.length - 1]] : null;
+}
+
+/** One row of a table, with the heading each value stands under. */
+export interface TableRow { name: string; values: { head: string; text: string }[] }
+
+/** The table row a point comes from, when it comes from one. */
+export function rowOf(book: BookGraph, node: ConceptNode): TableRow | null {
+  const even = (text: string) => text.replace(/\s+/g, " ").trim();
+  const wanted = even(node.verbatimPassage);
+  for (const page of book.pages) {
+    if (node.pageNumber !== null && page.page !== node.pageNumber) continue;
+    for (const block of page.blocks ?? []) {
+      if (block.kind !== "table") continue;
+      const rows = block.rows.map((row) => row.map(([start, end]) => even(page.text.slice(start, end))));
+      const heads = block.headerRow ? rows[0] : [];
+      const row = rows.slice(block.headerRow ? 1 : 0).find((cells) => cells.join(" ").includes(wanted));
+      if (row) return { name: row[0], values: row.slice(1).flatMap((text, i) => (text ? [{ head: heads[i + 1] ?? "", text }] : [])) };
+    }
+  }
+  return null;
+}

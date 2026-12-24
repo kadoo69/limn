@@ -4,7 +4,7 @@ import type { BookGraph, ConceptEdge } from "@/lib/types";
 export interface Cell { id: string; x: number; y: number; w: number; h: number }
 /** `implied` links are already told by a longer route, so the map draws them only on request. */
 export interface PlacedEdge { from: string; to: string; relation: string; path: string; ribbon: string; implied: boolean }
-export interface PlacedMap { cells: Cell[]; edges: PlacedEdge[]; height: number }
+export interface PlacedMap { cells: Cell[]; edges: PlacedEdge[]; height: number; card: number }
 
 interface Gap { x: number; room: number; side: -1 | 0 | 1 }
 /** The gap an edge takes through each row between its two ends. */
@@ -23,8 +23,7 @@ export function columnsFor(width: number): number {
   return Math.max(1, Math.min(5, Math.floor((width + gap) / (MIN_CARD + gap))));
 }
 
-export function cardWidth(width: number): number {
-  const columns = columnsFor(width);
+function cardWidth(width: number, columns: number): number {
   return Math.min(MAX_CARD, Math.floor((width - gapFor(width) * (columns - 1)) / columns));
 }
 
@@ -160,8 +159,16 @@ function chooseRoute(from: { r: number; x: number }, to: { r: number; x: number 
   return paths.reduce((a, b) => (a.cost + Math.abs(a.x - to.x) <= b.cost + Math.abs(b.x - to.x) ? a : b)).route;
 }
 
+/** Some lines pass outside the first or last card. The cards then step in just enough to keep them on the canvas. */
 export function placeMap(book: BookGraph, rows: string[][], width: number, heights: Record<string, number>): PlacedMap {
-  const w = cardWidth(width);
+  const { placed, left, right } = place(book, rows, width, heights, 0);
+  const spill = Math.ceil(Math.max(2 - left, right - width + 2));
+  return spill > 0 && width > 0 ? place(book, rows, width, heights, Math.min(24, spill)).placed : placed;
+}
+
+function place(book: BookGraph, rows: string[][], full: number, heights: Record<string, number>, inset: number) {
+  const width = full - inset * 2;
+  const w = cardWidth(width, columnsFor(full));
   const gap = gapFor(width);
   const rowGap = width < 480 ? 34 : 40;
   const resting = restingEdges(book);
@@ -194,7 +201,7 @@ export function placeMap(book: BookGraph, rows: string[][], width: number, heigh
     const tallest = Math.max(...row.map((id) => heights[id] ?? 60));
     row.forEach((id, i) => {
       const h = heights[id] ?? 60;
-      cells.push({ id, x: slots[r][i], y: y + (tallest - h) / 2, w, h });
+      cells.push({ id, x: inset + slots[r][i], y: y + (tallest - h) / 2, w, h });
     });
     bands.push({ top: y, bottom: y + tallest });
     y += tallest + rowGap;
@@ -207,9 +214,9 @@ export function placeMap(book: BookGraph, rows: string[][], width: number, heigh
     const here = gaps[r][g];
     const sharing = lanes(routes, r, g, (l) => !l.implied || l.implied === link.implied).sort((a, b) => centre(a) - centre(b));
     const place = sharing.indexOf(link.edge.from);
-    if (here.side !== 0) return here.x + here.side * 5 * (here.side < 0 ? sharing.length - 1 - place : place);
+    if (here.side !== 0) return inset + here.x + here.side * 5 * (here.side < 0 ? sharing.length - 1 - place : place);
     const step = sharing.length > 1 ? Math.min(LANE, (here.room - 8) / (sharing.length - 1)) : 0;
-    return here.x + (place - (sharing.length - 1) / 2) * step;
+    return inset + here.x + (place - (sharing.length - 1) / 2) * step;
   };
   const ways = new Map(links.map((l) => [l, Array.from({ length: l.to.r - l.from.r - 1 }, (_, i) => laneX(l, l.from.r + 1 + i))]));
 
@@ -244,7 +251,12 @@ export function placeMap(book: BookGraph, rows: string[][], width: number, heigh
     path += ` L${n(stops[stops.length - 1])} ${n(end.y - 5)}`;
     return { from: edge.from, to: edge.to, relation: edge.relation, path, ribbon: taper(path), implied: link.implied };
   });
-  return { cells, edges, height: Math.max(0, y - rowGap) };
+  const lanesX = [...ways.values()].flat();
+  return {
+    placed: { cells, edges, height: Math.max(0, y - rowGap), card: w },
+    left: Math.min(0, ...lanesX),
+    right: Math.max(full, ...lanesX),
+  };
 }
 
 /** Turns a centre line into a filled stroke that is fullest where it leaves an idea and fine where it lands. */

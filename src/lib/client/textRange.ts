@@ -21,7 +21,7 @@ function fold(root: Node): Folded {
   };
   let block: Element | null = null;
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-    const parentBlock: Element | null = node.parentElement?.closest("p, div, blockquote, li") ?? null;
+    const parentBlock: Element | null = node.parentElement?.closest("p, div, blockquote, li, td, th") ?? null;
     if (block && parentBlock !== block) push(" ", node, 0);
     block = parentBlock;
     for (let i = 0; i < node.data.length; i++) push(node.data[i], node, i);

@@ -1,29 +1,42 @@
 import { animate, motionValue } from "motion";
 import { decodeState, encodeState } from "@/lib/export/markdown";
-import { selectBottleneck } from "@/lib/graph/bottleneck";
+import { findTopic, MAX_TOPIC_TURNS, nextTopic, openTopic, topicsOf } from "@/lib/graph/topics";
 import { authoredScript } from "@/lib/pen/script";
 import { advance, detectCommand, newSession } from "@/lib/socratic/engine";
 import type {
-  AskResponse, BookGraph, Command, Lang, PenCommand, PenScript, ProductTrace, SessionState, SpeechLang, TurnResponse,
+  AskResponse, BookGraph, Command, ConceptNode, Lang, PenCommand, PenScript, ProductTrace, ReaderAct, SessionState,
+  SpeechLang, TurnResponse,
 } from "@/lib/types";
-import { api, ApiError, explainError, refOf } from "./api";
+import { dueToday, forgetTomorrow } from "./again";
+import { api, ApiError, refOf } from "./api";
+import { closeOver, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
-import { nodeById, penLang } from "./levels";
+import { recede } from "./focus";
+import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, penLang, weakest } from "./levels";
 import { MapMotion } from "./mapMotion";
+import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
-import { liftInk } from "./inkDust";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
+import { nextPart, partsOf, topicOfNode, type Part } from "./sittings";
 import { dropSession, keepSession, readSession } from "./storage";
+import { findRange } from "./textRange";
 import { VoicePlayer } from "./voicePlayer";
+import { troubleWords, type Words } from "./words";
 
 const SLOW_MS = 6_000;
-/** The longest the first question waits for the lifting words. */
-const LIFT_MS = 450;
+const TEXT_SIZES = 3;
 const FOLLOW_BAR = 0.5;
-const FOLLOW_CHARS = 400;
+/** A point comes up when Prism is this sure of it twice in a row. */
+const HEARD_BAR = 0.7;
+const HEARD_TWICE = 2;
+const FOLLOW_CHARS = 1_900;
 const TRANSLATE_CHARS = 900;
 const CONTRADICTED = 0.72;
+/** Anything longer is an answer, so nobody waits while Limn wonders whether it was a request. */
+const ACT_WORDS = 25;
+/** A line longer than this is underlined up to its first full stop. */
+const LINE_CHARS = 170;
 export const MAX_ANSWER = 2_000;
 
 /** One real run against the Sarvam API, written by `npm run record`. */
@@ -32,18 +45,6 @@ export interface Recording {
   bookId: string;
   steps: { transcript: string; source: AnswerSource; turn: TurnResponse; ask: AskResponse }[];
 }
-
-const MIC_WORDS: Record<MicError["kind"], string> = {
-  refused: "The microphone is blocked. Allow it from the address bar, or type your answer instead.",
-  missing: "No microphone was found. Type your answer instead.",
-  unsupported: "This browser cannot record sound. Type your answer instead.",
-};
-
-const RIGOR_WORDS: Record<SessionState["rigor"], string> = {
-  harder: "Ideas now need a fuller explanation to take ink.",
-  normal: "Back to the usual amount of detail.",
-  easier: "Ideas now take ink with a shorter explanation.",
-};
 
 /** Runs the reading and recall loop. All state goes through one reducer; React only subscribes. */
 export class Reader {
@@ -56,6 +57,12 @@ export class Reader {
   readonly volume = motionValue(0);
   private chapterEl: HTMLElement | null = null;
   private slip: { nodeId: string; el: HTMLElement } | null = null;
+  private talkEl: HTMLElement | null = null;
+  /** Ideas to ask about one at a time before anything else: from "ask me again tomorrow", or from last time. */
+  private promised: string[] = [];
+  private cut: Part[] | null = null;
+  /** Questions already asked on this visit, so going on always ends. */
+  private readonly met = new Set<string>();
 
   private state: ReaderState;
   private readonly listeners = new Set<() => void>();
@@ -63,12 +70,16 @@ export class Reader {
   private capture: VoiceCapture | null = null;
   private calls = new AbortController();
   private slowTimer = 0;
-  private asked: string[] = [];
 
-  constructor(readonly book: BookGraph, steady = false) {
+  /** cloth: the colour the book is bound in, for the book that flies between screens. */
+  constructor(readonly book: BookGraph, steady = false, private readonly cloth = "") {
     this.state = initialState(book);
-    this.voice.onTrace = (trace) => this.dispatch({ type: "trace", trace });
+    this.voice.onTrace = (trace) => this.dispatch({ type: "trace", job: "spoke", trace });
     this.pen = new PenRunner(this.penHost(), this.voice, steady);
+  }
+
+  private get t(): Words {
+    return this.state.words;
   }
 
   getState = () => this.state;
@@ -93,11 +104,17 @@ export class Reader {
     const kept = readSession(this.book.id);
     const session = kept ? decodeState(kept, this.book) : null;
     if (session && session.turn > 0 && !this.state.session) this.dispatch({ type: "saved", session });
+    const due = dueToday(this.book.id).filter((id) => nodeById(this.book, id));
+    if (due.length > 0 && !this.state.session) this.dispatch({ type: "due", ids: due });
+    const place = readPlace(this.book.id);
+    if (place && findTopic(this.book, place)) this.dispatch({ type: "place", topicId: place });
+    this.dispatch({ type: "text-size", size: readTextSize() });
     return () => {
       this.calls.abort();
       this.capture?.cancel();
       this.capture = null;
       this.glow(0);
+      this.motion.name(null);
       clearTimeout(this.slowTimer);
       this.pen.hush();
       if (this.state.busy !== "idle") this.dispatch({ type: "busy", busy: "idle" });
@@ -106,41 +123,123 @@ export class Reader {
 
   // ---- Reading
 
-  closeBook = (aboutId: string | null = null) => {
+  /** The chapter cut into sittings. Worked out once, because the book never changes. */
+  get parts(): Part[] {
+    this.cut ??= partsOf(this.book);
+    return this.cut;
+  }
+
+  private get kept(): SessionState {
+    return this.state.saved ?? this.state.session ?? newSession(this.book);
+  }
+
+  /** The part to read next, or null when every part has been said back. */
+  upcoming = (): Part | null => {
+    const { place, session, saved, phase } = this.state;
+    const now = saved ?? session;
+    const left = phase === "contents" ? this.parts.find((p) => p.topic.id === place) : undefined;
+    if (left && !now?.history.some((r) => r.scored.some((s) => left.topic.nodeIds.includes(s.nodeId)))) return left;
+    return nextPart(this.book, this.parts, now, phase === "contents" ? null : (now?.topicId ?? null));
+  };
+
+  /** Opens the book at one part. Null opens the whole chapter. */
+  read = (topicId: string | null) => {
     this.voice.unlock();
-    let session = this.state.saved ?? this.state.session ?? newSession(this.book);
-    if (aboutId) session = { ...session, currentAction: "next_bottleneck", currentNodeId: aboutId };
-    this.begin(session);
+    this.leave();
+    void (document.querySelector("[data-book]") ? openFrom(this.cloth) : turnOver());
+    this.dispatch({ type: "open-book", part: topicId, bySitting: topicId !== null });
+    if (topicId) keepPlace(this.book.id, topicId);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  /** Three sizes of print, one after the other. */
+  nextTextSize = () => {
+    const size = (this.state.textSize + 1) % TEXT_SIZES;
+    keepTextSize(size);
+    this.dispatch({ type: "text-size", size });
+  };
+
+  contents = () => {
+    this.leave();
+    void closeOver(this.cloth);
+    this.met.clear();
+    this.dispatch({ type: "contents" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  /** Closes the book and asks one question. */
+  ask = (topicId: string, bySitting = this.state.bySitting) => {
+    this.voice.unlock();
+    this.begin(openTopic(this.book, this.kept, topicId), { bySitting });
+  };
+
+  askEverything = () => {
+    const session = this.kept;
+    const topic = nextTopic(this.book, { ...session, topicId: null }) ?? topicsOf(this.book)[0];
+    if (topic) this.ask(topic.id, false);
+  };
+
+  /** Asks about ideas one at a time. Each is a single question, so its topic starts on its last turn. */
+  review = (ids: string[]) => {
+    const [first, ...rest] = ids;
+    const topic = first && topicOfNode(this.book, first);
+    if (!topic) return;
+    this.voice.unlock();
+    forgetTomorrow(this.book.id);
+    const session = openTopic(this.book, this.kept, topic.id);
+    this.begin(
+      { ...session, topicTurns: MAX_TOPIC_TURNS - 1, currentAction: "interleaved_review", currentNodeId: first },
+      { reviewing: first, bySitting: true },
+    );
+    this.promised = rest;
+  };
+
+  /** The idea most worth one question from last time. */
+  fromLastTime = (): string | null => {
+    const { saved } = this.state;
+    const met = saved?.history.flatMap((r) => r.scored.filter((s) => s.absent < 0.5).map((s) => s.nodeId)) ?? [];
+    if (!saved || met.length === 0) return null;
+    return (weakest(this.book, saved, this.book.nodes.length).find((n) => met.includes(n.id))?.id ?? met[0]) || null;
+  };
+
+  /** What comes after a finished question: the next one, the next part, or the end. */
+  onward = () => {
+    if (this.promised.length > 0) return this.review(this.promised);
+    if (this.state.bySitting) {
+      const part = this.upcoming();
+      return part && !this.met.has(part.topic.id) ? this.read(part.topic.id) : this.finish();
+    }
+    const topic = nextTopic(this.book, this.kept);
+    return topic && !this.met.has(topic.id) ? this.ask(topic.id) : this.finish();
   };
 
   startOver = () => {
-    this.voice.unlock();
     dropSession(this.book.id);
-    this.begin(newSession(this.book));
+    this.dispatch({ type: "saved", session: newSession(this.book) });
+    const first = this.parts[0];
+    if (first) this.read(first.topic.id);
   };
 
   /** Returns false when the pasted text is not a save state for this chapter. */
   resumeFrom = (encoded: string): boolean => {
     const session = decodeState(encoded.trim(), this.book);
     if (!session) return false;
-    this.voice.unlock();
-    this.begin(session);
+    keepSession(this.book.id, encodeState(session));
+    this.dispatch({ type: "saved", session });
     return true;
   };
 
-  openBook = () => {
-    this.capture?.cancel();
-    this.capture = null;
-    this.restartCalls();
-    this.pen.clear();
-    this.motion.remember();
-    this.dispatch({ type: "open-book" });
+  /** Opens the book at the page of one idea. */
+  openAt = (nodeId: string) => {
+    const topic = topicOfNode(this.book, nodeId);
+    this.read(topic?.id ?? null);
+    this.showOnPage(nodeId);
   };
 
   askAboutPassage = async (question: string) => {
     const { note, lang, live } = this.state;
     if (!note) return;
-    if (!live) return this.say("Live answers are off. The chapter, the map and the prepared questions still work.");
+    if (!live) return this.say(this.t.noAnswers);
     this.voice.unlock();
     this.setBusy("asking");
     this.dispatch({ type: "note-asking", question });
@@ -152,9 +251,10 @@ export class Reader {
       this.dispatch({ type: "note-answer", response });
       this.setBusy("idle");
       const related = nodeById(this.book, response.relatedNodeId);
-      const pointed = response.script.commands.some((c) => c.op === "circle" || c.op === "trace");
-      const extra: PenCommand[] = related && !pointed ? [{ op: "circle", nodeId: related.id }] : [];
-      void this.pen.run([...response.script.commands, ...extra], penLang(lang));
+      // The idea it rests on is shown where the book says it, when that page is open.
+      const near = related && this.partNow().some((b) => b.page === related.pageNumber);
+      const said = response.script.commands.filter((c) => c.op === "say");
+      void this.pen.run([...said, ...(near ? [this.underlining(related.id, "ink")] : [])], penLang(lang));
     } catch (error) {
       this.dispatch({ type: "note-failed" });
       this.fail(error);
@@ -167,14 +267,16 @@ export class Reader {
   };
 
   translate = async (key: string, text: string, to: Lang) => {
-    if (!this.state.live) return this.say("Translation needs a Sarvam key, and this copy has none.");
+    if (!this.state.live) return this.say(this.t.noTranslation);
+    const from = langOfText(text, this.book.language);
+    if (from === to) return this.dispatch({ type: "translation", key, value: { lang: to, text } });
     this.dispatch({ type: "translation", key, value: { lang: to, text: null } });
     try {
       const parts = await Promise.all(
-        chunksOf(text, TRANSLATE_CHARS).map((part) => api.translate({ text: part, from: this.book.language, to })),
+        chunksOf(text, TRANSLATE_CHARS).map((part) => api.translate({ text: part, from, to })),
       );
       this.dispatch({ type: "translation", key, value: { lang: to, text: parts.map((p) => p.text).join(" ") } });
-      this.dispatch({ type: "trace", trace: parts.flatMap((p) => p.trace) });
+      this.dispatch({ type: "trace", job: "translated", trace: parts.flatMap((p) => p.trace) });
     } catch (error) {
       this.dispatch({ type: "translation", key, value: null });
       this.fail(error);
@@ -187,25 +289,45 @@ export class Reader {
     const { session, busy } = this.state;
     const transcript = text.trim().slice(0, MAX_ANSWER);
     if (!session || busy === "weighing" || busy === "asking") return;
-    if (!transcript) return this.say("No words came through. Try again, or type your answer.");
+    if (!transcript) return this.say(this.t.noWords, true);
     this.voice.unlock();
     this.pen.hush();
     const command = detectCommand(transcript);
     if (command) {
       this.dispatch({ type: "draft", text: "" });
-      return this.command(command);
+      return this.carryOut(COMMAND_ACTS[command] ?? null, command);
     }
     const aboutId = session.currentNodeId;
     if (!this.state.live) return this.takeUnscored(transcript, source, aboutId);
 
     this.setBusy("weighing");
     try {
-      const response = await api.turn({ ref: refOf(this.book), session, transcript, source }, this.calls.signal);
-      this.dispatch({ type: "turn", response, transcript, source, aboutId });
+      const { signal } = this.calls;
+      const ref = refOf(this.book);
+      const asked = source !== "example" && transcript.split(/\s+/).length <= ACT_WORDS;
+      const about = { currentNodeId: this.idea(), topicId: session.topicId };
+      const wish = asked ? api.act({ ref, text: transcript, ...about }, signal).catch(() => null) : null;
+      const scoring = api.turn({ ref, session, transcript, source }, signal);
+      // Both start together. A failed score only matters if the words turn out to be an answer.
+      scoring.catch(() => {});
+      const act = await wish;
+      if (signal.aborted) return;
+      if (act?.act) {
+        this.dispatch({ type: "trace", job: "understood", trace: act.trace });
+        this.dispatch({ type: "draft", text: "" });
+        this.setBusy("idle");
+        return await this.carryOut(act.act);
+      }
+      const response = this.closed(await scoring);
+      const closing = response.session.currentAction === "complete";
+      // A finished question lays the book's line beside every point, so nothing has to open for it.
+      const moment = closing ? null : momentIn(response, transcript);
+      if (closing) void openFrom(this.cloth);
+      this.dispatch({ type: "turn", response, transcript, source, aboutId, moment });
       keepSession(this.book.id, encodeState(response.session));
       // The question on the page still stands after a trick, so there is nothing new to ask.
-      if (response.cheatBlocked) return this.setBusy("idle");
-      await this.askNext(strokesFor(response));
+      if (response.cheatBlocked || closing) return this.setBusy("idle");
+      await this.askNext(moment ? this.showDisagreement(moment.nodeId) : []);
     } catch (error) {
       this.dispatch({ type: "draft", text: transcript });
       this.fail(error);
@@ -219,47 +341,128 @@ export class Reader {
     if (command === "show_progress") return this.finish();
     if (command === "save_state") {
       const copied = await copyText(encodeState(session));
-      return this.say(
-        copied
-          ? "Your save state is copied. Paste it on this chapter another day to carry on."
-          : "Copying was blocked. You can copy your save state from the receipt.",
-      );
+      return this.say(copied ? this.t.stateKept : this.t.stateBlocked);
     }
     const input = { transcript: command, source: "typed" as const, scored: [], cheat: 0, command, prismMs: null };
     const result = advance(this.book, session, input);
+    if (result.session.currentAction === "complete") void openFrom(this.cloth);
     this.dispatch({ type: "session", session: result.session });
     keepSession(this.book.id, encodeState(result.session));
     if (command === "just_tell_me") {
       this.pen.hush();
+      if (result.session.currentAction === "complete") return;
       return this.askNext([]);
     }
-    this.say(RIGOR_WORDS[result.session.rigor]);
+    this.say(this.t.rigor[result.session.rigor]);
   };
 
-  /** Without a key nothing is scored, so the reader moves on when they are ready. */
-  nextPreparedQuestion = () => {
-    const { session } = this.state;
-    if (!session) return;
-    const next = selectBottleneck(this.book, session.beliefs, { exclude: this.asked });
-    if (!next) return this.finish();
-    this.asked.push(next.nodeId);
-    const moved: SessionState = { ...session, turn: session.turn + 1, currentAction: "next_bottleneck", currentNodeId: next.nodeId };
-    this.dispatch({ type: "session", session: moved });
+  /** Does what the reader asked for, with the pen going to the real control or line so it can be seen. */
+  carryOut = async (act: ReaderAct | null, command: Command | null = null) => {
+    if (!act) return command ? this.command(command) : undefined;
+    const press = (name: string) => this.pen.press(() => document.querySelector(`[data-act="${name}"]`));
+    switch (act.op) {
+      case "show_idea": {
+        if (!nodeById(this.book, act.nodeId)) return;
+        await press("book");
+        return this.showLine(act.nodeId);
+      }
+      case "open_page": {
+        const last = this.book.pages[this.book.pages.length - 1]?.page ?? 1;
+        if (!this.book.pages.some((p) => p.page === act.page)) return this.say(this.t.noPage(last));
+        await press("book");
+        return this.dispatch({ type: "passage", nodeId: null, page: act.page });
+      }
+      case "open_topic":
+        await press("book");
+        return this.ask(act.topicId);
+      case "what_comes_before": {
+        if (!this.hasMap) return this.say(this.t.nothingBefore);
+        const before = this.book.edges.filter((e) => e.to === act.nodeId).map((e) => e.from);
+        if (before.length === 0) return this.say(this.t.nothingBefore);
+        this.dispatch({ type: "passage", nodeId: null });
+        this.dispatch({ type: "view", view: "map" });
+        return void this.pen.run(
+          before.flatMap((from): PenCommand[] => [{ op: "circle", nodeId: from }, { op: "trace", from, to: act.nodeId }]),
+          this.book.language,
+        );
+      }
+      case "read_in": {
+        const node = nodeById(this.book, this.state.passageId);
+        if (node) await press("read_in");
+        return this.translate(node ? `idea-${node.id}` : "question", node?.verbatimPassage ?? this.state.lines.join(" "), act.lang);
+      }
+      case "just_tell_me":
+        await press("just_tell_me");
+        return this.command("just_tell_me");
+      case "harder":
+      case "easier": {
+        const menu = document.querySelector<HTMLDetailsElement>("[data-dock] details");
+        await press("more");
+        if (menu) menu.open = true;
+        await press(act.op);
+        if (menu) menu.open = false;
+        return this.command(act.op);
+      }
+      case "finish":
+        await press("finish");
+        return this.finish();
+    }
+  };
+
+  /** Opens the book over the list, at the line that says this point. */
+  showLine = (nodeId: string) => {
+    this.dispatch({ type: "passage", nodeId });
+    void this.pen.run([this.underlining(nodeId, "ink")], this.book.language);
+  };
+
+  shutPage = () => {
+    // The line it was resting on is gone, so the light goes home.
+    if (this.state.passageId !== null) this.pen.hush();
+    this.dispatch({ type: "passage", nodeId: null });
+  };
+
+  /** Links between ideas are only drawn where a person checked them. */
+  get hasMap(): boolean {
+    return this.book.sourceType === "sample" && this.book.edges.length > 0;
+  }
+
+  /** Asks about one point the reader has not said yet, without giving it away. */
+  nudge = (nodeId: string) => {
+    const { session, busy } = this.state;
+    if (!session || busy !== "idle") return;
+    this.voice.unlock();
+    this.pen.hush();
+    this.dispatch({ type: "session", session: { ...session, currentAction: "next_bottleneck", currentNodeId: nodeId } });
     void this.askNext([]);
   };
 
+  /** The reader said yes, so from here the microphone opens when the question ends. */
+  goHandsFree = () => {
+    this.voice.unlock();
+    this.dispatch({ type: "hands-free", value: "on" });
+    if (this.state.busy === "idle") void this.listen("answer");
+  };
+
+  stopHandsFree = () => {
+    this.dispatch({ type: "hands-free", value: "declined" });
+    if (this.state.busy === "listening") this.stopListening();
+  };
+
   finish = () => {
-    this.capture?.cancel();
-    this.capture = null;
-    this.restartCalls();
-    this.pen.clear();
+    this.leave();
+    void closeOver(this.cloth);
+    this.met.clear();
     this.dispatch({ type: "finish" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   /** Back to the question that was open when the reader finished. */
   resume = () => {
+    if (this.state.session?.currentAction === "complete") return this.onward();
     this.voice.unlock();
+    this.motion.remember();
     this.dispatch({ type: "resume" });
+    window.scrollTo({ top: 0, behavior: "instant" });
     if (this.state.lines.length === 0) void this.askNext([]);
   };
 
@@ -278,11 +481,14 @@ export class Reader {
     if (this.capture) return;
     this.voice.unlock();
     this.pen.hush();
+    // The book closes before the reader answers, or they would be reading instead of remembering.
+    if (purpose === "answer") this.shutPage();
     this.setBusy("listening");
     this.dispatch({ type: "heard", text: "" });
     const pieces: string[] = [];
     let count = 0;
     let following = false;
+    const surety = new Map<string, number>();
     const capture: VoiceCapture = new VoiceCapture(
       {
         onVolume: (level) => this.glow(level),
@@ -291,14 +497,21 @@ export class Reader {
           try {
             const { transcript, trace } = await api.transcribe(audio, this.state.lang, this.calls.signal);
             pieces[index] = transcript;
-            this.dispatch({ type: "trace", trace });
+            this.dispatch({ type: "trace", job: "heard", trace });
             const soFar = pieces.filter(Boolean).join(" ");
             if (this.capture !== capture) return;
             this.dispatch({ type: "heard", text: soFar });
             if (following || !transcript.trim()) return;
             following = true;
-            const hint = await api.follow({ ref: refOf(this.book), window: soFar.slice(-FOLLOW_CHARS) }, this.calls.signal);
-            if (hint.nodeId && hint.probability >= FOLLOW_BAR && this.capture === capture) void this.pen.drift(hint.nodeId);
+            const topicId = purpose === "answer" ? this.state.session?.topicId : null;
+            const hint = await api.follow({ ref: refOf(this.book), window: soFar.slice(-FOLLOW_CHARS), topicId }, this.calls.signal);
+            this.dispatch({ type: "trace", job: "followed", trace: hint.trace });
+            if (this.capture !== capture) return;
+            const fresh = this.hearPoints(hint.heard ?? [], surety);
+            const at = fresh ?? (hint.probability >= FOLLOW_BAR ? hint.nodeId : null);
+            if (!at) return;
+            this.motion.name(at);
+            void this.pen.drift(at);
           } catch {
             // Pieces are only a preview. The whole clip is what counts.
           } finally {
@@ -315,7 +528,7 @@ export class Reader {
     } catch (error) {
       if (this.capture === capture) this.capture = null;
       this.setBusy("idle");
-      this.say(MIC_WORDS[error instanceof MicError ? error.kind : "unsupported"]);
+      this.say(this.t.mic[error instanceof MicError ? error.kind : "unsupported"]);
     }
   };
 
@@ -324,16 +537,19 @@ export class Reader {
   private async heardAll(clips: Blob[], reason: StopReason, pieces: string[], purpose: "answer" | "note") {
     this.capture = null;
     this.glow(0);
+    this.motion.name(null);
     if (reason === "silent" || clips.length === 0) {
       this.setBusy("idle");
-      return this.say("Nothing was heard for ten seconds. Check the microphone, or type your answer.");
+      if (this.state.handsFree === "on") this.dispatch({ type: "hands-free", value: "offered" });
+      return this.say(this.t.silent, true);
     }
     this.setBusy("hearing");
     let text: string;
     try {
       const parts = await Promise.all(clips.map((c) => api.transcribe(c, this.state.lang, this.calls.signal)));
-      this.dispatch({ type: "trace", trace: parts.flatMap((p) => p.trace) });
-      text = parts.map((p) => p.transcript.trim()).join(" ").trim();
+      this.dispatch({ type: "trace", job: "heard", trace: parts.flatMap((p) => p.trace) });
+      // An empty result for the whole clip does not undo the pieces that were already on screen.
+      text = parts.map((p) => p.transcript.trim()).join(" ").trim() || pieces.filter(Boolean).join(" ");
     } catch (error) {
       text = pieces.filter(Boolean).join(" ");
       if (!text) return this.fail(error);
@@ -342,7 +558,7 @@ export class Reader {
     this.setBusy("idle");
     if (purpose === "answer") return this.send(text, "speech");
     if (text) return this.askAboutPassage(text);
-    this.say("No words came through. Try again, or type your question.");
+    this.say(this.t.noWords, true);
   }
 
   // ---- Home recording
@@ -372,6 +588,11 @@ export class Reader {
     this.chapterEl = el;
   };
 
+  /** Where the light lives while the book is closed. */
+  placeTalk = (el: HTMLElement | null) => {
+    this.talkEl = el;
+  };
+
   /** A ref callback for the opened lines, so the pen always finds the ones on screen. */
   placeSlip = (nodeId: string, el: HTMLElement | null) => {
     if (!el) return;
@@ -383,23 +604,71 @@ export class Reader {
 
   // ---- Inside
 
-  private begin(session: SessionState) {
-    this.asked = session.currentNodeId ? [session.currentNodeId] : [];
-    this.pen.clear();
+  /** Everything that listens, speaks or waits belongs to the screen being left. */
+  private leave() {
+    this.capture?.cancel();
+    this.capture = null;
+    this.glow(0);
     this.restartCalls();
-    const lifted = this.chapterEl && this.state.phase === "reading" ? liftInk(this.chapterEl) : Promise.resolve();
+    this.pen.clear();
+    this.motion.name(null);
     this.motion.remember();
-    this.dispatch({ type: "close-book", session });
+  }
+
+  private begin(session: SessionState, how: { reviewing?: string; bySitting: boolean }) {
+    this.promised = [];
+    if (session.topicId) this.met.add(session.topicId);
+    this.leave();
+    void closeOver(this.cloth);
+    this.dispatch({ type: "close-book", session, ...how });
+    keepSession(this.book.id, encodeState(session));
     window.scrollTo({ top: 0, behavior: "instant" });
-    void this.askNext([], lifted);
+    void this.askNext([]);
+  }
+
+  /** The idea a request is most likely about: the one the book is open at, or else the one being asked. */
+  private idea(): string | null {
+    return this.state.passageId ?? this.state.session?.currentNodeId ?? null;
+  }
+
+  private underlining(nodeId: string, tone: "ink" | "red"): PenCommand {
+    return { op: "underline", nodeId, quote: firstLineOf(nodeById(this.book, nodeId)), tone };
+  }
+
+  private showDisagreement(nodeId: string): PenCommand[] {
+    return [this.underlining(nodeId, "red")];
+  }
+
+  askedToday = () => this.met.size;
+
+  /** Points Prism has been sure of twice in a row. Returns the one that has just come up. */
+  private hearPoints(heard: { nodeId: string; probability: number }[], surety: Map<string, number>): string | null {
+    const known = this.state.provisional;
+    for (const { nodeId, probability } of heard) surety.set(nodeId, probability >= HEARD_BAR ? (surety.get(nodeId) ?? 0) + 1 : 0);
+    const fresh = heard.map((h) => h.nodeId).filter((id) => (surety.get(id) ?? 0) >= HEARD_TWICE && !known.includes(id));
+    if (fresh.length === 0) return null;
+    this.dispatch({ type: "provisional", ids: [...known, ...fresh] });
+    return fresh[fresh.length - 1];
+  }
+
+  /** The blocks on the open page, for deciding what the pen can point at. */
+  private partNow() {
+    const { part } = this.state;
+    return part ? (this.parts.find((p) => p.topic.id === part)?.blocks ?? []) : this.parts.flatMap((p) => p.blocks);
+  }
+
+  /** Once the reader has explained every point there is nothing left to ask, so the question ends there. */
+  private closed(response: TurnResponse): TurnResponse {
+    const { session, cheatBlocked } = response;
+    const topic = findTopic(this.book, session.topicId);
+    const all = topic?.nodeIds.every((id) => levelOf(session, id) >= EXPLAINED && !isDisputed(session, id));
+    if (!all || cheatBlocked || this.state.reviewing) return response;
+    return { ...response, session: { ...session, currentAction: "complete", currentNodeId: null } };
   }
 
   private takeUnscored(transcript: string, source: AnswerSource, aboutId: string | null) {
+    void openFrom(this.cloth);
     this.dispatch({ type: "unscored", transcript, source, aboutId });
-    const node = nodeById(this.book, aboutId);
-    if (!node) return;
-    this.dispatch({ type: "passage", nodeId: node.id });
-    void this.pen.run([{ op: "underline", nodeId: node.id, quote: node.verbatimPassage, tone: "ink" }], this.book.language);
   }
 
   /** Light answers a voice at once and lets go of it slowly. */
@@ -409,23 +678,39 @@ export class Reader {
   }
 
   /** The pen ticks what just changed while the next question is being written. */
-  private async askNext(strokes: PenCommand[], after: Promise<void> = Promise.resolve()) {
+  private async askNext(strokes: PenCommand[]) {
     const { session, lang } = this.state;
     if (!session) return;
     const { signal } = this.calls;
     this.setBusy("asking");
     if (strokes.length > 0) void this.pen.run(strokes, penLang(lang));
-    const lifted = Promise.race([after, pause(LIFT_MS, signal)]);
     const { script, trace } = await this.writeScript(session, penLang(lang), signal);
-    await lifted;
     if (signal.aborted || this.state.session !== session) return;
     clearTimeout(this.slowTimer);
+    // The disagreement is already on the page with its line drawn, so the script does not draw it a second time.
+    const shown = this.state.said ? this.state.passageId : null;
+    const repeats = (c: PenCommand) => c.op !== "say" && c.op !== "rest" && c.op !== "trace" && c.nodeId === shown;
+    // Only points in the list can be pointed at, and not while the open book stands in front of them.
+    const opens = this.state.said !== null || script.commands.some((c) => c.op === "open" || c.op === "underline");
+    const inList = (id: string) => this.nodes.has(id);
+    const drawable = (c: PenCommand) =>
+      c.op === "circle" || c.op === "strike" || c.op === "tick" ? !opens && inList(c.nodeId) : c.op !== "trace";
     this.dispatch({ type: "script", script, trace });
-    this.pen.follow(script.commands, penLang(lang));
+    const asked = this.pen.follow(script.commands.filter((c) => !repeats(c) && drawable(c)), penLang(lang));
+    void asked.then(() => this.voice.whenQuiet()).then(() => this.answerHandsFree(session));
+  }
+
+  /** Opens the microphone after a question, only for a reader who asked for that. */
+  private answerHandsFree(session: SessionState) {
+    const { handsFree, busy, phase, draft } = this.state;
+    const same = this.state.session === session && !this.calls.signal.aborted;
+    if (handsFree === "on" && same && busy === "idle" && phase === "recall" && !draft && !document.hidden) void this.listen("answer");
   }
 
   private async writeScript(session: SessionState, lang: Lang, signal: AbortSignal): Promise<{ script: PenScript; trace: ProductTrace[] }> {
-    if (this.state.live) {
+    // A topic brings its own first question, so the reader never waits for it.
+    const opening = session.currentAction === "diagnostic" && Boolean(session.topicId);
+    if (this.state.live && !opening) {
       try {
         return await api.ask({ ref: refOf(this.book), session, lang }, signal);
       } catch (error) {
@@ -435,6 +720,33 @@ export class Reader {
     }
     const script = authoredScript({ graph: this.book, session, action: session.currentAction, nodeId: session.currentNodeId });
     return { script, trace: [] };
+  }
+
+  /** The pen's line first. Without one, the sentence the reader chose. */
+  private focus(range: Range | null) {
+    const chosen = range ? null : (this.chosenRange() ?? this.openRange());
+    for (const root of document.querySelectorAll("[data-focus-root]")) {
+      const lit = range ?? chosen;
+      recede(root, lit && root.contains(lit.startContainer) ? lit : null);
+    }
+  }
+
+  /** Call after the chosen sentence has been drawn. */
+  focusOnChoice = () => this.focus(null);
+
+  /** The line the open book was opened for. It stays in full ink when the pen has left. */
+  private openRange(): Range | null {
+    const node = this.slip && nodeById(this.book, this.slip.nodeId);
+    return this.slip && node ? findRange(this.slip.el, node.verbatimPassage) : null;
+  }
+
+  private chosenRange(): Range | null {
+    const chosen = this.chapterEl?.querySelectorAll('[data-chosen="true"]') ?? [];
+    if (chosen.length === 0) return null;
+    const range = document.createRange();
+    range.setStart(chosen[0], 0);
+    range.setEndAfter(chosen[chosen.length - 1]);
+    return range;
   }
 
   private setLive(live: boolean) {
@@ -450,15 +762,15 @@ export class Reader {
     }
   }
 
-  private say(text: string) {
-    this.dispatch({ type: "notice", text });
+  private say(text: string, tryAgain = false) {
+    this.dispatch({ type: "notice", text, tryAgain });
   }
 
   private fail(error: unknown) {
     this.setBusy("idle");
     if (error instanceof ApiError && error.code === "CANCELLED") return;
     if (error instanceof ApiError && error.code === "NO_KEY") this.setLive(false);
-    this.say(explainError(error));
+    this.say(troubleWords(error, this.t));
   }
 
   private restartCalls() {
@@ -471,42 +783,57 @@ export class Reader {
       voice: this.volume,
       nodeEl: (id) => this.nodes.get(id) ?? null,
       edgeEl: (from, to) => this.edges.get(`${from}>${to}`) ?? null,
+      homeEl: () => (this.state.phase === "recall" && this.talkEl ? this.talkEl : document.querySelector(".wordmark-i i")),
+      passageText: (nodeId) => firstLineOf(nodeById(this.book, nodeId)),
       passageEl: (nodeId) => {
         if (this.state.phase !== "reading") return this.slip?.nodeId === nodeId ? this.slip.el : null;
         const page = nodeById(this.book, nodeId)?.pageNumber;
         return this.pages.get(page ?? this.book.pages[0]?.page) ?? null;
       },
       reveal: (place: PenPlace) => {
-        const { phase, view, passageId } = this.state;
-        if (phase === "reading") {
-          const wanted = place.kind === "map" ? "map" : "page";
-          if (view !== wanted) this.dispatch({ type: "view", view: wanted });
-        } else if (place.kind === "passage" && passageId !== place.nodeId) {
+        const { phase, passageId } = this.state;
+        if (phase === "recall" && place.kind === "passage" && passageId !== place.nodeId) {
           this.dispatch({ type: "passage", nodeId: place.nodeId });
         }
       },
-      focus: (el) => {
-        for (const lit of document.querySelectorAll("[data-lit]")) lit.removeAttribute("data-lit");
-        const block = el?.closest("[data-block]");
-        block?.setAttribute("data-lit", "");
-        this.chapterEl?.toggleAttribute("data-softened", Boolean(block));
-      },
+      focus: (range) => this.focus(range),
       stamp: () => ({ turn: this.state.session?.turn ?? 0, nodeId: this.state.session?.currentNodeId ?? null }),
       log: (entry) => this.dispatch({ type: "pen-log", entry }),
     };
   }
 }
 
-/** Up to three strokes for what one answer changed: ticks for new ink, a red line where the page disagrees. */
+/** Requests the app knows by heart, without asking the server. */
+const COMMAND_ACTS: Partial<Record<Command, ReaderAct>> = {
+  just_tell_me: { op: "just_tell_me" }, harder: { op: "harder" }, easier: { op: "easier" }, show_progress: { op: "finish" },
+};
+
+/** The clearest place where the answer and the page disagree, with the reader's own words for it. */
+function momentIn({ scored, session, cheatBlocked }: TurnResponse, transcript: string): { nodeId: string; said: string } | null {
+  if (cheatBlocked) return null;
+  const against = scored.filter((s) => s.contradicted >= CONTRADICTED).sort((a, b) => b.contradicted - a.contradicted);
+  // The next question is about the current point, so the book opens at that one when it is among them.
+  const worst = against.find((s) => s.nodeId === session.currentNodeId) ?? against[0];
+  return worst ? { nodeId: worst.nodeId, said: worst.evidence ?? session.beliefs[worst.nodeId]?.misconceptionSpan ?? transcript } : null;
+}
+
+/** Up to three strokes for what one answer changed. A tick is only for an idea the reader explained. */
 function strokesFor({ levelChanges, scored }: TurnResponse): PenCommand[] {
   const disputed = scored.filter((s) => s.contradicted >= CONTRADICTED).map((s) => s.nodeId);
   const fallen = levelChanges.filter((c) => c.to < c.from).map((c) => c.nodeId);
   const strikes = [...new Set([...disputed, ...fallen])];
-  const ticks = levelChanges.filter((c) => c.to > c.from).map((c) => c.nodeId);
+  const ticks = levelChanges.filter((c) => c.to > c.from && c.to >= EXPLAINED).map((c) => c.nodeId);
   return [
     ...strikes.map((nodeId): PenCommand => ({ op: "strike", nodeId })),
     ...ticks.map((nodeId): PenCommand => ({ op: "tick", nodeId })),
   ].slice(0, 3);
+}
+
+/** The passage, or only its first sentence when it is long: one line to look at, not a paragraph. */
+export function firstLineOf(node: ConceptNode | null): string {
+  if (!node) return "";
+  if (node.verbatimPassage.length <= LINE_CHARS) return node.verbatimPassage;
+  return sentencesOf(node.verbatimPassage)[0].trim();
 }
 
 /** Cuts at sentence ends where it can, because the translator takes 1,000 characters at most. */

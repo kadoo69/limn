@@ -1,4 +1,4 @@
-import { LEVEL_WORDS, levelOf, nodeById, pageLabel } from "@/lib/client/levels";
+import { langOfText, nodeById, pageLabel, standing } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
@@ -10,12 +10,13 @@ import { Translate } from "./Translate";
 export function IdeaDetail({ book, reader, state, nodeId }: { book: BookGraph; reader: Reader; state: ReaderState; nodeId: string }) {
   const node = nodeById(book, nodeId);
   if (!node) return null;
-  const reading = state.phase === "reading";
+  const t = state.words;
+  const reading = state.phase === "contents";
   const belief = state.session?.beliefs[nodeId];
   const before = book.edges.filter((e) => e.to === nodeId).map((e) => nodeById(book, e.from)?.title).filter(Boolean);
   return (
     <aside className="detail" aria-label={node.title}>
-      <button type="button" className="round detail-close" aria-label="Close" onClick={() => reader.dispatch({ type: "card", nodeId: null })}>
+      <button type="button" className="round detail-close" aria-label={t.close} onClick={() => reader.dispatch({ type: "card", nodeId: null })}>
         <CloseIcon />
       </button>
       <h2 lang={book.language}>{node.title}</h2>
@@ -24,18 +25,18 @@ export function IdeaDetail({ book, reader, state, nodeId }: { book: BookGraph; r
           <p lang={book.language}>{node.summary}</p>
           <blockquote lang={book.language}>{typeset(node.verbatimPassage)}</blockquote>
           <div className="detail-tools">
-            <button type="button" className="link" onClick={() => reader.showOnPage(nodeId)}>Show it on {pageLabel(node) || "the page"}</button>
+            <button type="button" className="link" onClick={() => reader.openAt(nodeId)}>{t.showOn(pageLabel(node, t))}</button>
             <Translate reader={reader} state={state} source={book.language} id={`idea-${nodeId}`} text={node.verbatimPassage} />
           </div>
         </>
       ) : (
         <>
-          <p>Now: {LEVEL_WORDS[levelOf(state.session, nodeId)].toLowerCase()}</p>
-          {belief?.evidenceSpan && <p className="said">You said, “{belief.evidenceSpan}”</p>}
-          {!belief?.evidenceSpan && <p>You have not explained this one yet.</p>}
+          <p>{t.now(standing(state.session, node, t))}</p>
+          {belief?.evidenceSpan && <p className="said" lang={langOfText(belief.evidenceSpan, book.language)}>{t.youSaidLine(belief.evidenceSpan)}</p>}
+          {!belief?.evidenceSpan && <p>{t.notExplained}</p>}
         </>
       )}
-      {before.length > 0 && <p className="quiet">Builds on {before.join(", ")}.</p>}
+      {before.length > 0 && <p className="quiet">{t.buildsOn(before.join(", "))}</p>}
     </aside>
   );
 }

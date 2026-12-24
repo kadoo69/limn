@@ -1,26 +1,10 @@
 import type { BookGraph, ConceptNode, Lang, MasteryLevel, SessionState, SpeechLang } from "@/lib/types";
+import { wordsFor, type Words } from "./words";
 
-export const LEVEL_WORDS: Record<MasteryLevel, string> = {
-  0: "Not yet",
-  1: "Heard of it",
-  2: "Can follow",
-  3: "With help",
-  4: "On your own",
-  5: "Can teach it",
-};
-
-/** How far the watercolour has spread over an idea, and how deep it is. From level 4 the paper is soaked through. */
-export const WASH: Record<MasteryLevel, { scale: number; opacity: number }> = {
-  0: { scale: 0, opacity: 0 },
-  1: { scale: 0.5, opacity: 0.36 },
-  2: { scale: 0.86, opacity: 0.52 },
-  3: { scale: 1.3, opacity: 0.66 },
-  4: { scale: 2.2, opacity: 0.9 },
-  5: { scale: 2.2, opacity: 0.9 },
-};
+/** From here the card is dark and its words are light. */
 export const SOAKED = 4;
-/** An idea counts as "in ink" once the reader can follow it. */
-export const IN_INK = 2;
+/** From here the reader has explained the idea, and not only named it. */
+export const EXPLAINED = 2;
 
 export const LANG_NAMES: Record<Lang, string> = {
   "en-IN": "English",
@@ -76,17 +60,29 @@ export function nodeById(book: BookGraph, id: string | null): ConceptNode | null
   return id ? (book.nodes.find((n) => n.id === id) ?? null) : null;
 }
 
-export function pageLabel(node: ConceptNode): string {
-  return node.pageNumber === null ? "" : `p. ${node.pageNumber}`;
+export function pageLabel(node: ConceptNode, t: Words = wordsFor("en-IN")): string {
+  return node.pageNumber === null ? "" : t.page(node.pageNumber);
 }
 
-/** The three ideas with the least ink, foundations first when levels tie. */
+/** The page disagreed with what the reader said, and they have not put it right since. */
+export function isDisputed(session: SessionState | null, nodeId: string): boolean {
+  return session?.beliefs[nodeId]?.status === "misconception";
+}
+
+/** The one label for an idea after the book is closed. The map, the detail and Finish all use it. */
+export function standing(session: SessionState | null, node: ConceptNode, t: Words): string {
+  if (!isDisputed(session, node.id)) return t.levels[levelOf(session, node.id)];
+  return [t.lookAgain, pageLabel(node, t)].filter(Boolean).join(", ");
+}
+
+/** The ideas most worth another look: what the page disputed first, then the least explained, foundations first. */
 export function weakest(book: BookGraph, session: SessionState, count = 3): ConceptNode[] {
   return book.nodes
-    .filter((n) => levelOf(session, n.id) < 5)
+    .filter((n) => isDisputed(session, n.id) || levelOf(session, n.id) < SOAKED)
     .sort((a, b) => {
+      const byDispute = Number(isDisputed(session, b.id)) - Number(isDisputed(session, a.id));
       const byLevel = levelOf(session, a.id) - levelOf(session, b.id);
-      return byLevel || session.beliefs[a.id].belief - session.beliefs[b.id].belief || a.depth - b.depth;
+      return byDispute || byLevel || session.beliefs[a.id].belief - session.beliefs[b.id].belief || a.depth - b.depth;
     })
     .slice(0, count);
 }

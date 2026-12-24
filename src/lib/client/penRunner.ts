@@ -16,9 +16,12 @@ export interface PenHost {
   nodeEl(id: string): HTMLElement | null;
   edgeEl(from: string, to: string): SVGPathElement | null;
   passageEl(nodeId: string): HTMLElement | null;
+  passageText(nodeId: string): string;
+  /** Where the light lives when it is not out on the page. */
+  homeEl(): Element | null;
   reveal(place: PenPlace): void;
-  /** The lines the light is on stay sharp while the rest of the page softens. Null clears it. */
-  focus(el: Element | null): void;
+  /** The words the light is on keep their ink while the page recedes around them. Null clears it. */
+  focus(range: Range | null): void;
   stamp(): PenStamp;
   log(entry: PenLogEntry): void;
   /** How loud the reader is, 0 to 1. The light around the pen follows it. */
@@ -36,7 +39,9 @@ const QUIET_MS = 1_500;
 const MOVE_WINDOW_MS = 250;
 const MOVE_COUNT = 3;
 const MOVE_TRAVEL = 48;
-const HEADER = 56;
+const PRESS_MS = 170;
+/** How long the light rests where it finished before it goes home. */
+const REST_MS = 700;
 const TOUCHES = ["pointerdown", "wheel", "touchstart", "keydown"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -72,12 +77,14 @@ export class PenRunner {
   private readonly arc = motionValue(0);
   private readonly height = motionValue(1);
   private queue: Group[] | null = null;
+  private running: Promise<void> = Promise.resolve();
   private join: ((commands: PenCommand[], lang: Lang) => void) | null = null;
   /** Where the tip belongs relative to the page, so it follows a scroll. */
   private anchor: (() => Point | null) | null = null;
-  /** What the last mark was about, so the light can settle beside it instead of over the words. */
-  private subject: Element | null = null;
   private active: AbortController | null = null;
+  /** There is one light: while the pen has it, its home is dark. */
+  private away = false;
+  private returning: AbortController | null = null;
   /** True before the first stroke, when a touch only restarts the wait. */
   private holding = false;
   private lastTouch = -Infinity;
@@ -131,8 +138,14 @@ export class PenRunner {
   }
 
   /** Runs one script. A newer script, a changed turn or the reader's hand ends it. */
-  async run(commands: PenCommand[], lang: Lang): Promise<void> {
+  run(commands: PenCommand[], lang: Lang): Promise<void> {
+    this.running = this.play(commands, lang);
+    return this.running;
+  }
+
+  private async play(commands: PenCommand[], lang: Lang): Promise<void> {
     this.active?.abort("stale");
+    this.returning?.abort();
     this.voice.stop();
     const controller = new AbortController();
     this.active = controller;
@@ -185,18 +198,19 @@ export class PenRunner {
       if (speech) await Promise.race([speech.done, aborted(signal)]);
     }
     if (this.queue === queue) this.queue = this.join = null;
-    if (!signal.aborted) await this.settleLight(signal);
     for (const command of [...waiting]) settle(command, signal.reason === "yielded" ? "yielded" : "stale");
-    if (this.active === controller) {
-      this.active = null;
-      this.host.focus(null);
-    }
+    if (this.active !== controller) return;
+    this.active = null;
+    // Left alone, the lit words stay lit. A touch gives the whole page back.
+    if (signal.aborted) this.host.focus(null);
+    void this.comeHome();
   }
 
-  /** Adds a script to the one that is running, so the next question never cuts a stroke short. */
-  follow(commands: PenCommand[], lang: Lang): void {
-    if (this.join && this.active && !this.active.signal.aborted) this.join(commands, lang);
-    else void this.run(commands, lang);
+  /** Adds a script to the one that is running, so the next question never cuts a stroke short. Resolves when both are done. */
+  follow(commands: PenCommand[], lang: Lang): Promise<void> {
+    if (!this.join || !this.active || this.active.signal.aborted) return this.run(commands, lang);
+    this.join(commands, lang);
+    return this.running;
   }
 
   /** While the reader talks the pen only leans towards an idea. It never draws. */
@@ -204,10 +218,38 @@ export class PenRunner {
     if (this.active || performance.now() - this.lastTouch < QUIET_MS) return;
     const el = this.host.nodeEl(nodeId);
     if (!el || !besideNode(el)) return;
+    this.returning?.abort();
     const controller = new AbortController();
     this.active = controller;
     await this.fly(() => besideNode(el), controller.signal);
     if (this.active === controller) this.active = null;
+  }
+
+  /** Goes to a real control and presses it, so an act done by voice can be seen happening. */
+  async press(look: () => Element | null): Promise<void> {
+    this.active?.abort("stale");
+    this.returning?.abort();
+    const controller = new AbortController();
+    this.active = controller;
+    const { signal } = controller;
+    const centre = () => {
+      const box = look()?.getBoundingClientRect();
+      return box && box.width > 0 ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
+    };
+    this.holding = true;
+    await this.untilQuiet(signal);
+    this.holding = false;
+    await this.fly(centre, signal);
+    const el = look();
+    if (el && !signal.aborted) {
+      el.setAttribute("data-pressed", "");
+      animate(this.height, 0, { type: "spring", visualDuration: 0.1, bounce: 0 });
+      await Promise.race([new Promise((resolve) => setTimeout(resolve, PRESS_MS)), aborted(signal)]);
+      el.removeAttribute("data-pressed");
+    }
+    if (this.active !== controller) return;
+    this.active = null;
+    void this.comeHome();
   }
 
   /** Stops the pen and the voice. Used when the reader starts talking or leaves the page. */
@@ -216,16 +258,16 @@ export class PenRunner {
     this.active = null;
     this.host.focus(null);
     this.voice.stop();
+    void this.comeHome(0);
   }
 
   clear() {
     this.hush();
     for (const { path } of this.marks) path.remove();
     this.marks = [];
-    this.anchor = null;
-    this.subject = null;
     this.queue = this.join = null;
-    if (this.pen) this.pen.style.opacity = "0";
+    this.returning?.abort();
+    this.land();
   }
 
   /** Redraws every mark where its target is now. */
@@ -234,7 +276,7 @@ export class PenRunner {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       for (const mark of this.marks) this.redraw(mark);
-      if (this.active || !this.anchor || !this.pen) return;
+      if (this.active || this.returning || !this.anchor || !this.pen) return;
       const point = this.anchor();
       if (point) {
         this.x.jump(point.x);
@@ -248,6 +290,7 @@ export class PenRunner {
     // Someone watching a recording on Home is scrolling the page, not taking the pen.
     if (this.steady) return;
     this.lastTouch = performance.now();
+    if (!this.active) this.host.focus(null);
     if (!this.holding) this.active?.abort("yielded");
   }
 
@@ -283,12 +326,16 @@ export class PenRunner {
         const shape = () => {
           const box = visibleBox(el);
           if (!box) return null;
+          // A point in the list is only a line until it is said, so a circle would go round nothing.
+          if (command.op === "circle" && el.matches(".point")) return { d: linePath(box.left, box.left + 58, box.bottom, command.nodeId), width: 3 };
           if (command.op === "circle") return { d: circlePath(box, command.nodeId) };
-          return { d: command.op === "tick" ? tickPath(box) : strikePath(box, command.nodeId) };
+          if (command.op === "tick") return { d: tickPath(box) };
+          const title = el.querySelector("[data-title]")?.getBoundingClientRect() ?? box;
+          return { d: strikePath(title, command.nodeId) };
         };
         const ink = { circle: "wash", strike: "red", tick: "tick" } as const;
         const drawn = await this.draw(shape, ink[command.op], signal);
-        // The idea keeps its own red line, so the pen's stroke gives way to it.
+        // The idea keeps its own red underline, so the pen's stroke gives way to it.
         const mark = drawn && command.op === "strike" ? this.marks.pop() : undefined;
         if (mark) setTimeout(() => this.fade([mark]), 500);
         return drawn;
@@ -302,8 +349,9 @@ export class PenRunner {
         const el = await this.find(place, () => this.host.passageEl(command.nodeId), signal);
         if (!el) return false;
         await this.fly(() => {
-          const box = visibleBox(el);
-          return box && { x: box.left + 2, y: box.top + 18 };
+          const range = findRange(el, this.host.passageText(command.nodeId));
+          const line = range && lineBoxes(range)[0];
+          return line ? { x: line.left, y: line.bottom } : null;
         }, signal);
         return true;
       }
@@ -314,7 +362,7 @@ export class PenRunner {
         if (!range) return false;
         const words = range.startContainer.parentElement;
         await this.bringIntoView(words, signal);
-        if (!signal.aborted) this.host.focus(words);
+        if (!signal.aborted) this.host.focus(range);
         const count = lineBoxes(range).length;
         const correcting = command.tone === "red";
         for (let i = 0; i < count && !signal.aborted; i++) {
@@ -333,13 +381,45 @@ export class PenRunner {
     }
   }
 
-  private async settleLight(signal: AbortSignal) {
-    const el = this.subject;
-    if (!el?.isConnected) return;
-    await this.fly(() => {
-      const box = visibleBox(el);
-      return box && { x: Math.min(box.right + 18, window.innerWidth - 16), y: box.bottom + 12 };
-    }, signal);
+  /** The work is done, so the light goes back where it lives and is put out there. */
+  private async comeHome(rest = REST_MS) {
+    if (!this.away) return;
+    this.returning?.abort();
+    const controller = new AbortController();
+    this.returning = controller;
+    const { signal } = controller;
+    if (rest > 0) await Promise.race([new Promise((resolve) => setTimeout(resolve, rest)), aborted(signal)]);
+    await this.untilQuiet(signal);
+    await this.fly(() => this.homePoint(), signal);
+    if (signal.aborted) return;
+    this.returning = null;
+    this.land();
+  }
+
+  private land() {
+    this.away = false;
+    this.anchor = null;
+    this.returning = null;
+    if (this.pen) this.pen.style.opacity = "0";
+    document.documentElement.removeAttribute("data-light-out");
+  }
+
+  private leaveHome() {
+    if (this.away) return;
+    this.away = true;
+    document.documentElement.setAttribute("data-light-out", "");
+    const from = this.homePoint();
+    if (!from) return;
+    this.x.jump(from.x);
+    this.y.jump(from.y);
+  }
+
+  /** The middle of the light's home, or the nearest edge of the window when that is scrolled away. */
+  private homePoint(): Point | null {
+    const box = this.host.homeEl()?.getBoundingClientRect();
+    if (!box || box.width === 0) return null;
+    const within = (v: number, size: number) => Math.min(size + 24, Math.max(-24, v));
+    return { x: within(box.left + box.width / 2, window.innerWidth), y: within(box.top + box.height / 2, window.innerHeight) };
   }
 
   /** Asks the page to show the target, then waits a few frames for it to appear. */
@@ -349,7 +429,6 @@ export class PenRunner {
       const el = look();
       if (el && el.getClientRects().length > 0) {
         await this.bringIntoView(el, signal);
-        this.subject = place.kind === "map" && el instanceof SVGElement ? this.subject : el;
         return look();
       }
       await nextFrame();
@@ -427,6 +506,7 @@ export class PenRunner {
   private async fly(target: () => Point | null, signal: AbortSignal) {
     const first = target();
     if (!first || !this.pen || signal.aborted) return;
+    this.leaveHome();
     this.anchor = target;
     this.pen.style.opacity = "1";
     if (this.reduced) return this.put(first);
@@ -507,11 +587,12 @@ export class PenRunner {
 
 /** The header, plus the question where it sticks to the top of a narrow screen. */
 function topInset(target: DOMRect): number {
-  let inset = HEADER;
+  const bar = document.querySelector(".bar")?.getBoundingClientRect().height ?? 0;
+  let inset = bar;
   for (const el of document.querySelectorAll("[data-sticks]")) {
     const box = el.getBoundingClientRect();
     const covers = getComputedStyle(el).position === "sticky" && box.left < target.right && box.right > target.left;
-    if (covers) inset = Math.max(inset, HEADER + box.height);
+    if (covers) inset = Math.max(inset, bar + box.height);
   }
   return inset;
 }
@@ -519,7 +600,7 @@ function topInset(target: DOMRect): number {
 /** Null when the target is scrolled out of its own panel, so ink never floats over other things. */
 function visibleBox(el: Element): DOMRect | null {
   const box = el.getBoundingClientRect();
-  if (box.width === 0) return null;
+  if (box.width === 0 || el.closest("[inert]")) return null;
   const panel = el.closest("[data-scroller]")?.getBoundingClientRect();
   const middle = box.top + box.height / 2;
   // A panel that is only a wrapper on narrow screens has no box of its own.

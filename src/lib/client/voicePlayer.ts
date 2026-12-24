@@ -21,6 +21,7 @@ export class VoicePlayer {
   private audio: HTMLAudioElement | null = null;
   private clips = new Map<string, Promise<string | null>>();
   private finish: (() => void) | null = null;
+  private speaking: Promise<void> = Promise.resolve();
 
   unlock() {
     if (this.audio) return;
@@ -30,6 +31,11 @@ export class VoicePlayer {
       // Refused without a press. The next press tries again.
       if (this.audio === audio && audio.src === SILENCE) this.audio = null;
     });
+  }
+
+  /** Resolves when nothing is being said. The microphone waits for this in hands-free. */
+  whenQuiet(): Promise<void> {
+    return this.speaking;
   }
 
   prepare(text: string, preferred: Lang): Promise<string | null> {
@@ -57,6 +63,7 @@ export class VoicePlayer {
     let end = () => {};
     const started = new Promise<void>((resolve) => (begin = resolve));
     const done = new Promise<void>((resolve) => (end = resolve));
+    this.speaking = done;
     let over = false;
     const finish = () => {
       over = true;
