@@ -47,7 +47,7 @@ export function ChoosePages({ state, source, live }: { state: AddState; source: 
         <Details
           state={state} live={live} ready={range !== null && !open}
           action={count === book.pages ? "Make it a book" : `Read ${count === 1 ? "this page" : `these ${count} pages`}`}
-          sends={!range || open ? "Nothing has left this device. Only the pages you choose will." : `${leave} this device. Sarvam Document AI reads ${them} and keeps ${them} for 8 days.`}
+          sends={!range || open ? "Nothing has left this device. Only the pages you choose will." : `${leave} this device. Sarvam Document AI reads ${them} and keeps ${them} for 45 days.`}
         />
       </div>
     </section>

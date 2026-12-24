@@ -10,7 +10,7 @@ Limn was called DeepRead while it was being planned, and older docs still use th
 3. **Latency is measured, never quoted.** The badge shows the round trip we measured on that call. "44 ms" is not printed anywhere in the app.
 4. **The pen is a small computer-use agent for the page**, shaped after the open Skydive clones. A planner (Sarvam 105B) writes one command per line, a fast decision model (Prism) answers bounded questions while the reader is still talking, every line passes a gate in code, and the browser executes it. It acts on DeepRead's own page only, on named targets, never on pixels or other sites.
 5. **No blue, no gold.** Mastery is ink coverage: an idea fills with ink as you earn it. Red is the one accent and means the pen is correcting you.
-6. **No database, no accounts.** The session lives in the browser. Uploaded chapters live in the browser and travel with each request. Document AI keeps files for 8 days on Sarvam's side; the upload screen says so.
+6. **No database, no accounts.** The session lives in the browser. Uploaded chapters live in the browser and travel with each request. Document AI keeps files for 45 days on Sarvam's side; the upload screen says so.
 7. **Nothing fake.** Without a key, live routes return 503 `NO_KEY` and the UI says live scoring is off. A recorded replay is shown only if `data/replay.json` was produced by `npm run record` against the real API.
 
 8. **Few tests, chosen well.** There is no test-count target; this replaces the "60+ tests" line in older docs. Test only what would hurt a reader if it broke: level rules, passage checks, the pen gate, command detection and request validation. One test per rule. Run them once when your part is done.

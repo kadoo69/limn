@@ -58,7 +58,7 @@ export function PhotoRow({ state, source, live }: { state: AddState; source: Ext
         )}
         <Details
           state={state} live={live} action="Make it a book"
-          sends={`${one ? "This photo leaves" : `These ${photos.length} photos leave`} this device. Sarvam Document AI reads ${one ? "it and keeps it" : "them and keeps them"} for 8 days.`}
+          sends={`${one ? "This photo leaves" : `These ${photos.length} photos leave`} this device. Sarvam Document AI reads ${one ? "it and keeps it" : "them and keeps them"} for 45 days.`}
         />
       </div>
     </section>

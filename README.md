@@ -2,14 +2,17 @@
 
 **The first book that reads you.**
 
-Limn is a Next.js 16 reading web app built for the Sarvam AI Year-End Hackathon (track: Read More Books, Dec 25 to 30, 2026).
+Every other app reads you a book. This one reads you back.
 
-## Four moments
+Limn is a reading app for real books in English and Indian languages, built on Sarvam AI for the Year-End Hackathon (track: Read More Books, 25 to 30 December 2026). The books are real, every quoted line is checked against the page it came from, and there is nothing to sign up for.
+
+## Five moments
 
 1. **A book answers you.** Say something you believe. Limn searches the shelf and answers with a real, exact line from a book and its page number (`POST /api/answer`). If nothing on the shelf speaks clearly to it, the shelf stays silent.
 2. **The book knows when it is losing you.** Press "I'm losing interest" on any page. The book says what comes next in one or two plain sentences, then opens at the next key line and marks it. It never passes over a whole part, and one press takes you back. When you return another day, it tells you what you read last and opens at the sentence where you stopped. Each part ends with a real line from the next one.
-3. **Step into a story.** Open a scene (`/play/idgah`, `/play/alice-tea-party`, `/play/cabuliwallah`) and act one part while the other characters answer in Bulbul voices.
+3. **Step into a story.** Open a scene (`/play/idgah`, `/play/alice-tea-party`, `/play/cabuliwallah`) and act one part while the other characters answer. Their voices were made with Sarvam's latest TTS model and recorded beforehand, with feelings taken from how the author says each line was spoken. No word of the author is changed, and a test checks it.
 4. **A chapter marks itself.** Say what you already know about a chapter (`POST /api/know`). The server returns `known`, `against`, or `new` for every idea, along with your own words verbatim. Known passages go quiet, new ones stand out, and clashes are underlined.
+5. **What you remember becomes a city.** At `/palace`, each book you read stands up out of the page as a quarter of a paper city, and each window lights up when you keep an idea in your own words. The light fades when it is time to look again. Friends can read in the same palace, without scores or winners.
 
 Limn also supports **Read to me** (Bulbul reading aloud; `POST /api/speak` allows higher limits for line-by-line reading) and one optional question at the end: **"Still think so?"**
 
@@ -23,7 +26,8 @@ The older "close the book and be quizzed" flow is still in the codebase as an op
 | Sarvam 105B | `sarvam-105b`, `sarvam-105b-conversations` | Turns a chapter into topics, points, and questions with strict JSON schema. Writes short pen scripts and direct passage explanations. | `src/lib/sarvam/llm.ts` (`POST /api/compile`, `POST /api/ask`, `POST /api/explain`) |
 | Saaras | `saaras:v4` | Hears your voice in 11 Indian languages plus Hinglish (`hi-IN` in `codemix` mode), with up to 50 keyterms and an auto-detect retry on empty output. | `src/lib/sarvam/saaras.ts` (`POST /api/transcribe`) |
 | Sarvam Prism | `sarvam-prism` | Matches your belief to the shelf (`POST /api/answer`), marks a whole chapter against what you already know (`POST /api/know`), scores optional recall turns and tracks live speech (`POST /api/turn`, `POST /api/follow`), checks if a passage question asks for a quiz (`POST /api/explain`), and separates voice commands from answers (`POST /api/act`). | `src/lib/sarvam/match.ts`, `src/lib/sarvam/prism.ts`, `src/lib/sarvam/act.ts` |
-| Bulbul | `bulbul:v4-flash` | Speaks questions, read-aloud lines, and scene characters as 22,050 Hz WAV audio. Uses 9 dedicated narrator personas across 11 languages (`ml-IN` and `od-IN` reuse `shubh_en_narration` with `language_code` picking the language) plus 32 allowed stage voices for scenes. | `src/lib/sarvam/bulbul.ts`, `src/lib/stageVoices.ts` (`POST /api/speak`) |
+| Bulbul | `bulbul:v4-flash` | Speaks questions and read-aloud lines as 22,050 Hz WAV audio. Scene lines fall back to it if a recording does not load. Uses 9 dedicated narrator personas across 11 languages (`ml-IN` and `od-IN` reuse `shubh_en_narration` with `language_code` picking the language) plus 32 allowed stage voices for scenes. | `src/lib/sarvam/bulbul.ts`, `src/lib/stageVoices.ts` (`POST /api/speak`) |
+| Sarvam's latest TTS model | early access | Acted the characters of the three scenes, once. The app plays the recordings, so nobody waits for them. The recording script is left out of this repository because the model is not public yet. | `public/voices`, `data/voices` |
 | Mayura | `mayura:v1` | Translates lines between any two of the 11 supported languages. Tries `formal` mode first and falls back once to `modern-colloquial` if Devanagari vowel signs look broken. | `src/lib/sarvam/translate.ts` (`POST /api/translate`) |
 
 Shared client rules live in `src/lib/sarvam/client.ts`: model IDs, timeouts, error mapping, one controlled retry on HTTP 429 (except `seat_budget_exhausted_error`) and 503 with SDK silent retries off (`maxRetries: 0`), and measured round-trip times on every call.
@@ -65,9 +69,9 @@ npm run build
 npm start                    # http://localhost:3000
 ```
 
-For local development, run `npm run dev`. `TODO-CHECK: .env.example was not opened during the doc rewrite; confirm its variable name matches SARVAM_API_KEY.`
+For local development, run `npm run dev`.
 
-Without a key, `GET /api/health` returns `{ "live": false }`. Sample chapters still open, and live endpoints return 503 `NO_KEY` (except `POST /api/ask` and `POST /api/explain`, which return checked fallbacks).
+Without a key, `GET /api/health` returns `{ "live": false }`. Sample chapters and the three acted stories still work, and live endpoints return 503 `NO_KEY` (except `POST /api/ask` and `POST /api/explain`, which return checked fallbacks).
 
 ### Checks and scripts
 
@@ -83,22 +87,37 @@ npm run compile-sample   # runs scripts/compile-sample.ts
 
 ## Your data and limits
 
-- Chapters and session progress stay in the browser. There are no accounts and no database.
+- Chapters and session progress stay in the browser. There are no accounts. A palace shared with friends is the one thing kept on the server, as a file, with only what its readers chose to share.
 - The Sarvam API key stays on the server.
-- Sarvam Document AI keeps uploaded files for 8 days (per existing project docs). `TODO-CHECK: confirm against current Sarvam Document AI retention policy before publishing.`
+- Sarvam Document AI keeps uploaded files for 45 days, by its [published default](https://docs.sarvam.ai/doc-ai/resources/data-retention).
 - Limits enforced in `src/lib/server/validate.ts`: 60 pages and 180,000 characters per chapter, 20 pages per Document AI parse job, 4 MB per uploaded document or audio file, 600 characters for `POST /api/answer`, 2,000 characters for transcripts and `POST /api/know`, 2,500 characters for speech, 1,000 characters for translation.
-- Preparation time noted in the previous README: about 9 seconds for a 1-page note sheet and about 37 seconds for 25 pages. `TODO-CHECK: re-measure if needed; no benchmark log file was found in this worktree.`
 - Rate limits in `src/lib/server/rateLimit.ts` are counted in memory per running copy, per IP (with a shared cap of 25x per bucket across everyone): per 10 minutes, `turn` 40, `ask` 40, `follow` 120, `act` 120, `explain` 40, `speak` 150, `answer` 40, `know` 30, `transcribe` 150, `translate` 60, `ingestStatus` 300; per hour, `ingestStart` 18, `compile` 12.
 
 ## Credits
 
 ### Public-domain texts
 
-- **Adam Smith**, *The Wealth of Nations*, Book I, Chapters I to III (1776), from Project Gutenberg eBook #3300 (`https://www.gutenberg.org/ebooks/3300`). File: `data/samples/adam-smith-division-of-labour.json`.
-- **William James**, *The Principles of Psychology*, Chapter IV: Habit (1890), from Project Gutenberg eBook #57628 (`https://www.gutenberg.org/ebooks/57628`). File: `data/samples/william-james-habit.json`.
-- **Premchand**, *साहित्य का उद्देश्य* (1936), from Hindi Wikisource (`https://hi.wikisource.org/wiki/कुछ_विचार/साहित्य_का_उद्देश्य`). File: `data/samples/premchand-sahitya-ka-uddeshya.json`.
-- **Premchand**, *Idgah* scene for `/play/<scene>`. `TODO-CHECK: confirm exact scene file path, source URL, and public-domain note once merged.`
-- `TODO-CHECK: confirm whether any other sample books were added to data/samples/.`
+Paragraphs are selected by script and never reworded. Each file in `data/samples` says exactly what was left out. The texts are in the public domain in India.
+
+- **Adam Smith**, *The Wealth of Nations* (1776): [Project Gutenberg #3300](https://www.gutenberg.org/ebooks/3300)
+- **Francis Bacon**, *The Essays or Counsels, Civil and Moral* (1625): [Project Gutenberg #575](https://www.gutenberg.org/ebooks/575)
+- **Ralph Waldo Emerson**, *Self-Reliance* (1841): [Project Gutenberg #16643](https://www.gutenberg.org/ebooks/16643)
+- **Benjamin Franklin**, *The Autobiography of Benjamin Franklin* (1771 to 1788): [Project Gutenberg #20203](https://www.gutenberg.org/ebooks/20203)
+- **M. K. Gandhi**, *Hind Swaraj (Indian Home Rule)* (1910): [Project Gutenberg #40461](https://www.gutenberg.org/ebooks/40461)
+- **Marcus Aurelius**, *Meditations* (about 170 to 180): [Project Gutenberg #15877](https://www.gutenberg.org/ebooks/15877)
+- **John Stuart Mill**, *On Liberty* (1859): [Project Gutenberg #34901](https://www.gutenberg.org/ebooks/34901)
+- **प्रेमचंद**, *साहित्य का उद्देश्य* (1936): [Hindi Wikisource](https://hi.wikisource.org/wiki/कुछ_विचार/साहित्य_का_उद्देश्य)
+- **Lucius Annaeus Seneca**, *On the Shortness of Life* (about 49): [Project Gutenberg #64576](https://www.gutenberg.org/ebooks/64576)
+- **Rabindranath Tagore**, *Nationalism* (1917): [Project Gutenberg #40766](https://www.gutenberg.org/ebooks/40766)
+- **Henry David Thoreau**, *Walden* (1854): [Project Gutenberg #205](https://www.gutenberg.org/ebooks/205)
+- **William James**, *The Principles of Psychology* (1890): [Project Gutenberg #57628](https://www.gutenberg.org/ebooks/57628)
+- **Mary Wollstonecraft**, *A Vindication of the Rights of Woman* (1792): [Project Gutenberg #3420](https://www.gutenberg.org/ebooks/3420)
+
+The three scenes in `data/scenes`:
+
+- **Premchand**, *Idgah*, from Hindi Wikisource
+- **Lewis Carroll**, *Alice's Adventures in Wonderland*, chapter VII, from Project Gutenberg
+- **Rabindranath Tagore**, *The Cabuliwallah*, in *The Hungry Stones and Other Stories*, from Project Gutenberg
 
 ### Libraries and fonts
 
@@ -106,8 +125,9 @@ npm run compile-sample   # runs scripts/compile-sample.ts
 - `motion` (`^15.0.3`), MIT
 - `pdf-lib` (`1.17.1`), MIT
 - `pdfjs-dist` (`6.5.438`), Apache-2.0
-- Also listed in `package.json`: `next` (`16.5.3`), `react` (`19.3.1`), `react-dom` (`19.3.1`), `sarvamai` (`^1.1.25`), `@dagrejs/dagre` (`^3.1.5`), `zod` (`^4.6.7`). `TODO-CHECK: confirm licences for these packages if you list them individually.`
-- Fonts noted in `src/components/home/Close.tsx`: Newsreader and Instrument Sans. `TODO-CHECK: confirm after UI builders finish.`
+- `next`, `react`, `react-dom`, `@dagrejs/dagre`, `zod`, `tailwindcss`, `vitest`, MIT
+- `sarvamai`, Sarvam's own SDK
+- Fonts from Google Fonts: Newsreader, Instrument Sans, Martel and the Anek family
 
 ### Prior work studied
 

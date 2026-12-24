@@ -5,8 +5,10 @@ import { between, crossing, shotOf, transformOf, type Shot, type Stage } from ".
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Moves the eye over the drawing. The camera is one layer, moved by transform alone, and drawn sharp again when it comes to rest. */
-export function useCamera(camera: RefObject<HTMLDivElement | null>, view: RefObject<HTMLDivElement | null>, width: number, target: { x: number; y: number } | null, gate: boolean) {
+export function useCamera(camera: RefObject<HTMLDivElement | null>, view: RefObject<HTMLDivElement | null>, width: number, target: { x: number; y: number } | null, gate: boolean, seen?: (stage: Stage, shot: Shot) => void) {
   const now = useRef<Shot | null>(null);
+  const watch = useRef(seen);
+  useLayoutEffect(() => { watch.current = seen; });
   const [x, y] = [target?.x ?? null, target?.y ?? null];
 
   useLayoutEffect(() => {
@@ -24,6 +26,7 @@ export function useCamera(camera: RefObject<HTMLDivElement | null>, view: RefObj
       now.current = goal(stage);
       eye.style.transform = x === null ? "" : transformOf(stage, now.current);
       eye.style.willChange = "";
+      watch.current?.(stage, now.current);
     };
     let run: ReturnType<typeof animate> | null = null;
     const stage = measure();
@@ -37,7 +40,7 @@ export function useCamera(camera: RefObject<HTMLDivElement | null>, view: RefObj
       eye.style.willChange = "transform";
       run = animate(0, 1, {
         duration: crossing(from, to) ? 1.5 : 1.1, ease: [0.5, 0, 0.16, 1],
-        onUpdate: (t) => { now.current = between(from, to, t); eye.style.transform = transformOf(stage, now.current); },
+        onUpdate: (t) => { now.current = between(from, to, t); eye.style.transform = transformOf(stage, now.current); watch.current?.(stage, now.current); },
         onComplete: () => { run = null; rest(); },
       });
     }
