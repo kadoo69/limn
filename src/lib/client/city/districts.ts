@@ -3,7 +3,13 @@ import { WIN, band, BOWL, bush, cap, columns, cypress, disc, DOME, finial, flue,
 import type { Model, Paper } from "./solids";
 
 /** How one book is built. tall runs from 0 to 1: the tallest stand at the top of the hill and the low ones round its foot. */
-export interface District { tall: number; wide: number; build: (m: Model, parts: Part[]) => void }
+export interface District {
+  /** How high it stands on the hill. */
+  tall: number;
+  /** A chimney or a steeple that rises above the rest, and would stand before the windows behind it on a narrow hill. */
+  mast?: number;
+  wide: number; build: (m: Model, parts: Part[]) => void;
+}
 
 /** A gable with shoulders cut in curves, as on a Dutch street. */
 const curved = (x: number, y: number, w: number, h: number): Loop => {
@@ -78,7 +84,7 @@ const tagore: District = { tall: 0.84, wide: 40, build(m, p) {
 const bacon: District = { tall: 0.9, wide: 41, build(m, p) {
   const look = { head: "flat" as const, trim: "cream" as const };
   const c = house(m, p[1], { ...look, x: 0, z: 0, cols: 2, paper: "cream", base: 6.6, side: 1.6, deep: 9 });
-  m.card([pen("-1.9,0/ 1.9,0/ 1.9,3/ 1.4,4.2 0,5/ -1.4,4.2 -1.9,3/")], c.z1 + 0.35, "dark", undefined, 0.2);
+  m.card([pen("-1.9,0/ 1.9,0/ 1.9,3/ 1.4,4.2 0,5/ -1.4,4.2 -1.9,3/")], c.z1 + 0.35, "umber", undefined, 0.2);
   band(m, c, c.top, 0.7, "straw");
   teeth(m, c, c.top + 0.7, "cream", 0.9);
   for (const x of [-1, 1]) {
@@ -125,7 +131,7 @@ const marcus: District = { tall: 0.78, wide: 40, build(m, p) {
 } };
 
 /** Philadelphia: brick gables, a rod against lightning on each, and the State House steeple. */
-const franklin: District = { tall: 0.8, wide: 38, build(m, p) {
+const franklin: District = { tall: 0.8, mast: 6, wide: 38, build(m, p) {
   const look = { head: "low" as const, trim: "cream" as const };
   const c = house(m, p[1], { ...look, x: 1, z: 0, cols: 4, paper: "rust", side: 1.8, deep: 9, base: 3.4 });
   band(m, c, c.top, 0.7, "cream");
@@ -211,7 +217,7 @@ const mill: District = { tall: 0.55, wide: 35, build(m, p) {
 } };
 
 /** A town of workshops: saw-tooth roofs, mills and their chimneys. */
-const smith: District = { tall: 0.5, wide: 42, build(m, p) {
+const smith: District = { tall: 0.5, mast: 7, wide: 42, build(m, p) {
   const look = { head: "low" as const, trim: "cream" as const };
   const saw = (b: Built, n: number) => {
     const w = b.w / n;

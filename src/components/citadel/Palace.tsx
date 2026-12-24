@@ -119,7 +119,7 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
   const depth = useMemo(() => boxes.map((box) => Math.round(box.top + box.height)), [boxes]);
 
   return (
-    <section className={`${s.palace} ${b.tones}`} data-lamplit data-open={open !== null} data-ready={city !== null} aria-label={say.palace}>
+    <section className={`${s.palace} ${b.tones}`} data-lamplit data-open={open !== null} data-near={open !== null && arrived === open} data-ready={city !== null} aria-label={say.palace}>
       <canvas ref={canvas} className={s.city} aria-hidden="true" />
       <div ref={doors} className={s.doors} inert={open !== null} onKeyDown={step}>
         {books.map(({ citadel, title, author }, i) => (
@@ -132,7 +132,7 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
       </div>
       <p className={s.words} data-on={boxes.length > 0 && open === null} aria-hidden="true">
         <span data-on={!seen}>{say.city}</span>
-        <span data-on={Boolean(seen)} lang={seen ? langOfText(seen.title, "en-IN") : undefined}>{seen?.title}{seen?.author && <i>{seen.author}</i>}</span>
+        {seen && <span key={seen.citadel.bookId} className={s.name} data-on lang={langOfText(seen.title, "en-IN")}>{seen.title}{seen.author && <i>{seen.author}</i>}</span>}
       </p>
       {open !== null && arrived === open && <div className={s.near}>{children}</div>}
     </section>

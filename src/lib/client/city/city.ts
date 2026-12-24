@@ -36,7 +36,8 @@ export interface Setup {
 }
 
 const FOV = 24;
-const PITCH = 0.2;
+/** How far down the eye looks. A phone is close to the foot of the hill, so there it looks more straight ahead. */
+const pitchOf = (tall: boolean) => (tall ? 0.13 : 0.2);
 const SLICE = 7;
 const wait = () => new Promise<void>((done) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); done(); }; c.port2.postMessage(0); });
 const clamp = THREE.MathUtils.clamp;
@@ -105,7 +106,7 @@ function windows(panes: Pane[], light: number[], index: number, when: (room: num
   return {
     pane: build(panes.map((p) => ({ p: upright(p.x, p.y, p.z, p.w / 2, p.h / 2), room: p.room, share: 1 }))),
     halo: build(panes.flatMap((p) => [
-      { p: upright(p.x, p.y - 0.2, p.z + 1.35, p.w * 2.1, p.h * 1.7), room: p.room, share: 0.62 },
+      { p: upright(p.x, p.y - 0.2, p.z + 1.35, p.w * 2.1, p.h * 1.7), room: p.room, share: 0.54 },
       ...(p.y < 6 ? [{ p: flat(p.x, 0.3, p.z + 3.4, p.w * 2.2, 5), room: p.room, share: 0.5 }] : []),
     ])),
   };
@@ -140,6 +141,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 2200);
     const box = canvas.getBoundingClientRect();
     const tall = box.width / box.height < 0.8;
+    const PITCH = pitchOf(tall);
     const plan: Plan = arrange(books, tall);
     const { size } = plan;
     await pause();
@@ -150,7 +152,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const paper = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, map: grain, bumpMap: grain, bumpScale: 0.7 }));
     const uniforms = {
       uClock: { value: 0 }, uNight: { value: setup.night ? 1 : 0 }, uTouch: { value: -1 }, uDark: { value: new THREE.Color() }, uDay: { value: new THREE.Color("#ffd9a3") }, uDayRim: { value: new THREE.Color("#ef9450") },
-      uCore: { value: new THREE.Color("#fff4dc") }, uWarm: { value: new THREE.Color("#ffc883") }, uRim: { value: new THREE.Color("#f07f35") }, uGlow: { value: new THREE.Color("#ffa566") },
+      uCore: { value: new THREE.Color("#fff4dc") }, uWarm: { value: new THREE.Color("#ffc883") }, uRim: { value: new THREE.Color("#f07f35") }, uGlow: { value: new THREE.Color("#ffac74") },
     };
     const paneInk = keep(new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: PANE }));
     const haloInk = keep(new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: HALO, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
@@ -227,7 +229,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     // The way up is lit step by step, a little ahead of the houses beside it.
     plan.rows.forEach((_, i) => {
       const own = steps.filter((s) => s.row === i);
-      const lights = windows(own.map((s) => ({ ...s, w: 2.6, h: 2.4, room: steps.indexOf(s) })), steps.map(() => 0.42), -9, (k) => (k / steps.length) * LIGHT.spread * 0.92 - 0.06);
+      const lights = windows(own.map((s) => ({ ...s, w: 2.6, h: 2.4, room: steps.indexOf(s) })), steps.map(() => 0.34), -9, (k) => (k / steps.length) * LIGHT.spread * 0.92 - 0.06);
       const mesh = new THREE.Mesh(keep(lights.halo.geometry), haloInk);
       mesh.renderOrder = 4;
       keep(lights.pane.geometry);
@@ -263,7 +265,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
 
     // The moon, or the sun: rings of paper, one before the other.
     const sky = new THREE.Group();
-    const wide = Math.min(tall ? 46 : 58, top * 0.46, top * 0.3 + 14);
+    const wide = tall ? Math.min(46, top * 0.62) : Math.min(58, top * 0.46, top * 0.3 + 14);
     const RINGS = [["#f7dfbd", "#3b2015"], ["#f5d0a4", "#55301e"], ["#f3bd88", "#81492c"], ["#f0a76b", "#e3b083"]] as const;
     const rings = RINGS.map(([day, night], i) => {
       const m = new Model();
@@ -276,6 +278,8 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     });
     const behind = plan.rows.at(-1)!.z - 24;
     whole.add(sky);
+    // How far out the clouds and the stars go, counted from the middle. A small city still has a wide sky.
+    const span = Math.max(plan.rows[0].half, wide * 1.7);
     // Paper clouds lie round the hill, some behind it and some before it.
     const clouds = new THREE.Group();
     const small = Math.min(1, 1.05 / size);
@@ -284,7 +288,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       const m = new Model();
       cloud(m, long * small, flip);
       const mesh = new THREE.Mesh(keep(m.geometry(-1e4)), cloudInk);
-      mesh.position.set(share * plan.rows[0].half, up * top, z);
+      mesh.position.set(share * span, up * top, z + behind + 55);
       clouds.add(mesh);
     }
     whole.add(clouds);
@@ -301,7 +305,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const starInk = keep(new THREE.PointsMaterial({ map: spot, color: "#ffdcb4", size: 2.1, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     const stars = new THREE.Points(keep(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(holes.flat(), 3))), starInk);
     const cut = new Model();
-    for (const [x, y, r] of [[-1.62, 0.93, 2.3], [-1.28, 0.7, 1.2], [-1.02, 1.02, 1.5], [-0.82, 0.83, 0.9], [-1.9, 0.6, 1.4], [1.7, 0.98, 1.5], [1.36, 0.84, 2.5], [1.02, 1.03, 1], [0.86, 0.9, 1.6], [1.92, 0.7, 1.1], [-0.72, 1.06, 1], [2.1, 0.88, 0.9]]) cut.card([star(x * plan.rows[0].half * (tall ? 0.55 : 0.86), y * (top + 4), r * small, x * 9)], 0, "cream", undefined, 0.4);
+    for (const [x, y, r] of [[-1.62, 0.93, 2.3], [-1.28, 0.7, 1.2], [-1.02, 1.02, 1.5], [-0.82, 0.83, 0.9], [-1.9, 0.6, 1.4], [1.7, 0.98, 1.5], [1.36, 0.84, 2.5], [1.02, 1.03, 1], [0.86, 0.9, 1.6], [1.92, 0.7, 1.1], [-0.72, 1.06, 1], [2.1, 0.88, 0.9]].filter(([x]) => !tall || Math.abs(x) < 1.8)) cut.card([star(x * span * (tall ? (plan.rows.length > 4 ? 0.55 : 0.48) : 0.86), y * (Math.max(top, tall ? 150 : 0) + 4), r * small, x * 9)], 0, "cream", undefined, 0.4);
     const paperStarInk = keep(new THREE.MeshBasicMaterial({ color: "#c79a72", transparent: true, opacity: 0, fog: false }));
     const paperStars = new THREE.Mesh(keep(cut.geometry(-1e4)), paperStarInk);
     paperStars.position.z = behind - 40;
@@ -371,7 +375,9 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
         let [l, r, t, b] = [1, -1, -1, 1];
         for (const p of points) { v.set(p[0], p[1], p[2]).project(camera); l = Math.min(l, v.x); r = Math.max(r, v.x); t = Math.max(t, v.y); b = Math.min(b, v.y); }
         const [W, H] = [2 - (4 * air.side) / w, 2 - (2 * (air.top + air.foot)) / h];
-        const middle = (air.foot - air.top) / h;
+        // On a phone a small city stands near the foot of the screen, with the open sky above it.
+        const spare = tall ? Math.max(0, H - (t - b)) * 0.3 : 0;
+        const middle = (air.foot - air.top) / h - spare;
         rest.y += ((t + b) / 2 - middle) * rest.distance * Math.tan((FOV * Math.PI) / 360) * 0.9;
         rest.distance *= mix(1, Math.max((r - l) / W, (t - b) / H), 0.85);
       }
@@ -405,7 +411,8 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
         const up = stand(ups[i]);
         y += row.rise * Math.max(0.001, up);
         grounds[i].matrix.makeScale(1, Math.max(0.001, up), 1).setPosition(0, y, 0);
-        grounds[i].visible = seconds > RISE.from;
+        // A sheet that still lies flat is kept back, or it would show past the edge of a page that is still turning.
+        grounds[i].visible = ups[i] > 0;
         for (const s of stands) if (s.slot.row === i) {
           s.group.visible = ups[i] > 0;
           s.group.matrix.makeTranslation(s.slot.x, y, s.slot.z).multiply(turn.makeRotationX(-(1 - up) * 1.45)).multiply(m4.makeScale(1, mix(0.4, 1, Math.min(1, up)), 1));
@@ -415,7 +422,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       before.visible = front > 0.01;
       before.matrix.makeScale(1, Math.max(0.001, front), 1);
       const moon = glide((seconds - RISE.from) / 1.3);
-      sky.position.set(0, mix(-wide * 0.4, top + 9 - wide, moon), behind);
+      sky.position.set(0, mix(-wide * 0.4, Math.max(top + 9 - wide, tall ? top * 0.74 : 0), moon), behind);
       sky.visible = clouds.visible = seconds > RISE.from;
       clouds.children.forEach((one, i) => { const come = glide((seconds - RISE.from - 0.3 - i * 0.05) / 1.2); one.scale.setScalar(Math.max(0.001, come)); });
       uniforms.uClock.value = seconds - LIGHT.from;

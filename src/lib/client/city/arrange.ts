@@ -27,7 +27,7 @@ const LANE = 11;
 const GAP = 2.4;
 
 export function arrange(books: { bookId: string; rooms: number[] }[], tall: boolean): Plan {
-  const order = books.map((book, index) => ({ index, wide: widthOf(book.bookId, book.rooms), tall: districtOf(book.bookId).tall })).sort((a, b) => b.tall - a.tall || a.index - b.index);
+  const order = books.map((book, index) => ({ index, wide: widthOf(book.bookId, book.rooms), tall: districtOf(book.bookId).tall, mast: districtOf(book.bookId).mast ?? 0 })).sort((a, b) => b.tall - a.tall || a.index - b.index);
   const counts = rowsOf(order.length, tall);
   const down: { items: typeof order; wide: number }[] = [];
   let at = 0;
@@ -46,7 +46,7 @@ export function arrange(books: { bookId: string; rooms: number[] }[], tall: bool
   let y = 0;
   up.forEach(({ items, wide }, row) => {
     const below = up[row - 1];
-    const rise = below ? (tall ? 15.5 : 13.5) + (tall ? 11 : 8.5) * Math.max(...below.items.map((i) => i.tall)) : 5;
+    const rise = below ? (tall ? 15.5 : 13.5) + (tall ? 11 : 8.5) * Math.max(...below.items.map((i) => i.tall)) + (tall ? Math.max(...below.items.map((i) => i.mast)) : 0) : 5;
     y += rise;
     const z = zFront - row * STEP;
     // The stair goes up through a lane between two buildings, and changes sides from row to row.

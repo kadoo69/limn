@@ -56,7 +56,7 @@ export function ground(plan: Plan, i: number, lit: Step[] = []): THREE.BufferGeo
   const next = plan.rows[i + 1];
   if (next) {
     const goal = frontAt(next, row.stair, 4.5) + 10.5;
-    for (const t of [0.2, 0.5, 0.8]) lit.push({ row: i, x: x + (row.stair - x) * t, y: 0.4, z: Math.max(goal + 1.6, inner - 3) });
+    if (Math.abs(row.stair - x) > 4) for (const t of [0.2, 0.5, 0.8]) lit.push({ row: i, x: x + (row.stair - x) * t, y: 0.4, z: Math.max(goal + 1.6, inner - 3) });
     street(m, [[x, inner + 0.4], [x, inner - 1.8], [x + (row.stair - x) * 0.3, inner - 2.4], [x + (row.stair - x) * 0.7, Math.max(goal + 1.6, inner - 3)], [row.stair, goal + 1.2], [row.stair, goal - 0.6]], 0.16);
   } else street(m, [[x, inner + 0.4], [x, inner - 1.6], [0, inner - 3], [0, row.z + 3]], 0.16);
 
@@ -146,14 +146,17 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
   }, 0, g);
   // The ribbon runs out of the gate, over the edge of the page, and ends in two points.
   street(m, [[x, front + 0.6], [x, z + 4], [x, edge - 3], [x, edge + 0.3]], 0.16, 1.7);
-  const [e, w] = [edge + 0.34, 1.7];
-  m.quad([x - w, -8.5, e], [x, -7, e], [x, 0.16, e], [x - w, 0.16, e], "red", 0.92);
-  m.quad([x, -7, e], [x + w, -8.5, e], [x + w, 0.16, e], [x, 0.16, e], "red", 0.92);
+  // It ends on the cover, however large the city is shown.
+  const [e, w, low] = [edge + 0.34, 1.7, -8.2 / Math.sqrt(plan.size)];
+  m.quad([x - w, low, e], [x, low + 1.5, e], [x, 0.16, e], [x - w, 0.16, e], "red", 0.92);
+  m.quad([x, low + 1.5, e], [x + w, low, e], [x + w, 0.16, e], [x, 0.16, e], "red", 0.92);
 
   for (const s of [-1, 1]) {
     const far = row.half;
     const at = (share: number, forward: number): [number, number] => [s * far * share, frontAt(row, s * far * Math.min(0.94, share), 3) + forward];
-    for (const [share, forward, h] of [[1.05, -3, 25], [0.98, 1.4, 19], [0.88, 2, 9], [1.13, -8, 18]] as const) { const [a, b] = at(share, forward); pine(m, a, b, h * g, "dark"); }
+    // A narrow hill fills the screen from side to side, so there the pines stand outside its windows.
+    const pines = plan.rows[0].half < 70 && plan.rows.length > 1 && plan.half < 70 ? [[1.06, -6, 25], [1.0, -1, 17], [0.9, 2, 8]] : [[1.05, -3, 25], [0.98, 1.4, 19], [0.88, 2, 9], [1.13, -8, 18]];
+    for (const [share, forward, h] of pines) { const [a, b] = at(share, forward); pine(m, a, b, h * g, "dark"); }
     for (const [share, forward, h] of [[0.74, 1.6, 10], [0.53, 1.4, 8]] as const) { const [a, b] = at(share, forward); tree(m, a, b, h * g, s > 0 ? "rust" : "umber", "dark"); }
     for (const share of [0.92, 0.81, 0.66, 0.45, 0.33]) { const [a, b] = at(share, 1.4); bush(m, a, b, (1.5 + m.roll()) * g, "umber"); }
     for (const share of [0.88, 0.62]) { const [a, b] = at(share, 1.2); reeds(m, a, b, (5 + m.roll() * 2) * g, "dark"); }

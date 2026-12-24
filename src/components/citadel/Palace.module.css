@@ -6,13 +6,18 @@
 :global(:root[data-lamp="on"]) .palace { --ink: #f3dfc6; --ink-soft: #c09c80; background: radial-gradient(56% 62% at 50% 36%, #4a2717, #2e180f 48%, #180c07 100%); }
 .city { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms linear; }
 .palace[data-ready="true"] .city { opacity: 1; }
+/* Before one book, the rest of the city draws back into the air. */
+.palace[data-near="true"] .city { opacity: 0.16; transition-duration: 700ms; }
 .doors { position: absolute; inset: 0; isolation: isolate; }
 .door { position: absolute; border-radius: 14px; }
 .door:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .words { position: absolute; left: 24px; right: 24px; bottom: 22px; height: 32px; margin: 0; pointer-events: none; opacity: 0; transition: opacity 600ms var(--soft); text-align: center; font: 300 23px/32px var(--book); letter-spacing: -0.012em; }
 .words[data-on="true"] { opacity: 1; }
-.words span { position: absolute; inset: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity 260ms var(--soft); }
-.words span[data-on="true"] { opacity: 1; }
+.words span { position: absolute; inset: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity 80ms linear; }
+/* One line is gone before the next one comes, so they are never read through each other. */
+.words span[data-on="true"] { opacity: 1; transition: opacity 260ms var(--soft) 80ms; }
+.words .name { animation: arrive 260ms var(--soft) 80ms backwards; }
 .words i { margin-left: 0.7em; font-style: italic; font-size: 0.78em; letter-spacing: 0; color: var(--ink-soft); }
-.near { position: absolute; inset: 0; z-index: 2; }
+.near { position: absolute; inset: 0; z-index: 2; animation: arrive 600ms var(--soft); }
+@keyframes arrive { from { opacity: 0; } }
 @media (max-width: 600px) { .words { font-size: 18px; } }
