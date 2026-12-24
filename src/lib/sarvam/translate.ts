@@ -11,6 +11,7 @@ export interface TranslateInput {
   from: Lang;
   to: Lang;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface TranslateResult {
@@ -39,6 +40,7 @@ async function ask(input: TranslateInput, mode: "formal" | "modern-colloquial"):
       model: SARVAM_MODELS.translate,
       timeoutMs: DEFAULT_TIMEOUTS_MS.translate,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
     },
     (client) =>
       client.text.translate({

@@ -16,6 +16,7 @@ export async function POST(req: Request) {
       text: body.text,
       from: body.from,
       to: body.to,
+      signal: req.signal,
     });
     return jsonOk(result);
   } catch (err) {

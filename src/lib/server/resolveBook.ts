@@ -2,19 +2,20 @@ import "server-only";
 
 import fs from "node:fs";
 import path from "node:path";
-import type { BookGraph, BookRef, ConceptNode } from "@/lib/types";
+import type { BookGraph, BookRef, ConceptNode, Scene } from "@/lib/types";
 import { groundGraph } from "@/lib/verify/grounding";
 import { HttpError } from "./http";
 import { BookGraphSchema, sanitizeTopics } from "./validate";
 
 const DEFAULT_SAMPLES_DIR = path.resolve(process.cwd(), "data", "samples");
+const SCENES_DIR = path.resolve(process.cwd(), "data", "scenes");
 const SAMPLE_FILE_RE = /^([a-z0-9][a-z0-9_-]*)\.json$/;
 
 export interface SampleBookLoader {
   listIds(): string[];
   loadSample(bookId: string): BookGraph;
   resolve(ref: BookRef): BookGraph;
-  isAuthoredQuestion(text: string): boolean;
+  isAuthored(text: string): boolean;
 }
 
 function buildAllowList(samplesDir: string): Map<string, string> {
@@ -50,6 +51,8 @@ function buildAllowList(samplesDir: string): Map<string, string> {
   }
   return allowList;
 }
+
+const evenSpace = (text: string) => text.replace(/\s+/g, " ").trim();
 
 function regroundBook(book: BookGraph): BookGraph {
   // Never trust grounded, pageNumber, or depth sent by the browser.
@@ -97,7 +100,7 @@ function regroundBook(book: BookGraph): BookGraph {
 export function createSampleBookLoader(samplesDir: string): SampleBookLoader {
   const allowList = buildAllowList(samplesDir);
   const parsedCache = new Map<string, BookGraph>();
-  let authoredQuestions: Set<string> | null = null;
+  let authored: { lines: Set<string>; pages: string } | null = null;
 
   function loadSample(bookId: string): BookGraph {
     // Only entries discovered from readdir can be read; user input never touches the path.
@@ -136,13 +139,17 @@ export function createSampleBookLoader(samplesDir: string): SampleBookLoader {
     return regroundBook(ref.book);
   }
 
-  function isAuthoredQuestion(text: string): boolean {
-    if (!authoredQuestions) {
+  /** True for a line written for a sample book, or words printed in one. */
+  function isAuthored(text: string): boolean {
+    if (!authored) {
       const set = new Set<string>();
+      let pages = "";
       for (const id of allowList.keys()) {
         try {
           const book = loadSample(id);
+          pages += `${evenSpace(book.pages.map((page) => page.text).join(" "))}\n`;
           for (const node of book.nodes) {
+            set.add(node.keyMechanism.trim());
             set.add(node.questions.open.trim());
             set.add(node.questions.narrower.trim());
             set.add(node.questions.devil.trim());
@@ -155,12 +162,12 @@ export function createSampleBookLoader(samplesDir: string): SampleBookLoader {
           continue;
         }
       }
-      authoredQuestions = set;
+      authored = { lines: set, pages };
     }
-    return authoredQuestions.has(text.trim());
+    return authored.lines.has(text.trim()) || authored.pages.includes(evenSpace(text));
   }
 
-  return { listIds, loadSample, resolve, isAuthoredQuestion };
+  return { listIds, loadSample, resolve, isAuthored };
 }
 
 let defaultLoader: SampleBookLoader | null = null;
@@ -191,6 +198,13 @@ export function resolveBook(ref: BookRef): BookGraph {
   return getDefaultLoader().resolve(ref);
 }
 
-export function isSampleAuthoredQuestion(text: string): boolean {
-  return getDefaultLoader().isAuthoredQuestion(text);
+let sceneLines: Set<string> | null = null;
+
+/** Words that ship with the app and are the same for every reader: the sample books and the lines of the scenes. */
+export function isAuthoredText(text: string): boolean {
+  sceneLines ??= new Set(
+    fs.readdirSync(SCENES_DIR).filter((name) => name.endsWith(".json"))
+      .flatMap((name) => (JSON.parse(fs.readFileSync(path.join(SCENES_DIR, name), "utf8")) as Scene).lines.map((line) => line.text.trim())),
+  );
+  return sceneLines.has(text.trim()) || getDefaultLoader().isAuthored(text);
 }

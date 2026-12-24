@@ -88,6 +88,8 @@ export class Reader {
   private readonly voice = new VoicePlayer();
   private capture: VoiceCapture | null = null;
   private calls = new AbortController();
+  /** The question put to an open note. It ends with the note. */
+  private asking = new AbortController();
   /** Which reading aloud is the current one. An older one that wakes up sees that it is over. */
   private aloudRun = 0;
   private diveRun = 0;
@@ -118,6 +120,7 @@ export class Reader {
   };
 
   dispatch = (action: ReaderAction) => {
+    if (action.type === "note") this.asking.abort();
     this.state = reduce(this.state, action);
     this.listeners.forEach((l) => l());
   };
@@ -404,6 +407,7 @@ export class Reader {
     this.gliding?.stop();
     if (!this.state.aloud) return;
     this.voice.stop();
+    this.voice.forgetComing();
     this.dispatch({ type: "aloud", aloud: null });
     this.focus(null);
   };
@@ -488,6 +492,7 @@ export class Reader {
     if (!this.state.dive) return;
     this.diveRun++;
     this.pen.hush();
+    this.voice.forgetComing();
     this.dispatch({ type: "dive", dive: null });
     if (!atOnce) return this.camera(null, 1);
     this.gliding?.stop();
@@ -576,6 +581,7 @@ export class Reader {
     if (!this.state.skip) return;
     this.diveRun++;
     this.pen.hush();
+    this.voice.forgetComing();
     this.dispatch({ type: "skip", skip: null });
   };
 
@@ -771,11 +777,15 @@ export class Reader {
     this.setBusy("asking");
     this.dispatch({ type: "note-asking", question });
     const spoken = replyLang(lang, [question], this.book.language);
+    this.asking.abort();
+    const asking = (this.asking = new AbortController());
+    const signal = AbortSignal.any([this.calls.signal, asking.signal]);
     try {
       const response = await api.explain(
         { ref: refOf(this.book), quote: note.quote, question, lang: spoken },
-        this.calls.signal,
+        signal,
       );
+      if (signal.aborted) return this.setBusy("idle");
       this.dispatch({ type: "note-answer", response });
       this.setBusy("idle");
       const related = nodeById(this.book, response.relatedNodeId);
@@ -784,6 +794,7 @@ export class Reader {
       const said = response.script.commands.filter((c) => c.op === "say");
       void this.pen.run([...said, ...(near ? [this.underlining(related.id, "ink")] : [])], spoken);
     } catch (error) {
+      if (this.asking !== asking) return;
       this.dispatch({ type: "note-failed" });
       this.fail(error);
     }
@@ -799,9 +810,10 @@ export class Reader {
     const from = langOfText(text, this.book.language);
     if (from === to) return this.dispatch({ type: "translation", key, value: { lang: to, text } });
     this.dispatch({ type: "translation", key, value: { lang: to, text: null } });
+    const { signal } = this.calls;
     try {
       const parts = await Promise.all(
-        chunksOf(text, TRANSLATE_CHARS).map((part) => api.translate({ text: part, from, to })),
+        chunksOf(text, TRANSLATE_CHARS).map((part) => api.translate({ text: part, from, to }, signal)),
       );
       this.dispatch({ type: "translation", key, value: { lang: to, text: parts.map((p) => p.text).join(" ") } });
       this.dispatch({ type: "trace", job: "translated", trace: parts.flatMap((p) => p.trace) });

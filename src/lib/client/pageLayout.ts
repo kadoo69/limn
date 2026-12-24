@@ -60,10 +60,17 @@ function layPage(page: BookPage, skip: Set<string>): LaidBlock[] {
   });
 }
 
+/** Laid out once for each book, and forgotten with it. */
+const laid = new WeakMap<BookGraph, LaidBlock[]>();
+
 /** Every block of the chapter in order. A heading that only repeats the title is left out. */
 export function layOut(book: BookGraph): LaidBlock[] {
+  const before = laid.get(book);
+  if (before) return before;
   const skip = new Set([plain(book.title), plain(book.chapter)].filter(Boolean));
-  return book.pages.flatMap((page) => layPage(page, skip));
+  const blocks = book.pages.flatMap((page) => layPage(page, skip));
+  laid.set(book, blocks);
+  return blocks;
 }
 
 /** The byline, without a chapter line that says the title again. */
@@ -73,14 +80,41 @@ export function bylineOf(book: BookGraph): string {
   return [repeats ? null : book.chapter, book.author, book.year].filter(Boolean).join(", ");
 }
 
+interface Place { page: number; start: number; end: number }
+/** Where each idea stands in a book, looked for once. Forgotten with the book. */
+const places = new WeakMap<BookGraph, WeakMap<ConceptNode, Place | null>>();
+
+function placeOf(book: BookGraph, node: ConceptNode): Place | null {
+  const known = places.get(book) ?? new WeakMap<ConceptNode, Place | null>();
+  places.set(book, known);
+  const before = known.get(node);
+  if (before !== undefined) return before;
+  const passage = node.verbatimPassage.trim();
+  const printed = passage ? book.pages.find((p) => p.page === node.pageNumber && p.text.includes(passage)) : undefined;
+  if (printed) {
+    const start = printed.text.indexOf(passage);
+    const exact = { page: printed.page, start, end: start + passage.length };
+    known.set(node, exact);
+    return exact;
+  }
+  // The passage may be broken over lines differently from the page.
+  const loose = new RegExp(passage.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+  // Its own page first. The others only matter when it is not there.
+  const own = (p: BookPage) => p.page === node.pageNumber;
+  let place: Place | null = null;
+  for (const p of [...book.pages.filter(own), ...book.pages.filter((p) => !own(p))]) {
+    const at = loose.exec(p.text);
+    if (!at) continue;
+    place = { page: p.page, start: at.index, end: at.index + at[0].length };
+    break;
+  }
+  known.set(node, place);
+  return place;
+}
+
 /** Where an idea's passage starts and ends, as blocks. */
 export function blocksOfNode(book: BookGraph, blocks: LaidBlock[], node: ConceptNode): [first: number, last: number] | null {
-  const loose = new RegExp(node.verbatimPassage.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
-  const found = book.pages.flatMap((p) => {
-    const at = loose.exec(p.text);
-    return at ? [{ page: p.page, start: at.index, end: at.index + at[0].length }] : [];
-  });
-  const place = found.find((f) => f.page === node.pageNumber) ?? found[0];
+  const place = placeOf(book, node);
   if (!place) return null;
   const inside = blocks.flatMap((b, i) => (b.page === place.page && b.start < place.end && b.end > place.start ? [i] : []));
   return inside.length > 0 ? [inside[0], inside[inside.length - 1]] : null;
