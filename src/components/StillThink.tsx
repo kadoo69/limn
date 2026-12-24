@@ -29,7 +29,7 @@ export function StillThink({ book, reader, state }: { book: BookGraph; reader: R
     <section className="still" aria-label={t.stillThink}>
       {!belief.after && <h2>{t.stillThink}</h2>}
       <figure data-side="before"><figcaption>{t.before}</figcaption><blockquote lang={langOfText(belief.text, book.language)}>“{typeset(belief.text)}”</blockquote></figure>
-      <figure data-side="book"><figcaption>{[line.author, t.page(line.page)].filter(Boolean).join(", ")}</figcaption><blockquote lang={line.language}>{typeset(line.passage)}</blockquote></figure>
+      <figure data-side="book"><figcaption>{[line.author, t.page(line.page)].filter(Boolean).join(", ")}</figcaption><blockquote lang={line.language}>{/^\p{Ll}/u.test(line.passage) && "… "}{typeset(line.passage)}</blockquote></figure>
       {belief.after ? (
         <>
           <figure data-side="after"><figcaption>{t.after}</figcaption><blockquote lang={langOfText(belief.after, book.language)}>“{typeset(belief.after)}”</blockquote></figure>

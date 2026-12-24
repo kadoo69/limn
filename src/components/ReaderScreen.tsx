@@ -8,7 +8,6 @@ import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
 import { AskScreen } from "./AskScreen";
 import { ChapterText } from "./ChapterText";
-import { Companion } from "./Companion";
 import { ConceptMap } from "./ConceptMap";
 import { Contents, TopicList } from "./Contents";
 import { clothOf } from "./Cover";
@@ -59,7 +58,7 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
 
   return (
     <div
-      ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-beside={state.belief !== null} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
+      ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
       style={{ "--dawn": dawn } as CSSProperties}
     >
       <div className="dawn" aria-hidden="true" />
@@ -75,7 +74,6 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
         {phase === "reading" && (
           <>
             <ChapterText book={book} reader={reader} state={state} />
-            <Companion book={book} state={state} />
             <ReadingBar reader={reader} state={state} />
           </>
         )}

@@ -126,7 +126,8 @@ export class Reader {
     const at = asked.get("at");
     if (at !== null || asked.has("start")) history.replaceState(history.state, "", location.pathname);
     // The line that answered a belief on Home, or "Start" on a chapter that was just added.
-    if (at && nodeById(this.book, at)) this.openAt(at);
+    const { belief } = this.state;
+    if (at && nodeById(this.book, at)) this.openAt(at, belief?.kind === "against" && belief.line.nodeId === at ? "red" : "ink");
     else if (asked.has("start")) {
       const first = this.state.phase === "contents" ? this.upcoming() : null;
       if (first) this.read(first.topic.id);
@@ -323,9 +324,9 @@ export class Reader {
   };
 
   /** Opens the book at the page of one idea. */
-  openAt = (nodeId: string) => {
+  openAt = (nodeId: string, tone: "ink" | "red" = "ink") => {
     this.read((partOfNode(this.book, this.parts, nodeId)?.topic ?? topicOfNode(this.book, nodeId))?.id ?? null);
-    this.showOnPage(nodeId);
+    this.showOnPage(nodeId, tone);
   };
 
   /** Bulbul reads the open part. The page follows, and only the words being said keep their full ink. */
@@ -436,9 +437,9 @@ export class Reader {
     }
   };
 
-  showOnPage = (nodeId: string) => {
+  showOnPage = (nodeId: string, tone: "ink" | "red" = "ink") => {
     const node = nodeById(this.book, nodeId);
-    if (node) void this.pen.run([{ op: "underline", nodeId, quote: node.verbatimPassage, tone: "ink" }], this.book.language);
+    if (node) void this.pen.run([{ op: "underline", nodeId, quote: node.verbatimPassage, tone }], this.book.language);
   };
 
   translate = async (key: string, text: string, to: Lang) => {

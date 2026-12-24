@@ -262,7 +262,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 
 /* Reading. The page and what goes with it belong together. */
 [data-phase="reading"] .desk { display: grid; grid-template-columns: minmax(0, calc(var(--read) * 29.6 + 2 * clamp(40px, 5.500vw, 78px))) 236px; justify-content: center; align-items: start; gap: 52px; }
-[data-phase="reading"][data-beside="false"] .desk { grid-template-columns: minmax(0, calc(var(--read) * 29.6 + 2 * clamp(40px, 5.500vw, 78px))); }
+[data-phase="reading"] .desk { grid-template-columns: minmax(0, calc(var(--read) * 29.6 + 2 * clamp(40px, 5.500vw, 78px))); }
 .page { position: relative; margin: 12px 0 100px; padding: 60px clamp(40px, 5.500vw, 78px) 56px; border-radius: 3px 7px 7px 3px; background: linear-gradient(90deg, rgb(var(--shade) / 0.1), rgb(var(--shade) / 0.035) 2.500%, transparent 8%), var(--sheet); box-shadow: 1px 0 0 #f1e7da, 2px 0 0 #fffaf2, 3px 0 0 #ece0d0, 0 1px 2px rgb(var(--shade) / 0.1), 0 40px 70px -46px rgb(var(--shade) / 0.42); }
 [data-palette="c"] .page { box-shadow: 1px 0 0 #e6e8e1, 2px 0 0 #fff, 3px 0 0 #dfe2da, 0 1px 2px rgb(var(--shade) / 0.1), 0 40px 70px -46px rgb(var(--shade) / 0.42); }
 .page-head h1 { margin-top: 10px; font: 300 clamp(32px, 3.200vw, 42px)/1.1 var(--book); letter-spacing: -0.026em; text-wrap: balance; }
@@ -288,11 +288,6 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .page-table thead th { font: 500 15px/1.35 var(--ui); color: var(--ink-soft); border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .page-table tbody th { font-weight: 600; }
 .page-end { margin-top: 44px; }
-.companion { position: sticky; top: calc(var(--bar) + 60px); padding-top: 15px; }
-.companion h2 { font: 400 15px/1.4 var(--ui); color: var(--ink-soft); }
-.companion blockquote { margin-top: 8px; font: italic 400 19px/1.4 var(--book); text-wrap: pretty; }
-.reader > .desk .companion { transition: opacity 600ms var(--soft); }
-.reader[data-quiet="true"] .companion:not(:hover, :focus-within) { opacity: 0; }
 /* Focus by light: the lit words keep their ink, and the page recedes with distance. */
 [data-focus-root] [data-block] { transition: opacity 500ms var(--soft); }
 [data-focus-root] [data-part] { transition: color 500ms var(--soft), background 250ms var(--soft); }
@@ -344,10 +339,10 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .chapter-text [data-mark="known"]:is(:hover, :focus-within, [data-far="0"]) { color: var(--ink); }
 .sentence[data-clash="true"] { text-decoration: underline; text-decoration-color: var(--pen); text-decoration-thickness: 1.500px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
 /* What the reader said, written in the margin beside the line it meets. */
-.margin-said { position: absolute; right: calc(100% + clamp(40px, 5.500vw, 78px) + 26px); width: min(200px, calc(50vw - var(--read) * 14.8 - 150px)); text-align: right; font: italic 400 17px/1.4 var(--book); color: var(--pen); }
-@media (min-width: 1181px) { [data-beside="false"] .mark-note[data-mark="against"] { display: none; } }
+.margin-said { position: absolute; right: calc(100% + clamp(40px, 5.500vw, 78px) + 26px); width: min(200px, calc(50vw - var(--read) * 14.8 - 150px)); text-align: right; font: italic 400 17px/1.4 var(--book); color: var(--ink-soft); }
+.margin-said[data-against="true"] { color: var(--pen); }
+@media (min-width: 1181px) { .mark-note:not([data-mark="known"]) { display: none; } }
 @media (max-width: 1180px) { .margin-said { display: none; } }
-[data-beside="true"] .margin-said { display: none; }
 
 /* Reading aloud. */
 .listen { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 18px; padding-right: 8px; font: 500 16px/1 var(--ui); border-radius: 26px; }
@@ -362,7 +357,6 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .listen-hold:active { transform: scale(0.95); }
 .listen-bar[data-idle] { display: none; }
 @media (hover: hover) { .reader[data-quiet="true"] .listen-bar:not(:hover, :focus-within) { opacity: 0; } }
-.reader[data-aloud] .companion { opacity: 0; }
 /* The words being said are in full light. The rest of the page waits in the shade. */
 .reader[data-aloud] .chapter-text [data-lit] { color: var(--ink); background: color-mix(in srgb, var(--glow-mid) 20%, transparent); }
 
@@ -782,7 +776,6 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .page-table[data-few="true"] table { width: 100%; }
   .page-table[data-few="true"] :is(th, td) { min-width: 0; max-width: none; padding-right: 12px; hyphens: auto; overflow-wrap: break-word; }
   .page-table tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 0; width: 104px; max-width: 104px; padding-right: 12px; background: var(--paper); box-shadow: -22px 0 0 var(--paper); }
-  .companion { display: none; }
   .note { margin-inline: -8px; padding: 20px; }
   .page-end .press { justify-content: center; min-height: 52px; }
   .page-end > div .press { width: 100%; }
