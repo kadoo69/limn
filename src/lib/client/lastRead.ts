@@ -13,13 +13,15 @@ const LONG = 150;
 
 /** The author's words as they are, cut after a whole word when there are too many of them. */
 export const shorten = (line: string) => (line.length > LONG ? `${line.slice(0, line.lastIndexOf(" ", LONG))} …` : line);
+/** Home sets the line in quotation marks. A sentence that stands in its own needs no second pair. */
+const bare = (line: string) => line.replace(/^[“"]([^“”"]+)[”"]$/, "$1");
 export const whereOf = (last: LastRead) => `${last.title}, page ${last.page}`;
 export const labelOf = (last: LastRead) => (last.next ? "Next in your book" : "You stopped here");
 export const wayTo = (last: LastRead) => `/read/${encodeURIComponent(last.bookId)}?on`;
 
 export function keepLast(last: LastRead) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...last, line: shorten(last.line) }));
+    localStorage.setItem(KEY, JSON.stringify({ ...last, line: shorten(bare(last.line)) }));
   } catch {
     // Storage is blocked. Home then opens as it does for somebody new.
   }
