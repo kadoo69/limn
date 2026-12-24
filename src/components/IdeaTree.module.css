@@ -1,0 +1,69 @@
+/* A paper tree on an open book, cut from the same sheets as the pop-ups on Home. */
+.grove { margin-top: clamp(80px, 11vw, 140px); }
+.grove header h2 { font: 300 clamp(32px, 3.4vw, 46px)/1.1 var(--book); letter-spacing: -0.026em; text-align: center; text-wrap: balance; }
+.grove header h2:lang(hi) { line-height: 1.4; letter-spacing: 0; }
+.grove header p { max-width: 32em; margin: 12px auto 0; text-align: center; color: var(--ink-soft); text-wrap: balance; }
+.key { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin-top: 22px; font: italic 400 17px/1.4 var(--book); color: var(--ink-soft); }
+.key li { display: flex; align-items: center; gap: 9px; }
+.key li:lang(hi) { font-style: normal; }
+.key li::before { content: ""; flex: none; width: 17px; height: 11px; border-radius: 1px 9px 1px 9px; background: var(--leaf); box-shadow: 0 0 0 0.6px rgb(var(--shade) / 0.5), 0 1px 2px rgb(var(--shade) / 0.3); }
+
+.key li, .leaf { --leaf: #fffaf1; --deep: #f8eedf; --on: #33231a; --on-soft: #6d5545; }
+:is(.key li, .leaf)[data-paper="1"] { --leaf: #e3bf9f; --deep: #dcb392; --on: #2f1c12; --on-soft: #5a3b2a; }
+:is(.key li, .leaf)[data-paper="2"] { --leaf: #b0532f; --deep: #a64a28; --on: #fff4e8; --on-soft: #fbe0cd; }
+:is(.key li, .leaf)[data-paper="3"] { --leaf: #6f3a26; --deep: #64321f; --on: #fff1e4; --on-soft: #f0d2bd; }
+:is(.key li, .leaf)[data-paper="4"] { --leaf: #ead3b4; --deep: #e2c8a6; --on: #33231a; --on-soft: #5d4636; }
+
+.tree { position: relative; width: 100%; margin-top: 34px; --wood: #6b3d28; --wood-lit: #cf4419; }
+.tree > ul { position: absolute; inset: 0; }
+.tree li { position: absolute; translate: -50% -50%; }
+
+.sun { position: absolute; left: 50%; bottom: max(64px, calc((100% - var(--sun)) * 0.42)); width: var(--sun); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #f9c9a6, #f3b18a 58%, #eda177); opacity: 0.34; box-shadow: 0 0 0 26px rgb(243 177 138 / 0.26), 0 0 0 58px rgb(243 177 138 / 0.15); pointer-events: none; }
+.book { position: absolute; left: 50%; bottom: -34px; width: min(94%, 560px); height: 150px; translate: -50% 0; perspective: 900px; perspective-origin: 50% -60%; }
+.book i { position: absolute; inset: 0; transform: rotateX(56deg); border-radius: 4px; background: linear-gradient(90deg, transparent 41%, rgb(var(--shade) / 0.12) 48%, rgb(var(--shade) / 0.38) 50%, rgb(var(--shade) / 0.12) 52%, transparent 59%), radial-gradient(38% 44% at 50% 48%, rgb(var(--shade) / 0.34), transparent), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 12px var(--cloth, #b53d1b), 0 26px 44px 10px rgb(var(--shade) / 0.34); }
+
+.wood { position: absolute; inset: 0; overflow: visible; filter: drop-shadow(-2px 3px 3px rgb(var(--shade) / 0.24)); }
+.wood > path { fill: var(--wood); transition: fill 420ms var(--soft), opacity 420ms var(--soft); }
+.wood > .sprig { fill: #d39d7a; }
+.wood > .sprig[data-shade="1"] { fill: #b5603c; }
+.wood > .sprig[data-shade="2"] { fill: #e6c6a4; }
+.wood > path[data-lit] { fill: var(--wood-lit); }
+
+/* A leaf is one sheet of paper, pointed at two ends and creased from point to point. */
+.leaf { position: relative; display: grid; align-content: center; justify-items: center; gap: 3px; width: 100%; min-height: 78px; padding: 13px 22px 14px; border-radius: 3px 74px 3px 74px / 3px 56px 3px 56px; text-align: center; color: var(--on); background: linear-gradient(to top right, var(--deep) calc(50% - 0.4px), var(--leaf) calc(50% + 0.4px)); box-shadow: 0 0 0 0.6px rgb(var(--shade) / 0.34), 0 2px 3px rgb(var(--shade) / 0.18), -5px 12px 18px -8px rgb(var(--shade) / 0.42); rotate: var(--tilt); transform-origin: 100% 100%; transition: transform 520ms var(--soft), box-shadow 520ms var(--soft), opacity 420ms var(--soft); }
+.leaf[data-side="right"] { border-radius: 74px 3px 74px 3px / 56px 3px 56px 3px; background: linear-gradient(to top left, var(--deep) calc(50% - 0.4px), var(--leaf) calc(50% + 0.4px)); transform-origin: 0 100%; }
+.leaf strong { font: 400 18px/1.17 var(--book); letter-spacing: -0.012em; text-wrap: balance; overflow-wrap: break-word; }
+.leaf strong:lang(hi) { font-size: 16.5px; line-height: 1.42; letter-spacing: 0; }
+.leaf small { font-size: 14px; line-height: 1.2; color: var(--on-soft); }
+.leaf:is(:hover, :focus-visible, [aria-expanded="true"]) { transform: translateY(-5px) rotate(-1.5deg) scale(1.035); box-shadow: 0 0 0 0.6px rgb(var(--shade) / 0.34), 0 3px 5px rgb(var(--shade) / 0.18), -8px 24px 30px -12px rgb(var(--shade) / 0.5); }
+.leaf[data-side="right"]:is(:hover, :focus-visible, [aria-expanded="true"]) { transform: translateY(-5px) rotate(1.5deg) scale(1.035); }
+/* The line it comes from, on a slip of paper laid under the tree. */
+.grove > aside { width: min(100%, 700px); margin-inline: auto; padding: 30px 36px 24px; }
+.grove > aside blockquote { font-size: 21px; line-height: 1.5; color: var(--ink); }
+/* While one idea is held, the ones it does not rest on step back. */
+.leaf::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--paper); opacity: 0; pointer-events: none; transition: opacity 420ms var(--soft); }
+.tree[data-held] .leaf:not([data-lit])::after { opacity: 0.46; }
+.tree[data-held] .wood > path:not([data-lit]) { opacity: 0.5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tree:not([data-grown]) .wood { clip-path: circle(0 at 50% 100%); }
+  .tree:not([data-grown]) li, .tree:not([data-grown]) .sun { opacity: 0; }
+  .tree[data-grown] .wood { animation: grow 2000ms cubic-bezier(0.3, 0.1, 0.3, 1) both; }
+  .tree[data-grown] li { animation: unfurl 760ms cubic-bezier(0.3, 1.35, 0.5, 1) var(--late) backwards; transform-origin: 50% 100%; }
+  .tree[data-grown] .sun { animation: rise-sun 2200ms var(--soft) backwards; }
+  @keyframes grow { from { clip-path: circle(0 at 50% 100%); } 99% { clip-path: circle(120% at 50% 100%); } to { clip-path: none; } }
+  @keyframes unfurl { from { opacity: 0; transform: translateY(16px) scale(0.3) rotate(-14deg); } }
+  @keyframes rise-sun { from { opacity: 0; transform: translateY(150px); } }
+}
+
+:global([data-lamp="on"]) .tree { --wood: #8d5a41; --wood-lit: #f0855a; }
+:global([data-lamp="on"]) .sun { background: radial-gradient(circle at 50% 38%, #e08a55, #a5552f); opacity: 0.2; box-shadow: 0 0 0 26px rgb(190 100 58 / 0.22), 0 0 0 58px rgb(190 100 58 / 0.12); }
+:global([data-lamp="on"]) .leaf { filter: brightness(0.84) saturate(0.94); }
+:global([data-lamp="on"]) .book i { filter: brightness(0.62) sepia(0.15); }
+
+@media (max-width: 760px) {
+  .tree { margin-top: 24px; }
+  .leaf { padding: 10px 14px 11px; }
+  .leaf strong { font-size: 16.5px; }
+  .book { height: 120px; }
+}

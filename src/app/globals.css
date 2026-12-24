@@ -238,11 +238,10 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .reader[data-text-size="2"] { --read: 23.5px; }
 .desk:focus { outline: none; }
 .desk { position: relative; width: 100%; max-width: calc(1120px + 2 * var(--edge)); margin-inline: auto; padding: 0 var(--edge); }
-.map-view { margin-top: 56px; }
-.map-view > .map { margin-top: 20px; }
 
 /* Contents */
 [data-phase="contents"] .desk, [data-phase="finish"] .desk { max-width: calc(860px + 2 * var(--edge)); padding-bottom: 120px; }
+[data-phase="contents"] .desk { max-width: calc(1080px + 2 * var(--edge)); }
 .opening { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(36px, 6vw, 76px); padding: clamp(28px, 6vh, 72px) 0 clamp(48px, 8vh, 84px); }
 .opening h1 { font: 300 clamp(40px, 4.200vw, 58px)/1.04 var(--book); letter-spacing: -0.03em; text-wrap: balance; }
 .opening h1:not(:lang(en)) { font-size: clamp(32px, 3.400vw, 44px); line-height: 1.4; }
@@ -274,7 +273,8 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .marks i[data-disputed="true"] { background: var(--level-0); box-shadow: inset 0 0 0 2px var(--pen); }
 .topic-ask { font-size: 15px; font-weight: 400; color: var(--ink-soft); }
 .topic-ask:hover { color: var(--ink); }
-.opening-end { display: grid; gap: 8px; margin-top: 30px; }
+.opening-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 26px; margin-top: clamp(90px, 10vw, 130px); padding-top: 18px; border-top: 1px solid var(--hair); }
+.opening-end > details[open] { flex-basis: 100%; }
 .opening-end > div { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .opening-end .link { font-size: 15px; font-weight: 400; }
 

@@ -95,6 +95,9 @@ const en = {
   resume: "Resume",
   notState: "That is not progress from this chapter.",
   mapLabel: "How the ideas connect",
+  treeLabel: "The ideas inside",
+  treeLinked: "Each idea grows out of the one below it. Press a leaf to read the line it comes from.",
+  treeHint: "Each colour is one part of the chapter. Press a leaf to read the line it comes from.",
   recallLabel: "Recall",
 
   talk: "Talk",
@@ -337,6 +340,9 @@ const hi: Words = {
   resume: "आगे बढ़ें",
   notState: "यह इस अध्याय की प्रगति नहीं है।",
   mapLabel: "विचार आपस में कैसे जुड़े हैं",
+  treeLabel: "इसके भीतर के विचार",
+  treeLinked: "हर विचार अपने नीचे वाले विचार से निकलता है। किसी पत्ती को दबाकर उसकी पंक्ति पढ़ें।",
+  treeHint: "हर रंग अध्याय का एक भाग है। किसी पत्ती को दबाकर उसकी पंक्ति पढ़ें।",
   recallLabel: "याद करके बताना",
 
   talk: "बोलें",
