@@ -18,6 +18,7 @@ export async function POST(req: Request) {
       book,
       window: body.window,
       topicId: body.topicId ?? null,
+      signal: req.signal,
     });
     return jsonOk(result);
   } catch (err) {

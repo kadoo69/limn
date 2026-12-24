@@ -64,6 +64,7 @@ export interface SynthesizeInput {
   /** Only for text that ships with the app. What a reader said, or wrote, is never kept. */
   cache?: boolean;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface SynthesizeResult {
@@ -86,7 +87,8 @@ export async function synthesizeSpeech(input: SynthesizeInput): Promise<Synthesi
   const same = onTheWay.get(key);
   if (same) return { ...(await same), trace: [] };
 
-  const asked = speak(input, speaker);
+  // Others may be waiting for the same line, and it is kept, so one reader leaving does not stop it.
+  const asked = speak({ ...input, signal: undefined }, speaker);
   onTheWay.set(key, asked);
   try {
     const { audioBase64, mime, trace } = await asked;
@@ -104,6 +106,7 @@ async function speak(input: SynthesizeInput, speaker: SarvamAI.TextToSpeechSpeak
       model: SARVAM_MODELS.tts,
       timeoutMs: DEFAULT_TIMEOUTS_MS.tts,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
     },
     (client) =>
       client.textToSpeech.convert({

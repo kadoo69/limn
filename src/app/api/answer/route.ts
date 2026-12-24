@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     // No product was asked this time, so the record of calls is empty.
     if (before) return jsonOk({ ...before, trace: [] });
     assertRateLimit(req, "answer");
-    const answer = await answerBack(listBooks(), body.text);
+    const answer = await answerBack(listBooks(), body.text, req.signal);
     if (SAYINGS.includes(key)) kept.set(key, answer);
     return jsonOk(answer);
   } catch (err) {

@@ -20,6 +20,7 @@ export async function POST(req: Request) {
       pages: body.pages,
       language: body.language,
       sourceType: body.sourceType,
+      signal: req.signal,
     });
     return jsonOk(result);
   } catch (err) {

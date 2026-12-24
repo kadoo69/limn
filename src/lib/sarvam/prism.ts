@@ -55,6 +55,7 @@ export interface ScoreTurnInput {
   candidateIds: string[];
   transcript: string;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface ScoreTurnResult {
@@ -225,6 +226,7 @@ export async function scoreTurn(input: ScoreTurnInput): Promise<ScoreTurnResult>
       model: SARVAM_MODELS.prism,
       timeoutMs: DEFAULT_TIMEOUTS_MS.prism,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
       inputTokens: prismTokens,
     },
     (client) => client.decisions.create(built.request),
@@ -301,6 +303,7 @@ export interface FollowInput {
   window: string;
   topicId?: string | null;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface FollowResult {
@@ -403,6 +406,7 @@ export async function follow(input: FollowInput): Promise<FollowResult> {
       model: SARVAM_MODELS.prism,
       timeoutMs: DEFAULT_TIMEOUTS_MS.follow,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
       inputTokens: prismTokens,
     },
     (client) => client.decisions.create(request),
@@ -439,6 +443,7 @@ export interface MatchPassageInput {
   quote: string;
   question: string;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export async function matchPassageNode(input: MatchPassageInput): Promise<{
@@ -501,6 +506,7 @@ export async function matchPassageNode(input: MatchPassageInput): Promise<{
       model: SARVAM_MODELS.prism,
       timeoutMs: DEFAULT_TIMEOUTS_MS.prism,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
       inputTokens: prismTokens,
     },
     (client) => client.decisions.create(request),

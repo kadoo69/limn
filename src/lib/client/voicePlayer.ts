@@ -21,6 +21,8 @@ export class VoicePlayer {
   private held = false;
   private audio: HTMLAudioElement | null = null;
   private clips = new Map<string, Promise<string | null>>();
+  /** Clips asked for and not here yet. */
+  private coming = new Map<string, AbortController>();
   private finish: (() => void) | null = null;
   private failed: (() => void) | null = null;
   private speaking: Promise<void> = Promise.resolve();
@@ -46,12 +48,16 @@ export class VoicePlayer {
     const key = `${lang}|${voice ?? ""}|${text}`;
     const known = this.clips.get(key);
     if (known) return known;
-    const clip = api.speak({ text, lang, voice }).then(
+    const stopper = new AbortController();
+    this.coming.set(key, stopper);
+    const clip = api.speak({ text, lang, voice }, stopper.signal).then(
       (r) => {
+        this.arrived(key, stopper);
         this.onTrace(r.trace);
         return `data:${r.mime};base64,${r.audioBase64}`;
       },
       () => {
+        this.arrived(key, stopper);
         if (this.clips.get(key) === clip) this.clips.delete(key);
         return null;
       },
@@ -59,6 +65,19 @@ export class VoicePlayer {
     this.clips.set(key, clip);
     if (this.clips.size > 24) this.clips.delete(this.clips.keys().next().value as string);
     return clip;
+  }
+
+  private arrived(key: string, stopper: AbortController) {
+    if (this.coming.get(key) === stopper) this.coming.delete(key);
+  }
+
+  /** Nobody will hear the clips still on their way, so Bulbul need not make them. */
+  forgetComing() {
+    for (const [key, stopper] of this.coming) {
+      this.clips.delete(key);
+      stopper.abort();
+    }
+    this.coming.clear();
   }
 
   say(text: string, preferred: Lang): Spoken {
