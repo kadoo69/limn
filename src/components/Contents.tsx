@@ -6,6 +6,7 @@ import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph, SessionState, Topic } from "@/lib/types";
 import { ClosedBook } from "./ClosedBook";
 import { partOfNode } from "@/lib/client/sittings";
+import { tryKnown } from "@/lib/client/tryKnown";
 import { KnowThis } from "./KnowThis";
 import { Leaves } from "./Leaves";
 import { PasteState } from "./PasteState";
@@ -41,7 +42,7 @@ export function Contents({ book, reader, state }: Props) {
         </div>
       </header>
       <Leaves book={book} reader={reader} state={state} />
-      <KnowThis reader={reader} state={state} />
+      <KnowThis reader={reader} state={state} example={tryKnown(book.id)} />
       <Parts book={book} reader={reader} state={state} next={next?.topic.id ?? null} />
       <footer className="opening-end">
         <div>
