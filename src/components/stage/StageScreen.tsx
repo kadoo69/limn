@@ -246,7 +246,7 @@ export function StageScreen({ scene, sourceId }: Props) {
             {sourceId && <Link className="link" href={`/read/${sourceId}`}>{say.source}</Link>}
             <Link className="link" href="/">{say.home}</Link>
           </div>
-          <p className={s.note}>{scene.sourceNote}</p>
+          <p className={s.note}>{scene.sourceNote} {say.madeVoices}</p>
         </section>
       )}
       {/* After the words, so it can see where they are. It lies under them. */}
