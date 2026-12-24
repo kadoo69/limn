@@ -6,6 +6,7 @@ import { plain } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
+import { CutEdge } from "./PaperScene";
 import { CloseIcon, PauseIcon, PlayIcon, StepIcon } from "./icons";
 
 /** What the reader hears on the way down, one key line at a time, with where they are and how to steer. */
@@ -48,6 +49,7 @@ export function Dive({ book, reader, state }: { book: BookGraph; reader: Reader;
   const next = reader.partAfter();
   return (
     <section className="dive" data-over={dive.over} data-held={dive.held} aria-label={t.dive} data-keep-pen>
+      <CutEdge />
       {dive.over ? (
         <div className="dive-words" key="over">
           <p className="dive-say" role="status"><span>{t.diveOver}</span></p>
