@@ -1,18 +1,17 @@
 "use client";
 
+import { useCallback, useRef, useState } from "react";
 import { plain } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
+import { CutEdge } from "./CutEdge";
 import { Dive } from "./Dive";
+import { DiveIcon, MoreIcon, PlayIcon } from "./icons";
+import { MoreWays } from "./MoreWays";
 import { SkipAhead } from "./SkipAhead";
-import { DiveIcon, PlayIcon } from "./icons";
-import { CutEdge, PaperScene } from "./PaperScene";
 
-/** More names than this would crowd the page. */
-const FEW = 6;
-
-/** The page on the left: the chapter's picture, the name of the part, and the ways into it. It stays while the text moves. */
+/** The page on the left. It is cut open on the place the book is about, and under the opening stand the part, its title and one thing to do. */
 export function Facing({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
   const t = state.words;
   const { parts } = reader;
@@ -21,32 +20,31 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
   // On a phone this page stands right above the text, where a name printed twice would show.
   const repeated = part !== null && part.blocks.slice(0, 3).some((b) => b.kind === "heading" && plain(b.rows[0][0].sentences[0]) === plain(part.topic.title));
   const away = state.dive !== null || state.skip !== null;
-  // How far into the picture the reader is. Each line of the dive goes one step further.
-  const deep = state.dive ? (state.dive.over ? 1 : 0.4 + (0.6 * state.dive.at) / state.dive.stops.length) : state.skip ? (state.skip.over ? 0.2 : 0.5) : 0;
+  const [asked, setAsked] = useState(false);
+  const more = asked && !away;
+  const way = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
+    setAsked(false);
+    way.current?.focus({ preventScroll: true });
+  }, []);
+  const deep = reader.stopsHere().length > 0;
   return (
     <header className="facing">
-      <div className="facing-in" data-diving={away}>
-        <PaperScene bookId={book.id} deep={deep} />
-        <div className="facing-rest" inert={away}>
+      <div className="facing-in" data-diving={away} data-more={more}>
+        <div className="facing-hole" aria-hidden="true" />
+        <div className="facing-rest" inert={away || more}>
           <CutEdge />
           <div className="page-head">
             <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : book.author}</p>
             <h1 lang={book.language} data-repeated={repeated}>{part ? part.topic.title : book.title}</h1>
-            {!state.aloud && reader.stopsHere().length > 0 && <button type="button" className="facing-dive" onClick={() => void reader.dive()}><DiveIcon />{t.dive}</button>}
-            <div className="facing-ways">
-              {!state.aloud && state.live && <button type="button" className="link facing-read" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
-              <button type="button" className="link facing-bored" onClick={() => void reader.skipAhead()}>{t.bored}</button>
-            </div>
-            {state.live && <p className="quiet facing-hint">{t.tapHint}</p>}
           </div>
-          {part && parts.length > 1 && parts.length <= FEW && (
-            <ol className="facing-parts" aria-label={t.parts}>
-              {parts.map(({ topic }) => (
-                <li key={topic.id}><button type="button" lang={book.language} aria-current={topic.id === state.part ? "page" : undefined} onClick={() => topic.id !== state.part && reader.read(topic.id)}>{topic.title}</button></li>
-              ))}
-            </ol>
-          )}
+          <div className="facing-ways">
+            {!state.aloud && deep && <button type="button" className="facing-dive" onClick={() => void reader.dive()}><DiveIcon />{t.dive}</button>}
+            {!state.aloud && !deep && state.live && <button type="button" className="facing-dive" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
+            <button type="button" ref={way} className="facing-more" aria-expanded={more} aria-label={t.more} title={t.more} onClick={() => setAsked(!more)}><MoreIcon /></button>
+          </div>
         </div>
+        {more && <MoreWays book={book} reader={reader} state={state} close={close} />}
         <Dive book={book} reader={reader} state={state} />
         <SkipAhead book={book} reader={reader} state={state} />
       </div>

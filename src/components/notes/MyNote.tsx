@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, type FormEvent, type RefObject } fr
 import { langOfText } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
+import { springs } from "@/lib/client/springs";
 import { MOST, opening, TINTS, type Pad, type Sticky } from "@/lib/client/stickies";
 import { hand } from "../home/hand";
 import { MicIcon } from "../icons";
@@ -36,8 +37,7 @@ export function MyNote({ sticky, pad, reader, state, away }: Props) {
     from.current = null;
     if (!el || !start || isStill()) return;
     const box = el.getBoundingClientRect();
-    const spring = { type: "spring", visualDuration: 0.5, bounce: 0.14 } as const;
-    animate(el, { x: [start.x - box.left, 0], y: [start.y - box.top, 0], scale: [0.5, 1] }, spring);
+    animate(el, { x: [start.x - box.left, 0], y: [start.y - box.top, 0], scale: [0.5, 1] }, springs.sheet);
     animate(el, { opacity: [0, 1] }, { duration: 0.16 });
   }, []);
 
