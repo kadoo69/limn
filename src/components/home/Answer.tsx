@@ -11,6 +11,7 @@ import s from "./Answer.module.css";
 import { Asking, MAX_BELIEF, WORD_MS, type AskState, type Reply } from "./asking";
 import { nameOf } from "./bindings";
 import { callOut } from "./called";
+import { Desk } from "./Desk";
 import { excerpt } from "./excerpt";
 import { hand } from "./hand";
 import { Ink } from "./ink";
@@ -26,7 +27,7 @@ const SAYINGS = [
 const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
 const langOf = (text: string) => langOfText(text, "en-IN").slice(0, 2);
 
-/** Home's first screen: a page you write on, and a book that answers on the same page. */
+/** Home's first screen: an open pop-up book. You write on its upright page, and the writer who answers stands up at the desk beside your words. */
 export function Answer() {
   const [asking] = useState(() => new Asking());
   const state = useSyncExternalStore(asking.subscribe, asking.getState, asking.getServerState);
@@ -65,14 +66,15 @@ export function Answer() {
 
   return (
     <section className={`${s.scene} ${hand}`} aria-label="Ask the shelf">
-      <div className={s.board}>
-        <div className={s.page} ref={page}>
-          <canvas ref={canvas} className={s.ink} aria-hidden="true" />
-          {phase === "answered" ? <Answered key={at} rise={rise} asking={asking} state={state} reply={replies[at]} />
-            : phase === "silent" ? <Silent asking={asking} text={state.text} />
-              : <Ask asking={asking} state={state} written={written} />}
-          <p className={s.folio}>Built on Sarvam</p>
-        </div>
+      <div className={s.book} ref={page}>
+        <span className={s.upright} aria-hidden="true" />
+        <span className={s.flat} aria-hidden="true"><i /></span>
+        <Desk className={s.room} writer={phase === "answered" ? replies[at].line.bookId : null} lit={phase === "sent" || phase === "answered"} />
+        <canvas ref={canvas} className={s.ink} aria-hidden="true" />
+        {phase === "answered" ? <Answered key={at} rise={rise} asking={asking} state={state} reply={replies[at]} />
+          : phase === "silent" ? <Silent asking={asking} text={state.text} />
+            : <Ask asking={asking} state={state} written={written} />}
+        <p className={s.folio}>Built on Sarvam</p>
       </div>
     </section>
   );
@@ -110,42 +112,45 @@ function Ask({ asking, state, written }: { asking: Asking; state: AskState; writ
         void asking.send();
       }}
     >
-      <div className={s.lead}>
-        <h1>Tell it something <em>you believe.</em></h1>
-        <p>A writer on this shelf will answer you, in the exact words of their book.</p>
+      <div className={s.words}>
+        <div className={s.lead}>
+          <h1>Tell it something <em>you believe.</em></h1>
+          <p>A writer on this shelf will answer you, in the exact words of their book.</p>
+        </div>
+        <div className={s.field}>
+          <p ref={written} className={s.written} lang={langOf(text)} data-penned={penned} aria-hidden="true">
+            {text.split(/(\s+)/).map((word, i) => (/\S/.test(word) ? <span key={i} style={{ "--i": `${(i / 2) * WORD_MS}ms` } as CSSProperties}>{word}</span> : word))}
+            {/* The field ends one line lower after a break, and so must its double. */}
+            {text.endsWith("\n") && <br />}
+          </p>
+          <textarea
+            ref={field} rows={1} maxLength={MAX_BELIEF} value={text} readOnly={listening || busy} spellCheck={false}
+            aria-label="Something you believe" placeholder={listening ? "" : "Write it here"} lang={langOf(text)}
+            onChange={(e) => asking.type(e.target.value)} onKeyDown={keyed}
+          />
+        </div>
+        <div className={s.tools} inert={sent}>
+          <button type="button" className="talk" disabled={busy || live === false} data-listening={listening} onClick={() => (listening ? asking.stopListening() : void asking.listen())}>
+            <span className="lamp" aria-hidden="true"><i ref={lamp} /><b /></span>
+            <span className="talk-word">{listening ? "Done" : "Say it"}</span>
+          </button>
+          <label className={s.lang}><span className="unseen">I will speak</span>
+            <select value={lang} disabled={listening || busy} onChange={(e) => asking.setLang(e.target.value as SpeechLang)}>
+              {SPEECH_LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+            </select>
+          </label>
+          {text.trim() !== "" && !listening && phase !== "hearing" && <button type="submit" className={`press ${s.send}`}>See who answers</button>}
+        </div>
+        <p className={s.notice} role="status">{listening ? "Listening. Stop for a moment when you are done." : phase === "hearing" ? "Writing down what you said" : notice}</p>
+        {/* Only a slow answer needs a word. */}
+        {sent && <p className={s.looking} role="status">Looking along the shelf</p>}
       </div>
-      <div className={s.field}>
-        <p ref={written} className={s.written} lang={langOf(text)} data-penned={penned} aria-hidden="true">
-          {text.split(/(\s+)/).map((word, i) => (/\S/.test(word) ? <span key={i} style={{ "--i": `${(i / 2) * WORD_MS}ms` } as CSSProperties}>{word}</span> : word))}
-          {/* The field ends one line lower after a break, and so must its double. */}
-          {text.endsWith("\n") && <br />}
-        </p>
-        <textarea
-          ref={field} rows={1} maxLength={MAX_BELIEF} value={text} readOnly={listening || busy} spellCheck={false}
-          aria-label="Something you believe" placeholder={listening ? "" : "Write it here"} lang={langOf(text)}
-          onChange={(e) => asking.type(e.target.value)} onKeyDown={keyed}
-        />
-      </div>
-      <div className={s.tools} inert={sent}>
-        <button type="button" className="talk" disabled={busy || live === false} data-listening={listening} onClick={() => (listening ? asking.stopListening() : void asking.listen())}>
-          <span className="lamp" aria-hidden="true"><i ref={lamp} /><b /></span>
-          <span className="talk-word">{listening ? "Done" : "Say it"}</span>
-        </button>
-        <label className={s.lang}><span className="unseen">I will speak</span>
-          <select value={lang} disabled={listening || busy} onChange={(e) => asking.setLang(e.target.value as SpeechLang)}>
-            {SPEECH_LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-          </select>
-        </label>
-        {text.trim() !== "" && !listening && phase !== "hearing" && <button type="submit" className={`press ${s.send}`}>See who answers</button>}
-      </div>
-      <p className={s.notice} role="status">{listening ? "Listening. Stop for a moment when you are done." : phase === "hearing" ? "Writing down what you said" : notice}</p>
       <aside className={s.margin} aria-labelledby="sayings" inert={sent}>
         <p id="sayings">Or take one that people say</p>
         <ul>
           {SAYINGS.map((said) => <li key={said}><button type="button" lang={langOf(said)} disabled={busy || listening} onClick={() => void asking.send(said)}>{said}</button></li>)}
         </ul>
       </aside>
-      {sent && <p className={s.looking} role="status">Looking along the shelf</p>}
     </form>
   );
 }
@@ -171,7 +176,7 @@ function Answered({ rise, asking, state, reply: { kind, line } }: { rise: (line:
 
   return (
     <article className={s.answer}>
-      <div className={s.reply}>
+      <div className={`${s.words} ${s.reply}`}>
         <p className={s.yours}><span className="unseen">You said: </span><span lang={langOf(text)}>{text}</span></p>
         <h1 ref={heading} tabIndex={-1}><strong>{nameOf(line)} {sides(kind)}</strong>{line.year && `, ${line.year}`}, page {line.page}</h1>
         <blockquote><p ref={passage} className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(excerpt(line.passage))}”</p></blockquote>
@@ -187,7 +192,7 @@ function Answered({ rise, asking, state, reply: { kind, line } }: { rise: (line:
       {others.length > 0 && (
         <aside className={s.margin} aria-label="Other books that speak to this">
           <ul>
-            {others.map((other) => <li key={other.i}><button type="button" className={s.other} onClick={() => asking.show(other.i)}>{nameOf(other.line)} {sides(other.kind)} with you</button></li>)}
+            {others.map((other) => <li key={other.i}><button type="button" className={s.other} onClick={() => asking.show(other.i)}><span>{nameOf(other.line)} {sides(other.kind)} with you</span></button></li>)}
           </ul>
         </aside>
       )}
@@ -200,7 +205,7 @@ function Silent({ asking, text }: { asking: Asking; text: string }) {
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
     <article className={s.answer}>
-      <div className={s.reply}>
+      <div className={`${s.words} ${s.reply}`}>
         <p className={s.yours}><span className="unseen">You said: </span><span lang={langOf(text)}>{text}</span></p>
         <h1 ref={heading} tabIndex={-1} className={s.silent}>No book on this shelf speaks to that yet. Try something about work, habit, freedom, time or money.</h1>
         <div className={s.actions}>
