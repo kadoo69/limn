@@ -6,6 +6,23 @@ The track asks for "something that helps people read more and remember it". The 
 
 It is a memory palace built from the book's own argument. It must be useful to one person on their own before friends make it better.
 
+## Reading comes first
+- The Citadel never shows while someone is reading. No lamp, count or picture of it stands on the reading page.
+- At the end of a part the main button is still "Read the next part". Putting an idea in its room is offered once, quietly, below it, and takes under 20 seconds or is passed over at no cost.
+- The only way to make the place grow is to read. Every room leads back to its line on the page in one tap.
+- Home keeps its first screen, the books and the stories as they are. The palace is one quiet way in, not a new front door.
+- If a reader spends longer in the palace than in the book, we have built the wrong thing.
+
+## The palace of books
+- All the citadels stand in one long paper landscape, a palace of everything you have read. Each book has its own building, made from the same kit of parts, so Seneca, Smith and Premchand can be told apart by outline alone.
+- A book you have not read is not a locked prize. It is only open ground, with room left for it.
+
+## Speed
+- Scrolling and every movement hold 60 frames a second on a laptop, and stay smooth with the processor slowed four times.
+- No task blocks the page for more than 100 ms. Nothing jumps as it loads.
+- Shadows on anything that moves are drawn shapes, never live filters, which are slow in Safari.
+- Only the building in view is alive. The rest are still pictures.
+
 ## What is real about it
 - The method of loci works for recall: a 2021 meta-analysis of 13 randomised trials found a medium effect (Twomey and Kroneisen, g = 0.65). Most of that work is about lists of items, not arguments in books, so we make no promise about understanding until we have tested it.
 - A place seen for the first time on a screen can serve as well as a familiar one (Legge and others, 2012).
