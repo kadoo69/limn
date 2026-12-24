@@ -63,6 +63,8 @@ export function keepBook(book: BookGraph, cover?: number[][]): BookGraph | null 
 export function dropBook(id: string) {
   drop(BOOK + id);
   drop(SESSION + id);
+  drop(`limn:notes:${id}`);
+  drop(`limn:guesses:${id}`);
   put(SHELF, JSON.stringify(readShelf().filter((entry) => entry.id !== id)));
   shelfChanged();
 }

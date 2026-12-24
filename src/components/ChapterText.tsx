@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { guessesIn, writerOf } from "@/lib/client/guesses";
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { pullOf } from "@/lib/client/readOn";
+import { holds } from "@/lib/client/stickies";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { NextPart } from "./NextPart";
+import { GuessNote } from "./notes/GuessNote";
+import { MyNote } from "./notes/MyNote";
+import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
 import { StillThink } from "./StillThink";
@@ -71,6 +76,18 @@ export function ChapterText({ book, reader, state }: Props) {
   }, [book, blocks, state.belief, state.known]);
   const listening = state.aloud === "reading" || state.aloud === "waiting";
 
+  const guesses = useMemo(() => (part ? [part] : parts).flatMap((p) => guessesIn(book, p)), [book, part, parts]);
+  const { pad, stickies } = state;
+  const written = pad?.fresh ? [...stickies, pad] : stickies;
+  // While the book is being read to someone, or dived into, the notes step back.
+  const away = state.dive !== null || (state.skip !== null && !state.skip.over) || listening;
+  const text = useRef<HTMLDivElement | null>(null);
+  const placeText = useCallback((el: HTMLDivElement | null) => {
+    text.current = el;
+    reader.placeChapter(el);
+  }, [reader]);
+  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id)].join());
+
   const pick = (cell: string, words: string) => {
     reader.stopAloud();
     reader.stopDive();
@@ -121,8 +138,16 @@ export function ChapterText({ book, reader, state }: Props) {
   const noteAfter = (block: LaidBlock) => {
     const { note } = state;
     const mine = note && block.rows.flat().find((c) => c.key === note.paragraph);
-    return mine && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={mine.sentences.join("")} />;
+    return (
+      <>
+        {written.filter((n) => holds(block, n.at)).map((n) => <MyNote key={n.id} sticky={n} pad={pad?.id === n.id ? pad : null} reader={reader} state={state} away={away} />)}
+        {mine && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={mine.sentences.join("")} />}
+      </>
+    );
   };
+
+  const guessBefore = (block: LaidBlock) =>
+    guesses.filter((g) => g.block === block.key).map((g) => <GuessNote key={g.nodeId} guess={g} who={writerOf(book)} reader={reader} state={state} away={away} />);
 
   // On a narrow screen there is no margin, so what the reader said stands above the paragraph.
   const noteBefore = (block: LaidBlock) => {
@@ -140,7 +165,7 @@ export function ChapterText({ book, reader, state }: Props) {
   const stayed = <button type="button" className="link" title={t.sayWhatStayedNote} onClick={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())}>{t.sayWhatStayed}</button>;
   return (
     <article className="page" data-page data-initial={initial}>
-      <div className="chapter-text" lang={book.language} data-focus-root ref={(el) => reader.placeChapter(el)} onClick={clicked} onKeyDown={pressed}>
+      <div className="chapter-text" lang={book.language} data-focus-root ref={placeText} onClick={clicked} onKeyDown={pressed}>
         {pages.map(({ page, blocks: own }) => (
           <section
             key={page} aria-label={t.pageLong(page)} data-page-number={page}
@@ -150,8 +175,10 @@ export function ChapterText({ book, reader, state }: Props) {
               return () => void reader.pages.delete(page);
             }}
           >
+            {/* Before the page number, so the paragraph under it still opens with its large letter. */}
+            {guessBefore(own[0])}
             {(pages.length > 1 || page !== first?.page || part) && <p className="page-number" aria-hidden="true">{page}</p>}
-            <PageBlocks blocks={own} cell={cell} before={noteBefore} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
+            <PageBlocks blocks={own} cell={cell} before={(b) => <>{b !== own[0] && guessBefore(b)}{noteBefore(b)}</>} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
           </section>
         ))}
       </div>

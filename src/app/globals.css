@@ -221,6 +221,9 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 .open-book::before, .open-book::after { transition: opacity 560ms var(--soft); }
 [data-book-opening] .open-book { background-color: transparent !important; box-shadow: none !important; }
 [data-book-opening] .open-book .facing, [data-book-opening] .open-book::before, [data-book-opening] .open-book::after { opacity: 0 !important; transition: none; }
+/* A note laid above the first line of a page does not take the page number with it, and one near the edge never widens the window. */
+@media (min-width: 901px) { [data-notes="between"] [data-slip] ~ .page-number { top: auto; margin-top: 0.24em; } }
+.reader[data-phase="reading"] { overflow-x: clip; }
 /* Past the end of the page the window shows the same paper, never white. */
 :root:not([data-lamp="on"]):has(.reader) { background: #faf4ea; }
 :root:not([data-lamp="on"]):has(.reader[data-phase="reading"]) { background: #efe3d1; }
