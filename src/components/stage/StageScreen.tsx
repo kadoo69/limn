@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Morning } from "@/components/Morning";
 import { Wordmark } from "@/components/Wordmark";
 import { CloseIcon, SoundIcon } from "@/components/icons";
 import { Play, type PlayView } from "@/lib/client/stage/play";
@@ -151,8 +152,8 @@ export function StageScreen({ scene, sourceId }: Props) {
   const index = view?.index ?? 0;
   const state = useMemo(() => {
     const now = stateAt(def, cues, phase === "choose" ? 0 : index);
-    // The book closes in the light it opened in, so the last page is easy to read.
-    return phase === "end" ? { ...now, mood: stateAt(def, cues, 0).mood } : now;
+    // The book closes in plain daylight, so the last page is easy to read.
+    return phase === "end" ? { ...now, mood: "day" as const } : now;
   }, [def, cues, phase, index]);
   const who = scene.lines[index].who;
   const speaker = playing && !view.paused ? (who === "narrator" ? null : who) : hint;
@@ -227,6 +228,7 @@ export function StageScreen({ scene, sourceId }: Props) {
         </section>
       )}
 
+      {phase === "end" && <Morning />}
       {phase === "end" && (
         <section className={s.foot} data-choose aria-labelledby="scene-title">
           <h1 id="scene-title" lang={lang}>{scene.title} <small>{scene.author}</small></h1>

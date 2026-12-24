@@ -157,4 +157,4 @@ export const woodFront = (): Piece[] => [
   { cut: [...times(4, (i) => sprig(-88 + i * 1.4, 1, 17, 48 + i * 26, 5, 3)), ...times(3, (i) => sprig(88, 1, 15, 60 + i * 30, 5, 3))].flat(), tint: ["l3", "l4", 0.5] },
   ...mushroom(-64, 0.9, "pen"), ...mushroom(-55, 0.54, "light"), ...mushroom(72, 0.7, "pen"),
 ];
-export const emblemHat = (): Piece[] => [{ cut: [size(pen("-19,0/ -10,-3.4 10,-3.4 19,0/ 12,2 10.6,2.4/ 14,24/ 0,26.4 -14,24/ -10.6,2.4/ -12,2"), 1.2)], holes: [turn(box(2, 5, 11, 17), -8, 6, 10)], tint: "l1" }];
+export const emblemHat = (): Piece[] => [{ cut: [size(pen("-19,0/ -10,-3.4 10,-3.4 19,0/ 12,2 10.6,2.4/ 14,24/ 0,26.4 -14,24/ -10.6,2.4/ -12,2"), 1.1)].map((l) => move(l, 0, -18)), holes: [turn(box(2, -14, 10, -3), -8, 6, -8)], tint: "l1" }];

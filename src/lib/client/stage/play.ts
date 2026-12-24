@@ -56,6 +56,8 @@ export class Play {
   private capture: VoiceCapture | null = null;
   private pump = 0;
   private wake: (() => void) | null = null;
+  /** The line is done and the next one is on its way. A second tap must not start that breath again. */
+  private passing = false;
 
   constructor(private readonly scene: Scene, private readonly events: PlayEvents) {}
 
@@ -104,13 +106,13 @@ export class Play {
 
   /** The tap that always works: the line counts as said. */
   said() {
-    if (this.view.turn !== "yours" || this.view.paused) return;
+    if (this.view.turn !== "yours" || this.view.paused || this.passing) return;
     void this.next(this.run);
   }
 
   /** For anyone who cannot or would rather not talk: the character's own voice says the line. */
   sayForMe() {
-    if (this.view.turn !== "yours" || this.view.paused) return;
+    if (this.view.turn !== "yours" || this.view.paused || this.passing) return;
     const run = ++this.run;
     this.halt();
     this.set({ turn: "voice", again: false });
@@ -156,6 +158,7 @@ export class Play {
   private async go(index: number) {
     const run = ++this.run;
     this.halt();
+    this.passing = false;
     const line = this.scene.lines[index];
     const yours = this.mine.has(line.who);
     this.set({ index, turn: yours ? "yours" : "voice", again: false });
@@ -170,6 +173,7 @@ export class Play {
   private async next(run: number) {
     if (run !== this.run) return;
     this.run++;
+    this.passing = true;
     const mine = this.run;
     if (this.view.turn === "yours") this.events.onSpoken(1);
     this.halt();

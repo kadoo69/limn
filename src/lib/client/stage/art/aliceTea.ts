@@ -24,9 +24,9 @@ export const ALICE_TEA: StageDef = {
       ],
     },
     {
-      layers: [{ pieces: duskSky(), z: -44 }, { pieces: farWood(), z: -36 }, { pieces: nearWood(), z: -24 }, { pieces: place(doorTree(), 38, 0, 0.96), z: -12 }, { pieces: woodFront(), z: 40 }],
+      layers: [{ pieces: duskSky(), z: -44 }, { pieces: place(farWood(), 0, 0, 0.92), z: -36 }, { pieces: place(nearWood(), 0, 0, 0.92), z: -24 }, { pieces: place(doorTree(), 38, 0, 0.9), z: -12 }, { pieces: woodFront(), z: 40 }],
       stands: [
-        { id: "door", pieces: door(), x: 38, z: -8, scale: 0.96 },
+        { id: "door", pieces: door(), x: 38, z: -8, scale: 0.9 },
         { id: "alice-walks", role: "alice", pieces: place(alice(), -50, 0), x: -18, z: 14, scale: 0.56, arm: { at: [-5, 58], swing: 40 } },
       ],
     },

@@ -1,5 +1,6 @@
 /* A warm room around one book. The canvas fills it, and the words stand on the table in front. */
-.stage { position: relative; height: 100dvh; min-height: 560px; overflow: hidden; isolation: isolate; background: var(--haze); }
+/* --cream and --day are the paper and the table of the reading page. */
+.stage { --cream: #fcf6ec; --day: #f4ebde; --ink-soft: #6d5f53; position: relative; height: 100dvh; min-height: 560px; overflow: hidden; isolation: isolate; background: var(--haze); }
 .stage:focus { outline: none; }
 
 /* The light of the day behind the book. One sheet for each, so a change is a slow cross-fade. */
@@ -8,7 +9,7 @@
 .room i { opacity: 0; transition: opacity 1.8s var(--soft); }
 .room i[data-on="true"] { opacity: 1; }
 .room [data-mood="dawn"] { background: linear-gradient(transparent 56%, var(--haze) 88%), radial-gradient(74% 74% at 54% 34%, color-mix(in srgb, var(--glow-mid) 88%, var(--haze)), color-mix(in srgb, var(--glow-mid) 50%, var(--haze)) 54%, color-mix(in srgb, var(--level-2) 60%, var(--haze))); }
-.room [data-mood="day"] { background: linear-gradient(transparent 56%, var(--haze) 88%), radial-gradient(76% 76% at 50% 32%, var(--haze), var(--level-1) 46%, var(--level-2)); }
+.room [data-mood="day"] { background: linear-gradient(transparent 56%, var(--day) 88%), radial-gradient(80% 80% at 50% 30%, var(--cream), var(--day) 48%, color-mix(in srgb, var(--level-2) 60%, var(--day))); }
 .room [data-mood="gold"] { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--level-1) 70%, var(--glow-mid)) 92%), radial-gradient(70% 74% at 50% 34%, var(--glow-mid), color-mix(in srgb, var(--level-3) 32%, var(--glow-mid)) 60%, color-mix(in srgb, var(--level-3) 76%, var(--level-2))); }
 .room [data-mood="hearth"] { background: linear-gradient(transparent 58%, var(--level-2) 94%), radial-gradient(46% 56% at 50% 42%, color-mix(in srgb, var(--glow-core) 74%, var(--glow-mid)), color-mix(in srgb, var(--level-3) 60%, var(--glow-core)) 42%, color-mix(in srgb, var(--level-4) 82%, var(--level-3)) 92%, var(--level-4)); }
 .room [data-mood="dusk"] { background: linear-gradient(transparent 58%, var(--level-1) 92%), radial-gradient(60% 66% at 50% 36%, color-mix(in srgb, var(--glow-mid) 80%, var(--level-2)), var(--level-3) 62%, color-mix(in srgb, var(--level-4) 40%, var(--level-3))); }
@@ -29,7 +30,7 @@
 .foot[data-choose] h1:not(:lang(en)) { font-size: clamp(32px, 2.900vw, 42px); line-height: 1.3; letter-spacing: 0; }
 .foot h1 small { margin-left: 0.4em; font: italic 400 19px/1.3 var(--book); letter-spacing: 0; color: var(--ink-soft); }
 .foot h1:not(:lang(en)) small { font-style: normal; }
-.pick { margin-top: 4px; font: 400 18px/1.5 var(--ui); color: color-mix(in srgb, var(--ink) 80%, transparent); }
+.pick { margin-top: 4px; font: 400 18px/1.5 var(--ui); color: color-mix(in srgb, var(--ink) 86%, transparent); }
 .roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 18px; }
 .roles li { display: grid; }
 .roles button { display: grid; align-content: center; gap: 4px; width: 232px; min-height: 86px; padding: 12px 18px 13px; border-radius: 12px; text-align: left; background: color-mix(in srgb, var(--sheet) 90%, var(--glow-mid)); box-shadow: var(--near); transition: transform 380ms var(--soft), box-shadow 380ms var(--soft), background 240ms; }
@@ -38,7 +39,7 @@
 .roles b { font: 400 22px/1.2 var(--book); letter-spacing: -0.014em; }
 .roles small { font: 400 15px/1.35 var(--ui); color: var(--ink-soft); }
 .share { margin-top: 6px; }
-.note { max-width: 46em; font: 400 15px/1.5 var(--ui); color: color-mix(in srgb, var(--ink) 74%, transparent); }
+.note { max-width: 46em; font: 400 15px/1.5 var(--ui); color: color-mix(in srgb, var(--ink) 80%, transparent); }
 .after { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 28px; margin: 18px 0 14px; }
 
 .parts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 30px; margin: 20px 0 6px; }
@@ -90,7 +91,7 @@ section.foot { justify-content: center; }
 
 @media (max-width: 760px) {
   .tools { gap: 0; }
-  .foot { height: 44%; padding-inline: 18px; }
+  .foot { height: 49%; padding-inline: 18px; }
   .foot[data-choose] { height: auto; min-height: 44%; }
   .foot[data-choose] h1, .foot[data-choose] h1:not(:lang(en)) { font-size: 32px; }
   .pick { font-size: 17px; line-height: 1.4; }
@@ -100,7 +101,18 @@ section.foot { justify-content: center; }
   .around { font-size: 18px; }
   .line, .line:not(:lang(en)) { font-size: 25px; line-height: 1.45; }
   .line[data-long="true"], .line[data-long="true"]:not(:lang(en)) { font-size: 20px; }
-  .flat { inset-block-end: 44%; height: calc(56% - var(--bar)); padding: 0; }
+  .flat { inset-block-end: 50%; height: calc(50% - var(--bar)); padding: 0; }
+}
+/* A small laptop: the parts sit closer, so the title keeps clear of the book. */
+@media (min-width: 761px) and (max-height: 800px) {
+  .foot[data-choose] h1, .foot[data-choose] h1:not(:lang(en)) { font-size: 30px; line-height: 1.25; }
+  .pick { margin-top: 0; font-size: 17px; }
+  .roles { margin-top: 12px; }
+  .roles button { min-height: 74px; padding-block: 8px 9px; }
+  .roles b { font-size: 20px; }
+  .share { margin-top: 0; }
+  /* The buttons need the room while it is the reader's turn. */
+  .now[data-yours="true"] + .around { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   @keyframes step { from { opacity: 0; } }
