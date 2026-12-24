@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { LampButton } from "@/components/LampButton";
 import { Morning } from "@/components/Morning";
 import { Wordmark } from "@/components/Wordmark";
 import { CloseIcon, SoundIcon } from "@/components/icons";
@@ -10,7 +11,9 @@ import { STAGES } from "@/lib/client/stage/stages";
 import { stateAt, type Mood } from "@/lib/client/stage/stageTypes";
 import { say } from "@/lib/client/stage/words";
 import type { World } from "@/lib/client/stage/world";
+import { wordsFor } from "@/lib/client/words";
 import type { Scene } from "@/lib/types";
+import { Evening } from "./Evening";
 import { FlatStage } from "./FlatStage";
 import { BackIcon, PartsIcon, PauseIcon } from "./icons";
 import { Lines } from "./Lines";
@@ -25,6 +28,8 @@ const SHUT_MS = 800;
 const SLIP_MS = 900;
 const MOODS: Mood[] = ["dawn", "day", "gold", "hearth", "dusk"];
 
+/** The lamp says here what it says beside a book. */
+const { lampOn, lampOff } = wordsFor("en-IN");
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const watchReduced = (tell: () => void) => {
@@ -169,15 +174,18 @@ export function StageScreen({ scene, sourceId }: Props) {
 
       <header className={s.top}>
         <Wordmark />
-        {playing && (
-          <div className={s.tools} role="group" aria-label={say.controls}>
-            <button type="button" aria-label={say.back} title={say.back} disabled={index === 0} onClick={() => play.current?.back()}><BackIcon /></button>
-            <button type="button" aria-label={view.paused ? say.resume : say.pause} title={view.paused ? say.resume : say.pause} onClick={() => play.current?.pause(!view.paused)}><PauseIcon paused={view.paused} /></button>
-            <button type="button" aria-label={view.muted ? say.unmute : say.mute} title={view.muted ? say.unmute : say.mute} onClick={() => play.current?.mute(!view.muted)}><SoundIcon off={view.muted} /></button>
-            <button type="button" aria-label={say.parts} title={say.parts} aria-expanded={recasting} onClick={askParts}><PartsIcon /></button>
-            <Link href="/" aria-label={say.leave} title={say.leave}><CloseIcon /></Link>
-          </div>
-        )}
+        <div className={s.tools} role="group" aria-label={say.controls}>
+          <LampButton on={lampOn} off={lampOff} />
+          {playing && (
+            <>
+              <button type="button" aria-label={say.back} title={say.back} disabled={index === 0} onClick={() => play.current?.back()}><BackIcon /></button>
+              <button type="button" aria-label={view.paused ? say.resume : say.pause} title={view.paused ? say.resume : say.pause} onClick={() => play.current?.pause(!view.paused)}><PauseIcon paused={view.paused} /></button>
+              <button type="button" aria-label={view.muted ? say.unmute : say.mute} title={view.muted ? say.unmute : say.mute} onClick={() => play.current?.mute(!view.muted)}><SoundIcon off={view.muted} /></button>
+              <button type="button" aria-label={say.parts} title={say.parts} aria-expanded={recasting} onClick={askParts}><PartsIcon /></button>
+              <Link href="/" aria-label={say.leave} title={say.leave}><CloseIcon /></Link>
+            </>
+          )}
+        </div>
       </header>
 
       {phase === "choose" && (
@@ -241,6 +249,8 @@ export function StageScreen({ scene, sourceId }: Props) {
           <p className={s.note}>{scene.sourceNote}</p>
         </section>
       )}
+      {/* After the words, so it can see where they are. It lies under them. */}
+      <Evening def={def} state={state} speaker={speaker} line={yours && !view.paused && !recasting ? line : null} index={index} flat={flat} />
     </main>
   );
 }
