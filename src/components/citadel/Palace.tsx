@@ -91,12 +91,12 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
   useEffect(() => {
     if (!city) return;
     let left = false;
-    if (index < 0) setArrived(null);
     void city.visit(index < 0 ? null : index).then(() => {
       if (left) return;
-      if (index >= 0) startTransition(() => setArrived(open));
-      else if (last.current >= 0) doors.current?.querySelectorAll<HTMLElement>("button")[last.current]?.focus({ preventScroll: true });
-      last.current = index;
+      startTransition(() => setArrived(open));
+      if (index >= 0) { last.current = index; return; }
+      if (last.current >= 0) doors.current?.querySelectorAll<HTMLElement>("button")[last.current]?.focus({ preventScroll: true });
+      last.current = -1;
     });
     return () => { left = true; };
   }, [city, index, open]);
@@ -134,7 +134,7 @@ function DeepPalace({ books, open, onOpen, print, children, onFail }: PalaceProp
         <span data-on={!seen}>{say.city}</span>
         <span data-on={Boolean(seen)} lang={seen ? langOfText(seen.title, "en-IN") : undefined}>{seen?.title}{seen?.author && <i>{seen.author}</i>}</span>
       </p>
-      {arrived && <div className={s.near}>{children}</div>}
+      {open !== null && arrived === open && <div className={s.near}>{children}</div>}
     </section>
   );
 }

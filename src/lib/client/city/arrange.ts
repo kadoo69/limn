@@ -46,7 +46,7 @@ export function arrange(books: { bookId: string; rooms: number[] }[], tall: bool
   let y = 0;
   up.forEach(({ items, wide }, row) => {
     const below = up[row - 1];
-    const rise = below ? 13.5 + 8.5 * Math.max(...below.items.map((i) => i.tall)) : 5;
+    const rise = below ? (tall ? 15.5 : 13.5) + (tall ? 11 : 8.5) * Math.max(...below.items.map((i) => i.tall)) : 5;
     y += rise;
     const z = zFront - row * STEP;
     // The stair goes up through a lane between two buildings, and changes sides from row to row.
@@ -73,7 +73,7 @@ export function arrange(books: { bookId: string; rooms: number[] }[], tall: bool
   const foot = rows[0]?.half ?? 40;
   const size = Math.min(2, (tall ? 52 : 97) / foot);
   const crown = slots.filter((s) => s.row === rows.length - 1).map((s) => 24 + 38 * districtOf(books[s.index].bookId).tall);
-  return { slots, rows, half: (foot + (tall ? 10 : 17)) * size, deep: ((up.length * STEP) / 2 + 37.5) * size, size, top: (y + Math.max(20, ...crown)) * size };
+  return { slots, rows, half: foot * size + (tall ? 9 : 17.7), deep: ((up.length * STEP) / 2) * size + 39, size, top: (y + Math.max(20, ...crown)) * size };
 }
 
 /** The edge of the ground of one row, as a point for each angle. grow: how far out from its smallest sheet. */

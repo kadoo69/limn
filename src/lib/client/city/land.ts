@@ -109,7 +109,7 @@ function greens(m: Model, plan: Plan, i: number) {
     for (let k = 0; k < count; k++) {
       const x = s * (from + 1.5 + (k + 0.4 * m.roll()) * (room / count) * 0.86);
       const z = row.z - 7 - 6 * (x / free) ** 2 + m.roll() * 7;
-      const h = 9 + m.roll() * 7;
+      const h = (9 + m.roll() * 7) * Math.max(0.7, Math.min(1, 1.05 / plan.size));
       if ((k + i) % 3 === 0) tree(m, x, z, h * 1.05, i % 2 ? "rust" : "umber", "dark");
       else cypress(m, x, z, h * 1.15, i < 2 ? "dark" : "umber");
       bush(m, x + s * 2, z + 5, 1.3 + m.roll(), "rust");
@@ -132,7 +132,9 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
   const x = row.stair;
   const front = frontAt(row, x, 1.5) + 7;
   const edge = plan.deep / plan.size;
-  const z = front + 1.6;
+  // A small city is shown larger than it is drawn, so what stands before it is drawn smaller.
+  const g = Math.max(0.56, Math.min(1, 1.05 / plan.size));
+  const z = front + 1.6 * g;
   // The gate.
   const arch: Loop = [[-3.2, 0, 1], [3.2, 0, 1], [3.2, 5.4, 1], [2.6, 7.6], [0, 9.2], [-2.6, 7.6], [-3.2, 5.4, 1]];
   m.at(x, 0, z, () => {
@@ -141,9 +143,9 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
     m.card([arch.map(([a, b, c]) => (c ? [a * 1.24, b * 1.09, 1] : [a * 1.24, b * 1.09]) as Loop[number])], 0.7, "cream", [arch], 0.6);
     m.box(-6.6, 6.6, 10.7, 11.4, -1.1, 1.3, "cream");
     for (const s of [-1, 1]) spire(m, s * 7.3, 0, 1.9, 0, 13, 8, "clay", "umber", 8);
-  });
+  }, 0, g);
   // The ribbon runs out of the gate, over the edge of the page, and ends in two points.
-  street(m, [[x, front + 0.6], [x, z + 6], [x, edge - 4], [x, edge + 0.3]], 0.16, 1.7);
+  street(m, [[x, front + 0.6], [x, z + 4], [x, edge - 3], [x, edge + 0.3]], 0.16, 1.7);
   const [e, w] = [edge + 0.34, 1.7];
   m.quad([x - w, -8.5, e], [x, -7, e], [x, 0.16, e], [x - w, 0.16, e], "red", 0.92);
   m.quad([x, -7, e], [x + w, -8.5, e], [x + w, 0.16, e], [x, 0.16, e], "red", 0.92);
@@ -151,10 +153,10 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
   for (const s of [-1, 1]) {
     const far = row.half;
     const at = (share: number, forward: number): [number, number] => [s * far * share, frontAt(row, s * far * Math.min(0.94, share), 3) + forward];
-    for (const [share, forward, h] of [[1.05, -3, 25], [0.98, 1.4, 19], [0.88, 2, 9], [1.13, -8, 18]] as const) { const [a, b] = at(share, forward); pine(m, a, b, h, "dark"); }
-    for (const [share, forward, h] of [[0.74, 1.6, 10], [0.53, 1.4, 8]] as const) { const [a, b] = at(share, forward); tree(m, a, b, h, s > 0 ? "rust" : "umber", "dark"); }
-    for (const share of [0.92, 0.81, 0.66, 0.45, 0.33]) { const [a, b] = at(share, 1.4); bush(m, a, b, 1.5 + m.roll(), "umber"); }
-    for (const share of [0.88, 0.62]) { const [a, b] = at(share, 1.2); reeds(m, a, b, 5 + m.roll() * 2, "dark"); }
+    for (const [share, forward, h] of [[1.05, -3, 25], [0.98, 1.4, 19], [0.88, 2, 9], [1.13, -8, 18]] as const) { const [a, b] = at(share, forward); pine(m, a, b, h * g, "dark"); }
+    for (const [share, forward, h] of [[0.74, 1.6, 10], [0.53, 1.4, 8]] as const) { const [a, b] = at(share, forward); tree(m, a, b, h * g, s > 0 ? "rust" : "umber", "dark"); }
+    for (const share of [0.92, 0.81, 0.66, 0.45, 0.33]) { const [a, b] = at(share, 1.4); bush(m, a, b, (1.5 + m.roll()) * g, "umber"); }
+    for (const share of [0.88, 0.62]) { const [a, b] = at(share, 1.2); reeds(m, a, b, (5 + m.roll() * 2) * g, "dark"); }
   }
   return m.geometry();
 }

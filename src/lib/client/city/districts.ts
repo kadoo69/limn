@@ -301,26 +301,31 @@ const thoreau: District = { tall: 0.26, wide: 38, build(m, p) {
   more(m, p, 3, 22, { ...look, paper: "straw", roof: "umber" });
 } };
 
-/** A good plain place, for a chapter somebody added: a tower for every part, no two alike beside each other. */
-const added: District = { tall: 0.46, wide: 0, build(m, parts) {
-  const look = { head: "round" as const, trim: "cream" as const };
+/** A good plain place, for a chapter somebody added. The seed comes from the book, so each one is its own and stays that way. */
+const shapeOf = (seed: number, i: number, rooms: number) => ({ kind: (seed + i * (1 + (seed % 3))) % 5, cols: rooms > 8 ? 3 : rooms > 5 || (rooms > 2 && (seed >> 2) % 3 !== i % 3) ? 2 : 1 });
+const WALLS: Paper[] = ["sand", "cream", "clay", "straw", "rust"];
+const HEADS: Head[] = ["round", "pointed", "low", "cusped", "flat"];
+const wideAdded = (rooms: number[], seed: number) => rooms.filter(Boolean).reduce((sum, n, i) => sum + shapeOf(seed, i, n).cols * WIN.across + 3.6, 0);
+const added = (seed: number): District => ({ tall: 0.46 + (seed % 7) * 0.02, wide: 0, build(m, parts) {
   const some = parts.filter((p) => p.rooms);
-  const cols = some.map((p) => Math.max(1, Math.ceil(p.rooms / 4)));
-  const wide = cols.map((c) => c * 3.9 + 3.6);
-  const all = wide.reduce((a, b) => a + b, 0);
+  const all = wideAdded(some.map((p) => p.rooms), seed);
   let x = -all / 2;
   some.forEach((part, i) => {
-    const kind = i % 3;
-    const h = house(m, part, { ...look, x: x + wide[i] / 2, z: i % 2 ? -2 : 1, cols: cols[i], paper: (["sand", "cream", "clay"] as const)[kind], side: 1.9, deep: 8, base: 2.4 + (kind === 1 ? 2.2 : 0) });
-    x += wide[i];
-    band(m, h, h.top, 0.7, kind === 1 ? "sand" : "cream", 0.4);
-    const [y, r] = [h.top + 0.7, Math.min(h.w / 2 - 0.4, 3.6)];
-    if (kind === 0) { m.hip(h.x0, h.x1, h.z0, h.z1, y, 8, "rust"); finial(m, h.x, (h.z0 + h.z1) / 2, y + 8.2); }
-    else if (kind === 1) { m.turned(h.x, (h.z0 + h.z1) / 2, [[r, y], [r, y + 2]], 12, "sand"); cap(m, DOME, h.x, (h.z0 + h.z1) / 2, y + 2, r, "rust", 12); finial(m, h.x, (h.z0 + h.z1) / 2, y + 2 + r * 1.44); }
-    else { teeth(m, h, y, "clay", 0.8); }
+    const { kind, cols } = shapeOf(seed, i, part.rooms);
+    const wide = cols * WIN.across + 3.6;
+    const paper = WALLS[(seed + i * 2) % 5];
+    const h = house(m, part, { head: HEADS[seed % 5], trim: "cream", x: x + wide / 2, z: i % 2 ? -2 : 1, cols, paper, side: 1.9, deep: 8, base: 2.4 + ((seed >> i) % 3) * 1.3 });
+    x += wide;
+    band(m, h, h.top, 0.7, paper === "cream" ? "sand" : "cream", 0.4);
+    const [y, r, z] = [h.top + 0.7, Math.min(h.w / 2 - 0.4, 3.4), (h.z0 + h.z1) / 2];
+    if (kind === 0) { m.hip(h.x0, h.x1, h.z0, h.z1, y, 7, "rust"); finial(m, h.x, z, y + 7.2); }
+    else if (kind === 1) { m.turned(h.x, z, [[r, y], [r, y + 2]], 12, "sand"); cap(m, DOME, h.x, z, y + 2, r, "umber", 12); finial(m, h.x, z, y + 2 + r * 1.44); }
+    else if (kind === 2) teeth(m, h, y, paper, 0.8);
+    else if (kind === 3) { m.gable(h.x0, h.x1, h.z0, h.z1 + 0.4, y, 5.6, "umber", "z", paper); flue(m, h.x1 - 1.4, h.z0 + 2, y, 6, "rust", "cream", 1); }
+    else { m.gable(h.x0, h.x1, h.z0, h.z1, y, 5, "rust", "x", paper); spire(m, h.x, z, 1.3, y + 3, y + 7, 6, "cream", "umber", 6); }
   });
-  cypress(m, -all / 2 - 2.6, -2, 13); bush(m, all / 2 + 1.8, 1, 2);
-} };
+  cypress(m, -all / 2 - 2.4, -2, 12); bush(m, all / 2 + 1.8, 1, 2);
+} });
 
 const DISTRICTS: Record<string, District> = {
   "william-james-habit": james, "bacon-essays": bacon, "tagore-nationalism": tagore, "franklin-autobiography": franklin, "marcus-aurelius-meditations": marcus,
@@ -328,7 +333,8 @@ const DISTRICTS: Record<string, District> = {
   "seneca-shortness-of-life": seneca, "emerson-self-reliance": emerson, "gandhi-hind-swaraj": gandhi, "thoreau-walden": thoreau,
 };
 
-export const districtOf = (bookId: string): District => DISTRICTS[bookId] ?? added;
+const seedOf = (bookId: string) => [...bookId].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7);
+export const districtOf = (bookId: string): District => DISTRICTS[bookId] ?? added(seedOf(bookId));
 
 /** The parts as the buildings want them: always four, the ones that are missing with no rooms. */
 export function partsOf(rooms: number[]): Part[] {
@@ -340,5 +346,5 @@ export function partsOf(rooms: number[]): Part[] {
 export const widthOf = (bookId: string, rooms: number[]) => {
   const known = districtOf(bookId);
   const extra = known.wide ? Math.max(0, rooms.length - (rooms.length > 3 && /james|smith|premchand/.test(bookId) ? 4 : 3)) * 9 : 0;
-  return known.wide ? known.wide + extra : rooms.reduce((sum, n) => sum + Math.max(1, Math.ceil(n / 4)) * 3.9 + 3.6, 0) + 5;
+  return known.wide ? known.wide + extra : wideAdded(rooms, seedOf(bookId)) + 5;
 };
