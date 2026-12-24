@@ -21,7 +21,8 @@
 .rail { position: relative; z-index: 1; height: 76px; display: grid; place-items: center; background: linear-gradient(#f6e3c8 0 2px, #e2b98e 2px, #d8aa7c); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 16px 26px -4px rgb(var(--shade) / 0.42); }
 .rail p { font: italic 400 19px/1.4 var(--book); color: #5b3220; transition: opacity 260ms var(--soft); }
 .shelf:has(a:hover, a:focus-visible, [data-out="answer"]) + .rail p { opacity: 0; }
-.own { --ink-soft: #573c2b; padding-block: 44px 0; scroll-margin-top: 0; }
+/* What is below the first screen is laid out when it is nearly reached. The margin keeps the shadow of the book on the board under it. */
+.own { --ink-soft: #573c2b; padding-block: 44px 0; scroll-margin-top: 0; overflow: clip; overflow-clip-margin: 60px; content-visibility: auto; contain-intrinsic-height: auto 417px; }
 .plinth { height: 92px; background: linear-gradient(#e2b98e 0 2px, #d3a273 2px 26px, #b98058 26px 28px, rgb(var(--shade) / 0.34) 28px, transparent 74px), var(--wall-foot); }
 
 /* The ribbon of the book on the desk. It comes out from between its pages and hangs down past everything in the room. */
@@ -33,9 +34,19 @@
 .carry b { margin-right: 4px; font: 500 16px/1 var(--ui); color: var(--ink); }
 .carry b::after { content: "\2192"; margin-left: 0.35em; font-weight: 400; }
 .carry:hover b { color: var(--pen); }
+/* The desk already shows the book somebody is in the middle of. */
+:global(html[data-back]) .carry { display: none; }
+/* The page in front is a little shorter here, so the ribbon comes out of it lower. */
+@media (min-width: 901px) and (max-height: 800px) { .ribbon { top: -26px; height: calc(100% + 26px); } }
+@media (max-width: 700px) {
+  .home { --k: calc(100vw / 390); }
+  .ribbon { left: calc(50% + 140 * var(--k)); width: calc(42 * var(--k)); }
+}
 @media (max-width: 900px) {
+  /* The leaves stand where the ribbon hangs, so it goes behind them as it does behind the books. */
+  .own { content-visibility: visible; }
   /* A phone has room for one of these, and the book someone is in the middle of comes first. */
-  .home > header:has(.carry) .links { display: none; }
+  :global(html:not([data-back])) .home > header:has(.carry) .links { display: none; }
   .links { gap: 20px; }
   .carry { margin-left: auto; padding: 0; border: 0; }
   .carry > span { max-width: 56vw; font-size: 17px; }

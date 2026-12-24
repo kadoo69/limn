@@ -1,11 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig, useSpring } from "motion/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import type { LastRead } from "@/lib/client/lastRead";
 import { clothOf } from "../Cover";
 import s from "./Desk.module.css";
 import { still } from "./ink";
 import { INKS, Writer } from "./writers";
+
+/** Most people who arrive have no book here yet, so its cover is fetched only when there is one. */
+const DeskBook = lazy(() => import("./DeskBook"));
 
 const { cream, sand, straw, clay, rust, umber, dark, red } = INKS;
 const LEAN = 7;
@@ -66,8 +70,8 @@ const front = (
   </g>
 );
 
-/** A writer's room that stands up out of the page. Its chair is empty until somebody answers. */
-export function Desk({ className, writer, lit }: { className: string; writer: string | null; lit: boolean }) {
+/** A writer's room that stands up out of the page. For a reader who comes back it is their own chair, and their book is on the desk. */
+export function Desk({ className, writer, first, last, lit }: { className: string; writer: string | null; first: boolean; last: LastRead | null; lit: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const turn = useSpring(0, { visualDuration: 0.6, bounce: 0 });
 
@@ -100,7 +104,7 @@ export function Desk({ className, writer, lit }: { className: string; writer: st
             <AnimatePresence mode="wait" initial={false}>
               {writer && (
                 <motion.svg
-                  key={writer} viewBox="0 0 480 520" preserveAspectRatio="xMidYMax" initial={{ rotateX: FOLDED, y: "14%", opacity: 0 }} animate={{ rotateX: 0, y: "0%", opacity: 1 }}
+                  key={writer} data-first={first} viewBox="0 0 480 520" preserveAspectRatio="xMidYMax" initial={{ rotateX: FOLDED, y: "14%", opacity: 0 }} animate={{ rotateX: 0, y: "0%", opacity: 1 }}
                   exit={{ rotateX: FOLDED, y: "14%", opacity: 0, transition: { duration: 0.32, ease: [0.5, 0, 0.8, 0.4] } }}
                   transition={{ type: "spring", visualDuration: 0.85, bounce: 0.24, delay: 0.25, opacity: { duration: 0.18, delay: 0.25 } }}
                 >
@@ -110,6 +114,7 @@ export function Desk({ className, writer, lit }: { className: string; writer: st
             </AnimatePresence>
           </span></span>
           <Sheet depth={8}>{desk}</Sheet>
+          {last && <span className={s.sheet} style={{ transform: "translateZ(12px)" }}><Suspense><DeskBook last={last} /></Suspense></span>}
           <span className={`${s.sheet} ${s.beam}`} style={{ transform: "translateZ(12px)" }}><svg viewBox="0 0 480 520" preserveAspectRatio="xMidYMax"><path fill="#ffd9a8" d="M348 270H436L456 346H328Z" /></svg></span>
           <Sheet depth={16}>{things}</Sheet>
           <Sheet depth={46}>{front}</Sheet>

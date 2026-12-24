@@ -37,7 +37,10 @@ let seen: { count: number; lit: Lit[] } | null = null;
 /** Looked up again only when something kept has changed. */
 function look(): Lit[] {
   const count = changeCount();
-  if (seen?.count !== count) seen = { count, lit: lamps(Date.now()) };
+  if (seen?.count !== count) {
+    const lit = lamps(Date.now());
+    seen = { count, lit: lit.length > 0 ? lit : NONE };
+  }
   return seen.lit;
 }
 

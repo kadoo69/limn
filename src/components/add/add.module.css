@@ -165,14 +165,17 @@ button.page[data-in="true"] .folio { transform: translateY(12px); }
 .own li > .small { margin-top: 14px; }
 .sure { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; font-size: 15px; line-height: 1.4; }
 
+@media (max-width: 1240px) { .leaf { font-size: 13px; } }
 @media (max-width: 860px) {
-  .add { margin: 24px 0 96px; }
-  .invite { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .add { margin: 0; padding-right: 0; }
+  .invite { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  /* The ribbon hangs on this side. */
+  .inviteWords { padding: 0 40px 34px 0; }
   .leaves { --step: 22px; order: -1; width: auto; height: 236px; margin: 0 -8px; }
   .ground { left: 5%; right: 5%; height: 104px; }
   .ground i { height: 168px; }
   .leaf { width: 104px; height: 145px; margin-left: -52px; bottom: 60px; }
-  .leaf { padding: 0 0 10px 3px; font-size: 12.5px; }
+  .leaf { padding: 0 0 10px 3px; font-size: 11px; }
   .leaf[data-up="true"] { --rise: 18px; }
   .leaf[data-side="right"]:not([data-up="true"]) { padding: 0 8px 10px 0; }
   .taken { left: calc(50% - 52px - 1.5 * var(--step)); bottom: 30px; width: calc(104px + 3 * var(--step)); }

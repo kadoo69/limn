@@ -6,6 +6,7 @@ import { styleEffect, transformValue } from "motion";
 import { keepBelief } from "@/lib/client/belief";
 import { langOfText, SPEECH_LANGS } from "@/lib/client/levels";
 import { typeset } from "@/lib/client/typeset";
+import { labelOf, LAST_FIRST, readLast, watchLast, wayTo, whereOf, type LastRead } from "@/lib/client/lastRead";
 import { SAYINGS } from "@/lib/sayings";
 import type { BookLine, SpeechLang } from "@/lib/types";
 import s from "./Answer.module.css";
@@ -32,6 +33,11 @@ export function Answer({ first }: { first: First | null }) {
   const written = useRef<HTMLParagraphElement>(null);
   const ink = useRef<Ink | null>(null);
   const { phase, replies, at } = state;
+  const last = useSyncExternalStore(watchLast, readLast, () => null);
+  const asks = phase !== "answered" && phase !== "silent";
+
+  // LAST_FIRST has already told the page. This keeps it true when somebody comes here from inside a book.
+  useLayoutEffect(() => void document.documentElement.toggleAttribute("data-back", last !== null), [last]);
   const rise = useCallback((line: HTMLElement) => void ink.current?.rise(line), []);
 
   useEffect(() => {
@@ -61,32 +67,49 @@ export function Answer({ first }: { first: First | null }) {
   }, [phase]);
 
   return (
-    <section className={`${s.scene} ${hand}`} aria-label="Ask the shelf">
+    <section className={`${s.scene} ${hand}`} aria-label={last ? "Carry on reading" : "Ask the shelf"}>
       <div className={s.book} ref={page}>
         <span className={s.upright} aria-hidden="true" />
         <span className={s.flat} aria-hidden="true"><i /></span>
-        <Desk className={s.room} writer={phase === "answered" ? replies[at].line.bookId : phase === "silent" ? null : (first?.line.bookId ?? null)} lit={phase === "sent" || phase === "answered"} />
+        <Desk
+          className={s.room} first={asks} last={asks ? last : null} lit={phase === "sent" || phase === "answered" || last !== null}
+          writer={phase === "answered" ? replies[at].line.bookId : phase === "silent" || last ? null : (first?.line.bookId ?? null)}
+        />
         <canvas ref={canvas} className={s.ink} aria-hidden="true" />
         {phase === "answered" ? <Answered key={at} rise={rise} asking={asking} state={state} reply={replies[at]} />
           : phase === "silent" ? <Silent asking={asking} text={state.text} />
-            : <Ask asking={asking} state={state} written={written} first={first} />}
-        <p className={s.folio}>Built on Sarvam</p>
+            : <Ask asking={asking} state={state} written={written} first={first} last={last} />}
       </div>
+      <script dangerouslySetInnerHTML={{ __html: LAST_FIRST }} />
     </section>
   );
 }
 
-function Ask({ asking, state, written, first }: { asking: Asking; state: AskState; written: RefObject<HTMLParagraphElement | null>; first: First | null }) {
+/** Where the reader stopped. LAST_FIRST writes the words before React is here, and for anybody new they are never shown. */
+function Back({ last }: { last: LastRead | null }) {
+  return (
+    <div className={s.back}>
+      <p data-last="label" suppressHydrationWarning>{last ? labelOf(last) : ""}</p>
+      <h1 className={s.line} data-size="middle" data-last="line" lang={last?.lang} suppressHydrationWarning>{last ? `“${last.line}”` : ""}</h1>
+      <p className={s.on}><Link className="press" data-last="go" href={last ? wayTo(last) : "/"} suppressHydrationWarning>Carry on</Link><span data-last="where" suppressHydrationWarning>{last ? whereOf(last) : ""}</span></p>
+    </div>
+  );
+}
+
+function Ask({ asking, state, written, first, last }: { asking: Asking; state: AskState; written: RefObject<HTMLParagraphElement | null>; first: First | null; last: LastRead | null }) {
   const { phase, text, penned, notice, live, lang } = state;
   const field = useRef<HTMLTextAreaElement>(null);
   const lamp = useRef<HTMLElement>(null);
+  // Eleven languages in ten scripts take longer to set than the rest of this page, so the list is made when somebody reaches for it.
+  const [opened, setOpened] = useState(false);
+  const open = () => setOpened(true);
   const listening = phase === "listening";
   const sent = phase === "sent";
   const busy = sent || phase === "hearing";
 
   // Someone with a keyboard can start writing at once. On a phone that would throw a keyboard over the page.
   useEffect(() => {
-    if (phase !== "writing" || window.scrollY > 40 || location.hash || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (phase !== "writing" || readLast() || window.scrollY > 40 || location.hash || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     field.current?.focus({ preventScroll: true });
   }, [phase]);
   useEffect(() => {
@@ -114,6 +137,7 @@ function Ask({ asking, state, written, first }: { asking: Asking; state: AskStat
           <h1>{first ? `“${typeset(first.line.passage)}”` : "Tell it something you believe."}</h1>
           {first && <p className={s.by}><span>{first.line.author}, page {first.line.page}</span><Link className="link onward" href={`/read/${first.line.bookId}?at=${encodeURIComponent(first.line.nodeId)}`}>Read on from here</Link></p>}
         </div>
+        <Back last={last} />
         <div className={s.field}>
           <p ref={written} className={s.written} lang={langOf(text)} data-penned={penned} aria-hidden="true">
             {text.split(/(\s+)/).map((word, i) => (/\S/.test(word) ? <span key={i} style={{ "--i": `${(i / 2) * WORD_MS}ms` } as CSSProperties}>{word}</span> : word))}
@@ -122,7 +146,7 @@ function Ask({ asking, state, written, first }: { asking: Asking; state: AskStat
           </p>
           <textarea
             ref={field} rows={1} maxLength={MAX_BELIEF} value={text} readOnly={listening || busy} spellCheck={false}
-            aria-label="Something you believe" placeholder={listening ? "" : "Now you. What do you believe?"} lang={langOf(text)}
+            aria-label="Something you believe" placeholder={listening ? "" : "What do you believe?"} lang={langOf(text)}
             onChange={(e) => asking.type(e.target.value)} onKeyDown={keyed}
           />
         </div>
@@ -132,8 +156,8 @@ function Ask({ asking, state, written, first }: { asking: Asking; state: AskStat
             <span className="talk-word">{listening ? "Done" : "Say it"}</span>
           </button>
           <label className={s.lang}><span className="unseen">I will speak</span>
-            <select value={lang} disabled={listening || busy} onChange={(e) => asking.setLang(e.target.value as SpeechLang)}>
-              {SPEECH_LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+            <select value={lang} disabled={listening || busy} onPointerEnter={open} onPointerDown={open} onFocus={open} onChange={(e) => asking.setLang(e.target.value as SpeechLang)}>
+              {SPEECH_LANGS.map((l) => (opened || l.value === lang) && <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </label>
           {text.trim() !== "" && !listening && phase !== "hearing" && <button type="submit" className={`press ${s.send}`}>See who answers</button>}

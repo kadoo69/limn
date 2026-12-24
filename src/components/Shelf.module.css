@@ -4,6 +4,9 @@
 .board svg { position: absolute; bottom: -3px; filter: drop-shadow(0 0 0.7px rgb(var(--shade) / 0.7)) drop-shadow(-3px 3px 5px rgb(var(--shade) / 0.26)); }
 .plant { left: 24px; width: 108px; }
 .cup { right: 0; width: 84px; }
+@media (min-width: 1700px) { .cup { right: -36px; } }
+/* The row fills the board. */
+@media (max-width: 1240px) { .plant, .cup { display: none; } }
 .shelf { --book-height: clamp(320px, 27.5vw, 400px); position: relative; display: flex; align-items: flex-end; justify-content: safe center; gap: clamp(5px, 0.7vw, 11px); }
 .shelf li { position: relative; z-index: var(--near); flex: none; transition: transform 700ms var(--soft); }
 .shelf a { display: block; border-radius: 4px; }
@@ -27,7 +30,7 @@
 }
 
 @media (max-width: 900px) {
-  .shelf { --book-height: 330px; justify-content: flex-start; gap: 6px; margin: -30px calc(-1 * var(--edge)) 0; padding: 64px calc(var(--edge) + 150px) 134px var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .board { left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); bottom: 134px; }
+  .shelf { --book-height: 330px; justify-content: flex-start; gap: 6px; margin: -30px calc(-1 * var(--edge)) -76px; padding: 64px calc(var(--edge) + 150px) 76px var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .board { left: calc(-1 * var(--edge)); right: calc(-1 * var(--edge)); bottom: 76px; }
   .board svg { display: none; }
 }
