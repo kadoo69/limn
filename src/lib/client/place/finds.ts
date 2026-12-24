@@ -63,7 +63,7 @@ const FINDS: Record<string, Find[]> = {
     // The smith's fire and the fire engine a boy once minded. Bows, arrows and huts. The ships that make a market wide.
     { left: field(0.5, s("umber", box(136, 304, 72, 70) + "M130 304L148 290H196L214 304Z"), s("lamp", arch(150, 318, 44, 56)), s("red", flame(164, 372, 1.4) + flame(181, 372, 1.8))), evening: engine, foot: 224, k: 1.25, near: 0.4 },
     { left: field(0.3, s("umber", [70, 172, 274].map((x) => `M${x - 26} 176C${x - 14} 146 ${x + 14} 146 ${x + 26} 176`).join(""), { line: 3 }), s("red", [70, 172, 274].map((x) => `M${x} 140L${x + 5} 150H${x + 1.2}V186H${x - 1.2}V150H${x - 5}Z`).join(""))), evening: huts, foot: 224, k: 1.3, near: 0.4 },
-    { left: field(0.16, ...put(ship, 84, 160, 1.1), ...put(ship, 262, 160, 0.9)), evening: [...put(ship, -118, 0, 0.8), ...ship, ...put(ship, 122, 0, 0.66), s("clay", "M-900 -3Q-600 3 -300 -3T300 -3T900 -3V400H-900Z"), s("cream", [-250, -170, -60, 40, 90, 190, 270].map((x, i) => `M${x} ${5 + (i % 3) * 4}q17 -2.400 34 0q-17 2.400 -34 0Z`).join(""))], foot: 208, k: 1.3, near: 0.4 },
+    { left: field(0.16, ...put(ship, 84, 160, 1.1), ...put(ship, 262, 160, 0.9)), evening: [...ship, ...put(ship, 122, 0, 0.66), ...put(ship, 196, 0, 0.46), s("clay", "M-900 -3Q-600 3 -300 -3T300 -3T900 -3V400H-900Z"), s("cream", [-250, -170, -60, 40, 90, 190, 270].map((x, i) => `M${x} ${5 + (i % 3) * 4}q17 -2.400 34 0q-17 2.400 -34 0Z`).join(""))], foot: 208, k: 1.3, near: 0.4 },
   ],
   "premchand-sahitya-ka-uddeshya": [
     // What is written wakes something in the one who reads. The writer pleads in the court of society. Then the fire goes from hand to hand.

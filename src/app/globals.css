@@ -1076,7 +1076,8 @@ li[data-up="false"] .change-level { color: var(--pen); }
 @media (min-width: 1041px) {
   /* The widths here are the ones src/lib/client/place/frame.ts draws the place for. */
   .open-book { --facing: clamp(300px, 24vw, 400px); position: relative; display: grid; grid-template-columns: var(--facing) minmax(0, 1fr); width: round(down, min(100%, calc(var(--read) * 29.6 + 2 * var(--side) + var(--facing) + 28px)), 2px); margin: 14px auto 0; padding: 7px 14px 13px; }
-  [data-phase="reading"] .desk { display: block; padding-bottom: 74px; }
+  /* The book is as wide as its print asks for, so a line holds as many words in large letters. frame.ts counts on it. */
+  [data-phase="reading"] .desk { display: block; max-width: none; padding-bottom: 74px; }
   /* The boards. Only their edge is there, because the book is cut open on the place behind it. */
   .open-book::before { content: ""; position: absolute; inset: 0; border: solid var(--cloth); border-width: 7px 14px 13px; border-radius: 9px; box-shadow: 0 0 0 1px var(--cloth-deep), 0 2px 5px rgb(var(--shade) / 0.3), 0 30px 60px -22px rgb(var(--shade) / 0.62), 0 0 50px -8px rgb(var(--shade) / 0.3); pointer-events: none; }
   /* The leaves under the open ones, seen at their edges. */
@@ -1090,14 +1091,16 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .facing-in::before { bottom: calc(100% - 1px); }
   .facing-in::after { top: calc(100% - 1px); }
   .facing-hole { flex: 1; min-height: 0; border: 16px solid var(--sheet); border-bottom: 0; box-shadow: inset 0 0 0 1px rgb(var(--shade) / 0.2), inset -7px 9px 14px -6px rgb(var(--shade) / 0.42); }
-  .facing-rest { flex: none; padding: 10px 34px 30px; transition: transform 800ms var(--soft); }
-  [data-diving="true"] .facing-rest { transform: translateY(calc(100% + 24px)); transition-duration: 1100ms; }
+  .facing-rest { flex: none; padding: 10px 34px 30px; transition: transform 800ms var(--soft), opacity 300ms var(--soft); }
+  [data-diving="true"] .facing-rest { transform: translateY(calc(100% + 24px)); opacity: 0; transition-duration: 1100ms, 500ms; }
   .page-head h1 { font-size: clamp(30px, 2.500vw, 40px); }
   .more-ways { position: absolute; inset: auto 0 0; padding: 18px 34px 26px; }
   .page { transform-origin: 0 0; }
   .page-paper { border-radius: 0 5px 0 0; }
   .page-gap { box-shadow: inset 9px 0 12px -8px rgb(var(--shade) / 0.5), inset -6px 0 9px -7px rgb(var(--shade) / 0.4); }
   .page::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, rgb(var(--shade) / 0.22), rgb(var(--shade) / 0.08) 1.600%, rgb(var(--shade) / 0.02) 5%, transparent 9%); }
+  /* The page is held closer than the book it lies in, so the edges of the other leaves would cut through its words. */
+  .reader[data-dive] .open-book::after { opacity: 0; }
   [data-dive] .page-paper { box-shadow: 0 40px 90px -40px rgb(var(--shade) / 0.6); }
   .chapter-text { margin-top: 0; }
 

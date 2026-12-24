@@ -1,11 +1,13 @@
 /* The place the book is about, all round it. Everything here is a still picture. Only opacity and transform ever change, and the browser itself follows the scroll. */
-.place { position: fixed; inset: 0 0 auto; z-index: 0; height: 100lvh; overflow: hidden; pointer-events: none; --deep: 0; contain: strict; }
+.place { position: fixed; inset: 0 0 auto; z-index: 0; height: 100lvh; overflow: hidden; pointer-events: none; --deep: 0; --up: 0; contain: strict; }
 .set, .group, .sky { position: absolute; inset: 0; }
 .group canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .group { will-change: transform; transform-origin: 26% 34%; transition: transform var(--rest) var(--settle); }
-.far { --rest: 1000ms; transform: scale(calc(1 + var(--deep) * 0.06)); }
-.mid { --rest: 1200ms; transform: scale(calc(1 + var(--deep) * 0.34)); }
-.near { --rest: 1450ms; transform: scale(calc(1 + var(--deep) * 0.9)) translateY(calc(var(--deep) * 5%)); }
+/* While a slip stands on the left page the eye goes down a little, so the thing in the middle stays in what is left of the opening. */
+@media (min-width: 1041px) { .place[data-lower] { --up: 1; } }
+.far { --rest: 1000ms; transform: translateY(calc(var(--up) * -7%)) scale(calc(1 + var(--deep) * 0.06)); }
+.mid { --rest: 1200ms; transform: translateY(calc(var(--up) * -13%)) scale(calc(1 + var(--deep) * 0.34)); }
+.near { --rest: 1450ms; transform: translateY(calc(var(--up) * -10%)) scale(calc(1 + var(--deep) * 0.9)) translateY(calc(var(--deep) * 5%)); }
 .set { transition: opacity 900ms var(--soft); }
 
 /* Where the sheets wait, and where they go. Before the book is opened they lie below the window. Before a page is turned they stand a few steps along, and a little larger, so their edges never come into the window. */

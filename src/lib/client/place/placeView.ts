@@ -101,6 +101,7 @@ export class PlaceView {
 
   deep(share: number) {
     this.root.style.setProperty("--deep", String(share));
+    this.root.toggleAttribute("data-lower", share > 0);
   }
 
   /** A hand is on its way to the lamp. */
