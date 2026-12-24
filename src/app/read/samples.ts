@@ -32,6 +32,15 @@ export async function sampleExamples(bookId: string): Promise<ExampleAnswer[]> {
   return (all?.[bookId] ?? []).map(({ label, text }) => ({ label, text }));
 }
 
+/** The stairs and suggested objects of one sample. Each stair carries the line of the book that makes it. */
+export interface Furnishing { joins: { from: string; to: string; why: string; quote: string }[]; objects: Record<string, { object: string; why: string }> }
+
+export async function sampleFurnishing(bookId: string): Promise<Furnishing> {
+  "use cache";
+  const kept = (await readJson("citadel", `${bookId}.json`)) as Furnishing | null;
+  return { joins: kept?.joins ?? [], objects: kept?.objects ?? {} };
+}
+
 /** Present only after `npm run record` has run against the real API. */
 export async function readRecording(): Promise<Recording | null> {
   "use cache";
