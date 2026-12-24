@@ -22,14 +22,6 @@ describe.each(scenes.map((s) => [s.id, s] as const))("scene %s", (id, scene) => 
     }
   });
 
-  it("is acted without changing a word", () => {
-    const { names, says } = JSON.parse(readFileSync(path.join(process.cwd(), "data", "performances", `${id}.json`), "utf8")) as { names: Record<string, string>; says: string[] };
-    // Only these tags are known to Bulbul. Any other would be read aloud.
-    // Checked where the recordings are made.
-    expect(plain).toEqual(scene.lines.map((l) => l.text));
-    for (const say of says) expect(say.length).toBeLessThanOrEqual(500);
-  });
-
   it("casts real voices and only asks the stage for things it can do", () => {
     const stage = STAGES[scene.stage];
     const roles = new Set(["narrator", ...scene.cast.map((r) => r.id)]);

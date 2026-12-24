@@ -24,7 +24,7 @@ export const say = {
   } satisfies Record<MicTrouble, string>,
   listenAgain: "Listen again",
   voicesOut: "The voices did not come through, so the lines pass at reading pace.",
-  madeVoices: "The voices are not actors. They were made with Bulbul, an AI voice by Sarvam.",
+  madeVoices: "The voices are not actors. They are AI voices, made with Sarvam's latest TTS model.",
   paused: "Paused",
   back: "Back a line",
   pause: "Pause",
