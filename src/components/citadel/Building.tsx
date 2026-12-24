@@ -91,6 +91,19 @@ function DrawnTower({ bookId, tower: { rooms }, place, at, near, people, over, t
   );
 }
 
+/** Only what the readers put into one tower: the objects in its windows and the lanterns under them. The rest is seen in depth behind it. */
+export const Things = memo(function Things({ tower: { rooms }, at: { x, sills, index }, people, over, taken }: Pick<TowerProps, "tower" | "at" | "people" | "over" | "taken">) {
+  return rooms.map((room, i) => {
+    const thing = objectOf(room.object);
+    return (
+      <Fragment key={room.nodeId}>
+        {thing && <g className={s.thing} data-light={lightOf(room)} data-over={over === room.nodeId} data-taken={taken === room.nodeId}><g className={s.set} style={{ "--at": index + i } as CSSProperties}><g transform={standing(x, sills[i])}>{thing.art}</g></g></g>}
+        {room.open && room.lamps.map((lamp) => <Lantern key={lamp.tint} x={x + (lamp.tint - (people - 1) / 2) * PITCH} y={sills[i] + 9} {...lamp} />)}
+      </Fragment>
+    );
+  });
+}, (a, b) => a.at === b.at && a.people === b.people && a.over === b.over && a.taken === b.taken && JSON.stringify(a.tower) === JSON.stringify(b.tower));
+
 /** Drawn again only when something in it has changed, so that a lamp in one tower costs nothing in the others. */
 export const Tower = memo(DrawnTower, (a, b) => a.place === b.place && a.at === b.at && a.near === b.near && a.people === b.people && a.over === b.over && a.taken === b.taken && JSON.stringify(a.tower) === JSON.stringify(b.tower));
 

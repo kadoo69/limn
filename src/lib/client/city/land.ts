@@ -84,7 +84,7 @@ export function range(top: number): THREE.BufferGeometry {
 }
 
 /** The marker ribbon of the book, laid through the city as its street. */
-function street(m: Model, points: [number, number][], y: number, half = 1.5) {
+export function street(m: Model, points: [number, number][], y: number, half = 1.5) {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, y, z)), false, "centripetal");
   const n = 28;
   const at = Array.from({ length: n + 1 }, (_, i) => ({ p: curve.getPoint(i / n), t: curve.getTangent(i / n) }));
@@ -134,7 +134,10 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
   const edge = plan.deep / plan.size;
   // A small city is shown larger than it is drawn, so what stands before it is drawn smaller.
   const g = Math.max(0.56, Math.min(1, 1.05 / plan.size));
-  const z = front + 1.6 * g;
+  // A narrow city has windows close to its street, so the gate there is no wider than the stairs behind it.
+  const narrow = plan.half < 70;
+  const gate = narrow ? g * 0.76 : g;
+  const z = front + 1.6 * gate;
   // The gate.
   const arch: Loop = [[-3.2, 0, 1], [3.2, 0, 1], [3.2, 5.4, 1], [2.6, 7.6], [0, 9.2], [-2.6, 7.6], [-3.2, 5.4, 1]];
   m.at(x, 0, z, () => {
@@ -143,7 +146,7 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
     m.card([arch.map(([a, b, c]) => (c ? [a * 1.24, b * 1.09, 1] : [a * 1.24, b * 1.09]) as Loop[number])], 0.7, "cream", [arch], 0.6);
     m.box(-6.6, 6.6, 10.7, 11.4, -1.1, 1.3, "cream");
     for (const s of [-1, 1]) spire(m, s * 7.3, 0, 1.9, 0, 13, 8, "clay", "umber", 8);
-  }, 0, g);
+  }, 0, gate);
   // The ribbon runs out of the gate, over the edge of the page, and ends in two points.
   street(m, [[x, front + 0.6], [x, z + 4], [x, edge - 3], [x, edge + 0.3]], 0.16, 1.7);
   // It ends on the cover, however large the city is shown.
@@ -155,7 +158,7 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
     const far = row.half;
     const at = (share: number, forward: number): [number, number] => [s * far * share, frontAt(row, s * far * Math.min(0.94, share), 3) + forward];
     // A narrow hill fills the screen from side to side, so there the pines stand outside its windows.
-    const pines = plan.rows[0].half < 70 && plan.rows.length > 1 && plan.half < 70 ? [[1.06, -6, 25], [1.0, -1, 17], [0.9, 2, 8]] : [[1.05, -3, 25], [0.98, 1.4, 19], [0.88, 2, 9], [1.13, -8, 18]];
+    const pines = plan.rows[0].half < 70 && plan.rows.length > 1 && narrow ? [[1.06, -6, 25], [1.0, -1, 17], [0.9, 2, 8]] : [[1.05, -3, 25], [0.98, 1.4, 19], [0.88, 2, 9], [1.13, -8, 18]];
     for (const [share, forward, h] of pines) { const [a, b] = at(share, forward); pine(m, a, b, h * g, "dark"); }
     for (const [share, forward, h] of [[0.74, 1.6, 10], [0.53, 1.4, 8]] as const) { const [a, b] = at(share, forward); tree(m, a, b, h * g, s > 0 ? "rust" : "umber", "dark"); }
     for (const share of [0.92, 0.81, 0.66, 0.45, 0.33]) { const [a, b] = at(share, 1.4); bush(m, a, b, (1.5 + m.roll()) * g, "umber"); }
