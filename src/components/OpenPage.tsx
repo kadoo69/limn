@@ -4,7 +4,7 @@ import { animate } from "motion";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { recede } from "@/lib/client/focus";
 import { langOfText, nodeById } from "@/lib/client/levels";
-import { layOut } from "@/lib/client/pageLayout";
+import { layOut, type LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { findRange } from "@/lib/client/textRange";
@@ -15,6 +15,30 @@ import { CloseIcon } from "./icons";
 import { PageBlocks } from "./PageBlocks";
 import { Translate } from "./Translate";
 
+const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+
+/** After a slip the book shows the row in question. The other rows may be points the reader has not said yet. */
+function onlyRow(block: LaidBlock, passage: string): LaidBlock {
+  if (block.kind !== "table" && block.kind !== "list") return block;
+  const wanted = letters(passage);
+  const holds = (row: LaidBlock["rows"][number]) => {
+    const words = letters(row.map((c) => c.sentences.join("")).join(" "));
+    return words !== "" && (words.includes(wanted) || wanted.includes(words));
+  };
+  const rows = block.rows.filter((row, i) => (block.headerRow && i === 0) || holds(row));
+  return rows.length > (block.headerRow ? 1 : 0) ? { ...block, rows } : block;
+}
+
+/** The heading the line stands under and what belongs to it, so the next question's answer is not on show. */
+function sectionOf(blocks: LaidBlock[], passage: string): LaidBlock[] {
+  const wanted = letters(passage);
+  const at = blocks.findIndex((b) => letters(b.rows.map((r) => r.map((c) => c.sentences.join("")).join(" ")).join(" ")).includes(wanted));
+  if (at < 0) return blocks;
+  const from = blocks.slice(0, at + 1).findLastIndex((b) => b.kind === "heading");
+  const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
+  return blocks.slice(Math.max(0, from), next < 0 ? undefined : next);
+}
+
 /** The closed book opens at one page: the book's line on the right, the reader's own words facing it. */
 export function OpenPage({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
   const spread = useRef<HTMLDivElement>(null);
@@ -24,7 +48,11 @@ export function OpenPage({ book, reader, state }: { book: BookGraph; reader: Rea
   const node = nodeById(book, state.passageId);
   const wanted = state.openPage ?? node?.pageNumber ?? book.pages.find((p) => node && p.text.includes(node.verbatimPassage))?.page;
   const page = book.pages.find((p) => p.page === wanted)?.page ?? book.pages[0]?.page ?? 1;
-  const blocks = useMemo(() => layOut(book).filter((b) => b.page === page), [book, page]);
+  const caught = state.said !== null;
+  const blocks = useMemo(() => {
+    const all = layOut(book).filter((b) => b.page === page);
+    return caught && node ? sectionOf(all, node.verbatimPassage).map((b) => onlyRow(b, node.verbatimPassage)) : all;
+  }, [book, page, caught, node]);
   const { cloth, deep } = clothOf(book.id);
 
   useLayoutEffect(() => {

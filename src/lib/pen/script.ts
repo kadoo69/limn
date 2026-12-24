@@ -9,6 +9,7 @@ import type {
 import { selectBottleneck } from "../graph/bottleneck";
 import { parentsOf } from "../graph/dag";
 import { findTopic } from "../graph/topics";
+import { plainQuestions, wantsYesOrNo } from "../socratic/questions";
 import { findPassage, normalizeText } from "../verify/grounding";
 import { splitSentences } from "../verify/quotes";
 import { extractContentWords, extractWords } from "../verify/text";
@@ -173,6 +174,37 @@ function leaksMechanism(sayText: string, keyMechanism: string): boolean {
   }
 
   return shared / mechSet.size >= LEAK_OVERLAP_RATIO;
+}
+
+const GIVEN_SHARE = 0.34;
+const GIVEN_WORDS = 2;
+const stem = (word: string) => word.slice(0, 5);
+const stemsOf = (text: string) => new Set(extractContentWords(normalizeText(text)).map(stem));
+
+/**
+ * Inside a topic every point is blank until the reader says it, so a question must not carry one, even as an
+ * "if". Words the reader has already seen or used are free: the question, the point's name and their own answers.
+ */
+function givesAwayPoint(ctx: PenContext, text: string): boolean {
+  const topic = ctx.session.topicId ? findTopic(ctx.graph, ctx.session.topicId) : null;
+  if (!topic) return false;
+  const said = stemsOf(text);
+  const known = stemsOf([topic.question, topic.title, ...ctx.session.history.map((r) => r.transcript)].join(" "));
+  return ctx.graph.nodes.some((node) => {
+    if (!topic.nodeIds.includes(node.id) || (ctx.session.beliefs[node.id]?.level ?? 0) >= 3) return false;
+    const name = stemsOf(node.title);
+    const hidden = [...stemsOf(node.keyMechanism)].filter((w) => !known.has(w) && !name.has(w));
+    const given = hidden.filter((w) => said.has(w)).length;
+    return given >= GIVEN_WORDS && given / hidden.length >= GIVEN_SHARE;
+  });
+}
+
+/** The first of a point's questions that keeps the point hidden, or one that only names it. */
+function closedQuestion(ctx: PenContext, node: ConceptNode, question: string, isHindi: boolean): string {
+  if (!ctx.session.topicId) return question;
+  const { open, narrower, fresh } = node.questions;
+  const safe = [question, open, fresh, narrower].find((q) => q.trim() !== "" && !wantsYesOrNo(q) && !givesAwayPoint(ctx, q));
+  return safe ?? plainQuestions(node, isHindi ? "hi-IN" : "en-IN").open;
 }
 
 function countQuestionMarks(text: string): number {
@@ -452,7 +484,7 @@ export function authoredScript(ctx: PenContext): PenScript {
         (belief?.independentChecks ?? 0) >= 1 ||
         (belief?.lastRevealTurn !== null && belief?.lastRevealTurn !== undefined);
       const q = chooseNonRepeatingQuestion(ctx.session, node, preferFresh);
-      commands.push({ op: "say", text: ensureQuestion(q) });
+      commands.push({ op: "say", text: ensureQuestion(closedQuestion(ctx, node, q, isHindi)) });
       break;
     }
 
@@ -464,7 +496,7 @@ export function authoredScript(ctx: PenContext): PenScript {
       } else {
         commands.push({ op: "circle", nodeId: node.id });
       }
-      commands.push({ op: "say", text: ensureQuestion(node.questions.narrower) });
+      commands.push({ op: "say", text: ensureQuestion(closedQuestion(ctx, node, node.questions.narrower, isHindi)) });
       break;
     }
 
@@ -651,6 +683,16 @@ export function gateScript(raw: string, ctx: PenContext): PenScript {
       leaksMechanism(combinedSay, targetNode.keyMechanism)
     ) {
       rejected.push({ line: combinedSay, reason: "Combined SAY lines leak too much of the key mechanism." });
+      scriptFailed = true;
+    }
+
+    if (ctx.session.topicId && checkMechanism && !scriptFailed && ctx.action !== "devils_advocate" && wantsYesOrNo(combinedSay)) {
+      rejected.push({ line: combinedSay, reason: "A yes or no question tells more than it asks." });
+      scriptFailed = true;
+    }
+
+    if (checkMechanism && !scriptFailed && givesAwayPoint(ctx, combinedSay)) {
+      rejected.push({ line: combinedSay, reason: "Gives away a point the reader has not said yet." });
       scriptFailed = true;
     }
 

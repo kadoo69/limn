@@ -1,0 +1,59 @@
+import type { ConceptNode, ConceptQuestions, Lang } from "@/lib/types";
+import { extractContentWords } from "@/lib/verify/text";
+
+const YES_NO_EN = /^(?:so,?\s+|and\s+|but\s+)?(?:is|are|was|were|am|do|does|did|can|could|would|will|shall|should|has|have|had|may|might|must|isn't|aren't|doesn't|don't|can't)\b/i;
+const YES_NO_HI = /^(?:तो\s+)?क्या\s/;
+const TOLD_WORDS = 2;
+const TOLD_SHARE = 0.4;
+
+const stems = (text: string) => new Set(extractContentWords(text).map((word) => word.slice(0, 5)));
+const lastSentence = (text: string) => text.trim().split(/(?<=[.!।॥])\s+/).pop() ?? "";
+
+/** A question that only wants a yes or a no hands the reader the fact and asks them to nod. */
+export function wantsYesOrNo(question: string): boolean {
+  const asked = lastSentence(question).replace(/^["'“‘(]+/, "");
+  return YES_NO_EN.test(asked) || YES_NO_HI.test(asked);
+}
+
+/** True when the question carries the fact it is meant to ask for. The point's name is free. */
+export function tellsTheFact(question: string, node: Pick<ConceptNode, "title" | "keyMechanism">): boolean {
+  const name = stems(node.title);
+  const hidden = [...stems(node.keyMechanism)].filter((word) => !name.has(word));
+  const said = stems(question);
+  const told = hidden.filter((word) => said.has(word)).length;
+  return told >= TOLD_WORDS && told / hidden.length >= TOLD_SHARE;
+}
+
+/** Questions that name a point and give nothing away, for when Sarvam's own cannot be used. */
+export function plainQuestions(node: Pick<ConceptNode, "title" | "keyMechanism">, language: Lang): ConceptQuestions {
+  const title = node.title.trim().replace(/[?.!।]+$/g, "") || (language === "hi-IN" ? "यह बात" : "this point");
+  if (language === "hi-IN") {
+    return {
+      open: `${title} के बारे में किताब क्या कहती है?`,
+      narrower: `${title} के बारे में सबसे ज़रूरी बात क्या है?`,
+      devil: `${title} वाली बात कब लागू नहीं होगी?`,
+      fresh: `${title} के बारे में आप किसी दोस्त को कैसे समझाएँगे?`,
+    };
+  }
+  // A capital that is only there because the name starts a line is dropped inside a sentence.
+  const first = title.split(/\s/, 1)[0];
+  const name = /^[A-Z][a-z]+$/.test(first) && node.keyMechanism.includes(` ${first.toLowerCase()}`) ? title[0].toLowerCase() + title.slice(1) : title;
+  return {
+    open: `What does the book say about this: ${name}?`,
+    narrower: `What matters most about this: ${name}?`,
+    devil: `When would this not hold: ${name}?`,
+    fresh: `How would you explain this to a friend: ${name}?`,
+  };
+}
+
+/** Keeps each written question that really asks, and replaces the ones that tell or only want a nod. */
+export function askingOnly(node: ConceptNode, written: ConceptQuestions | undefined, language: Lang): ConceptQuestions {
+  const plain = plainQuestions(node, language);
+  if (!written) return plain;
+  const keep = (kind: keyof ConceptQuestions) => {
+    const question = written[kind].trim();
+    const usable = /[?？]$/.test(question) && !tellsTheFact(question, node) && (kind === "devil" || !wantsYesOrNo(question));
+    return usable ? question : plain[kind];
+  };
+  return { open: keep("open"), narrower: keep("narrower"), devil: keep("devil"), fresh: keep("fresh") };
+}

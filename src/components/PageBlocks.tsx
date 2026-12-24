@@ -30,7 +30,7 @@ function Block({ block, cell }: { block: LaidBlock; cell: Props["cell"] }) {
   if (block.kind === "table") {
     const [head, ...rest] = block.headerRow ? block.rows : [null, ...block.rows];
     return (
-      <div className="page-table" data-block tabIndex={0} role="region" aria-label={only.sentences.join("")}>
+      <div className="page-table" data-block data-few={block.rows[0].length <= 3} tabIndex={0} role="region" aria-label={only.sentences.join("")}>
         <table>
           {head && <thead><tr>{head.map((c) => <th key={c.key} scope="col">{cell(c)}</th>)}</tr></thead>}
           <tbody>

@@ -37,7 +37,7 @@ export function titleFromFile(name: string): string {
 export function titleFromInfo(title: unknown): string {
   if (typeof title !== "string") return "";
   const plain = tidy(title);
-  const leftover = plain.length < 4 || /^(microsoft|untitled|document\d*$|slide \d|print|scan)|\.(docx?|pdf|indd|tex|dvi|qxd|pptx?|rtf|html?)$/i.test(plain);
+  const leftover = plain.length < 4 || /^(about:|https?:|file:|microsoft|untitled|document\d*$|slide \d|print|scan)|\.(docx?|pdf|indd|tex|dvi|qxd|pptx?|rtf|html?)$/i.test(plain);
   return leftover ? "" : plain;
 }
 

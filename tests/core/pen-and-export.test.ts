@@ -285,6 +285,25 @@ describe("pen script parser and gate", () => {
   });
 });
 
+describe("questions inside a topic", () => {
+  it("never carry a point the reader has not said, even as a premise", () => {
+    const sample = createSampleGraph();
+    const node = {
+      ...sample.nodes[0], title: "Living cells",
+      keyMechanism: "Xylem: Vessels are dead and hollow at maturity. Phloem: Sieve tubes are alive but have no nucleus.",
+      questions: { open: "If vessels are dead and sieve tubes lack nuclei, what limits transport?", narrower: "Why are dead hollow vessels useful?", fresh: "Which of the two tissues is alive?", devil: "Why?" },
+    };
+    const topic = { id: "t1", title: "Xylem vs phloem", question: "How do xylem and phloem differ?", fromBook: false, page: 1, nodeIds: [node.id] };
+    const graph = { ...sample, nodes: [node], edges: [], topics: [topic] };
+    const session = { ...newSession(graph), topicId: "t1", currentAction: "next_bottleneck" as const, currentNodeId: node.id };
+    const ctx = { graph, session, action: session.currentAction, nodeId: node.id };
+    const gated = gateScript(`CIRCLE ${node.id}\nSAY If vessels are dead and sieve tubes lack nuclei, what limits transport?`, ctx);
+    expect(gated.author).toBe("authored");
+    expect(gated.commands).toContainEqual({ op: "say", text: "Which of the two tissues is alive?" });
+    expect(gateScript(`CIRCLE ${node.id}\nSAY What about the living cells in each?`, ctx).author).toBe("planner");
+  });
+});
+
 describe("export: encodeState, decodeState, and toMarkdownNotes", () => {
   it("round-trips session state including Indic evidence spans and embeds resume code in markdown notes", () => {
     const graph = createSampleGraph();

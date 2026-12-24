@@ -1,4 +1,4 @@
-import type { BookGraph, ConceptNode, SessionState, TurnRecord } from "@/lib/types";
+import type { BookGraph, Command, ConceptNode, SessionState, TurnRecord } from "@/lib/types";
 import { findTopic } from "@/lib/graph/topics";
 import { EXPLAINED, isDisputed, levelOf, nodeById } from "./levels";
 import type { ReaderState } from "./readerState";
@@ -18,9 +18,12 @@ const CONTRADICTED = 0.72;
 /** Enough explained to say so. Home uses the same bar. */
 const PARTLY = 0.2;
 
+/** Requests are kept in the history under these names. They are not the reader's words. */
+const REQUESTS = new Set<string>(["just_tell_me", "harder", "easier", "save_state", "show_progress"] satisfies Command[]);
+
 /** The answers given since this question was opened. */
 export function answersSince(session: SessionState | null, start: number): TurnRecord[] {
-  return session?.history.filter((r) => r.turn > start && !r.cheatBlocked) ?? [];
+  return session?.history.filter((r) => r.turn > start && !r.cheatBlocked && !REQUESTS.has(r.transcript)) ?? [];
 }
 
 export function pointsOf(book: BookGraph, state: ReaderState): Point[] {
