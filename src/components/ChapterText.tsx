@@ -10,6 +10,7 @@ import type { ReaderState } from "@/lib/client/readerState";
 import { pullOf } from "@/lib/client/readOn";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
+import { NextPart } from "./NextPart";
 import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
 import { StillThink } from "./StillThink";
@@ -136,6 +137,7 @@ export function ChapterText({ book, reader, state }: Props) {
   // A large first letter, only where the part opens on a full paragraph of Latin print.
   const opening = first?.kind === "text" ? first.rows[0][0].sentences.join("") : "";
   const initial = /^[A-Z][a-z ]/.test(opening) && opening.length > 220 && !marks?.has(first.key);
+  const stayed = <button type="button" className="link" title={t.sayWhatStayedNote} onClick={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())}>{t.sayWhatStayed}</button>;
   return (
     <article className="page" data-page data-initial={initial}>
       <div className="chapter-text" lang={book.language} data-focus-root ref={(el) => reader.placeChapter(el)} onClick={clicked} onKeyDown={pressed}>
@@ -154,23 +156,26 @@ export function ChapterText({ book, reader, state }: Props) {
         ))}
       </div>
       <footer className="page-end">
-        {pull && (
-          <blockquote className="page-pull" lang={book.language}>
-            <p>“{typeset(pull.verbatimPassage)}”</p>
-            <small lang={t.lang}>{t.pullFrom(t.page(pull.pageNumber ?? next.blocks[0]?.page ?? 1))}</small>
-          </blockquote>
+        {next ? (
+          <NextPart>
+            {pull && <blockquote className="page-pull" lang={book.language}><p>“{typeset(pull.verbatimPassage)}”</p></blockquote>}
+            <p className="page-next" lang={book.language}>{next.topic.title}</p>
+            {pull && <p className="page-from">{t.pullFrom(t.page(pull.pageNumber ?? next.blocks[0]?.page ?? 1))}</p>}
+            <div className="page-ways">
+              <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
+              {stayed}
+            </div>
+          </NextPart>
+        ) : (
+          <>
+            <StillThink book={book} reader={reader} state={state} />
+            <div className="page-ways">
+              <button type="button" className="press" onClick={reader.contents}>{t.contents}</button>
+              {stayed}
+              <Link className="link" href="/#stories">{t.intoStory}</Link>
+            </div>
+          </>
         )}
-        {!next && <StillThink book={book} reader={reader} state={state} />}
-        <div>
-          {next ? (
-            <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
-          ) : (
-            <button type="button" className="press" onClick={reader.contents}>{t.contents}</button>
-          )}
-          <button type="button" className="link" title={t.sayWhatStayedNote} onClick={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())}>{t.sayWhatStayed}</button>
-          {!next && <Link className="link" href="/#stories">{t.intoStory}</Link>}
-        </div>
-        {next && <p className="page-next" lang={book.language}>{next.topic.title}</p>}
       </footer>
     </article>
   );

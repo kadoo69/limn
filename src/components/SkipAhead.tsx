@@ -5,6 +5,7 @@ import { langOfText, nodeById } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
+import { CutEdge } from "./PaperScene";
 import { CloseIcon } from "./icons";
 
 /** Someone who looks around this long after landing is reading again, so the words step aside. */
@@ -37,6 +38,7 @@ export function SkipAhead({ book, reader, state }: { book: BookGraph; reader: Re
   const node = skip.over ? null : nodeById(book, skip.missed[skip.at]);
   return (
     <section className="dive skip" data-over={skip.over} aria-label={t.bored} data-keep-pen>
+      <CutEdge />
       {node ? (
         <div className="dive-words">
           <p className="quiet skip-lead">{t.boredFair}</p>
