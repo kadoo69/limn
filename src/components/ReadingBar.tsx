@@ -3,23 +3,56 @@
 import { useEffect, useState } from "react";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
+import { CloseIcon, PauseIcon, PlayIcon } from "./icons";
 
-/** Phones only, once the page has moved: closing the book is always in reach. It steps aside at the end, where the page offers the same. */
+/** While the book is read aloud: pause, carry on, stop. On a phone it also offers to start, once the page has moved. */
 export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderState }) {
   const t = state.words;
-  const [shown, setShown] = useState(false);
+  const { aloud, notice, note } = state;
+  const [moved, setMoved] = useState(false);
   useEffect(() => {
     const look = () => {
       const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? 0;
-      setShown(window.scrollY > 240 && end > window.innerHeight);
+      setMoved(window.scrollY > 240 && end > window.innerHeight);
     };
     window.addEventListener("scroll", look, { passive: true });
     return () => window.removeEventListener("scroll", look);
   }, []);
-  const { part } = state;
+  useEffect(() => {
+    if (!aloud) return;
+    const pressed = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return reader.stopAloud();
+      const at = e.target instanceof Element ? e.target : null;
+      if (e.key !== " " || at?.closest("button, input, textarea, select, summary, a")) return;
+      e.preventDefault();
+      reader.holdAloud();
+    };
+    const how = { passive: true };
+    window.addEventListener("keydown", pressed);
+    window.addEventListener("wheel", reader.lookedAround, how);
+    window.addEventListener("touchmove", reader.lookedAround, how);
+    return () => {
+      window.removeEventListener("keydown", pressed);
+      window.removeEventListener("wheel", reader.lookedAround);
+      window.removeEventListener("touchmove", reader.lookedAround);
+    };
+  }, [aloud, reader]);
+
+  const trouble = !aloud && !note ? notice : null;
+  if (!aloud && !trouble) {
+    return state.live ? (
+      <div className="listen-bar" data-idle data-shown={moved && !note} inert={!moved || Boolean(note)}>
+        <button type="button" className="listen" onClick={() => void reader.readAloud()}><span><PlayIcon /></span>{t.readToMe}</button>
+      </div>
+    ) : null;
+  }
+  const paused = aloud === "paused";
   return (
-    <div className="reading-bar" data-dock={shown ? "" : undefined} data-shown={shown} inert={!shown}>
-      <button type="button" className="press" onClick={() => (part ? reader.ask(part, true) : reader.askEverything())}>{t.sayBack}</button>
+    <div className="listen-bar" data-shown="true" data-state={aloud ?? "trouble"}>
+      {aloud && <button type="button" className="listen-hold" onClick={reader.holdAloud} aria-label={paused ? t.carryOnReading : t.pauseReading}>{paused ? <PlayIcon /> : <PauseIcon />}</button>}
+      <p role="status">{trouble ?? (paused ? t.paused : aloud === "waiting" ? t.voiceComing : t.readingToYou)}</p>
+      {trouble && <button type="button" className="link" onClick={() => void reader.readAloud()}>{t.readToMe}</button>}
+      <button type="button" className="round" aria-label={aloud ? t.stopReading : t.close} onClick={() => (aloud ? reader.stopAloud() : reader.dispatch({ type: "notice", text: null }))}><CloseIcon /></button>
     </div>
   );
 }

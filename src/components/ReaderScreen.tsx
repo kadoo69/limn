@@ -27,7 +27,7 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
   useEffect(() => reader.mount(), [reader]);
   const { phase, session, words } = state;
   const open = phase === "recall" && (state.passageId !== null || state.openPage !== null);
-  const quiet = useQuiet((phase === "reading" && !state.note) || state.busy === "listening");
+  const quiet = useQuiet((phase === "reading" && !state.note && state.aloud !== "paused") || state.busy === "listening");
   // Marks beside the list step aside while the book is open over it.
   useEffect(() => reader.pen.refresh(), [reader, open]);
 
@@ -40,14 +40,26 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
     shown.current = place;
   }, [place]);
 
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phase !== "reading") return;
+    const look = () => {
+      const all = document.documentElement.scrollHeight - window.innerHeight;
+      root.current?.style.setProperty("--through", String(all > 0 ? Math.min(1, Math.max(0, window.scrollY / all)) : 0));
+    };
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, [phase, state.part]);
+
   const total = book.nodes.reduce((sum, n) => sum + levelOf(session, n.id), 0);
   const filled = book.nodes.length > 0 ? total / (book.nodes.length * 5) : 0;
-  // The morning arrives as the chapter is remembered: almost no glow while reading, more with every point.
-  const dawn = phase === "reading" ? 0.06 : phase === "contents" ? 0.5 : phase === "finish" ? 0.3 + 0.3 * filled : 0.16 + 0.4 * filled;
+  // The morning arrives as the chapter is remembered. While reading it rises with the page, from first light at the top to full morning at the end.
+  const dawn = phase === "reading" ? "calc(0.1 + 0.62 * var(--through, 0))" : phase === "contents" ? 0.5 : phase === "finish" ? 0.3 + 0.3 * filled : 0.16 + 0.4 * filled;
 
   return (
     <div
-      className="reader" lang={words.lang} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
+      ref={root} className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-beside={state.belief !== null} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
       style={{ "--dawn": dawn } as CSSProperties}
     >
       <div className="dawn" aria-hidden="true" />
@@ -63,7 +75,7 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
         {phase === "reading" && (
           <>
             <ChapterText book={book} reader={reader} state={state} />
-            <Companion book={book} reader={reader} state={state} />
+            <Companion book={book} state={state} />
             <ReadingBar reader={reader} state={state} />
           </>
         )}
