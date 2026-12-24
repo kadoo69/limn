@@ -36,7 +36,9 @@ export function Stage3D({ scene, def, state, speaker, open, quiet, onReady, onFa
         const lines = scene.lines.map((l) => l.text);
         const book = getComputedStyle(document.body).getPropertyValue("--book");
         // The canvas can only print with letters that have already arrived.
-        await Promise.all([`300 40px ${book}`, `400 25px ${book}`].map((font) => document.fonts.load(font, scene.title + scene.author + lines[0])));
+        // A full stop in Hindi belongs to every Indian font, so asking for the whole list would fetch them all.
+        const letters = scene.language.startsWith("hi") ? "var(--font-newsreader), var(--font-martel)".replace(/var\((.*?)\)/g, (_, name: string) => getComputedStyle(document.body).getPropertyValue(name)) : book;
+        await Promise.all([`300 40px ${letters}`, `400 25px ${letters}`].map((font) => document.fonts.load(font, scene.title + scene.author + lines[0])));
         if (gone) return;
         const lang = scene.language.slice(0, 2);
         const next = await createWorld(
