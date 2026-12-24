@@ -12,7 +12,7 @@ import { pullOf } from "@/lib/client/readOn";
 import { holds } from "@/lib/client/stickies";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
-import { NextPart } from "./NextPart";
+import { CutEdge } from "./CutEdge";
 import { GuessNote } from "./notes/GuessNote";
 import { MyNote } from "./notes/MyNote";
 import { useMargin } from "./notes/useMargin";
@@ -172,6 +172,9 @@ export function ChapterText({ book, reader, state }: Props) {
   const stayed = <button type="button" className="link" title={t.sayWhatStayedNote} onClick={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())}>{t.sayWhatStayed}</button>;
   return (
     <article className="page" data-page data-initial={initial}>
+      <div className="page-paper">
+      {/* What the pen draws on this page. It lies under the words and goes wherever they go. */}
+      <svg className="page-ink" data-ink aria-hidden="true" />
       <div className="chapter-text" lang={book.language} data-focus-root ref={placeText} onClick={clicked} onKeyDown={pressed}>
         {pages.map(({ page, blocks: own }) => (
           <section
@@ -189,17 +192,23 @@ export function ChapterText({ book, reader, state }: Props) {
           </section>
         ))}
       </div>
+      </div>
+      {/* The page is cut here. The evening of the place stands in the opening, and the next part lies under it. */}
       <footer className="page-end">
+        <div className="page-gap" aria-hidden="true"><CutEdge down /></div>
+        <div className="page-last">
+        <CutEdge />
         {next ? (
-          <NextPart>
+          <>
             {pull && <blockquote className="page-pull" lang={book.language}><p>“{typeset(pull.verbatimPassage)}”</p></blockquote>}
             <p className="page-next" lang={book.language}>{next.topic.title}</p>
             {pull && <p className="page-from">{t.pullFrom(t.page(pull.pageNumber ?? next.blocks[0]?.page ?? 1))}</p>}
             <div className="page-ways">
               <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
               {stayed}
+              <span className="page-palace" />
             </div>
-          </NextPart>
+          </>
         ) : (
           <>
             <StillThink book={book} reader={reader} state={state} />
@@ -207,9 +216,12 @@ export function ChapterText({ book, reader, state }: Props) {
               <button type="button" className="press" onClick={reader.contents}>{t.contents}</button>
               {stayed}
               <Link className="link" href="/#stories">{t.intoStory}</Link>
+              <span className="page-palace" />
             </div>
           </>
         )}
+        <CutEdge down />
+        </div>
       </footer>
     </article>
   );

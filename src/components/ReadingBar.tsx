@@ -10,21 +10,16 @@ export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderSta
   const t = state.words;
   const { aloud, notice, note } = state;
   const [moved, setMoved] = useState(false);
+  // Told twice in a part: once when its first lines have gone by, and once when its end comes in.
   useEffect(() => {
-    let ended = false;
-    const look = () => setMoved(window.scrollY > 240 && !ended);
-    // The end of the part is in the window, or already above it.
-    const end = new IntersectionObserver(([entry]) => {
-      ended = entry.isIntersecting || entry.boundingClientRect.top < 0;
-      look();
+    const [start, foot] = [document.querySelector(".bar-from"), document.querySelector(".page-end")];
+    const past = new Map<Element | null, boolean>();
+    const look = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting, boundingClientRect } of entries) past.set(target, boundingClientRect.top < 0 || (target === foot && isIntersecting));
+      setMoved(past.get(start) === true && past.get(foot) !== true);
     });
-    const foot = document.querySelector(".page-end");
-    if (foot) end.observe(foot);
-    window.addEventListener("scroll", look, { passive: true });
-    return () => {
-      end.disconnect();
-      window.removeEventListener("scroll", look);
-    };
+    for (const el of [start, foot]) if (el) look.observe(el);
+    return () => look.disconnect();
   }, []);
   useEffect(() => {
     if (!aloud) return;

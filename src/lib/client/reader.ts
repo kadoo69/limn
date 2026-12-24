@@ -21,6 +21,7 @@ import { MapMotion } from "./mapMotion";
 import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
 import { keepStop, lastTime, nodesOf, planSkip, readStop } from "./readOn";
+import { springs } from "./springs";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
 import { blocksOfNode } from "./pageLayout";
@@ -760,7 +761,7 @@ export class Reader {
     }
     const target = Math.max(0, at - (block === "start" ? 96 : Math.max(96, (window.innerHeight - height) * 0.4)));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
-    this.gliding = animate(window.scrollY, target, { type: "spring", visualDuration: 0.9, bounce: 0, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
+    this.gliding = animate(window.scrollY, target, { ...springs.page, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
   }
 
   askAboutPassage = async (question: string) => {

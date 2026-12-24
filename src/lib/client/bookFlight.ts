@@ -1,5 +1,6 @@
 import { animate } from "motion";
 import { copyWords } from "./pageCopy";
+import { TURN } from "./springs";
 
 /**
  * There is one book. Between screens this stands in for it: the open page folds shut and shrinks into
@@ -115,14 +116,103 @@ export async function openFrom(cloth: string): Promise<void> {
   land();
 }
 
-/** Call before the next page is shown. The page on the screen turns over, and the next one is already under it. */
+/** A copy of one piece of paper, laid where it is now. */
+function laid(el: Element, corner: DOMRect, deep: boolean, box = el.getBoundingClientRect()): HTMLElement {
+  const copy = el.cloneNode(deep) as HTMLElement;
+  copy.style.cssText = `position:absolute;margin:0;animation:none;left:${box.left - corner.left}px;top:${box.top - corner.top}px;width:${box.width}px`;
+  return copy;
+}
+
+/** What can be seen of the open page. Only the paragraphs in the window are copied, so a long part turns as easily as a short one. */
+function frontOf(page: HTMLElement, corner: DOMRect): HTMLElement {
+  const front = document.createElement("div");
+  front.className = "leaf-side page";
+  front.style.cssText = `width:${corner.width}px;height:${window.innerHeight}px`;
+  const seen = (box: DOMRect) => box.bottom > 0 && box.top < window.innerHeight && box.height > 0;
+  const paper = page.querySelector(".page-paper");
+  const text = page.querySelector(".chapter-text");
+  const around = paper?.getBoundingClientRect();
+  if (paper && text && around && seen(around)) {
+    const [top, bottom] = [Math.max(-30, around.top), Math.min(window.innerHeight + 30, around.bottom)];
+    const sheet = laid(paper, corner, false, new DOMRect(around.left, top, around.width, bottom - top));
+    sheet.style.height = `${bottom - top}px`;
+    const words = laid(text, corner, false, new DOMRect(corner.left, corner.top, around.width, 0));
+    for (const block of text.querySelectorAll(":scope > section > *")) if (seen(block.getBoundingClientRect())) words.append(laid(block, corner, true));
+    front.append(sheet, words);
+  }
+  const end = page.querySelector(".page-end");
+  if (end && seen(end.getBoundingClientRect())) front.append(laid(end, corner, true));
+  return front;
+}
+
+/** The left page as it stands, with its opening still open. */
+function leftOf(column: Element, corner: DOMRect): HTMLElement | null {
+  const inside = column.querySelector(".facing-in");
+  if (!inside) return null;
+  const box = column.getBoundingClientRect();
+  const [top, bottom] = [Math.max(-30, box.top), Math.min(window.innerHeight + 30, box.bottom)];
+  const seen = new DOMRect(box.left, top, box.width, bottom - top);
+  const left = laid(column, corner, false, seen);
+  left.style.height = `${seen.height}px`;
+  const copy = laid(inside, seen, true);
+  copy.style.height = `${inside.clientHeight}px`;
+  copy.querySelectorAll(".more-ways, .dive").forEach((slip) => slip.remove());
+  copy.dataset.diving = copy.dataset.more = "false";
+  left.append(copy);
+  return left;
+}
+
+const shade = (name: string) => Object.assign(document.createElement("div"), { className: name });
+
+/**
+ * Call before the next page is shown. The page on the screen turns over, with the next one already under it, and on its
+ * back is the new left page, which comes down over the old one. Both openings stay open on the place, which moves on behind them.
+ */
 export async function turnOver(): Promise<void> {
   const open = pageNow();
   if (!open || still()) return;
-  const { shell, board, land } = standIn(open.getBoundingClientRect(), copyWords(open));
-  shell.classList.add("leaf");
-  const sheet = shell.querySelector("div");
-  if (sheet) board.append(sheet);
-  await animate(board, { rotateY: [0, OPEN] }, spring(0.75));
+  flying?.();
+  const corner = new DOMRect(open.getBoundingClientRect().left, 0, open.offsetWidth, window.innerHeight);
+  const shell = document.createElement("div");
+  shell.className = "flight leaf";
+  shell.inert = true;
+  shell.setAttribute("aria-hidden", "true");
+  shell.style.cssText = `left:${corner.left}px;top:0;width:${corner.width}px;height:${corner.height}px`;
+  const board = document.createElement("i");
+  const front = frontOf(open, corner);
+  const dark = shade("leaf-shade");
+  front.append(dark);
+  board.append(front);
+  const column = document.querySelector(".facing");
+  const twoPages = window.innerWidth > 1040;
+  const was = twoPages && column ? leftOf(column, corner) : null;
+  const stood = column?.querySelector(".facing-in")?.getBoundingClientRect().top ?? 0;
+  const cast = shade("leaf-cast");
+  cast.style.cssText = `left:0;top:0;width:${corner.width}px;height:${corner.height}px;opacity:0`;
+  shell.append(...(was ? [was] : []), cast, board);
+  document.querySelector(".reader")?.append(shell);
+  document.documentElement.setAttribute("data-book-out", "");
+  const land = () => {
+    shell.remove();
+    if (flying !== land) return;
+    flying = null;
+    document.documentElement.removeAttribute("data-book-out");
+  };
+  flying = land;
+  await nextFrame();
+  const beside = twoPages ? document.querySelector(".facing") : null;
+  const back = beside && leftOf(beside, corner);
+  const drop = (beside?.querySelector(".facing-in")?.getBoundingClientRect().top ?? stood) - stood;
+  if (back) {
+    const { width, height, top } = beside.getBoundingClientRect();
+    back.classList.add("leaf-side", "leaf-back");
+    Object.assign(back.style, { left: "0", top: `${Math.max(-30, top) - drop}px`, width: `${width}px`, height: `${Math.min(height, window.innerHeight + 60)}px` });
+    board.append(back);
+  }
+  // The old page also settles to where the new one lies, so nothing jumps as they change places.
+  animate(shell, { y: [0, drop] }, TURN);
+  animate(dark, { opacity: [0, 1] }, { ...TURN, duration: TURN.duration * 0.6 });
+  animate(cast, { opacity: [0, 0.8, 0] }, { duration: TURN.duration, times: [0, 0.3, 0.75] });
+  await animate(board, { rotateY: [0, -180] }, TURN);
   land();
 }
