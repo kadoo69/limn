@@ -28,6 +28,7 @@ export function Stage3D({ scene, def, state, speaker, open, quiet, onReady, onFa
   useEffect(() => {
     let gone = false;
     let made: World | null = null;
+    const cancel = new AbortController();
     const element = canvas.current!;
     void (async () => {
       try {
@@ -38,9 +39,20 @@ export function Stage3D({ scene, def, state, speaker, open, quiet, onReady, onFa
         await Promise.all([`300 40px ${book}`, `400 25px ${book}`].map((font) => document.fonts.load(font, scene.title + scene.author + lines[0])));
         if (gone) return;
         const lang = scene.language.slice(0, 2);
-        made = createWorld(element, def, { title: scene.title, author: scene.author, lang, lines, cloth: def.cloth, emblem: def.emblem }, quiet);
-        setWorld(made);
-        onReady(made);
+        const next = await createWorld(
+          element,
+          def,
+          { title: scene.title, author: scene.author, lang, lines, cloth: def.cloth, emblem: def.emblem },
+          quiet,
+          cancel.signal,
+        );
+        if (gone) {
+          next.dispose();
+          return;
+        }
+        made = next;
+        setWorld(next);
+        onReady(next);
       } catch {
         if (!gone) onFail();
       }
@@ -48,6 +60,7 @@ export function Stage3D({ scene, def, state, speaker, open, quiet, onReady, onFa
     element.addEventListener("webglcontextlost", onFail);
     return () => {
       gone = true;
+      cancel.abort();
       element.removeEventListener("webglcontextlost", onFail);
       made?.dispose();
     };
