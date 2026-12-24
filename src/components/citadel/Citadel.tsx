@@ -40,17 +40,19 @@ const within = (tower: SceneTower, nodeId: string | null) => (tower.rooms.some((
 const part = (v: number, of: number) => `${(v / of) * 100}%`;
 
 const GLOW = { bright: 1, dim: 0.4, out: 0, empty: 0, shut: 0 };
+/** Before one window, those above and below it burn low, so that they do not shine through the words. */
+const ASIDE = 0.1;
 const lookOf = (room: SceneRoom): RoomLook => { const light = lightOf(room); return { light: GLOW[light], look: light === "shut" ? "shut" : room.object ? "thing" : "bare" }; };
 const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The same place in depth, behind the buttons. Null until the reader stands in it, and "flat" where it can only be drawn. */
-function useDepth(citadel: SceneCitadel, holder: RefObject<HTMLDivElement | null>) {
+function useDepth(citadel: SceneCitadel, chosen: string | null, holder: RefObject<HTMLDivElement | null>) {
   const world = useContext(World);
   const [near, setNear] = useState<Near | null>(null);
   const [there, setThere] = useState(false);
   const [failed, setFailed] = useState(false);
   const lamp = useSyncExternalStore(lampStore.subscribe, lampStore.get, lampStore.getOnServer);
-  const spec: InsideSpec = { key: JSON.stringify([citadel.bookId, citadel.towers.map((t) => t.rooms.map((r) => r.nodeId)), citadel.joins]), bookId: citadel.bookId, place: placeOf(citadel), rooms: citadel.towers.flatMap((t) => t.rooms.map(lookOf)) };
+  const spec: InsideSpec = { key: JSON.stringify([citadel.bookId, citadel.towers.map((t) => t.rooms.map((r) => r.nodeId)), citadel.joins]), bookId: citadel.bookId, place: placeOf(citadel), rooms: citadel.towers.flatMap((t) => { const at = within(t, chosen); return t.rooms.map((r) => { const own = lookOf(r); return at && r.nodeId !== at ? { ...own, light: Math.min(own.light, ASIDE) } : own; }); }) };
   const latest = useRef({ spec, lamp });
   useEffect(() => { latest.current = { spec, lamp }; });
   const shot = useRef<[Stage, Shot] | null>(null);
@@ -93,7 +95,7 @@ export function Citadel({ citadel, onRoom, chosen, gate = false, taken = false, 
   const { bookId, towers } = citadel;
   const place = placeOf(citadel);
   const holder = useRef<HTMLDivElement>(null);
-  const { near, there, flat, look, own } = useDepth(citadel, holder);
+  const { near, there, flat, look, own } = useDepth(citadel, chosen, holder);
   const people = peopleOf(citadel);
   const { w, h, ground } = place;
   useCamera(camera, view, w, chosen ? windowOf(citadel, place, chosen) : gate ? { x: w / 2, y: ground - 70 } : null, gate && !chosen, look);
