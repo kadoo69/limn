@@ -52,5 +52,6 @@ describe("what the server keeps", () => {
     expect(speechCacheChars()).toBeLessThanOrEqual(MAX_CACHE_CHARS);
     await line("Six.");
     expect(asked).toHaveBeenCalledTimes(6);
-  });
+    // It moves about a hundred megabytes of made-up sound, which is slow on a busy computer.
+  }, 30_000);
 });
