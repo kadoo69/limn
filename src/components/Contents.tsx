@@ -12,6 +12,7 @@ import { IdeaTree } from "./IdeaTree";
 import { Inside } from "./Inside";
 import { KnowThis } from "./KnowThis";
 import { Leaves } from "./Leaves";
+import { YourNotes } from "./notes/YourNotes";
 import { PasteState } from "./PasteState";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState }
@@ -57,6 +58,7 @@ export function Contents({ book, reader, state }: Props) {
         </div>
       </header>
       <Leaves book={book} reader={reader} state={state} />
+      <YourNotes book={book} reader={reader} state={state} />
       <KnowThis reader={reader} state={state} example={tryKnown(book.id)} />
       <Inside book={book} reader={reader} state={state} next={next?.topic.id ?? null} />
       <IdeaTree book={book} reader={reader} state={state} />

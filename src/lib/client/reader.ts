@@ -24,6 +24,7 @@ import { keepStop, lastTime, nodesOf, planSkip, readStop } from "./readOn";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
 import { blocksOfNode } from "./pageLayout";
+import { checkStickies, keepGuesses, keepStickies, MOST, placeOfSticky, readMargins, sentenceOfQuote, type Pad, type Sticky } from "./stickies";
 import { nextPart, partOfNode, partsOf, topicOfNode, type Part } from "./sittings";
 import { dropSession, keepSession, readSession } from "./storage";
 import { findRange } from "./textRange";
@@ -54,6 +55,8 @@ const CAMERA_MS = 1_150;
 /** The book opens before the dive starts. */
 const OPENING_MS = 950;
 const BETWEEN_MS = 650;
+/** A note that is turning over is nearly down again by now, so the pen can start. */
+const TURNING_MS = 850;
 
 /** One real run against the Sarvam API, written by `npm run record`. */
 export interface Recording {
@@ -137,6 +140,9 @@ export class Reader {
     this.dispatch({ type: "text-size", size: readTextSize() });
     this.dispatch({ type: "known", known: readKnown(this.book) });
     this.dispatch({ type: "belief", belief: readBelief(this.book.id) });
+    const margins = readMargins(this.book, this.parts);
+    this.dispatch({ type: "stickies", stickies: margins.notes });
+    this.dispatch({ type: "guesses", guesses: margins.guesses });
     const asked = new URLSearchParams(location.search);
     const at = asked.get("at");
     if (at !== null || asked.has("start")) history.replaceState(history.state, "", location.pathname);
@@ -157,6 +163,7 @@ export class Reader {
       this.stopAloud();
       this.stopDive(true);
       this.stopSkip();
+      this.stick();
       this.pen.hush();
       if (this.state.busy !== "idle") this.dispatch({ type: "busy", busy: "idle" });
     };
@@ -328,6 +335,8 @@ export class Reader {
 
   startOver = () => {
     dropSession(this.book.id);
+    // The book's notes lie face up again. The reader's own stay where they are.
+    this.keepGuesses([]);
     this.dispatch({ type: "saved", session: newSession(this.book) });
     const first = this.parts[0];
     if (first) this.read(first.topic.id);
@@ -606,6 +615,90 @@ export class Reader {
     void this.pen.run(told.map((n): PenCommand => ({ op: "say", text: n.keyMechanism })), langOfText(told[0].keyMechanism, this.book.language));
   };
 
+  // ---- Notes stuck to the page
+
+  /** The reader has guessed. While the note turns over, the pen goes to the author's own line, if that is in sight. */
+  guess = async (nodeId: string, said: boolean) => {
+    this.keepGuesses([...this.state.guesses.filter((g) => g.nodeId !== nodeId), { nodeId, said }]);
+    const { signal } = this.calls;
+    await pause(TURNING_MS, signal);
+    if (signal.aborted || this.state.dive || this.state.skip || this.state.aloud) return;
+    const node = nodeById(this.book, nodeId);
+    const root = this.pages.get(node?.pageNumber ?? this.book.pages[0]?.page);
+    const line = root && findRange(root, firstLineOf(node))?.getBoundingClientRect();
+    if (line && line.top > 80 && line.bottom < window.innerHeight - 8) this.showLineOf(nodeId);
+  };
+
+  /** Goes to the author's line and underlines it, without a word. */
+  showLineOf = (nodeId: string) => void this.pen.run([this.underlining(nodeId, "red")], this.book.language);
+
+  /** A blank note, beside the sentence that is open. from: the button it comes out of. */
+  newSticky = (from: Pad["from"]) => {
+    const { note, stickies } = this.state;
+    const at = note && sentenceOfQuote(this.parts, note.paragraph, note.quote);
+    if (!at) return;
+    this.stopListening();
+    this.stick();
+    const tint = stickies[stickies.length - 1]?.tint ?? 0;
+    this.dispatch({ type: "note", note: null });
+    this.dispatch({ type: "pad", pad: { ...at, id: Date.now().toString(36), text: "", tint, fresh: true, from } });
+  };
+
+  changeSticky = (id: string) => {
+    this.stick();
+    const sticky = this.state.stickies.find((s) => s.id === id);
+    if (sticky) this.dispatch({ type: "pad", pad: { ...sticky, fresh: false, from: null } });
+  };
+
+  write = (change: Partial<Pick<Pad, "text" | "tint">>) => {
+    const { pad } = this.state;
+    if (pad) this.dispatch({ type: "pad", pad: { ...pad, ...change, text: (change.text ?? pad.text).slice(0, MOST) } });
+  };
+
+  /** Presses the note down. One with nothing on it is not worth keeping. */
+  stick = () => {
+    const { pad, stickies } = this.state;
+    if (!pad) return;
+    if (this.state.busy === "listening") this.dropRecording();
+    const { id, at, line, text, tint } = pad;
+    const others = stickies.filter((s) => s.id !== id);
+    this.keepStickies(text.trim() ? [...others, { id, at, line, text: text.trim(), tint }] : others);
+    this.dispatch({ type: "pad", pad: null });
+  };
+
+  throwAway = (id: string) => {
+    if (this.state.busy === "listening") this.dropRecording();
+    this.dispatch({ type: "pad", pad: null });
+    this.keepStickies(this.state.stickies.filter((s) => s.id !== id));
+  };
+
+  /** Opens the book at the sentence a note is stuck to. */
+  openSticky = (id: string) => {
+    const sticky = this.state.stickies.find((s) => s.id === id);
+    const place = sticky && placeOfSticky(this.parts, sticky);
+    if (!place) return;
+    this.read(place.part);
+    this.onceDrawn(() => this.glideTo(this.chapterEl?.querySelector(`[data-sentence="${sticky.at}"]`) ?? null));
+  };
+
+  private keepGuesses(guesses: ReaderState["guesses"]) {
+    keepGuesses(this.book.id, guesses);
+    this.dispatch({ type: "guesses", guesses });
+  }
+
+  private keepStickies(stickies: Sticky[]) {
+    const sorted = checkStickies(this.parts, stickies);
+    keepStickies(this.book.id, sorted);
+    this.dispatch({ type: "stickies", stickies: sorted });
+  }
+
+  private dropRecording() {
+    this.capture?.cancel();
+    this.capture = null;
+    this.glow(0);
+    this.setBusy("idle");
+  }
+
   /** Moves the page nearer or further, with the line, or whatever is being looked at, coming to rest a little above the middle. */
   private camera(line: Range | null, wanted: number) {
     this.gliding?.stop();
@@ -658,9 +751,14 @@ export class Reader {
   private glideTo(place: Range | Element | null, block: "middle" | "start" = "middle") {
     this.gliding?.stop();
     if (!place) return;
-    const box = place.getBoundingClientRect();
-    const top = block === "start" ? 96 : Math.max(96, (window.innerHeight - box.height) * 0.4);
-    const target = Math.max(0, window.scrollY + box.top - top);
+    let { top: at, height } = place.getBoundingClientRect();
+    at += window.scrollY;
+    // Where it rests on the page. While the book is being opened, its box on the screen is small and on its way.
+    if (place instanceof HTMLElement) {
+      [at, height] = [0, place.offsetHeight];
+      for (let el: Element | null = place; el instanceof HTMLElement; el = el.offsetParent) at += el.offsetTop;
+    }
+    const target = Math.max(0, at - (block === "start" ? 96 : Math.max(96, (window.innerHeight - height) * 0.4)));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
     this.gliding = animate(window.scrollY, target, { type: "spring", visualDuration: 0.9, bounce: 0, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
   }
@@ -913,7 +1011,7 @@ export class Reader {
 
   // ---- Voice
 
-  listen = async (purpose: "answer" | "note" | "know" | "think") => {
+  listen = async (purpose: "answer" | "note" | "know" | "think" | "sticky") => {
     if (this.capture) return;
     this.voice.unlock();
     this.pen.hush();
@@ -970,7 +1068,7 @@ export class Reader {
 
   stopListening = () => void this.capture?.stop("button");
 
-  private async heardAll(clips: Blob[], reason: StopReason, pieces: string[], purpose: "answer" | "note" | "know" | "think") {
+  private async heardAll(clips: Blob[], reason: StopReason, pieces: string[], purpose: "answer" | "note" | "know" | "think" | "sticky") {
     this.capture = null;
     this.glow(0);
     this.motion.name(null);
@@ -1000,6 +1098,7 @@ export class Reader {
     if (purpose === "answer") return this.send(text, "speech");
     if (text && purpose === "know") return this.know(text);
     if (text && purpose === "think") return this.thinkNow(text);
+    if (text && purpose === "sticky") return this.write({ text: [this.state.pad?.text.trim(), text].filter(Boolean).join(" ") });
     if (text) return this.askAboutPassage(text);
     this.say(this.t.noWords, true);
   }
@@ -1049,6 +1148,7 @@ export class Reader {
 
   /** Everything that listens, speaks or waits belongs to the screen being left. */
   private leave() {
+    this.stick();
     this.stopAloud();
     this.stopDive(true);
     this.stopSkip();

@@ -21,6 +21,8 @@ function fold(root: Node): Folded {
   };
   let block: Element | null = null;
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    // Notes stuck to the page are not the book's words.
+    if (node.parentElement?.closest("[data-slip]")) continue;
     const parentBlock: Element | null = node.parentElement?.closest("p, div, blockquote, li, td, th") ?? null;
     if (block && parentBlock !== block) push(" ", node, 0);
     block = parentBlock;

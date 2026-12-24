@@ -7,6 +7,7 @@ import type { PageNote, ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { CloseIcon, MicIcon, SendIcon } from "./icons";
+import { NoteIcon } from "./notes/icons";
 import { Translate } from "./Translate";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState; note: PageNote; text: string }
@@ -62,6 +63,14 @@ export function PassageNote({ book, reader, state, note, text }: Props) {
         )}
       </div>
       <div className="detail-tools">
+        <button
+          type="button" className="link" onClick={(e) => {
+            const { left, top } = e.currentTarget.getBoundingClientRect();
+            reader.newSticky({ x: left, y: top });
+          }}
+        >
+          <NoteIcon />{t.stickHere}
+        </button>
         {note.status === "answered" && related && (
           <button type="button" className="link onward" onClick={() => (note.wantsQuiz ? reader.review([related.id]) : reader.openAt(related.id))}>
             {note.wantsQuiz ? t.closeAndAsk(related.title) : t.showOn([related.title, pageLabel(related, t)].filter(Boolean).join(", "))}

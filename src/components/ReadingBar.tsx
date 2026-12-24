@@ -11,12 +11,20 @@ export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderSta
   const { aloud, notice, note } = state;
   const [moved, setMoved] = useState(false);
   useEffect(() => {
-    const look = () => {
-      const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? 0;
-      setMoved(window.scrollY > 240 && end > window.innerHeight);
-    };
+    let ended = false;
+    const look = () => setMoved(window.scrollY > 240 && !ended);
+    // The end of the part is in the window, or already above it.
+    const end = new IntersectionObserver(([entry]) => {
+      ended = entry.isIntersecting || entry.boundingClientRect.top < 0;
+      look();
+    });
+    const foot = document.querySelector(".page-end");
+    if (foot) end.observe(foot);
     window.addEventListener("scroll", look, { passive: true });
-    return () => window.removeEventListener("scroll", look);
+    return () => {
+      end.disconnect();
+      window.removeEventListener("scroll", look);
+    };
   }, []);
   useEffect(() => {
     if (!aloud) return;

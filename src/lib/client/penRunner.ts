@@ -364,7 +364,8 @@ export class PenRunner {
       }
       case "underline": {
         const place = { kind: "passage", nodeId: command.nodeId } as const;
-        const root = await this.find(place, () => this.host.passageEl(command.nodeId), signal);
+        // Only the line itself is brought into view, so a page that already shows it stays where it is.
+        const root = await this.find(place, () => this.host.passageEl(command.nodeId), signal, false);
         const range = root && findRange(root, command.quote);
         if (!range) return false;
         const words = range.startContainer.parentElement;
@@ -430,12 +431,12 @@ export class PenRunner {
   }
 
   /** Asks the page to show the target, then waits a few frames for it to appear. */
-  private async find<T extends Element>(place: PenPlace, look: () => T | null, signal: AbortSignal): Promise<T | null> {
+  private async find<T extends Element>(place: PenPlace, look: () => T | null, signal: AbortSignal, bring = true): Promise<T | null> {
     this.host.reveal(place);
     for (let tries = 0; tries < 30 && !signal.aborted; tries++) {
       const el = look();
       if (el && el.getClientRects().length > 0) {
-        await this.bringIntoView(el, signal);
+        if (bring) await this.bringIntoView(el, signal);
         return look();
       }
       await nextFrame();

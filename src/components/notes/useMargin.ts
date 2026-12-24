@@ -1,0 +1,96 @@
+import { animate } from "motion";
+import { useLayoutEffect, type RefObject } from "react";
+import { pushApart } from "@/lib/client/stickies";
+
+/** From the words to a note, from a note to the edge of the window, and between two notes. */
+const FROM_WORDS = 34;
+const FROM_EDGE = 14;
+const APART = 18;
+/** A note is this wide where there is room, and never narrower than it can be read at. */
+const WIDE = 204;
+const NARROW = 168;
+/** A guess hangs this many lines above the author's own, so it is met first. */
+const AHEAD = 4;
+
+const wanted = new WeakMap<HTMLElement, number>();
+const pushed = new WeakMap<HTMLElement, number>();
+const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Hangs every [data-slip] beside the sentence named in its data-at, whatever kind of note it is, where the window
+ * has a margin for them. Elsewhere they stay between the paragraphs.
+ */
+function hang(root: HTMLElement) {
+  // While the page is held closer nothing is measured, because everything on it is larger.
+  if (root.closest("[data-dive]")) return;
+  const across = document.documentElement.clientWidth;
+  // Where the text rests. While the book is being opened, its box on the screen is somewhere on the way.
+  let right = root.offsetWidth;
+  for (let el: Element | null = root; el instanceof HTMLElement; el = el.offsetParent) right += el.offsetLeft;
+  const scale = root.getBoundingClientRect().height / root.offsetHeight || 1;
+  const width = Math.floor(Math.min(WIDE, across - right - FROM_WORDS - FROM_EDGE) / 2) * 2;
+  const beside = across > 1040 && width >= NARROW;
+  root.dataset.notes = beside ? "beside" : "between";
+  root.style.setProperty("--note", `${width}px`);
+  const notes = [...root.querySelectorAll<HTMLElement>("[data-slip]")];
+  if (!beside) {
+    for (const note of notes) {
+      wanted.delete(note);
+      pushed.delete(note);
+      note.style.top = note.style.transform = "";
+    }
+    return;
+  }
+  const start = root.getBoundingClientRect().top;
+  const down = (box: DOMRect | undefined) => (box ? (box.top - start) / scale : 0);
+  const line = parseFloat(getComputedStyle(root).lineHeight);
+  const places = notes.map((note) => {
+    const sentence = root.querySelector(`[data-sentence="${note.dataset.at}"]`);
+    const at = down(sentence?.getClientRects()[0] ?? note.parentElement?.getBoundingClientRect());
+    const block = down(sentence?.closest("[data-block]")?.getBoundingClientRect());
+    const lines = note.dataset.ahead === undefined ? 0 : Math.min(AHEAD, Math.floor(Math.max(0, at - block) / line));
+    return { top: at - lines * line, height: note.offsetHeight };
+  });
+  // What the reader said stands in the same margin on a wide window, and it does not move.
+  const taken = [...root.querySelectorAll(".margin-said")].map((said) => said.getBoundingClientRect()).filter((b) => b.height > 0).map((b) => ({ top: down(b), height: b.height / scale }));
+  // The book's guess has to be met before its line, so it keeps its place and the reader's own notes make room.
+  const guess = notes.findIndex((note) => note.dataset.kind === "guess");
+  const others = places.filter((_, i) => i !== guess);
+  const [first] = guess < 0 ? [] : pushApart([places[guess]], taken, APART);
+  const rest = pushApart(others, guess < 0 ? taken : [...taken, { top: first, height: places[guess].height }], APART);
+  const tops = notes.map((_, i) => (i === guess ? first : rest[guess >= 0 && i > guess ? i - 1 : i]));
+  notes.forEach((note, i) => {
+    const from = down(note.parentElement?.getBoundingClientRect());
+    const want = Math.round(places[i].top - from);
+    const push = Math.round(tops[i] - places[i].top);
+    // A note follows its own line at once. It only slides when another note makes room or takes it.
+    const moved = wanted.get(note) !== want;
+    if (moved) note.style.top = `${want}px`;
+    if (moved || isStill()) animate(note, { y: push }, { duration: 0 });
+    else if (pushed.get(note) !== push) animate(note, { y: push }, { type: "spring", visualDuration: 0.4, bounce: 0.12 });
+    wanted.set(note, want);
+    pushed.set(note, push);
+  });
+}
+
+/** key: changes when notes come or go. */
+export function useMargin(root: RefObject<HTMLElement | null>, key: string) {
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const again = () => hang(el);
+    again();
+    const sizes = new ResizeObserver(again);
+    sizes.observe(el);
+    for (const note of el.querySelectorAll("[data-slip]")) sizes.observe(note);
+    window.addEventListener("resize", again);
+    // The book has just been laid open, so everything is where it stays.
+    const opened = new MutationObserver(again);
+    opened.observe(document.documentElement, { attributeFilter: ["data-book-out", "data-book-opening", "data-lamp"] });
+    return () => {
+      opened.disconnect();
+      sizes.disconnect();
+      window.removeEventListener("resize", again);
+    };
+  }, [root, key]);
+}
