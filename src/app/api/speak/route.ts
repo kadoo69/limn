@@ -1,7 +1,7 @@
 import { synthesizeSpeech } from "@/lib/sarvam/bulbul";
 import { handleRouteError, jsonOk, readJsonBody } from "@/lib/server/http";
 import { assertRateLimit } from "@/lib/server/rateLimit";
-import { isSampleAuthoredQuestion } from "@/lib/server/resolveBook";
+import { isAuthoredText } from "@/lib/server/resolveBook";
 import { parseOrThrow, SpeakRequestSchema } from "@/lib/server/validate";
 import type { SpeakResponse } from "@/lib/types";
 
@@ -12,14 +12,15 @@ export async function POST(req: Request) {
     assertRateLimit(req, "speak");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(SpeakRequestSchema, raw);
-    // The same scene is played again and again, always with the same lines.
-    const cache = body.voice !== undefined || isSampleAuthoredQuestion(body.text);
+    // Scenes and sample books say the same lines to everyone. Anything else may hold a reader's own words, so it is not kept.
+    const cache = isAuthoredText(body.text);
 
     const result: SpeakResponse = await synthesizeSpeech({
       text: body.text,
       lang: body.lang,
       voice: body.voice,
       cache,
+      signal: req.signal,
     });
     return jsonOk(result);
   } catch (err) {

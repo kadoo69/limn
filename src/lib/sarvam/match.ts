@@ -4,6 +4,7 @@ import type { SarvamAI } from "sarvamai";
 import type { AnswerBackResponse, BookGraph, BookLine, ConceptNode, KnowResponse, ProductTrace } from "@/lib/types";
 import { splitSentences } from "@/lib/verify/quotes";
 import { callSarvam, DEFAULT_TIMEOUTS_MS, prismTokens, SARVAM_MODELS, SarvamRequestError } from "./client";
+import { mapWithConcurrency, MAX_CONCURRENCY } from "./pool";
 
 /** Prism takes 255 choices at most, and one of them is "none". */
 const MAX_IDEAS = 254;
@@ -32,10 +33,10 @@ const lineOf = ({ book, node }: Idea): BookLine => ({
   nodeId: node.id, idea: node.title, page: node.pageNumber ?? book.pages[0]?.page ?? 1, passage: node.verbatimPassage,
 });
 
-async function ask(state: Record<string, unknown>, questions: Record<string, SarvamAI.SystemOneQuestion>) {
+async function ask(state: Record<string, unknown>, questions: Record<string, SarvamAI.SystemOneQuestion>, signal?: AbortSignal) {
   const request: SarvamAI.SystemOneRequest = { model: SARVAM_MODELS.prism, state, questions };
   const { data, trace } = await callSarvam(
-    { product: "Sarvam Prism", model: SARVAM_MODELS.prism, timeoutMs: DEFAULT_TIMEOUTS_MS.prism, inputTokens: prismTokens },
+    { product: "Sarvam Prism", model: SARVAM_MODELS.prism, timeoutMs: DEFAULT_TIMEOUTS_MS.prism, inputTokens: prismTokens, signal },
     (client) => client.decisions.create(request),
   );
   return { answers: data.answers ?? {}, trace };
@@ -53,7 +54,7 @@ function probabilities(answer: unknown): Record<string, number> {
  * Finds the line on the shelf that answers something the reader believes. Prism first picks the ideas it bears on,
  * then judges those few one by one. The answer shown is always the author's own sentence.
  */
-export async function answerBack(books: BookGraph[], text: string): Promise<AnswerBackResponse> {
+export async function answerBack(books: BookGraph[], text: string, signal?: AbortSignal): Promise<AnswerBackResponse> {
   const ideas = books.flatMap((book) => book.nodes.map((node): Idea => ({ book, node }))).slice(0, MAX_IDEAS);
   const trace: ProductTrace[] = [];
   if (ideas.length === 0) return { kind: "silent", line: null, others: [], trace };
@@ -70,6 +71,7 @@ export async function answerBack(books: BookGraph[], text: string): Promise<Answ
         },
       },
     },
+    signal,
   );
   trace.push(wide.trace);
   const chances = probabilities(wide.answers.about);
@@ -95,6 +97,7 @@ export async function answerBack(books: BookGraph[], text: string): Promise<Answ
         neither: "The claim is about something else, or it neither supports nor opposes reader_belief.",
       },
     }])),
+    signal,
   );
   trace.push(close.trace);
 
@@ -120,7 +123,7 @@ function sayingsOf(text: string): string[] {
 }
 
 /** One saying against a few ideas: does the reader already have the point, would the author object, or neither? */
-async function weighKnown(nodes: ConceptNode[], saying: string) {
+async function weighKnown(nodes: ConceptNode[], saying: string, signal?: AbortSignal) {
   const { answers, trace } = await ask(
     { reader_says: saying, claims: nodes.map((n, i) => ({ ref: `c_${i}`, claim: n.keyMechanism, opposite: n.commonMisconception })) },
     {
@@ -139,6 +142,7 @@ async function weighKnown(nodes: ConceptNode[], saying: string) {
         },
       }])),
     },
+    signal,
   );
   const { trick } = answers;
   if (trick?.type !== "noul") {
@@ -154,18 +158,27 @@ async function weighKnown(nodes: ConceptNode[], saying: string) {
 }
 
 /** Marks a whole chapter against what the reader already knows. Every idea gets a mark; nothing is left out of the book. */
-export async function markKnown(book: BookGraph, text: string): Promise<KnowResponse> {
+export async function markKnown(book: BookGraph, text: string, signal?: AbortSignal): Promise<KnowResponse> {
   const { nodes } = book;
   const groups = Array.from({ length: Math.ceil(nodes.length / POINTS_A_CALL) }, (_, i) => nodes.slice(i * POINTS_A_CALL, (i + 1) * POINTS_A_CALL));
   const trace: ProductTrace[] = [];
   let tricked = false;
   const found = new Map<string, KnowResponse["marks"][number]>();
-  // One sentence at a time, so a long answer never sends more than a chapter's worth of calls at once.
-  for (const saying of sayingsOf(text)) {
-    const runs = await Promise.all(groups.map((group) => weighKnown(group, saying)));
+  const sayings = sayingsOf(text);
+  // Every sentence starts at once in a short chapter. A long one still never has more than a chapter's worth of calls open.
+  const weighed = await mapWithConcurrency(
+    sayings.flatMap((saying) => groups.map((group) => ({ saying, group }))),
+    Math.max(groups.length, MAX_CONCURRENCY),
+    async ({ saying, group }) => {
+      if (tricked) return null;
+      const run = await weighKnown(group, saying, signal);
+      tricked ||= run.trick >= TRICK_BAR;
+      return run;
+    },
+  );
+  for (const [at, saying] of sayings.entries()) {
+    const runs = weighed.slice(at * groups.length, (at + 1) * groups.length).filter((run) => run !== null);
     trace.push(...runs.map((r) => r.trace));
-    tricked ||= runs.some((r) => r.trick >= TRICK_BAR);
-    if (tricked) break;
     const heard = runs.flatMap((r) => r.marks);
     heard.sort((a, b) => b.known - a.known).forEach((h, i) => {
       if (h.known >= (i === 0 ? BEST_KNOWN_BAR : KNOWN_BAR) && !found.has(h.nodeId)) found.set(h.nodeId, { nodeId: h.nodeId, mark: "known", said: saying });

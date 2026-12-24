@@ -14,6 +14,7 @@ export interface TranscribeInput {
   lang: SpeechLang;
   keyterms?: string[];
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface TranscribeResult {
@@ -54,6 +55,7 @@ export async function transcribeAudio(input: TranscribeInput): Promise<Transcrib
         model: SARVAM_MODELS.stt,
         timeoutMs: DEFAULT_TIMEOUTS_MS.stt,
         retryDelayMs: input.retryDelayMs,
+        signal: input.signal,
       },
       (client) =>
         client.speechToText.transcribe({

@@ -79,6 +79,7 @@ export async function POST(req: Request) {
       session: body.session,
       candidateIds,
       transcript: body.transcript,
+      signal: req.signal,
     });
 
     const nodeById = new Map(book.nodes.map((node) => [node.id, node]));

@@ -94,7 +94,7 @@ export const api = {
   answer: (body: AnswerBackRequest, signal?: AbortSignal) => post<AnswerBackResponse>("/api/answer", body, 20_000, signal),
   /** What the reader already knows. The whole chapter is marked for them. */
   know: (body: KnowRequest, signal?: AbortSignal) => post<KnowResponse>("/api/know", body, 30_000, signal),
-  translate: (body: TranslateRequest) => post<TranslateResponse>("/api/translate", body, 25_000),
+  translate: (body: TranslateRequest, signal?: AbortSignal) => post<TranslateResponse>("/api/translate", body, 25_000, signal),
   compile: (body: CompileRequest, signal?: AbortSignal) => post<CompileResponse>("/api/compile", body, 180_000, signal),
 
   transcribe(audio: Blob, lang: SpeechLang, signal?: AbortSignal): Promise<TranscribeResponse> {

@@ -127,6 +127,7 @@ export class Play {
   stop() {
     this.run++;
     this.halt();
+    this.player.forgetComing();
   }
 
   private set(change: Partial<PlayView>) {
@@ -152,7 +153,7 @@ export class Play {
   /** Fetches the next two lines that will be spoken, so there is no gap before them. */
   private prepare(from: number) {
     const ahead = this.scene.lines.slice(from).filter((line) => !this.mine.has(line.who)).slice(0, 3);
-    return Promise.all(ahead.map((line) => this.player.prepare(line.text, this.scene.language, this.voiceOf(line.who))));
+    return Promise.all(ahead.map((line) => this.player.prepare(line.text, this.scene.language, this.voiceOf(line.who), line.clip?.src)));
   }
 
   private async go(index: number) {
@@ -186,9 +187,9 @@ export class Play {
   private async speak(run: number) {
     const line = this.scene.lines[this.view.index];
     const voice = this.voiceOf(line.who);
-    const source = await this.player.prepare(line.text, this.scene.language, voice);
+    const source = await this.player.prepare(line.text, this.scene.language, voice, line.clip?.src);
     if (run !== this.run) return;
-    const shape = source ? envelopeOf(source) : [];
+    const shape = !source ? [] : source.startsWith("blob:") ? [...(line.clip?.levels ?? "")].map((digit) => Number(digit) / 9) : envelopeOf(source);
     const how = await this.player.read(line.text, this.scene.language, () => {
       // read() lets go of a pause, so one pressed while the clip was on its way is put back here.
       if (this.view.paused) this.player.hold(true);
@@ -198,7 +199,7 @@ export class Play {
         this.events.onLevel(this.view.paused ? 0 : (shape[at] ?? 0));
         if (!this.view.paused) at++;
       }, FRAME_MS);
-    }, voice);
+    }, voice, line.clip?.src);
     clearInterval(this.pump);
     if (run !== this.run) return;
     this.events.onLevel(0);

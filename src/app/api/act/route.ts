@@ -19,6 +19,7 @@ export async function POST(req: Request) {
       text: body.text,
       currentNodeId: body.currentNodeId,
       topicId: body.topicId ?? null,
+      signal: req.signal,
     });
     return jsonOk(result);
   } catch (err) {

@@ -1,6 +1,8 @@
 import { PDFArray, PDFDocument, PDFName } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { numberedAsInFile, pagesFromText } from "@/lib/client/chapter";
+import { Pace } from "@/lib/client/pace";
+import { shareOut } from "@/lib/client/pdf/cut";
 import { liftPages } from "@/lib/client/pdf/lift";
 import { sameStretch } from "@/lib/graph/repeats";
 import { askingTopic } from "@/lib/socratic/questions";
@@ -22,6 +24,24 @@ describe("adding a chapter", () => {
     for (const page of await liftPages(await PDFDocument.load(await book.save()), part, [1])) part.addPage(page);
     const text = (await part.save({ useObjectStreams: false })).reduce((all, byte) => all + String.fromCharCode(byte), "");
     expect(text.match(/\/Type \/Page\b/g)).toHaveLength(1);
+  });
+
+  it("shares pages out in order, in files that finish together", () => {
+    for (let count = 1; count <= 60; count += 1) {
+      const pages = Array.from({ length: count }, (_, i) => i + 1);
+      const piles = shareOut(pages);
+      expect(piles.flat()).toEqual(pages);
+      expect(Math.max(...piles.map((p) => p.length))).toBeLessThanOrEqual(Math.max(3, Math.ceil(count / 3)));
+    }
+    expect(shareOut(Array.from({ length: 24 }, (_, i) => i)).map((p) => p.length)).toEqual([4, 8, 8, 4]);
+  });
+
+  it("asks often at first, and never more than the server answers", () => {
+    const pace = new Pace();
+    const asked: number[] = [];
+    for (let now = 0; now < 40 * 60_000; now = asked[asked.length - 1]) asked.push(now + pace.next(now));
+    expect(asked[100]).toBe(60_000);
+    asked.forEach((at, i) => expect((asked[i + 300] ?? Infinity) - at).toBeGreaterThan(10 * 60_000));
   });
 
   it("cuts pasted text that has no blank lines", () => {

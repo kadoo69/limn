@@ -1,3 +1,4 @@
+import { PARTS_AT_ONCE } from "../pace";
 import type { OpenBook } from "./open";
 
 export type CutAsk =
@@ -13,10 +14,22 @@ export interface Page { at: number; number: number }
 // Document AI takes 20 pages and 4 MB in one request. The margin leaves room for the form around the file.
 const MOST_PAGES = 20;
 const FIRST_PAGES = 4;
+const FEWEST_PAGES = 3;
 const MOST_BYTES = 4 * 1024 * 1024 - 64 * 1024;
 /** Pages heavier than this are cheaper to send as a photo than as they are. */
 const HEAVY_PAGE = 600 * 1024;
 const PHOTO_SIDE = 2_000;
+
+/**
+ * Shares the pages out so that the files being read side by side finish together. The opening pages of a long
+ * chapter go in a small file of their own, so there is something to read long before the rest is done.
+ */
+export function shareOut<T>(pages: T[]): T[][] {
+  const share = Math.min(MOST_PAGES, Math.max(FEWEST_PAGES, Math.ceil(pages.length / PARTS_AT_ONCE)));
+  const piles = [pages.slice(0, Math.min(share, FIRST_PAGES))];
+  for (let at = piles[0].length; at < pages.length; at += share) piles.push(pages.slice(at, at + share));
+  return piles;
+}
 
 class Knife {
   private worker = new Worker(new URL("./cut.worker.ts", import.meta.url), { type: "module" });
@@ -61,7 +74,7 @@ async function bind(knife: Knife, photos: { at: number; photo: Blob }[]): Promis
   for (const page of photos) {
     const pile = piles[piles.length - 1];
     // The file around the pictures adds about a kilobyte a page.
-    if (!pile || pile.length === MOST_PAGES || weight + page.photo.size + 1024 * (pile.length + 1) > MOST_BYTES) {
+    if (!pile || weight + page.photo.size + 1024 * (pile.length + 1) > MOST_BYTES) {
       piles.push([page]);
       weight = page.photo.size;
     } else {
@@ -98,11 +111,7 @@ export async function cutPages(file: File, book: OpenBook, pages: Page[], signal
     const whole = await file.arrayBuffer();
     const loaded = await knife.ask({ op: "load", file: whole }, [whole]).then(() => true, () => false);
     const slices: Slice[] = [];
-    // The opening pages go in a small file of their own, so there is something to read long before the rest is done.
-    const opening = pages.length > 2 * FIRST_PAGES ? FIRST_PAGES : MOST_PAGES;
-    for (let i = 0; i < pages.length; ) {
-      const some = pages.slice(i, i + (i === 0 ? opening : MOST_PAGES));
-      i += some.length;
+    for (const some of shareOut(pages)) {
       // Some slightly damaged files can be drawn but not cut. A photo of the page reads as well.
       slices.push(...(loaded ? await cut(some).catch(() => asPhotos(some)) : await asPhotos(some)));
     }
@@ -112,11 +121,12 @@ export async function cutPages(file: File, book: OpenBook, pages: Page[], signal
   }
 }
 
-/** Photos of pages, bound into as few files as they fit in. */
+/** Photos of pages, bound into files Document AI will take. */
 export async function bindPhotos(photos: Blob[], pages: Page[], signal: AbortSignal): Promise<Slice[]> {
   const knife = new Knife(signal);
   try {
-    return await bind(knife, pages.map((p) => ({ at: p.at, photo: photos[p.number - 1] })));
+    const piles = shareOut(pages.map((p) => ({ at: p.at, photo: photos[p.number - 1] })));
+    return (await Promise.all(piles.map((pile) => bind(knife, pile)))).flat();
   } finally {
     knife.close();
   }
