@@ -142,7 +142,7 @@ export class PlaceView {
       const before = this.frame;
       this.measure();
       const now = this.frame;
-      if (!now || !before || (before.w === now.w && before.h === now.h && Math.abs(before.ox - now.ox) < 2)) return;
+      if (!now || !before || now === before) return;
       const waiting = this.next?.at;
       this.drop(this.next);
       this.next = null;
@@ -175,7 +175,9 @@ export class PlaceView {
     const reader = this.root.closest(".reader");
     const { width, height } = this.root.getBoundingClientRect();
     if (!reader || width === 0) return;
-    this.frame = frameOf(width, height, parseFloat(getComputedStyle(reader).getPropertyValue("--read")) || 19, Math.min(2, window.devicePixelRatio || 1));
+    const now = frameOf(width, height, parseFloat(getComputedStyle(reader).getPropertyValue("--read")) || 19, Math.min(2, window.devicePixelRatio || 1));
+    // The same window keeps the same frame, because a picture on its way is thrown out when the frame is another one.
+    if (JSON.stringify(now) !== JSON.stringify(this.frame)) this.frame = now;
   }
 
   private drop(stand: Stand | null) {
