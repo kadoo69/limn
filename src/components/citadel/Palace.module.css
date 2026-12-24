@@ -1,47 +1,18 @@
 .palace {
-  --paper: #faf4ea; --sheet: #fffaf1; --ink: #2c221b; --ink-soft: #5f4f42; --sun: #f6e8d3; --hill-far: #f3e3cc; --hill-middle: #edd6b8; --land: #e5c6a1;
-  /* One unit of a building. All of them stand on the same line, at the same size. */
-  --u: min(62cqh / 1200, 88cqw / 1000); --horizon: 16cqh; --sun-size: 62cqh; --plot: calc(1130 * var(--u)); --road: calc(var(--count) * var(--plot) + 100cqw - var(--plot));
-  container-type: size; position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden; color: var(--ink); background: var(--paper);
+  --ink: #3a2417; --ink-soft: #7a5a45;
+  position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden; color: var(--ink);
+  background: radial-gradient(64% 60% at 50% 34%, #fdeed6, #fae3c5 46%, #f3d3b0 100%);
 }
-:global(:root[data-lamp="on"]) .palace { --paper: #1a120e; --sheet: #2b221c; --ink: #ebdfd0; --ink-soft: #c0ad9b; --sun: #2a1d16; --hill-far: #241913; --hill-middle: #2d1f17; --land: #3a281d; }
-
-/* On a tall screen the width sets the size, so the ground comes up to meet the buildings. */
-@container (max-aspect-ratio: 3 / 4) { .world { --horizon: 26cqh; --sun-size: 92cqw; } }
-
-/* The far land moves less than the near land. The browser ties it to the scroll by itself, so no script runs while the reader moves. */
-.world { position: absolute; inset: 0; timeline-scope: --road; transform-origin: 0 0; }
-.sun { position: absolute; left: 50%; bottom: calc(var(--horizon) + 13cqh); width: var(--sun-size); height: var(--sun-size); margin-left: calc(var(--sun-size) / -2); border-radius: 50%; background: var(--sun); }
-.far, .middle { position: absolute; left: 0; pointer-events: none; }
-.far { --share: 0.16; bottom: calc(var(--horizon) + 12cqh); height: 34cqh; width: calc(100cqw + (var(--road) - 100cqw) * var(--share)); fill: var(--hill-far); }
-/* It goes on down behind the ground, so that no sky shows between the two. */
-.middle { --share: 0.42; bottom: var(--horizon); height: 32cqh; width: calc(100cqw + (var(--road) - 100cqw) * var(--share)); fill: var(--hill-middle); }
-@supports (animation-timeline: scroll()) {
-  .far, .middle { animation: pass linear both; animation-timeline: --road; }
-  @keyframes pass { to { transform: translateX(calc((var(--road) - 100cqw) * var(--share) * -1)); } }
-}
-
-.road { position: absolute; inset: 0; overflow: auto hidden; scroll-timeline: --road inline; scrollbar-width: none; overscroll-behavior-x: contain; cursor: grab; }
-.road:active { cursor: grabbing; }
-.road::-webkit-scrollbar { display: none; }
-.land { position: relative; width: var(--road); height: 100%; }
-.plots { position: relative; display: flex; height: 100%; padding-inline: calc(50cqw - var(--plot) / 2); }
-.ground { position: absolute; left: 0; bottom: -2px; width: 100%; height: calc(var(--horizon) + 17cqh); fill: var(--land); }
-.plot { flex: none; position: relative; width: var(--plot); height: 100%; content-visibility: auto; contain-intrinsic-size: var(--plot) 100cqh; }
-.building { position: absolute; inset: auto 0 0; display: grid; justify-items: center; align-content: start; height: calc(var(--horizon) + 1290 * var(--u)); grid-template-rows: calc(1290 * var(--u)) auto auto; border-radius: 12px; }
-.building:focus-visible { outline-offset: -6px; }
-.still { overflow: visible; align-self: end; display: block; width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); transition: transform 500ms var(--soft); transform-origin: 50% 100%; }
-.title, .author { transition: opacity 400ms var(--soft); }
-.title { display: block; padding-inline: 12px; font: 300 clamp(22px, 3cqh, 28px)/1.16 var(--book); letter-spacing: -0.02em; text-wrap: balance; text-align: center; }
-.author { display: block; margin-top: 4px; font: 400 16px/1.4 var(--ui); color: var(--ink-soft); text-align: center; }
-.free p { position: absolute; left: 0; right: 0; top: calc(100% - var(--horizon)); }
-@media (hover: hover) { .palace:not([data-open="true"]) .building:hover .still { transform: translateY(-4px); } }
-
-/* While the view is at one building, the other ones and the names are out of the way, and its still picture has given its place to the living one. */
-.palace[data-open="true"] :is(.title, .author) { opacity: 0; }
-.plot { transition: opacity 700ms var(--soft); }
-.palace[data-open="true"] .plot:not([data-here="true"]) { opacity: 0; }
-.building[data-gone="true"] .still { visibility: hidden; }
-.frame { visibility: hidden; pointer-events: none; }
-.near { position: absolute; inset: 0; }
-@media (prefers-reduced-motion: reduce) { .far, .middle { animation: none; } }
+:global(:root[data-lamp="on"]) .palace { --ink: #f3dfc6; --ink-soft: #c09c80; background: radial-gradient(56% 62% at 50% 36%, #4a2717, #2e180f 48%, #180c07 100%); }
+.city { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms linear; }
+.palace[data-ready="true"] .city { opacity: 1; }
+.doors { position: absolute; inset: 0; isolation: isolate; }
+.door { position: absolute; border-radius: 14px; }
+.door:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.words { position: absolute; left: 24px; right: 24px; bottom: 22px; height: 32px; margin: 0; pointer-events: none; opacity: 0; transition: opacity 600ms var(--soft); text-align: center; font: 300 23px/32px var(--book); letter-spacing: -0.012em; }
+.words[data-on="true"] { opacity: 1; }
+.words span { position: absolute; inset: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity 260ms var(--soft); }
+.words span[data-on="true"] { opacity: 1; }
+.words i { margin-left: 0.7em; font-style: italic; font-size: 0.78em; letter-spacing: 0; color: var(--ink-soft); }
+.near { position: absolute; inset: 0; z-index: 2; }
+@media (max-width: 600px) { .words { font-size: 18px; } }
