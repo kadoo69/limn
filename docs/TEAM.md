@@ -1,6 +1,6 @@
 # Working on Limn, for people and their coding agents
 
-Read this first, then `README.md` (what the app does) and `src/lib/types.ts` (the shapes everything uses). Where an older file in `docs` disagrees with the code, the code is right (`docs/DESIGN-SYSTEM.md` and `docs/ALGORITHM-AND-ARCHITECTURE.md` describe the first plan).
+Read this first, then `README.md` (what the app does) and `src/lib/types.ts` (the shapes everything uses). Where an older file in `docs` disagrees with the code, the code is right (`docs/first-plan` describes the first plan, when the project was called DeepRead).
 
 ## What it is
 

@@ -1,0 +1,27 @@
+# Limn
+
+> A reading app for real books in English and Indian languages, built on Sarvam AI for the Year-End Hackathon (Resolution 01, Read More Books). A reader says what they believe, an author answers with an exact line and its page, and what the reader keeps becomes a lit window in a paper city.
+
+Film: https://youtu.be/VTYgy_1L8OI
+
+## Start here
+- [README](README.md): what it does, in pictures
+- [Guide for judges and AI tools](docs/JUDGES.md): each claim with its code, its test and its limits
+- [Details](docs/DETAILS.md): checks on model output, own PDFs, data and limits
+- [Team guide](docs/TEAM.md): where things are in the code, and the rules for changing them
+
+## Evidence
+- [Shelf check](docs/SHELF-CHECK.md): 40 beliefs and what the shelf answered
+- [Evaluation results](docs/EVAL-RESULTS.md): 30 answers and 6 cheat probes, scored by Prism
+- [Notes on the Sarvam APIs](docs/SARVAM-FEEDBACK-NOTES.md)
+
+## Code
+- src/lib/sarvam: every call to Sarvam
+- src/lib/verify: the checks that keep an author's words exact
+- src/app/api: the server routes
+- src/components: the screens
+- data/samples: the books on the shelf
+- tests: run with npm test, no key needed
+
+## Older
+- docs/first-plan: documents from the first plan, when the project was called DeepRead

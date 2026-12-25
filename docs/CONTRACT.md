@@ -46,7 +46,7 @@ isVerbatim(span: string, transcript: string): boolean
 parentsOf, childrenOf, descendantsWithDistance, topoOrder
 // src/lib/graph/bayesian.ts
 initBeliefs(graph): Record<string, NodeBelief>
-updateBeliefs(graph, beliefs, scored): { beliefs; }   // pure; the formulas in ALGORITHM-AND-ARCHITECTURE.md section 2C
+updateBeliefs(graph, beliefs, scored): { beliefs; }   // pure; the formulas in first-plan/ALGORITHM-AND-ARCHITECTURE.md section 2C
 // src/lib/graph/bottleneck.ts
 selectBottleneck(graph, beliefs, opts?: { exclude?: string[] }): Bottleneck | null
 // src/lib/graph/candidates.ts
