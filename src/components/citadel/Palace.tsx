@@ -51,7 +51,7 @@ const cityBook = (book: PalaceBook): CityBook => ({
 });
 /** The room over and under the picture for words, in pixels. A phone has them one below the other. */
 const HEAD = { wide: 58, tall: 104 };
-const FOOT = { wide: 104, tall: 156 };
+const FOOT = { wide: 104, tall: 156, asleep: 204 };
 /** How long the eye stays at a house whose window has lit, before all the names are there again. */
 const STAY_MS = 2_700;
 
@@ -77,8 +77,8 @@ function DeepPalace({ books, open, onOpen, print, next = null, kindled = null, o
   /** The city is built again only when a book or a room is new. Lamps that come and go only change the light. */
   const shape = JSON.stringify(books.map(({ citadel }) => [citadel.bookId, citadel.towers.map((t) => t.rooms.length)]));
   const index = open === null ? -1 : books.findIndex((book) => book.citadel.bookId === open);
-  const latest = useRef({ books, lamp, print, index });
-  useEffect(() => { latest.current = { books, lamp, print, index }; });
+  const latest = useRef({ books, lamp, print, index, asleep });
+  useEffect(() => { latest.current = { books, lamp, print, index, asleep }; });
 
   useEffect(() => {
     const cancel = new AbortController();
@@ -92,7 +92,7 @@ function DeepPalace({ books, open, onOpen, print, next = null, kindled = null, o
         if (cancel.signal.aborted) return;
         const now = latest.current;
         made = await createCity(element, {
-          books: now.books.map(cityBook), title: say.palace, night: now.lamp, quiet: still(), head: HEAD[tall ? "tall" : "wide"], foot: FOOT[tall ? "tall" : "wide"], signal: cancel.signal, print: now.print ?? [],
+          books: now.books.map(cityBook), title: say.palace, night: now.lamp, quiet: still(), head: HEAD[tall ? "tall" : "wide"], foot: FOOT[!tall ? "wide" : now.asleep ? "asleep" : "tall"], signal: cancel.signal, print: now.print ?? [],
           onPlace: (places, panes) => startTransition(() => setBoxes(settle(places, now.books.map((book) => linesOf(book.title, roomOf(tall, now.books.length))), panes, tall ? 6.1 : 7))),
           // The names stand on the paper, so they go where it goes.
           onMove: (by) => { const all = doors.current?.children; if (all) for (let i = 0; i < all.length; i++) (all[i] as HTMLElement).style.transform = `translate3d(${by[i * 2].toFixed(1)}px, ${by[i * 2 + 1].toFixed(1)}px, 0)`; },

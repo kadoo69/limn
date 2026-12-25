@@ -64,9 +64,9 @@ const HALO = /* glsl */ `
 uniform float uNight; uniform vec3 uGlow; varying vec2 vUv; varying float vLit; varying float vOn; varying float vMeant; varying float vWave; varying float vFlare;
 void main() {
   float d = length(vUv - 0.5) * 2.0;
-  float a = pow(max(0.0, 1.0 - d), 2.1) * uNight * (vLit * (1.0 + 0.5 * vOn + 0.6 * vWave) + vMeant * 0.5 + vWave * 0.12 + vFlare * 0.85);
+  float a = pow(max(0.0, 1.0 - d), 2.1) * uNight * (vLit * (1.0 + 0.5 * vOn + 0.6 * vWave) + vMeant * 0.5 + vWave * 0.12 + vFlare * 0.55);
   // The brightest light is redder at its edge, or pale paper would turn yellow under it.
-  gl_FragColor = vec4(uGlow * mix(vec3(1.0), vec3(1.0, 0.62, 0.62), min(1.0, vFlare + vWave)) * a, a);
+  gl_FragColor = vec4(uGlow * mix(vec3(1.0, 0.84, 0.78), vec3(1.0, 0.36, 0.32), min(1.0, vFlare + vWave)) * a, a);
 }`;
 
 export interface Lit { geometry: THREE.BufferGeometry; relight(light: number[]): void }

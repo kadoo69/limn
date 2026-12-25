@@ -65,7 +65,9 @@ export function MyPalace({ shelf, way }: { shelf: PalaceBook[]; way: Way }) {
           <MyBook key={way.bookId} entry={entry} way={way} straight={straight} last={last} onKept={(nodeId) => {
             router.prefetch(`/read/${entry.book.plan.bookId}`);
             setKindled({ bookId: entry.book.plan.bookId, nodeId, fromPage: way.fromPage, caught: false });
-            goOut(cityPath(false));
+            // The city is told first and the room is cleared away in the next frame, so neither holds up the light.
+            (document.activeElement as HTMLElement | null)?.blur();
+            requestAnimationFrame(() => goOut(cityPath(false)));
           }} />
         )}
       </Grounds>

@@ -353,7 +353,8 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const starInk = keep(new THREE.PointsMaterial({ map: spot, color: "#ffdcb4", size: 2.1, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     const stars = new THREE.Points(keep(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(holes.flat(), 3))), starInk);
     const cut = new Model();
-    for (const [x, y, r] of STARS.filter(([x]) => !tall || Math.abs(x) < 1.8)) cut.card([star(x * span * (tall ? (plan.rows.length > 4 ? 0.55 : 0.48) : 0.86), y * (Math.max(top, tall ? 150 : 0) + 4), r * small, x * 9)], 0, "cream", undefined, 0.4);
+    // On a phone the menu has the highest part of the sky, so the stars stay under it.
+    for (const [x, y, r] of STARS.filter(([x]) => !tall || Math.abs(x) < 1.8)) cut.card([star(x * span * (tall ? (plan.rows.length > 4 ? 0.55 : 0.48) : 0.86), (tall ? 0.55 + (y - 0.6) * 0.6 : y) * (Math.max(top, tall ? 150 : 0) + 4), r * small, x * 9)], 0, "cream", undefined, 0.4);
     const paperStarInk = keep(new THREE.MeshBasicMaterial({ color: "#c79a72", transparent: true, opacity: 0, fog: false }));
     const paperStars = new THREE.Mesh(keep(cut.geometry(-1e4)), paperStarInk);
     paperStars.position.z = behind - 40;
@@ -602,7 +603,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       shineInk.opacity = night * opened * 0.62;
       mates.visible = clock > LIGHT.from + LIGHT.spread;
       mateGlow.opacity = night * 0.75;
-      printed.children.forEach((sheet) => { ((sheet as THREE.Mesh).material as THREE.Material).opacity = printInk.opacity; });
+      printed.children.forEach((sheet) => { ((sheet as THREE.Mesh).material as THREE.Material).opacity = printInk.opacity * (1 - smooth(near / 0.4)); });
       for (const one of lamps) {
         if (Math.abs(one.goal - one.now) > 0.004) { one.now += (one.goal - one.now) * (quiet ? 1 : Math.min(1, dt * 3)); moving = true; } else one.now = one.goal;
         one.lamp.intensity = night * on * one.now * [20, 24, 28, 30, 32, 32, 32][one.row] * size;
@@ -629,7 +630,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       const after = Math.max(0, one.at - RUN);
       uniforms.uRun.value = come * one.end;
       uniforms.uRunUp.value = smooth(one.at / 0.25) * (1 - smooth(after / 0.7));
-      spark.put(one.line, come, t < 1 ? smooth(one.at / 0.2) : 1.05 * Math.exp(-after * 2.4), size);
+      spark.put(one.line, come, t < 1 ? smooth(one.at / 0.2) : 0.8 * Math.exp(-after * 3.2), size);
       if (t >= 1) {
         if (!one.caught) { one.caught = true; one.done(); }
         uniforms.uFlareId.value = one.id;
