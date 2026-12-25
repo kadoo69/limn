@@ -12,7 +12,7 @@ import { dueToday, forgetTomorrow } from "./again";
 import { breathsOf, type Breath } from "./aloud";
 import { api, ApiError, refOf } from "./api";
 import { keepBelief, readBelief } from "./belief";
-import { closeOver, openFrom, turnOver } from "./bookFlight";
+import { closeOver, isShut, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
 import { recede } from "./focus";
 import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, replyLang, wasAsked, weakest } from "./levels";
@@ -20,7 +20,9 @@ import { keepKnown, markBlocks, readKnown } from "./known";
 import { MapMotion } from "./mapMotion";
 import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
-import { keepStop, lastTime, nodesOf, planSkip, readStop } from "./readOn";
+import { forgetLast, keepLast } from "./lastRead";
+import { keepStop, lastTime, lineAt, nodesOf, planSkip, pullOf, readStop } from "./readOn";
+import { springs } from "./springs";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
 import { blocksOfNode } from "./pageLayout";
@@ -148,11 +150,12 @@ export class Reader {
     this.dispatch({ type: "guesses", guesses: margins.guesses });
     const asked = new URLSearchParams(location.search);
     const at = asked.get("at");
-    if (at !== null || asked.has("start")) history.replaceState(history.state, "", location.pathname);
+    if (at !== null || asked.has("start") || asked.has("on")) history.replaceState(history.state, "", location.pathname);
     // The line that answered a belief on Home, or "Start" on a chapter that was just added.
     const { belief } = this.state;
     if (at && nodeById(this.book, at)) this.openAt(at, belief?.kind === "against" && belief.line.nodeId === at ? "red" : "ink");
-    else if (asked.has("start")) {
+    else if (asked.has("on") && this.state.stopped) this.carryOn();
+    else if (asked.has("start") || asked.has("on")) {
       const first = this.state.phase === "contents" ? this.upcoming() : null;
       if (first) this.read(first.topic.id);
     }
@@ -197,7 +200,7 @@ export class Reader {
   read = (topicId: string | null) => {
     this.voice.unlock();
     this.leave();
-    void (document.querySelector("[data-book]") ? openFrom(this.cloth) : turnOver());
+    void (isShut() ? openFrom(this.cloth) : turnOver());
     this.dispatch({ type: "open-book", part: topicId, bySitting: topicId !== null });
     if (topicId) keepPlace(this.book.id, topicId);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -599,11 +602,31 @@ export class Reader {
     const { phase, part } = this.state;
     if (phase !== "reading" || !this.chapterEl || window.scrollY < 80) return;
     const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? Infinity;
-    if (end < window.innerHeight * 0.8) return keepStop(this.book.id, null);
+    if (end < window.innerHeight * 0.8) {
+      keepStop(this.book.id, null);
+      return this.keepNext();
+    }
     const lines = [...this.chapterEl.querySelectorAll<HTMLElement>("[data-sentence]")];
     const sentence = lines.find((l) => l.getBoundingClientRect().top > window.innerHeight * 0.2)?.dataset.sentence;
-    if (sentence) keepStop(this.book.id, { part, sentence });
+    if (!sentence) return;
+    keepStop(this.book.id, { part, sentence });
+    const found = lineAt(this.parts, sentence);
+    if (found) this.keepLine(found.line, found.page, false);
   };
+
+  /** Home shows this line to somebody who comes back. */
+  private keepLine(line: string, page: number, next: boolean) {
+    const { id, title, author, language } = this.book;
+    keepLast({ bookId: id, title, author: author ?? "", lang: language, line, page, next });
+  }
+
+  /** A part was read to its end, so what waits is a line from the next one. */
+  private keepNext() {
+    const next = this.partAfter();
+    const pull = next && pullOf(this.book, this.parts, next);
+    if (pull) this.keepLine(pull.verbatimPassage, pull.pageNumber ?? next.topic.page, true);
+    else forgetLast(this.book.id);
+  }
 
   /** Opens the book at the sentence the reader stopped at. */
   carryOn = () => {
@@ -766,7 +789,7 @@ export class Reader {
     }
     const target = Math.max(0, at - (block === "start" ? 96 : Math.max(96, (window.innerHeight - height) * 0.4)));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
-    this.gliding = animate(window.scrollY, target, { type: "spring", visualDuration: 0.9, bounce: 0, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
+    this.gliding = animate(window.scrollY, target, { ...springs.page, onUpdate: (y) => window.scrollTo({ top: y, behavior: "instant" }) });
   }
 
   askAboutPassage = async (question: string) => {

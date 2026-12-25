@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { Reader } from "@/lib/client/reader";
+import type { ReaderState } from "@/lib/client/readerState";
+import type { BookGraph } from "@/lib/types";
+import { CutEdge } from "./CutEdge";
+import { CloseIcon, PlayIcon } from "./icons";
+
+/** Everything else a reader can do from the left page, on a slip that comes up when it is asked for. */
+export function MoreWays({ book, reader, state, close }: { book: BookGraph; reader: Reader; state: ReaderState; close: () => void }) {
+  const t = state.words;
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    root.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    const pressed = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const outside = (e: PointerEvent) => e.target instanceof Node && !root.current?.contains(e.target) && !(e.target instanceof Element && e.target.closest(".facing-more")) && close();
+    window.addEventListener("keydown", pressed);
+    window.addEventListener("pointerdown", outside);
+    return () => {
+      window.removeEventListener("keydown", pressed);
+      window.removeEventListener("pointerdown", outside);
+    };
+  }, [close]);
+  const then = (act: () => unknown) => () => {
+    close();
+    void act();
+  };
+  return (
+    <section className="more-ways" ref={root} aria-label={t.more}>
+      <CutEdge />
+      <div className="more-do">
+        {!state.aloud && state.live && <button type="button" className="link facing-read" onClick={then(() => reader.readAloud())}><PlayIcon />{t.readToMe}</button>}
+        <button type="button" className="link facing-bored" onClick={then(() => reader.skipAhead())}>{t.bored}</button>
+      </div>
+      {state.part && reader.parts.length > 1 && (
+        <>
+          <h2 className="quiet">{t.parts}</h2>
+          <ol className="more-parts">
+            {reader.parts.map(({ topic }) => (
+              <li key={topic.id}><button type="button" lang={book.language} aria-current={topic.id === state.part ? "page" : undefined} onClick={then(() => topic.id !== state.part && reader.read(topic.id))}>{topic.title}</button></li>
+            ))}
+          </ol>
+        </>
+      )}
+      {state.live && <p className="quiet more-hint">{t.tapHint}</p>}
+      <button type="button" className="round more-close" aria-label={t.close} title={t.close} onClick={close}><CloseIcon /></button>
+    </section>
+  );
+}

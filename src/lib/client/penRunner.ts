@@ -31,7 +31,8 @@ export interface PenHost {
 interface Stroke { d: string; width?: number }
 type Shape = () => Stroke | null;
 type Ink = "wash" | "highlight" | "red" | "tick";
-interface Mark { path: SVGPathElement; shape: Shape; progress: number }
+/** seen: where the pen's own corner was in the window when the path was last drawn. */
+interface Mark { path: SVGPathElement; shape: Shape; progress: number; seen: Point }
 /** Lines before the first SAY do not depend on speech, so they may start while the voice is still loading. */
 interface Group { lead: PenCommand[]; say: Extract<PenCommand, { op: "say" }> | null; draws: PenCommand[] }
 
@@ -44,6 +45,8 @@ const PRESS_MS = 170;
 const REST_MS = 700;
 const TOUCHES = ["pointerdown", "wheel", "touchstart", "keydown"];
 const SVG_NS = "http://www.w3.org/2000/svg";
+/** The sheet of ink that lies in the open page, under its words. */
+const INKED = "[data-ink]";
 
 export function lineOf(command: PenCommand): string {
   switch (command.op) {
@@ -79,7 +82,7 @@ export class PenRunner {
   private queue: Group[] | null = null;
   private running: Promise<void> = Promise.resolve();
   private join: ((commands: PenCommand[], lang: Lang) => void) | null = null;
-  /** Where the tip belongs relative to the page, so it follows a scroll. */
+  /** Where the tip belongs, measured from the pen's own corner. That corner scrolls with the page, so a scroll moves nothing here. */
   private anchor: (() => Point | null) | null = null;
   private active: AbortController | null = null;
   /** There is one light: while the pen has it, its home is dark. */
@@ -98,8 +101,9 @@ export class PenRunner {
   attach(layer: SVGGElement, pen: HTMLElement): () => void {
     this.layer = layer;
     this.pen = pen;
-    this.x.jump(window.innerWidth - 60);
-    this.y.jump(window.innerHeight * 0.4);
+    const start = this.onPage({ x: window.innerWidth - 60, y: window.innerHeight * 0.4 });
+    this.x.jump(start.x);
+    this.y.jump(start.y);
     const [halo, tip] = Array.from(pen.children);
     const effects = [
       styleEffect(pen, { x: this.x, y: transformValue(() => this.y.get() - this.arc.get()) }),
@@ -121,7 +125,8 @@ export class PenRunner {
     // The buttons that steer a dive are not a hand on the page.
     for (const kind of TOUCHES) window.addEventListener(kind, (e) => !(e.target instanceof Element && e.target.closest("[data-keep-pen]")) && this.touch(), passive);
     window.addEventListener("pointermove", (e) => this.pointerMoved(e), passive);
-    window.addEventListener("scroll", () => this.refresh(), passive);
+    // Ink on an open page is part of that page. Only a panel that stays while the rest scrolls needs its marks drawn again.
+    window.addEventListener("scroll", () => !document.querySelector(INKED) && this.refresh(), passive);
     window.addEventListener("resize", () => this.refresh(), passive);
     const sizes = new ResizeObserver(() => this.refresh());
     sizes.observe(document.body);
@@ -222,7 +227,7 @@ export class PenRunner {
     this.returning?.abort();
     const controller = new AbortController();
     this.active = controller;
-    await this.fly(() => besideNode(el), controller.signal);
+    await this.fly(() => this.onPage(besideNode(el)), controller.signal);
     if (this.active === controller) this.active = null;
   }
 
@@ -235,7 +240,7 @@ export class PenRunner {
     const { signal } = controller;
     const centre = () => {
       const box = look()?.getBoundingClientRect();
-      return box && box.width > 0 ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
+      return box && box.width > 0 ? this.onPage({ x: box.left + box.width / 2, y: box.top + box.height / 2 }) : null;
     };
     this.holding = true;
     await this.untilQuiet(signal);
@@ -341,7 +346,7 @@ export class PenRunner {
           return { d: strikePath(title, command.nodeId) };
         };
         const ink = { circle: "wash", strike: "red", tick: "tick" } as const;
-        const drawn = await this.draw(shape, ink[command.op], signal);
+        const drawn = await this.draw(shape, ink[command.op], el, signal);
         // The idea keeps its own red underline, so the pen's stroke gives way to it.
         const mark = drawn && command.op === "strike" ? this.marks.pop() : undefined;
         if (mark) setTimeout(() => this.fade([mark]), 500);
@@ -349,7 +354,7 @@ export class PenRunner {
       }
       case "trace": {
         const el = await this.find({ kind: "map" }, () => this.host.edgeEl(command.from, command.to), signal);
-        return el ? this.draw(() => edgeOnScreen(el), "wash", signal) : false;
+        return el ? this.draw(() => edgeOnScreen(el), "wash", el, signal) : false;
       }
       case "open": {
         const place = { kind: "passage", nodeId: command.nodeId } as const;
@@ -358,7 +363,7 @@ export class PenRunner {
         await this.fly(() => {
           const range = findRange(el, this.host.passageText(command.nodeId));
           const line = range && lineBoxes(range)[0];
-          return line ? { x: line.left, y: line.bottom } : null;
+          return line ? this.onPage({ x: line.left, y: line.bottom }) : null;
         }, signal);
         return true;
       }
@@ -382,7 +387,7 @@ export class PenRunner {
             const middle = line.top + line.height * 0.52;
             return { d: linePath(line.left - 2, line.right + 2, middle, seed), width: Math.min(30, line.height * 0.72) };
           };
-          await this.draw(shape, correcting ? "red" : "highlight", signal);
+          await this.draw(shape, correcting ? "red" : "highlight", root, signal);
         }
         return count > 0;
       }
@@ -422,12 +427,18 @@ export class PenRunner {
     this.y.jump(from.y);
   }
 
+  /** A place in the window, measured from the pen's own corner. */
+  private onPage<T extends Point | null>(point: T): T {
+    const corner = this.pen?.parentElement?.getBoundingClientRect();
+    return point && corner ? ({ x: point.x - corner.left, y: point.y - corner.top } as T) : point;
+  }
+
   /** The middle of the light's home, or the nearest edge of the window when that is scrolled away. */
   private homePoint(): Point | null {
     const box = this.host.homeEl()?.getBoundingClientRect();
     if (!box || box.width === 0) return null;
     const within = (v: number, size: number) => Math.min(size + 24, Math.max(-24, v));
-    return { x: within(box.left + box.width / 2, window.innerWidth), y: within(box.top + box.height / 2, window.innerHeight) };
+    return this.onPage({ x: within(box.left + box.width / 2, window.innerWidth), y: within(box.top + box.height / 2, window.innerHeight) });
   }
 
   /** Asks the page to show the target, then waits a few frames for it to appear. */
@@ -461,23 +472,25 @@ export class PenRunner {
     }
   }
 
-  private async draw(shape: Shape, ink: Ink, signal: AbortSignal): Promise<boolean> {
+  /** on: what is being marked. Ink on the open page goes into that page, so it can never drift from its line. */
+  private async draw(shape: Shape, ink: Ink, on: Element, signal: AbortSignal): Promise<boolean> {
     if (!this.layer || !shape()) return false;
     const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("class", `pen-mark pen-${ink}`);
     path.setAttribute("pathLength", "1");
-    const mark: Mark = { path, shape, progress: 0 };
-    this.layer.append(path);
+    const mark: Mark = { path, shape, progress: 0, seen: { x: 0, y: 0 } };
+    const page = document.querySelector(INKED);
+    (page?.parentElement?.contains(on) ? page : this.layer).append(path);
     this.redraw(mark);
     if (this.pen) this.pen.dataset.correcting = String(ink === "red");
 
-    await this.fly(() => pointOn(path, 0), signal);
+    await this.fly(() => tipOf(mark, 0), signal);
     if (signal.aborted) {
       path.remove();
       return false;
     }
     this.marks.push(mark);
-    this.anchor = () => (mark.shape() ? pointOn(path, 1) : null);
+    this.anchor = () => (mark.shape() ? tipOf(mark, 1) : null);
     const show = (share: number) => {
       mark.progress = share;
       this.redraw(mark);
@@ -485,16 +498,16 @@ export class PenRunner {
     if (this.reduced) {
       show(1);
       path.animate([{ opacity: 0 }, { opacity: 1 }], 180);
-      this.put(pointOn(path, 1));
+      this.put(tipOf(mark, 1));
       return true;
     }
     animate(this.height, 0, { type: "spring", visualDuration: 0.12, bounce: 0.2 });
     const stroke = animate(0, 1, {
       duration: inkSeconds(path.getTotalLength()),
-      ease: handEase((share) => pointOn(path, share)),
+      ease: handEase((share) => tipOf(mark, share)),
       onUpdate: (share) => {
         show(share);
-        this.put(pointOn(path, share));
+        this.put(tipOf(mark, share));
       },
     });
     await Promise.race([stroke.finished, aborted(signal)]);
@@ -574,7 +587,16 @@ export class PenRunner {
 
   private redraw(mark: Mark) {
     const stroke = mark.shape();
-    if (stroke) mark.path.setAttribute("d", stroke.d);
+    const sheet = mark.path.ownerSVGElement;
+    if (stroke && sheet) {
+      // The line is measured in the window. The sheet it is drawn on may be scrolled, or held closer, and that is taken out again.
+      const { left, top, width } = sheet.getBoundingClientRect();
+      const closer = sheet.clientWidth > 0 ? width / sheet.clientWidth : 1;
+      mark.path.setAttribute("d", stroke.d);
+      mark.path.setAttribute("transform", `scale(${1 / closer}) translate(${-left} ${-top})`);
+      const corner = this.onPage({ x: 0, y: 0 });
+      mark.seen = { x: -corner.x, y: -corner.y };
+    }
     if (stroke?.width) mark.path.style.strokeWidth = `${stroke.width}px`;
     mark.path.style.visibility = stroke && mark.progress > 0 ? "visible" : "hidden";
     mark.path.style.strokeDashoffset = String(1 - mark.progress);
@@ -630,9 +652,10 @@ function edgeOnScreen(edge: SVGPathElement): Stroke | null {
   return { d: moved };
 }
 
-function pointOn(path: SVGPathElement, share: number): Point {
+/** Where a mark is at this share of its length, measured from the pen's own corner. */
+function tipOf({ path, seen }: Mark, share: number): Point {
   const { x, y } = path.getPointAtLength(path.getTotalLength() * share);
-  return { x, y };
+  return { x: x - seen.x, y: y - seen.y };
 }
 
 function nextFrame(): Promise<void> {

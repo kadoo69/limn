@@ -1,0 +1,71 @@
+/* The place the book is about, all round it. Everything here is a still picture. Only opacity and transform ever change, and the browser itself follows the scroll. */
+.place { position: fixed; inset: 0 0 auto; z-index: 0; height: 100lvh; overflow: hidden; pointer-events: none; --deep: 0; --up: 0; contain: strict; }
+/* The sky is there before anything is drawn on it. */
+:global([data-phase="contents"]) .place { background: linear-gradient(#f2dfcc, #f8e4d0 34%, #fef3e4 62%); }
+:global([data-lamp="on"] [data-phase="contents"]) .place { background: linear-gradient(#38271d, #5a3f2d 34%, #97633f 62%); }
+.set, .group, .sky { position: absolute; inset: 0; }
+.group canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.group { will-change: transform; transform-origin: 26% 34%; transition: transform var(--rest) var(--settle); }
+/* While a slip stands on the left page the eye goes down a little, so the thing in the middle stays in what is left of the opening. */
+@media (min-width: 1041px) { .place[data-lower] { --up: 1; } }
+.far { --rest: 1000ms; transform: translateY(calc(var(--up) * -7%)) scale(calc(1 + var(--deep) * 0.06)); }
+.mid { --rest: 1200ms; transform: translateY(calc(var(--up) * -13%)) scale(calc(1 + var(--deep) * 0.34)); }
+.near { --rest: 1450ms; transform: translateY(calc(var(--up) * -10%)) scale(calc(1 + var(--deep) * 0.9)) translateY(calc(var(--deep) * 5%)); }
+.set { transition: opacity 900ms var(--soft); }
+
+/* Where the sheets wait, and where they go. Before the book is opened they lie below the window. Before a page is turned they stand a few steps along, and a little larger, so their edges never come into the window. */
+.set:is([data-state="below"], [data-state="beside"], [data-state="gone"]) { opacity: 0; }
+.set[data-state="below"] .far { transform: translateY(5%); }
+.set[data-state="below"] .mid { transform: translateY(16%); }
+.set[data-state="below"] .near { transform: translateY(42%); }
+.set[data-state="beside"] .far { transform: translateX(0.3%) scale(1.012); }
+.set[data-state="beside"] .mid { transform: translateX(1%) scale(1.04); }
+.set[data-state="beside"] .near { transform: translateX(2.5%) scale(1.1); }
+.set[data-state="past"] .far { transform: translateX(-0.7%) scale(1.01); }
+.set[data-state="past"] .mid { transform: translateX(-2.4%) scale(1.036); }
+.set[data-state="past"] .near { transform: translateX(-6%) scale(1.09); }
+.set[data-state="gone"] .near { transform: translateY(18%); }
+/* The next moment comes in over the old one. */
+.set[data-state="here"] { z-index: 1; }
+.set[data-state="past"] { z-index: 0; }
+
+/* First light lies at the bottom. The day comes over it, and then the evening. */
+.light0, .light1 { opacity: 1; }
+.light2 { opacity: 0; }
+
+.veil { position: absolute; inset: 0 0 auto; height: 150px; opacity: 0; }
+
+.sun, .climb { position: absolute; left: 0; top: 0; }
+.sun { transform: translateX(var(--x1)); }
+.climb { transform: translateY(var(--y1)); }
+.disc i { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; background: var(--disc); }
+.disc i + i { background: var(--disc-low); }
+
+/* The things that move with the reading, in the field the scene is drawn in. */
+.field { position: absolute; left: 0; top: 0; width: 344px; height: 360px; transform-origin: 0 0; }
+.piece { position: absolute; inset: 0; transform: var(--half); }
+.piece svg { position: absolute; inset: 0; width: 344px; height: 360px; overflow: visible; }
+
+@supports (animation-timeline: scroll()) {
+  .light1, .light2, .sun, .climb, .piece { animation: day linear both; animation-timeline: scroll(root); will-change: transform; }
+  .light1, .light2 { will-change: opacity; }
+  /* Goes as the strip of paper comes in behind the bar, over the same few steps (globals.css, strip). */
+  .veil { animation: lift linear both; animation-timeline: scroll(root); animation-range: 30px 110px; }
+  @media (max-width: 1040px) { .veil { animation-range: 26svh 40svh; } }
+  :global([data-phase="contents"]) .veil { animation-range: calc(var(--door) - 150px) calc(var(--door) - 76px); }
+  .light2 { animation-name: evening; }
+  .sun { animation-name: across; }
+  .climb { animation-name: climb; }
+  .piece { animation-name: told; }
+}
+@keyframes lift { from { opacity: 1; } to { opacity: 0; } }
+@keyframes day { 0%, 4% { opacity: 0; animation-timing-function: ease-in-out; } 40%, 100% { opacity: 1; } }
+@keyframes evening { 0%, 50% { opacity: 0; animation-timing-function: ease-in-out; } 95%, 100% { opacity: 1; } }
+@keyframes across { from { transform: translateX(var(--x0)); } 50% { transform: translateX(var(--x1)); } to { transform: translateX(var(--x2)); } }
+@keyframes climb { from { transform: translateY(var(--y0)); animation-timing-function: ease-out; } 50% { transform: translateY(var(--y1)); animation-timing-function: ease-in; } to { transform: translateY(var(--y2)); } }
+@keyframes told { from { transform: var(--from); } to { transform: var(--to); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sun, .climb, .piece { animation: none; }
+  .set .group { transform: none !important; }
+}

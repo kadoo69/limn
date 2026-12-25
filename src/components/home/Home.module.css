@@ -1,15 +1,32 @@
-/* Everything on Home hangs on one centre line. The wide things run from edge to edge, the books are 1136 across, and the same gap parts every section. */
-.home { --gap: clamp(88px, 11vw, 160px); position: relative; overflow: clip; }
+/* Home is one place seen from top to bottom: a desk by a window, the shelf under it, the hills outside and the city at night. */
+.home { --k: max(100vw / 2000, min(100vw, 1600px) / 1440); --wall: #fbf0e0; --wall-foot: #f1dbbd; --back: #dfbd95; --back-deep: #cfa478; --wood: #e9cfae; --wood-lit: #f3dfc4; --edge-of-wood: #c58f66; position: relative; overflow: clip; background: #fdeccb; }
 .home > main { position: relative; }
-.home > .sunrise { position: absolute; inset: 0 0 auto; height: 940px; opacity: 0.5; }
+.home > header { position: absolute; inset: 0 0 auto; }
 .links { display: flex; gap: 26px; margin-left: auto; }
-.home h2 { font: 300 clamp(38px, 4.2vw, 60px)/1.04 var(--book); letter-spacing: -0.032em; text-align: center; text-wrap: balance; }
-.home h2 + p { margin: 18px auto 0; max-width: 30em; font-size: 18px; line-height: 1.55; text-align: center; text-wrap: balance; color: var(--ink-soft); }
-/* The books stand right under the page they answer on, so a tall screen and a short one both show them. */
-.shelf { padding: 40px var(--edge) 0; scroll-margin-top: 60px; }
-.shelf > div:last-child { display: grid; justify-items: center; margin-top: 118px; text-align: center; }
-.home .shelf h2 { font-size: clamp(31px, 3.1vw, 44px); line-height: 1.12; letter-spacing: -0.028em; }
-.home .shelf h2 + p { margin-top: 12px; text-wrap: balance; }
+
+/* The morning comes in from the window side and lies on the wall behind the book. */
+.room { position: relative; padding-top: var(--bar); background: linear-gradient(105deg, transparent 8%, rgb(255 255 255 / 0.66) 8.1% 17%, transparent 17.1% 18.4%, rgb(255 255 255 / 0.5) 18.5% 27%, transparent 27.1%) 0 0 / 100% 900px no-repeat, linear-gradient(#fdf5e9, var(--wall) 420px, #f6e4cb 760px); }
+.table { position: absolute; left: 0; right: 0; bottom: 0; height: 214px; background: linear-gradient(rgb(var(--shade) / 0.2), transparent 40px), linear-gradient(var(--wood), var(--wood-lit) 90%); }
+.desk { position: relative; padding-bottom: 46px; }
+.desk > :not(.table) { position: relative; }
+
+.case { position: relative; }
+/* One piece of furniture under the desk, built into the wall. Every board is the same wood, and the light falls off toward the back. */
+.lip { position: relative; z-index: 2; height: 20px; background: linear-gradient(#f0d5b3 0 2px, #d9aa80 2px, var(--edge-of-wood)); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 14px 26px -4px rgb(var(--shade) / 0.42); }
+.niche { position: relative; padding-inline: var(--edge); background: linear-gradient(rgb(var(--shade) / 0.34), rgb(var(--shade) / 0.1) 60px, transparent 170px), linear-gradient(90deg, rgb(var(--shade) / 0.24), transparent 90px calc(100% - 90px), rgb(var(--shade) / 0.24)), linear-gradient(var(--back-deep), var(--back)); }
+/* The ribbon hangs in front of the boards and behind the books, so no book that comes out is hidden by it. */
+.niche > * { position: relative; z-index: 4; }
+.shelf { padding-top: 34px; scroll-margin-top: 0; }
+/* The front of the board tells you which book is in your hand. */
+.rail { position: relative; z-index: 1; height: 76px; display: grid; place-items: center; background: linear-gradient(#f6e3c8 0 2px, #e2b98e 2px, #d8aa7c); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 16px 26px -4px rgb(var(--shade) / 0.42); }
+.rail p { font: italic 400 19px/1.4 var(--book); color: #5b3220; transition: opacity 260ms var(--soft); }
+.shelf:has(a:hover, a:focus-visible, [data-out="answer"]) + .rail p { opacity: 0; }
+/* What is below the first screen is laid out when it is nearly reached. The margin keeps the shadow of the book on the board under it. */
+.own { --ink-soft: #573c2b; padding-block: 44px 0; scroll-margin-top: 0; overflow: clip; overflow-clip-margin: 60px; content-visibility: auto; contain-intrinsic-height: auto 417px; }
+.plinth { height: 92px; background: linear-gradient(#e2b98e 0 2px, #d3a273 2px 26px, #b98058 26px 28px, rgb(var(--shade) / 0.34) 28px, transparent 74px), var(--wall-foot); }
+
+/* The ribbon of the book on the desk. It comes out from between its pages and hangs down past everything in the room. */
+.ribbon { position: absolute; z-index: 3; top: -46px; left: calc(50% + 506 * var(--k)); width: calc(60 * var(--k)); height: calc(100% + 46px); pointer-events: none; }
 
 .carry { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 48px; margin-left: 8px; padding-left: 24px; border-left: 1px solid var(--hair); font-size: 16px; }
 .carry i { flex: none; width: 21px; height: 30px; border-radius: 1.5px 3px 3px 1.5px; background: linear-gradient(90deg, rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.16) 3px, rgb(0 0 0 / 0.18) 5px, transparent 7px), var(--cloth); box-shadow: 2px 1px 0 -0.5px #f3e8d8, 2.5px 1.5px 0 -0.5px var(--deep), 0 5px 8px -3px rgb(var(--shade) / 0.5); }
@@ -17,12 +34,20 @@
 .carry b { margin-right: 4px; font: 500 16px/1 var(--ui); color: var(--ink); }
 .carry b::after { content: "\2192"; margin-left: 0.35em; font-weight: 400; }
 .carry:hover b { color: var(--pen); }
+/* The desk already shows the book somebody is in the middle of. */
+:global(html[data-back]) .carry { display: none; }
+/* The page in front is a little shorter here, so the ribbon comes out of it lower. */
+@media (min-width: 901px) and (max-height: 800px) { .ribbon { top: -26px; height: calc(100% + 26px); } }
+@media (max-width: 700px) {
+  .home { --k: calc(100vw / 390); }
+  .ribbon { left: calc(50% + 140 * var(--k)); width: calc(42 * var(--k)); }
+}
 @media (max-width: 900px) {
+  /* The leaves stand where the ribbon hangs, so it goes behind them as it does behind the books. */
+  .own { content-visibility: visible; }
   /* A phone has room for the palace and the book someone is in the middle of. */
-  .home > header:has(.carry) .links a:not([href="/palace"]) { display: none; }
+  :global(html:not([data-back])) .home > header:has(.carry) .links a:not([href="/palace"]) { display: none; }
   .links { gap: 20px; white-space: nowrap; }
-  .shelf { padding-top: 0; }
-  .shelf > div:last-child { margin-top: 0; }
   .carry { margin-left: auto; padding: 0; border: 0; }
   .carry > span { max-width: 56vw; font-size: 17px; }
 }

@@ -1,5 +1,6 @@
 import { animate } from "motion";
 import { useEffect, type RefObject } from "react";
+import { springs } from "@/lib/client/springs";
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -7,7 +8,7 @@ const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 function layDown(sheet: HTMLElement, cast: HTMLElement | null) {
   if (isStill()) return void animate(sheet, { opacity: [0, 1] }, { duration: 0.18 });
   animate(sheet, { opacity: [0, 1] }, { duration: 0.16 });
-  animate(sheet, { y: [-14, 0], rotateX: [42, 0] }, { type: "spring", visualDuration: 0.5, bounce: 0.3 });
+  animate(sheet, { y: [-14, 0], rotateX: [42, 0] }, springs.sheet);
   if (cast) animate(cast, { opacity: [1, 0] }, { duration: 0.5, ease: "easeOut" });
 }
 

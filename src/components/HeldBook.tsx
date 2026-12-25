@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { cameFrom } from "@/lib/client/taken";
 import type { BookGraph } from "@/lib/types";
 import { twoLines } from "./Cover";
 import { bindingOf, thicknessOf } from "./home/bindings";
@@ -16,6 +17,21 @@ const LEAN = 6;
 export function HeldBook({ book, onOpen }: { book: BookGraph; onOpen?: () => void }) {
   const held = useRef<HTMLSpanElement>(null);
   const { tall, back = book.title, by = book.author?.split(" ").at(-1) ?? "" } = bindingOf(book.id);
+
+  // From the shelf it comes by itself: it starts where it stood there, as large and as far turned as it was.
+  useLayoutEffect(() => {
+    const el = held.current;
+    const from = cameFrom(book.id);
+    const volume = el?.querySelector("[data-turn]")?.parentElement;
+    if (!el || !from || !volume || still()) return;
+    const now = volume.getBoundingClientRect();
+    const foot = [now.left - el.getBoundingClientRect().left, now.bottom - el.getBoundingClientRect().top].map((v) => `${v}px`).join(" ");
+    el.style.setProperty("--came", `${from.turned.toFixed(1)}deg`);
+    el.animate(
+      [{ transformOrigin: foot, transform: `translate(${from.left - now.left}px, ${from.bottom - now.bottom}px) scale(${from.height / now.height})` }, { transformOrigin: foot, transform: "none" }],
+      { duration: 1150, easing: "cubic-bezier(0.3, 0.1, 0.14, 1)", fill: "backwards" },
+    );
+  }, [book.id]);
 
   useEffect(() => {
     if (still() || !matchMedia("(hover: hover)").matches) return;

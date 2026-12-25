@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+// The drawings of the stories on Home, sheet by sheet. The page shows pictures made from them, with their shadows in them:
+// src/components/home/art/sheets. After a change here the pictures have to be made again.
+
 /** One sheet of a pop-up. Its foot is glued at `back`, measured in from the front edge of the spread. */
 export interface Sheet { back: number; art: ReactNode }
 
@@ -11,6 +14,14 @@ const rust = "#b5603c";
 const umber = "#7a3f28";
 const dark = "#2e1a14";
 const red = "#cf4419";
+
+/** The face everybody named in these stories has: two dots and a small smile, like the writers at the desk. */
+const face = (x: number, y: number, apart: number, size = 2.7) => (
+  <g>
+    <path fill={dark} d={[x - apart / 2, x + apart / 2].map((eye) => `M${eye - size} ${y}a${size} ${size} 0 1 0 ${size * 2} 0a${size} ${size} 0 1 0 ${-size * 2} 0Z`).join("")} />
+    <path fill="none" stroke={umber} strokeWidth={size * 0.74} strokeLinecap="round" d={`M${x - size * 1.8} ${y + size * 4.6}q${size * 1.8} ${size * 1.2} ${size * 3.6} 0`} />
+  </g>
+);
 
 const tuft = (x: number, h: number) => `M${x} 300C${x - 3} ${300 - h * 0.6} ${x - 9} ${300 - h} ${x - 13} ${300 - h * 1.1}C${x - 4} ${300 - h * 0.8} ${x} ${300 - h * 0.6} ${x + 2} ${300 - h * 0.4}C${x + 3} ${300 - h * 0.9} ${x + 7} ${300 - h * 1.3} ${x + 13} ${300 - h * 1.4}C${x + 8} ${300 - h} ${x + 9} ${300 - h * 0.5} ${x + 10} 300Z`;
 
@@ -31,20 +42,21 @@ const teaParty: Sheet[] = [
     <g>
       {/* The March Hare, the Hatter, and Alice in the large arm-chair at the end. */}
       <path fill={clay} d="M84 300V214C84 194 98 184 112 182C96 176 92 158 102 146C92 126 90 100 98 84C108 98 114 120 114 138H120C122 118 130 100 142 88C146 106 140 128 132 146C142 158 138 176 124 182C140 186 150 196 150 214V300Z" />
-      <path fill={dark} d="M106 160a3 3 0 1 0 0.100 0ZM128 160a3 3 0 1 0 0.100 0Z" />
+      {face(117, 162, 22, 2.8)}
       <g transform="translate(6 -26)">
         <path fill={umber} d="M164 330V222C166 200 182 192 194 190V178H222V190C236 192 250 200 252 222V330Z" />
       <path fill={straw} d="M184 146H232V166C232 194 184 194 184 166Z" />
       <path fill={dark} d="M160 148C166 138 180 140 184 138L176 72C192 64 226 64 242 72L232 138C238 140 250 138 256 148C236 158 180 158 160 148Z" />
       <path fill={red} d="M180.500 118C196 124 220 124 235.500 118L233.500 134C220 139 196 139 182.500 134Z" />
         <path fill={cream} d="M214 94L238 88L242 112L218 118Z" />
-        <path fill={dark} d="M198 154a3 3 0 1 0 0.1 0ZM218 154a3 3 0 1 0 0.1 0Z" />
+        {face(208, 157, 20, 2.8)}
       </g>
       <path fill={rust} d="M284 300V170C284 134 306 118 330 118C354 118 376 134 376 170V300Z" />
       <path fill={sand} d="M304 216C294 166 306 134 330 134C354 134 366 166 356 216C346 226 314 226 304 216Z" />
       <path fill={clay} d="M314 170C314 150 346 150 346 170C346 184 342 194 336 198V212H324V198C318 194 314 184 314 170Z" />
       <path fill={sand} d="M312 172C314 150 330 146 332 152C338 148 348 156 348 172C342 164 334 160 330 158C326 162 318 164 312 172Z" />
       <path fill={dark} d="M307 156C314 138 346 138 353 156C342 146 318 146 307 156Z" />
+      {face(330, 175, 14, 2.4)}
       <path fill={cream} d="M302 300C300 246 308 218 322 208C326 216 334 216 338 208C352 218 360 246 358 300Z" />
     </g>
   ) },
@@ -94,6 +106,7 @@ const cabuliwallah: Sheet[] = [
       <path fill={clay} d="M124 112H160V132C160 156 124 156 124 132Z" />
       <path fill={dark} d="M122 130C124 168 134 176 142 178C152 176 160 166 162 130C154 142 130 142 122 130Z" />
       <path fill={cream} d="M112 116C104 88 124 70 144 72C166 72 180 92 172 116C156 106 128 106 112 116ZM168 108C182 116 184 140 176 156C172 140 168 128 162 116Z" />
+      {face(142, 120, 16, 2.6)}
       <path fill={straw} d="M114 100C130 90 156 88 173 98L174 106C156 96 130 98 112 108Z" />
       <path fill={umber} d="M164 176C184 188 200 202 216 210L210 222C190 216 170 206 156 194Z" />
       <path fill={clay} d="M214 208C222 206 230 212 226 220C220 226 212 224 210 220Z" />
@@ -103,6 +116,7 @@ const cabuliwallah: Sheet[] = [
     <g>
       <path fill={dark} d="M250 196C244 168 288 164 290 194C292 206 288 212 284 216H256C252 210 250 204 250 196Z" />
       <path fill={clay} d="M254 196C254 184 262 182 272 184C280 184 286 188 286 198C286 212 278 220 270 220C260 220 254 212 254 196ZM262 292V268H268V292ZM276 292V268H282V292Z" />
+      {face(270, 200, 14, 2.4)}
       <path fill={red} d="M262 218H280L298 272C282 280 260 280 244 272Z" />
       <path fill={clay} d="M262 222L236 214L234 220L258 236ZM280 222L300 240L296 246L278 236Z" />
       <path fill={dark} d="M258 292h12v8h-16ZM274 292h12l4 8h-16Z" />
@@ -142,6 +156,7 @@ const idgah: Sheet[] = [
       <path fill={sand} d="M164 204H168V240H164Z" />
       <path fill={clay} d="M148 172H184V184C184 206 148 206 148 184Z" />
       <path fill={dark} d="M144 176C142 152 190 152 188 176C176 168 156 168 144 176Z" />
+      {face(166, 184, 15, 2.5)}
       <path fill={red} d="M147 162C150 144 182 144 185 162C174 157 158 157 147 162Z" />
       <path fill={clay} d="M186 214L214 196L208 188L180 206ZM146 214C132 226 128 240 130 252L138 250C138 240 144 232 152 226Z" />
       {/* The tongs, over his shoulder like a gun, the way the story has them. */}

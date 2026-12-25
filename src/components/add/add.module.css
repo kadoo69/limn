@@ -1,5 +1,5 @@
 /* Bring your own book. One row of leaves runs through every step: blank, then the reader's own pages. */
-.add { position: relative; margin: 36px 0 90px; }
+.add { position: relative; max-width: 1136px; margin: 0 auto; padding: 0 clamp(0px, 568px - 482 * var(--k), 120px) 1px 0; }
 .add h3:focus { outline: none; }
 
 /* A quiet, clear ring: ink, thin, set off from the thing it marks. */
@@ -8,7 +8,7 @@
 }
 .link:focus-visible, .line:focus-visible { outline-offset: 2px; border-radius: 6px; }
 
-.lead { font: 300 clamp(30px, 3vw, 42px)/1.1 var(--book); letter-spacing: -0.025em; text-wrap: balance; }
+.lead { font: 300 clamp(34px, 3.6vw, 52px)/1.04 var(--book); letter-spacing: -0.025em; text-wrap: balance; }
 .lead em { display: block; font-style: italic; }
 .small { font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
 .unread { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -18,20 +18,19 @@
 .problem { color: var(--pen); }
 
 /* ---- The empty desk */
-.invite { display: grid; gap: 56px; }
-.inviteWords { display: grid; justify-items: center; text-align: center; }
-.inviteWords > p { max-width: 30em; margin-top: 16px; text-wrap: balance; }
-.inviteWords .actions { justify-content: center; }
+.invite { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: center; gap: 24px; }
+.inviteWords { display: grid; justify-items: start; padding-bottom: 40px; }
+.inviteWords > p { max-width: 21em; margin-top: 16px; text-wrap: pretty; }
 .inviteWords > p:not(.small) { font-size: 18px; line-height: 1.55; color: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
 .inviteWords .said { margin-top: 18px; }
 .inviteWords > .small { margin-top: 26px; }
 
 /* The leaves stand on an open book, like the scenes in the stories. The ones that make a chapter are pulled forward. */
-.leaves { --step: min(4.3vw, 60px); position: relative; order: -1; width: min(100%, 1120px); height: 372px; margin-inline: auto; perspective: 1400px; }
-.ground { position: absolute; left: 9.06%; right: 9.06%; bottom: 0; height: 170px; perspective: 1300px; perspective-origin: 50% 0; }
+.leaves { --step: min(2.7vw, 38px); position: relative; width: 100%; height: 372px; margin-inline: auto; perspective: 1400px; }
+.ground { position: absolute; left: 8%; right: 8%; bottom: 0; height: 170px; perspective: 1300px; perspective-origin: 50% 0; }
 .ground i { position: absolute; inset: 0 0 auto; height: 262px; transform: rotateX(60deg); transform-origin: 50% 0; border-radius: 6px; background: linear-gradient(90deg, transparent calc(50% - 46px), rgb(var(--shade) / 0.12) calc(50% - 8px), rgb(var(--shade) / 0.36) 50%, rgb(var(--shade) / 0.12) calc(50% + 8px), transparent calc(50% + 46px)), linear-gradient(rgb(var(--shade) / 0.16), transparent 74%), #fffaf1; box-shadow: 0 0 0 1px #e3d2bb, 0 0 0 5px #fbf3e6, 0 0 0 6px #d9c5aa, 0 0 0 11px #b53d1b, 0 9px 0 11px #7d2a12, 0 34px 44px 10px rgb(var(--shade) / 0.36); }
 .leaf {
-  position: absolute; left: 50%; bottom: 92px; width: 164px; height: 228px; margin-left: -82px; padding: 0 0 14px 20px; border-radius: 2px;
+  position: absolute; left: 50%; bottom: 92px; width: 164px; height: 228px; margin-left: -82px; padding: 0 0 14px 7px; border-radius: 2px;
   display: flex; align-items: end; font: 400 16px/1 var(--book); color: #6d5f53; background: #f3e6d3;
   box-shadow: 0 0 0.7px rgb(var(--shade) / 0.7), -3px 3px 6px rgb(var(--shade) / 0.2), 0 16px 12px -10px rgb(var(--shade) / 0.4);
   transform: translateX(calc(var(--i) * var(--step))) translateY(var(--rise, 0px)) rotate(calc(var(--i) * 0.8deg));
@@ -138,7 +137,7 @@ button.page[data-in="true"] .folio { transform: translateY(12px); }
 .language::after { content: ""; position: absolute; right: 5px; bottom: 19px; width: 6px; height: 6px; border: solid var(--ink-soft); border-width: 0 1.3px 1.3px 0; transform: rotate(45deg); pointer-events: none; }
 .details .said { grid-column: 1 / -1; }
 .before { margin-top: 26px; }
-.go { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; margin-top: 6px; }
+.go { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; margin-block: 6px 40px; }
 .go .small { max-width: 26em; text-wrap: pretty; }
 
 /* ---- Photos and text */
@@ -166,14 +165,17 @@ button.page[data-in="true"] .folio { transform: translateY(12px); }
 .own li > .small { margin-top: 14px; }
 .sure { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; font-size: 15px; line-height: 1.4; }
 
+@media (max-width: 1240px) { .leaf { font-size: 13px; } }
 @media (max-width: 860px) {
-  .add { margin: 24px 0 96px; }
-  .invite { gap: 26px; }
-  .leaves { --step: 22px; width: auto; height: 236px; margin: 0 -8px; }
+  .add { margin: 0; padding-right: 0; }
+  .invite { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  /* The ribbon hangs on this side. */
+  .inviteWords { padding: 0 40px 34px 0; }
+  .leaves { --step: 22px; order: -1; width: auto; height: 236px; margin: 0 -8px; }
   .ground { left: 5%; right: 5%; height: 104px; }
   .ground i { height: 168px; }
   .leaf { width: 104px; height: 145px; margin-left: -52px; bottom: 60px; }
-  .leaf { padding: 0 0 10px 3px; font-size: 12.5px; }
+  .leaf { padding: 0 0 10px 3px; font-size: 11px; }
   .leaf[data-up="true"] { --rise: 18px; }
   .leaf[data-side="right"]:not([data-up="true"]) { padding: 0 8px 10px 0; }
   .taken { left: calc(50% - 52px - 1.5 * var(--step)); bottom: 30px; width: calc(104px + 3 * var(--step)); }

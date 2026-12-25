@@ -1,5 +1,6 @@
 import { animate } from "motion";
 import { useLayoutEffect, type RefObject } from "react";
+import { springs } from "@/lib/client/springs";
 import { pushApart } from "@/lib/client/stickies";
 
 /** From the words to a note, from a note to the edge of the window, and between two notes. */
@@ -67,7 +68,7 @@ function hang(root: HTMLElement) {
     const moved = wanted.get(note) !== want;
     if (moved) note.style.top = `${want}px`;
     if (moved || isStill()) animate(note, { y: push }, { duration: 0 });
-    else if (pushed.get(note) !== push) animate(note, { y: push }, { type: "spring", visualDuration: 0.4, bounce: 0.12 });
+    else if (pushed.get(note) !== push) animate(note, { y: push }, springs.small);
     wanted.set(note, want);
     pushed.set(note, push);
   });

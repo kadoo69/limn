@@ -2,8 +2,7 @@
 
 import { animate, motionValue, styleEffect } from "motion";
 import { useEffect, useRef } from "react";
-
-const DRIFT = { type: "spring", visualDuration: 1.1, bounce: 0 } as const;
+import { springs } from "@/lib/client/springs";
 
 /** The pool of light on the page at night. It drifts after the hand, or after the words being read aloud. */
 export function LampLight({ aloud }: { aloud: boolean }) {
@@ -22,8 +21,8 @@ export function LampLight({ aloud }: { aloud: boolean }) {
       const at = place.current;
       if (!at || still) return;
       // It leans towards the hand sideways, so the whole line stays lit.
-      animate(at.x, window.innerWidth / 2 + (x - window.innerWidth / 2) * 0.25, DRIFT);
-      animate(at.y, Math.min(window.innerHeight * 0.8, Math.max(window.innerHeight * 0.2, y)), DRIFT);
+      animate(at.x, window.innerWidth / 2 + (x - window.innerWidth / 2) * 0.25, springs.light);
+      animate(at.y, Math.min(window.innerHeight * 0.8, Math.max(window.innerHeight * 0.2, y)), springs.light);
     };
     if (aloud) {
       const follow = () => {

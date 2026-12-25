@@ -6,7 +6,7 @@ import { plain } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
-import { CutEdge } from "./PaperScene";
+import { CutEdge } from "./CutEdge";
 import { CloseIcon, PauseIcon, PlayIcon, StepIcon } from "./icons";
 
 /** What the reader hears on the way down, one key line at a time, with where they are and how to steer. */
