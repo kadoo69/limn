@@ -485,6 +485,8 @@ mark[data-wet] { background: none; }
 .listen-bar[data-state="trouble"] p { max-width: 420px; }
 .listen-hold { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--paper); background: var(--ink); transition: transform 160ms var(--soft); }
 .listen-hold:active { transform: scale(0.95); }
+.listen-speed { min-width: 56px; height: 44px; padding: 0 8px; border-radius: 10px; font: 500 16px/1 var(--ui); font-variant-numeric: tabular-nums; color: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent); transition: background-color 160ms var(--soft); }
+@media (hover: hover) { .listen-speed:hover { background: color-mix(in srgb, currentColor 8%, transparent); } }
 @media (hover: hover) { .reader[data-quiet="true"] .listen-bar:not(:hover, :focus-within) { opacity: 0; } }
 /* The words being said are in full light. The rest of the page waits in the shade. */
 .reader[data-aloud] .chapter-text [data-lit] { color: var(--ink); background: color-mix(in srgb, var(--glow-mid) 20%, transparent); }

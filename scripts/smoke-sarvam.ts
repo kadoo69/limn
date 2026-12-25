@@ -174,8 +174,8 @@ async function main() {
     try {
       const res = await transcribeAudio({
         file: wavBuffer,
-        filename: "smoke.wav",
-        contentType: "audio/wav",
+        filename: "smoke.mp3",
+        contentType: "audio/mpeg",
         lang: "en-IN",
       });
       results.push({

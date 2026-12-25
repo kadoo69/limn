@@ -19,7 +19,7 @@ import { recede } from "./focus";
 import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, replyLang, wasAsked, weakest } from "./levels";
 import { keepKnown, markBlocks, readKnown } from "./known";
 import { MapMotion } from "./mapMotion";
-import { keepPlace, keepTextSize, readPlace, readTextSize } from "./place";
+import { keepPlace, keepSpeed, keepTextSize, readPlace, readSpeed, readTextSize, SPEEDS } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
 import { forgetLast, keepLast } from "./lastRead";
 import { keepStop, lastTime, lineAt, nodesOf, planSkip, pullOf, readStop } from "./readOn";
@@ -152,6 +152,7 @@ export class Reader {
     if (place && findTopic(this.book, place)) this.dispatch({ type: "place", topicId: place });
     this.dispatch({ type: "stopped", stopped: lastTime(this.book, this.parts, readStop(this.book.id)) });
     this.dispatch({ type: "text-size", size: readTextSize() });
+    this.hearAt(readSpeed());
     this.dispatch({ type: "known", known: readKnown(this.book) });
     this.dispatch({ type: "belief", belief: readBelief(this.book.id) });
     const margins = readMargins(this.book, this.parts);
@@ -288,6 +289,17 @@ export class Reader {
   setTextSize = (size: number) => {
     keepTextSize(size);
     this.dispatch({ type: "text-size", size });
+  };
+
+  private hearAt(speed: number) {
+    this.voice.setRate(speed);
+    this.dispatch({ type: "speed", speed });
+  }
+
+  nextSpeed = () => {
+    const speed = SPEEDS[(SPEEDS.indexOf(this.state.speed) + 1) % SPEEDS.length];
+    keepSpeed(speed);
+    this.hearAt(speed);
   };
 
   contents = () => {

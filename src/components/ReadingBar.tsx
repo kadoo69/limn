@@ -7,6 +7,12 @@ import { CloseIcon, PauseIcon, PlayIcon } from "./icons";
 
 interface Props { reader: Reader; state: ReaderState }
 
+/** How fast the voice is heard. Each press goes one step on, and what is being said goes on at that speed. */
+export function Speed({ reader, state }: Props) {
+  const name = `${state.words.speed}: ${state.speed}×`;
+  return <button type="button" className="listen-speed" aria-label={name} title={state.words.speed} onClick={reader.nextSpeed}>{state.speed}×</button>;
+}
+
 /** Pause, carry on and stop, while the book is read aloud. */
 function Hold({ reader, state }: Props) {
   const t = state.words;
@@ -15,6 +21,7 @@ function Hold({ reader, state }: Props) {
     <>
       <button type="button" className="listen-hold" onClick={reader.holdAloud} aria-label={paused ? t.carryOnReading : t.pauseReading}>{paused ? <PlayIcon /> : <PauseIcon />}</button>
       <p role="status">{paused ? t.paused : state.aloud === "waiting" ? t.voiceComing : t.readingToYou}</p>
+      <Speed reader={reader} state={state} />
       <button type="button" className="round" aria-label={t.stopReading} title={t.stopReading} onClick={() => reader.stopAloud()}><CloseIcon /></button>
     </>
   );
