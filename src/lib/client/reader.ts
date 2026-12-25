@@ -13,7 +13,7 @@ import { dueToday, forgetTomorrow } from "./again";
 import { breathsOf, type Breath } from "./aloud";
 import { api, ApiError, refOf, refWith } from "./api";
 import { keepBelief, readBelief } from "./belief";
-import { closeOver, isShut, openFrom, turnOver } from "./bookFlight";
+import { closeOver, isFlying, isShut, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
 import { recede } from "./focus";
 import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, replyLang, wasAsked, weakest } from "./levels";
@@ -87,6 +87,11 @@ export class Reader {
 
   private state: ReaderState;
   private readonly listeners = new Set<() => void>();
+  /** The state the screen still shows while the book sets off, and what waits until the page is there. */
+  private behind: ReaderState | null = null;
+  private drawn: (() => void)[] = [];
+  /** Done once the page that was opened last lies still. */
+  private lies: Promise<void> = Promise.resolve();
   private readonly voice = new VoicePlayer();
   private capture: VoiceCapture | null = null;
   private calls = new AbortController();
@@ -97,6 +102,8 @@ export class Reader {
   private diveRun = 0;
   /** How close the page is. 1 is where it lies when nobody is diving. */
   private near = 1;
+  /** The light the glow is on its way to. */
+  private glows = 0;
   private movedAt = -Infinity;
   private gliding: { stop: () => void } | null = null;
   private slowTimer = 0;
@@ -125,6 +132,9 @@ export class Reader {
 
   getState = () => this.state;
 
+  /** What the screen shows. While a shut book sets off it stays two frames behind, so the press is answered before the page is drawn. */
+  getShown = () => this.behind ?? this.state;
+
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
@@ -133,7 +143,19 @@ export class Reader {
   dispatch = (action: ReaderAction) => {
     if (action.type === "note") this.asking.abort();
     this.state = reduce(this.state, action);
+    if (!this.behind) this.listeners.forEach((l) => l());
+  };
+
+  private show = () => {
+    this.behind = null;
     this.listeners.forEach((l) => l());
+    const { drawn } = this;
+    this.drawn = [];
+    // React draws it in this same frame, and then the page begins at its first line.
+    void Promise.resolve().then(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      drawn.forEach((then) => then());
+    });
   };
 
   /** Next keeps hidden routes mounted, so everything that makes noise or listens stops here. */
@@ -213,10 +235,13 @@ export class Reader {
   read = (topicId: string | null) => {
     this.voice.unlock();
     this.leave();
-    void (isShut() ? openFrom(this.cloth) : turnOver());
+    const setsOff = !this.behind && isShut();
+    if (setsOff) this.behind = this.state;
+    else if (!this.behind) this.lies = turnOver();
     this.dispatch({ type: "open-book", part: topicId, bySitting: topicId !== null });
     if (topicId) keepPlace(this.book.id, topicId);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (setsOff) this.lies = openFrom(this.cloth, this.show);
+    else if (!this.behind) window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   /** Opens the book at a page, in the part that page belongs to. */
@@ -281,6 +306,7 @@ export class Reader {
 
   /** React draws the page first, and the flight of the book lets go of the scroll. */
   private onceDrawn(then: () => void) {
+    if (this.behind) return void this.drawn.push(() => this.onceDrawn(then));
     const { signal } = this.calls;
     requestAnimationFrame(() => requestAnimationFrame(() => !signal.aborted && then()));
   }
@@ -383,7 +409,15 @@ export class Reader {
   /** Opens the book at the page of one idea. */
   openAt = (nodeId: string, tone: "ink" | "red" = "ink") => {
     this.read((partOfNode(this.book, this.parts, nodeId)?.topic ?? topicOfNode(this.book, nodeId))?.id ?? null);
-    this.showOnPage(nodeId, tone);
+    const node = nodeById(this.book, nodeId);
+    if (!node) return;
+    // The book opens at the line, and the pen comes to it once the page lies still.
+    this.onceDrawn(() => {
+      const page = this.pages.get(node.pageNumber ?? this.book.pages[0]?.page);
+      this.glideTo(page ? findRange(page, firstLineOf(node)) : null);
+    });
+    const { signal } = this.calls;
+    void this.lies.then(() => !signal.aborted && this.state.phase === "reading" && this.showOnPage(nodeId, tone));
   };
 
   /** Bulbul reads the open part. The page follows, and only the words being said keep their full ink. */
@@ -828,10 +862,12 @@ export class Reader {
     if (!place) return;
     let { top: at, height } = place.getBoundingClientRect();
     at += window.scrollY;
-    // Where it rests on the page. While the book is being opened, its box on the screen is small and on its way.
-    if (place instanceof HTMLElement) {
-      [at, height] = [0, place.offsetHeight];
-      for (let el: Element | null = place; el instanceof HTMLElement; el = el.offsetParent) at += el.offsetTop;
+    // Where it rests on the page. While the book is being opened, its box on the screen is small and on its way, so words are found by the sentence they stand in.
+    const words = place instanceof Range && isFlying() ? place.startContainer.parentElement?.closest("[data-sentence]") : null;
+    const rests = words ?? place;
+    if (rests instanceof HTMLElement) {
+      [at, height] = [0, words ? 0 : rests.offsetHeight];
+      for (let el: Element | null = rests; el instanceof HTMLElement; el = el.offsetParent) at += el.offsetTop;
     }
     const target = Math.max(0, at - (block === "start" ? 96 : Math.max(96, (window.innerHeight - height) * 0.4)));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
@@ -1310,6 +1346,8 @@ export class Reader {
 
   /** Light answers a voice at once and lets go of it slowly. */
   private glow(level: number) {
+    if (level === this.glows) return;
+    this.glows = level;
     const rising = level > this.volume.get();
     animate(this.volume, level, { type: "spring", visualDuration: rising ? 0.06 : 0.38, bounce: 0 });
   }

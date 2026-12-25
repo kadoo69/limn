@@ -33,7 +33,11 @@ export function Place({ reader, state }: { reader: Reader; state: ReaderState })
     let open = reader.getState();
     const unread = reader.subscribe(() => {
       const now = reader.getState();
-      if (now.part !== open.part || now.phase !== open.phase) (placeAt(reader, now) === placeAt(reader, open) ? place.ease : place.hold)();
+      if (now.part !== open.part || now.phase !== open.phase) {
+        if (placeAt(reader, now) !== placeAt(reader, open)) place.hold();
+        // At the first line there is nothing to jump from.
+        else if (window.scrollY > 0) place.ease();
+      }
       open = now;
     });
     const near = ({ target }: Event) => target instanceof Element && target.closest("[data-lit-lamp]") && void place.lampSoon();

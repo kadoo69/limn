@@ -24,6 +24,9 @@ const bookNow = () => onScreen("[data-book]");
 /** The book lies shut on this screen, so a page opens out of it. */
 export const isShut = () => bookNow() !== null;
 
+/** A page is still turning or opening, so its boxes on the screen are not where they will rest. */
+export const isFlying = () => flying !== null;
+
 let flying: (() => void) | null = null;
 
 /** A shut book taken from the screen: a copy of it, and how the real one stands. */
@@ -90,7 +93,17 @@ function shut(cloth: string): Shut | null {
   return { copy, board, sides, x: at.left + turn.offsetLeft, y: at.bottom, width, height: volume.offsetHeight, lean: 0, turned: turnOf(turn), thick: volume.offsetWidth, enlarge: (times) => copy.style.setProperty("--book-height", `${width * 1.5 * times}px`) };
 }
 
-interface Flight { shell: HTMLElement; land: () => void; go: (to: "page" | "book", book: Shut) => Promise<unknown> }
+interface Flight { shell: HTMLElement; land: () => void; go: (to: "page" | "book", book: Shut) => Moving }
+/** The cover on its way. */
+interface Moving {
+  /** Lays the paper under the cover, where the cover is by now. at: where the paper really lies, if it was only guessed before. */
+  lay: (sheet: HTMLElement, at?: DOMRect) => void;
+  /** Turns the board. An opening cover waits for this, so it never opens on nothing. */
+  turn: () => void;
+  /** Counts from this frame on. Left alone the clock starts only once the page has been drawn, and then the cover would go back to where it was. */
+  start: () => void;
+  done: () => Promise<unknown>;
+}
 
 /** The part of the open page that is in the window. */
 function seenOf(page: HTMLElement): DOMRect {
@@ -99,8 +112,8 @@ function seenOf(page: HTMLElement): DOMRect {
   return new DOMRect(left, from, width, Math.max(120, Math.min(window.innerHeight, bottom) - from));
 }
 
-/** page: where the open page is seen. sheet: the paper that moves with the cover, under it. */
-function flight(page: DOMRect, sheet: HTMLElement): Flight {
+/** page: where the open page is seen. */
+function flight(page: DOMRect): Flight {
   flying?.();
   const shell = div("flight booked");
   shell.setAttribute("aria-hidden", "true");
@@ -120,24 +133,40 @@ function flight(page: DOMRect, sheet: HTMLElement): Flight {
     const { width, height, thick } = book;
     const eye = (EYE * (thick ? width : 232)) / 100;
     // On one page the text begins under the title, so the cover, which keeps its shape, is taller than the text.
-    const tall = window.innerWidth > 1040 ? page.height : Math.max(page.height, (page.width / width) * height);
-    const times = Math.max(1, Math.min(6, Math.max(page.width / width, tall / height)));
+    const tallOf = (at: DOMRect) => (window.innerWidth > 1040 ? at.height : Math.max(at.height, (at.width / width) * height));
+    const times = Math.max(1, Math.min(6, Math.max(page.width / width, tallOf(page) / height)));
     book.enlarge(times);
     const cover = div("flight-cover");
     cover.style.cssText = `width:${width * times}px;height:${height * times}px`;
     cover.append(book.copy);
     shell.append(cover);
-    const there = (sx: number, sy: number) => `translate(${book.x - page.left}px, ${book.y - page.bottom}px) perspective(${eye}px) rotateZ(${book.lean}deg) rotateY(${book.turned}deg) scale3d(${sx}, ${sy}, ${1 / times})`;
-    const here = (sx: number, sy: number) => `translate(0px, 0px) perspective(${eye}px) rotateZ(0deg) rotateY(0deg) scale3d(${sx}, ${sy}, ${1 / times})`;
+    // Everything is placed from the corner the flight was given, also when the page turns out to lie a little elsewhere.
+    const from = (at: DOMRect, sx: number, sy: number) => `translate(${book.x - at.left}px, ${book.y - at.bottom}px) perspective(${eye}px) rotateZ(${book.lean}deg) rotateY(${book.turned}deg) scale3d(${sx}, ${sy}, ${1 / times})`;
+    const here = (at: DOMRect, sx: number, sy: number) => `translate(${at.left - page.left}px, ${at.bottom - page.bottom}px) perspective(${eye}px) rotateZ(0deg) rotateY(0deg) scale3d(${sx}, ${sy}, ${1 / times})`;
     const lies = (angle: number) => `translateZ(${(thick / 2) * times}px) rotateY(${angle}deg)`;
     const opens = to === "page";
-    const run = (el: HTMLElement, atBook: Keyframe, atPage: Keyframe, how: KeyframeAnimationOptions) => el.animate(opens ? [atBook, atPage] : [atPage, atBook], how);
+    const way = (atBook: Keyframe, atPage: Keyframe) => (opens ? [atBook, atPage] : [atPage, atBook]);
     const how = opens ? FORWARD : HOME;
-    run(book.board, { transform: lies(0) }, { transform: lies(OPEN) }, opens ? { duration: 800, delay: 110, easing: "cubic-bezier(0.45, 0.05, 0.25, 1)", fill: "both" } : { duration: 640, easing: "cubic-bezier(0.45, 0.05, 0.25, 1)", fill: "both" });
-    // The spine has no width on an open page, so it goes as the cover lifts and is back before it lies down.
-    for (const side of book.sides) run(side, { opacity: 1 }, { opacity: 0 }, opens ? { duration: 220, delay: 170, fill: "both" } : { duration: 220, delay: 380, fill: "both" });
-    run(sheet, { transform: there(width / page.width, height / page.height) }, { transform: here(1, 1) }, how);
-    return run(cover, { transform: there(1 / times, 1 / times) }, { transform: here(page.width / width / times, tall / height / times) }, how).finished.catch(() => {});
+    const over = (at: DOMRect) => way({ transform: from(page, 1 / times, 1 / times) }, { transform: here(at, at.width / width / times, tallOf(at) / height / times) });
+    const forward = cover.animate(over(page), how);
+    const moving = [forward];
+    const same = (at: DOMRect) => at === page || (["left", "bottom", "width", "height"] as const).every((side) => Math.abs(at[side] - page[side]) < 0.5);
+    return {
+      start: () => void (forward.startTime = document.timeline.currentTime),
+      lay(sheet: HTMLElement, at = page) {
+        if (!same(at)) (forward.effect as KeyframeEffect).setKeyframes(over(at));
+        const own = sheet.animate(way({ transform: from(at, width / at.width, height / at.height) }, { transform: `translate(0px, 0px) perspective(${eye}px) rotateZ(0deg) rotateY(0deg) scale3d(1, 1, ${1 / times})` }), how);
+        if (forward.startTime !== null) own.startTime = forward.startTime;
+        moving.push(own);
+      },
+      turn() {
+        const gone = Number(forward.currentTime ?? 0);
+        moving.push(book.board.animate(way({ transform: lies(0) }, { transform: lies(OPEN) }), { duration: opens ? 800 : 640, delay: opens ? Math.max(0, 110 - gone) : 0, easing: "cubic-bezier(0.45, 0.05, 0.25, 1)", fill: "both" }));
+        // The spine has no width on an open page, so it goes as the cover lifts and is back before it lies down.
+        for (const side of book.sides) side.animate(way({ opacity: 1 }, { opacity: 0 }), { duration: 220, delay: opens ? Math.max(60, 170 - gone) : 380, fill: "both" });
+      },
+      done: () => Promise.all(moving.map((one) => one.finished)).catch(() => {}),
+    };
   };
   return { shell, land, go };
 }
@@ -181,6 +210,9 @@ function boardsNow(corner: DOMRect): HTMLElement | null {
   return copy;
 }
 
+/** A shut book has just set off, and its page is being drawn for the first time. */
+export const setsOff = () => document.documentElement.hasAttribute("data-book-opening");
+
 /** Call before the screen changes. The open page, if there is one, folds shut with its words in it. */
 export async function closeOver(cloth: string): Promise<void> {
   const open = pageNow();
@@ -195,7 +227,7 @@ export async function closeOver(cloth: string): Promise<void> {
     sheet.append(words);
   }
   const boards = boardsNow(page);
-  const { shell, land, go } = flight(page, sheet);
+  const { shell, land, go } = flight(page);
   // On two pages the boards lie under the sheet. On one, what stands over its first lines lies on it.
   shell.append(...(boards ? (window.innerWidth > 1040 ? [boards, sheet] : [sheet, boards]) : [sheet]));
   boards?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 40, fill: "both", easing: "ease-in-out" });
@@ -208,17 +240,56 @@ export async function closeOver(cloth: string): Promise<void> {
   }
   const paper = doorstep();
   if (paper) paper.animate([{ transform: `translateY(${window.innerHeight - paper.getBoundingClientRect().top + 30}px)` }, { transform: "none" }], RISE);
-  if (book) await go("book", book);
+  if (book) {
+    const home = go("book", book);
+    home.lay(sheet);
+    home.turn();
+    await home.done();
+  }
   land();
 }
 
-/** Call before the screen changes. The closed book on it comes forward and opens, and the page inside it is the real one, with its words already printed. */
-export async function openFrom(cloth: string): Promise<void> {
-  if (still()) return;
-  const book = shut(cloth);
-  if (!book) return;
-  const paper = doorstepNow();
+let foreseen: { for: string; page: DOMRect } | null = null;
+
+/** Where the open page is going to lie, asked of the stylesheet with an empty one. How far down it begins on a narrow screen is only guessed. Asked while nothing else happens, so a press does not have to wait for it. */
+export function whereItWillLie(): DOMRect {
+  const reader = onScreen(".reader");
+  const now = [window.innerWidth, window.innerHeight, reader?.dataset.textSize].join();
+  if (foreseen?.for === now) return foreseen.page;
+  const probe = div("reader");
+  Object.assign(probe.dataset, { phase: "reading", textSize: reader?.dataset.textSize });
+  probe.style.cssText = "position:absolute;top:0;left:0;right:0;min-height:0;height:0;overflow:hidden;visibility:hidden";
+  probe.innerHTML = '<div class="desk"><div class="open-book"><header class="facing"><div class="facing-hole"></div></header><article class="page"></article></div></div>';
+  document.body.append(probe);
+  const { left, top, width } = probe.querySelector(".page")!.getBoundingClientRect();
+  const under = probe.getBoundingClientRect().top;
+  probe.remove();
+  const from = Math.min(top - under + (onScreen(".bar")?.offsetHeight ?? 0), window.innerHeight - 120);
+  foreseen = { for: now, page: new DOMRect(left, from, width, window.innerHeight - from) };
+  return foreseen.page;
+}
+
+/**
+ * Call before the screen changes. The closed book on it comes forward and opens, and the page inside it is the real one, with its words already printed.
+ * draw: changes the screen. It is called two frames later, when the book is already on its way, and the cover stays shut until the page lies under it.
+ * Without it the screen changes at once.
+ */
+export async function openFrom(cloth: string, draw?: () => void): Promise<void> {
+  const book = still() ? null : shut(cloth);
+  if (!book) return draw?.();
   const html = document.documentElement;
+  const early = draw ? flight(whereItWillLie()) : null;
+  const ahead = early?.go("page", book);
+  if (draw) await nextFrame();
+  ahead?.start();
+  const paper = doorstepNow();
+  if (draw) {
+    // The pressed control goes with its screen. Left in focus, it would have the whole page measured in the middle of the drawing.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    await nextFrame();
+  }
+  // Told first, while nothing on the screen has changed yet. React draws right after this function lets go.
+  draw?.();
   html.setAttribute("data-book-opening", "");
   if (paper) {
     const { around, copy } = paper;
@@ -228,18 +299,27 @@ export async function openFrom(cloth: string): Promise<void> {
   }
   let page: HTMLElement | null = null;
   for (let tries = 0; tries < 10 && !page; tries++) {
-    await nextFrame();
+    // What was just drawn is there before this frame is shown.
+    await (draw && tries === 0 ? Promise.resolve() : nextFrame());
     page = pageNow();
   }
   const box = page?.getBoundingClientRect();
-  if (!page || !box?.width) return html.removeAttribute("data-book-opening");
+  if (!page || !box?.width) {
+    early?.land();
+    return html.removeAttribute("data-book-opening");
+  }
   const seen = seenOf(page);
   page.style.transformOrigin = `0 ${seen.bottom - box.top}px`;
-  page.style.clipPath = `inset(0 0 ${Math.max(0, box.bottom - seen.bottom)}px)`;
-  const { land, go } = flight(seen, page);
+  // Counted from the top, because the page grows below the window while it is still on its way.
+  const cut = `${seen.bottom - box.top}px`;
+  page.style.clipPath = `polygon(0 0, 100% 0, 100% ${cut}, 0 ${cut})`;
+  const { land, go } = early ?? flight(seen);
+  const way = ahead ?? go("page", book);
+  way.lay(page, seen);
+  way.turn();
   // The left page and the cloth come up as the cover passes over them.
   const under = setTimeout(() => html.removeAttribute("data-book-opening"), 300);
-  await go("page", book);
+  await way.done();
   clearTimeout(under);
   html.removeAttribute("data-book-opening");
   for (const moved of page.getAnimations()) moved.cancel();

@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { whereItWillLie } from "@/lib/client/bookFlight";
 import type { ExampleAnswer } from "@/lib/client/chapter";
 import { levelOf } from "@/lib/client/levels";
 import type { HardWord } from "@/lib/client/hardWords";
@@ -28,7 +29,7 @@ const NONE: ExampleAnswer[] = [];
 
 export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book: BookGraph; examples?: ExampleAnswer[]; /** The hard words of this book, with their meanings. */ hard?: HardWord[] }) {
   const [reader] = useState(() => new Reader(book, false, clothOf(book.id).cloth));
-  const state = useSyncExternalStore(reader.subscribe, reader.getState, reader.getState);
+  const state = useSyncExternalStore(reader.subscribe, reader.getShown, reader.getShown);
   // Whoever reads along. Its connection opens before the reader looks at the address, so an example can begin at its line.
   const [company] = useState(() => new Company(book));
   const shared = useSyncExternalStore(company.subscribe, company.get, company.getOnServer);
@@ -89,6 +90,12 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
     if (shown.current !== place) main.current?.focus({ preventScroll: true });
     shown.current = place;
   }, [place]);
+
+  useEffect(() => {
+    if (phase !== "contents") return;
+    const calm = setTimeout(whereItWillLie, 900);
+    return () => clearTimeout(calm);
+  }, [phase, state.textSize]);
 
   // Where the reader stopped is noted once the page rests. The picture and its light follow the scroll by themselves, in Place.module.css.
   useEffect(() => {
