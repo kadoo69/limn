@@ -21,10 +21,7 @@ export function SiteNav({ here = null }: { here?: Here | null }) {
   const around = (
     <button
       type="button" className={s.around} data-tour="around"
-      onClick={(e) => {
-        if (sheet.current?.matches(":popover-open")) sheet.current.hidePopover();
-        showAround(spot, "en", e.currentTarget);
-      }}
+      onClick={(e) => showAround(spot, "en", e.currentTarget)}
     >
       Show me around
     </button>
@@ -36,7 +33,6 @@ export function SiteNav({ here = null }: { here?: Here | null }) {
       <button type="button" className={s.menu} data-tour="menu" popoverTarget={id}>Menu<i aria-hidden="true" /></button>
       <div ref={sheet} id={id} popover="auto" className={s.sheet}>
         {places}
-        {around}
         <button type="button" className={s.close} popoverTarget={id} popoverTargetAction="hide">Close</button>
       </div>
     </nav>

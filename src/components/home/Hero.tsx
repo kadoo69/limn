@@ -9,6 +9,7 @@ import { LAST_FIRST, readLast, watchLast, wayTo, whereOf, type LastRead } from "
 import { langOfText, SPEECH_LANGS } from "@/lib/client/levels";
 import { typeset } from "@/lib/client/typeset";
 import { SAYINGS } from "@/lib/sayings";
+import { By } from "@/components/By";
 import { MicIcon } from "@/components/icons";
 import type { SpeechLang } from "@/lib/types";
 import clouds from "./art/clouds.webp";
@@ -140,7 +141,7 @@ function Answer({ reply: { kind, line }, said, children }: { reply: Reply; said:
       <h2 className={s.who}><strong>{nameOf(line)}</strong> {sides(kind)}</h2>
       <blockquote className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(excerpt(line.passage))}”</blockquote>
       <div className={s.after}>
-        <p className={s.where}><cite lang={lang}>{line.title}</cite>, page {line.page}</p>
+        <p className={s.where}><cite lang={lang}>{line.title}</cite>, page&nbsp;{line.page} <By model="prism" did="Matched" /></p>
         <p className={s.actions}>
           <Link className="press" href={way} onClick={() => keepBelief({ text: said, kind, line })}>Read on from here</Link>
           {children}
@@ -151,11 +152,11 @@ function Answer({ reply: { kind, line }, said, children }: { reply: Reply; said:
 }
 
 /** What the reader said, and who answers. When nobody can, the way on is right there: three beliefs that get an answer, and the line to write on (children). */
-function Own({ state: { said, phase, replies, silent }, again, say, children }: { state: AskState; again(): void; say(text: string): void; children: ReactNode }) {
+function Own({ state: { said, spoken, phase, replies, silent }, again, say, children }: { state: AskState; again(): void; say(text: string): void; children: ReactNode }) {
   const reply = replies[0];
   return (
     <div className={s.own}>
-      <p className={s.who}>You said</p>
+      <p className={s.who}>You said{spoken && <> <By model="saaras" did="Heard" /></>}</p>
       <p className={s.belief} data-long={said.length > 46}><Written text={said} /></p>
       {/* Only a slow answer needs a word. */}
       {phase === "sent" && <p className={s.looking}>Looking along the shelf</p>}

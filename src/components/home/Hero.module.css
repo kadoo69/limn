@@ -53,7 +53,7 @@
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .14 0 0 0 .17 -.055'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
   position: relative; margin: 28px 0 0 -30px; padding: 26px 30px 18px; min-height: 306px; outline: none;
 }
-/* The paper itself. A strip of it at first, that unrolls when somebody answers. */
+/* The paper itself. */
 .sheet::before {
   content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: 50% 0; border-radius: 3px; background: linear-gradient(100deg, transparent 60%, rgb(255 232 178 / 0.5)), var(--grain), #fffaf1; box-shadow: 0 0 1px rgb(var(--shade) / 0.6), 0 2px 3px rgb(var(--shade) / 0.14), 0 26px 44px -18px rgb(84 38 14 / 0.6);
 }
@@ -71,6 +71,8 @@
 .line[data-size="least"] { font-size: 20px; line-height: 1.32; letter-spacing: -0.01em; }
 .line:not(:lang(en)) { font-size: 24px; line-height: 1.5; letter-spacing: 0; }
 .where { margin-top: 8px; font: 400 17px/1.4 var(--book); color: var(--ink-soft); }
+.where small { margin-left: 8px; white-space: nowrap; }
+.who small { margin-left: 6px; }
 .where cite { font-style: italic; }
 .where cite:not(:lang(en)) { font-style: normal; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 10px; }
@@ -149,7 +151,8 @@
   .welcome, .stopped { font-size: 18px; line-height: 1.36; }
   .start { gap: 8px 14px; margin-top: 14px; }
   .start :global(.press) { min-height: 52px; padding-inline: 22px; font-size: 17px; }
-  .start span { font-size: 16px; }
+  .start span { flex-basis: 116px; font-size: 16px; }
+  .city::before { bottom: auto; top: calc(var(--wide) * 0.57); height: calc(var(--wide) * 0.11); }
   .city { position: relative; right: auto; top: auto; width: var(--wide); margin: 12px auto 0; }
   .sheet { margin: 14px -10px 0; padding: 14px 18px 14px; min-height: 268px; }
   .belief, .belief[data-long="true"] { font-size: 25px; line-height: 1.12; margin-bottom: 5px; }
@@ -157,15 +160,17 @@
   .line[data-size="middle"] { font-size: 26px; }
   .line[data-size="small"] { font-size: 22px; }
   .where { margin-top: 5px; font-size: 16px; }
+  .where small { display: block; margin-left: 0; }
   .silent h2 { font-size: 21px; }
   .silent li :global(.link) { font-size: 18px; }
   .ask { margin-top: 16px; }
   .asks { font-size: 15.5px; }
-  .field textarea::placeholder { font-size: 18.5px; line-height: 1.8; }
+  .field textarea::placeholder { font-size: clamp(16.5px, 4.7vw, 18.5px); line-height: 1.8; }
+  .own .field textarea::placeholder { font-size: clamp(14.5px, 4.1vw, 18.5px); }
   .row { gap: 8px; }
   .next { margin-top: 10px; }
 }
-@media (max-width: 900px) { .motto { position: static; display: block; width: auto; margin: 6px var(--edge) 0; padding-block: 6px; text-align: center; font-size: 16px; } }
+@media (max-width: 900px) { .motto { position: static; display: block; width: auto; margin: 6px var(--edge) 0; padding-block: 6px; text-align: center; font-size: 16px; } .motto b { display: block; } }
 /* On a low phone the city is smaller, so that all of it can be seen at once. */
 @media (max-width: 480px) and (max-height: 780px) { .hero, .sky { --wide: 78vw; } }
 @media (prefers-reduced-motion: reduce) { .sky i { transform: none; } .field i, .looking { animation: none; } }
