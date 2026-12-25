@@ -3,6 +3,7 @@ import {
   Anek_Bangla, Anek_Devanagari, Anek_Gujarati, Anek_Gurmukhi, Anek_Kannada, Anek_Malayalam, Anek_Odia, Anek_Tamil,
   Anek_Telugu, Instrument_Sans, Martel, Newsreader,
 } from "next/font/google";
+import { Around } from "@/components/tour/Around";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <script dangerouslySetInnerHTML={{ __html: PALETTE }} />
         {children}
+        <Around />
       </body>
     </html>
   );

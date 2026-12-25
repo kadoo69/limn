@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
+import { isStory } from "@/lib/client/story";
 import type { BookGraph } from "@/lib/types";
 import { CutEdge } from "./CutEdge";
 import { CloseIcon } from "./icons";
+import { showAround } from "./tour/asked";
 import { useTold } from "./story/useTold";
 
 /** Everything else a reader can do from the left page, on a slip that comes up when it is asked for. */
@@ -47,6 +49,7 @@ export function MoreWays({ book, reader, state, close }: { book: BookGraph; read
         </>
       )}
       {state.live && <p className="quiet more-hint">{t.tapHint}</p>}
+      <button type="button" className="link more-around" onClick={then(() => showAround(isStory(book) ? "storyPage" : "page", t.lang))}>{t.around}</button>
       <button type="button" className="round more-close" aria-label={t.close} title={t.close} onClick={close}><CloseIcon /></button>
     </section>
   );

@@ -5,7 +5,9 @@ import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { switchStore, turnLamp } from "@/lib/client/lamp";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
+import { isStory } from "@/lib/client/story";
 import type { BookGraph } from "@/lib/types";
+import { showAround } from "./tour/asked";
 import { useShut } from "./useShut";
 
 /** How the page looks and sounds, behind one word in the bar. */
@@ -17,7 +19,7 @@ export function PageSettings({ book, reader, state }: { book: BookGraph; reader:
   const lit = useSyncExternalStore(switchStore.subscribe, switchStore.get, switchStore.getOnServer);
   return (
     <div className="bar-slip" ref={root}>
-      <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{t.settings}</button>
+      <button type="button" className="link" data-tour="look" aria-expanded={open} onClick={() => setOpen(!open)}>{t.settings}</button>
       {open && (
         <div className="slip-down page-settings">
           <Row name={t.lamplight}>
@@ -34,6 +36,7 @@ export function PageSettings({ book, reader, state }: { book: BookGraph; reader:
             </Row>
           )}
           <Link className="link settings-palace" href={`/palace/${encodeURIComponent(book.id)}`}>{t.palace}</Link>
+          {state.phase === "contents" && <button type="button" className="link settings-palace" onClick={() => { setOpen(false); showAround(isStory(book) ? "story" : "book", t.lang, root.current?.querySelector("button")); }}>{t.around}</button>}
         </div>
       )}
     </div>

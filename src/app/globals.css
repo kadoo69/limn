@@ -214,6 +214,8 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 .settings-row .text-size[data-size="1"] { font-size: 20px; }
 .settings-row .text-size[data-size="2"] { font-size: 25px; }
 .settings-palace { display: none; }
+/* On a phone "Settings" is not the last word in the bar, so its slip hangs from the edge of the window and not from the word. */
+@media (max-width: 640px) { .page-settings { position: fixed; top: calc(var(--bar) - 2px); right: 12px; width: min(300px, 100vw - 24px); } }
 @media (max-width: 640px) { .bar-palace { display: none; } .settings-palace { display: flex; width: 100%; border-top: 1px solid var(--hair); min-height: 56px; } }
 /* The bar steps back while someone reads or talks. A key, a tap or any movement brings it back. */
 .reader > .bar { transition: opacity 500ms var(--soft); }

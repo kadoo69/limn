@@ -46,7 +46,7 @@ export function Begin({ books }: { books: Choice[] }) {
       ))}
       <fieldset className={s.pick}>
         <legend>Pick a book</legend>
-        <div>
+        <div data-tour="pick">
           {books.map((b) => (
             <label key={b.id} title={`${b.title}, ${b.author}`}>
               <input type="radio" name="book" checked={b.id === picked.id} onChange={() => setPicked(b)} aria-label={`${b.title}, ${b.author}`} />
@@ -68,9 +68,9 @@ function Send({ book }: { book: Choice }) {
   const href = `/read/${book.id}?start`;
   if (id === null || phase === "gone") {
     return (
-      <div className={s.send}>
+      <div className={s.send} data-tour="send">
         <FirstName action={t.getLink} busy={t.making} words={t} onName={(name) => store.start(name)} focus={false} />
-        {book.id === "seneca-shortness-of-life" && <Link className="link" href="/read/seneca-shortness-of-life?at=long-enough-if-used&example">{t.tryIt}</Link>}
+        {book.id === "seneca-shortness-of-life" && <Link className="link" data-tour="try" href="/read/seneca-shortness-of-life?at=long-enough-if-used&example">{t.tryIt}</Link>}
       </div>
     );
   }
@@ -79,7 +79,7 @@ function Send({ book }: { book: Choice }) {
   return (
     <div className={s.send}>
       <p role="status">{copied ? "Send it to your friend, and go in. You each read at your own pace." : t.sendTitle + "."}</p>
-      <div className={u.name}>
+      <div className={u.name} data-tour="link">
         <input readOnly value={link} aria-label={t.link} onFocus={(e) => e.target.select()} />
         <button type="button" className={copied || mates.length > 0 ? s.quiet : "press"} onClick={() => void copyText(link).then((ok) => ok && setCopied(true))}>{copied ? t.copied : t.copy}</button>
       </div>

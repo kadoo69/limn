@@ -79,7 +79,7 @@ export function IdeaTree({ book, reader, state }: { book: BookGraph; reader: Rea
                 return (
                   <li key={id} style={{ left: x, top: y, width: tree.leaf, "--tilt": `${tilt}deg`, "--late": `${Math.round(260 + (1 - y / tree.height) * 1150)}ms` } as CSSProperties}>
                     <button
-                      type="button" className={s.leaf} data-paper={paper(id)} data-side={x < tree.width / 2 ? "left" : "right"} data-lit={lit?.has(id) ? "" : undefined} aria-expanded={state.cardId === id}
+                      type="button" className={s.leaf} data-tour="leaf" data-paper={paper(id)} data-side={x < tree.width / 2 ? "left" : "right"} data-lit={lit?.has(id) ? "" : undefined} aria-expanded={state.cardId === id}
                       onPointerEnter={(e) => e.pointerType === "mouse" && setNear(id)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(id)} onBlur={() => setNear(null)}
                       onClick={() => reader.dispatch({ type: "card", nodeId: state.cardId === id ? null : id })}
                     >

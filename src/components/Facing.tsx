@@ -58,9 +58,9 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
           {reader.cameBack && <AsYouSaid words={t} />}
           {state.aloud && <ListenHere reader={reader} state={state} />}
           <div className="facing-ways">
-            {!state.aloud && state.live && <button type="button" className="link facing-read" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
-            {told.some && <button type="button" className="link" aria-expanded={soFar} onClick={() => reader.dispatch({ type: "so-far", open: true })}>{t.soFar}</button>}
-            <button type="button" ref={way} className="link facing-more" aria-expanded={more} onClick={() => setAsked(!more)}>{t.more}</button>
+            {!state.aloud && state.live && <button type="button" className="link facing-read" data-tour="listen" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
+            {told.some && <button type="button" className="link" data-tour="so-far" aria-expanded={soFar} onClick={() => reader.dispatch({ type: "so-far", open: true })}>{t.soFar}</button>}
+            <button type="button" ref={way} className="link facing-more" data-tour="more" aria-expanded={more} onClick={() => setAsked(!more)}>{t.more}</button>
           </div>
         </div>
         {more && <MoreWays book={book} reader={reader} state={state} close={close} />}

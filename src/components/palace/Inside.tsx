@@ -110,14 +110,14 @@ export function Inside({ book, scene, rooms, walked, way, straight, notice, onAn
             {notice && <p className={s.notice} role="status">{notice}</p>}
           </div>
           <nav className={s.right}>
-            {walked.length > 0 && <Way does={tell.walk} how={tell.walkHow} onGo={() => goIn(`${home}?walk`)} />}
+            {walked.length > 0 && <Way tour="walk" does={tell.walk} how={tell.walkHow} onGo={() => goIn(`${home}?walk`)} />}
             {friends && (
-              <Way does={tell.readTogether} how={friends.people.length ? tell.withNames(friends.people.map((f) => f.name)) : tell.togetherHow} onGo={() => goIn(`${home}?friends`)}>
+              <Way tour="friends" does={tell.readTogether} how={friends.people.length ? tell.withNames(friends.people.map((f) => f.name)) : tell.togetherHow} onGo={() => goIn(`${home}?friends`)}>
                 {friends.people.length > 0 && friends.people.map(({ name, tint }) => <span key={tint}><LanternMark tint={tint} />{name}</span>)}
               </Way>
             )}
             {/* A story's next step is always to read on, and the line at the foot has that already. */}
-            {(!story || way.example) && <Way does={tell.readOn} how={tell.readOnHow(story ? null : rooms.find((r) => !open.has(r.nodeId))?.page ?? null)} href={`/read/${bookId}`} />}
+            {(!story || way.example) && <Way tour="pages" does={tell.readOn} how={tell.readOnHow(story ? null : rooms.find((r) => !open.has(r.nodeId))?.page ?? null)} href={`/read/${bookId}`} />}
           </nav>
         </>
       )}
@@ -161,10 +161,10 @@ export function Inside({ book, scene, rooms, walked, way, straight, notice, onAn
 }
 
 /** One thing that can be done here, and half a line about it. */
-function Way({ does, how, onGo, href, children }: { does: string; how: string; onGo?: () => void; href?: string; children?: ReactNode }) {
+function Way({ tour, does, how, onGo, href, children }: { /** Its name for the look around. */ tour: string; does: string; how: string; onGo?: () => void; href?: string; children?: ReactNode }) {
   return (
     <div>
-      {href ? <Link className="link" href={href}>{does}</Link> : <button type="button" className="link" onClick={onGo}>{does}</button>}
+      {href ? <Link className="link" data-tour={tour} href={href}>{does}</Link> : <button type="button" className="link" data-tour={tour} onClick={onGo}>{does}</button>}
       {children && <p className={s.people}>{children}</p>}
       <p>{how}</p>
     </div>
