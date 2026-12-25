@@ -13,20 +13,29 @@
 .sky i, .city { position: absolute; right: var(--aside); top: calc(var(--tall) - var(--below) - var(--wide) * 0.6583); width: var(--wide); }
 .sky i { aspect-ratio: 1.519; transform: translate(calc(var(--px) * -14px), calc(var(--py) * -6px)); transition: transform 900ms var(--soft); }
 /* Each is cut out of the one picture of all four. */
-.sky b { position: absolute; background: var(--clouds) no-repeat; opacity: 0.7; }
+.sky b { position: absolute; background: var(--clouds) no-repeat; opacity: 0.95; }
 .sky b:nth-child(1) { left: 58%; top: 5%; width: 17%; aspect-ratio: 226 / 68; background-size: 619.5% auto; background-position: 85.95% 38.96%; --far: 0.1; --pace: 27s; }
 .sky b:nth-child(2) { left: 24%; top: 13%; width: 14%; aspect-ratio: 209 / 64; background-size: 669.9% auto; background-position: 19.56% 100%; --far: -0.08; --pace: 31s; }
 .sky b:nth-child(3) { left: 81%; top: 19%; width: 10%; aspect-ratio: 139 / 43; background-size: 1007% auto; background-position: 100% 98%; --far: 0.06; --pace: 29s; }
 .sky b:nth-child(4) { left: 14%; top: 4%; width: 9%; aspect-ratio: 148 / 45; background-size: 946% auto; background-position: 0 0; --far: 0.05; --pace: 25s; }
+/* The birds. Each beats its wings for itself, and all of them go the same way. */
+.flock { position: absolute; left: 17%; top: -6%; width: 31%; aspect-ratio: 2.4; }
+.flock svg { position: absolute; width: 13%; overflow: visible; fill: #7d4326; }
+.flock svg:nth-child(1) { left: 84%; top: 34%; --beat: 1.5s; }
+.flock svg:nth-child(2) { left: 60%; top: 12%; width: 11%; --beat: 1.7s; }
+.flock svg:nth-child(3) { left: 57%; top: 56%; width: 12%; --beat: 1.6s; }
+.flock svg:nth-child(4) { left: 30%; top: 0; width: 9%; --beat: 1.9s; }
+.flock svg:nth-child(5) { left: 24%; top: 74%; width: 10%; --beat: 1.8s; }
+.flock path { transform-origin: 50% 15px; }
 .city::before { content: ""; position: absolute; left: 2%; right: 2%; bottom: -3%; height: 16%; background: radial-gradient(closest-side, rgb(74 34 14 / 0.55), transparent); }
 
 /* All of the city is the way to the palace. Only the hill can be pressed, and not the sky beside it. */
 .palace { pointer-events: none; color: var(--ink); }
 .hill { position: absolute; inset: 0; pointer-events: auto; clip-path: polygon(50% 0, 61% 26%, 66% 34%, 73% 48%, 83% 64%, 100% 97%, 100% 100%, 0 100%, 0 97%, 15% 64%, 27% 48%, 35% 32%, 43% 24%); }
-.motto { pointer-events: auto; position: absolute; left: calc(var(--edge) - 100vw + var(--aside) + var(--wide)); bottom: 0; width: min(300px, 28vw); font: 400 17px/1.45 var(--book); }
-.motto b { font-weight: 500; white-space: nowrap; text-decoration: underline 1px rgb(74 34 14 / 0.45); text-underline-offset: 5px; }
+.motto { pointer-events: auto; position: absolute; left: calc(var(--edge) - 100vw + var(--aside) + var(--wide)); bottom: 0; width: min(340px, 28vw); font: 400 20px/1.4 var(--book); }
+.motto b { display: flex; align-items: center; width: max-content; min-height: 46px; margin-top: 12px; padding-inline: 20px; border-radius: 10px; font: 500 17px/1 var(--ui); white-space: nowrap; background: #fff1da; box-shadow: 0 12px 20px -12px rgb(74 28 8 / 0.75); transition: background 200ms var(--soft); }
 .motto b::after { content: "\2192"; display: inline-block; margin-left: 0.4em; font-weight: 400; transition: transform 320ms var(--soft); }
-.palace:is(:hover, :focus-visible, :active) b { text-decoration-color: currentColor; }
+.palace:is(:hover, :focus-visible, :active) b { background: #fffaf0; }
 .palace:is(:hover, :focus-visible, :active) b::after { transform: translateX(4px); }
 .palace:is(:hover, :focus-visible, :active) [data-all-lit] { opacity: 1; }
 .palace:active [data-all-lit] { transition-duration: 120ms; }
@@ -114,10 +123,14 @@
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(16px); } }
 @keyframes drift { from { transform: translateX(calc(var(--wide) * var(--far) / -2)); } to { transform: translateX(calc(var(--wide) * var(--far) / 2)); } }
+@keyframes cross { from { transform: translateX(calc(var(--wide) * -0.3)); opacity: 0; } 9%, 88% { opacity: 1; } to { transform: translateX(calc(var(--wide) * 0.62)); opacity: 0; } }
+@keyframes flap { 0%, 44%, 100% { transform: scaleY(1); } 22% { transform: scaleY(-0.55); } 72% { transform: scaleY(0.72); } }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   /* Slow, but plainly on their way. They are on their way already when the page opens. */
   .sky b { animation: drift var(--pace) calc(var(--pace) * -0.38) ease-in-out infinite alternate; animation-play-state: var(--drift, running); }
+  .flock { animation: cross 44s -14s linear infinite; animation-play-state: var(--drift, running); }
+  .flock path:not(:nth-child(2)) { animation: flap var(--beat) ease-in-out infinite; animation-play-state: var(--drift, running); }
   .hero[data-away] { --drift: paused; --evening: paused; }
   /* The paper arrives, and the ink on it. */
   .sheet { animation: arrive 620ms var(--soft) backwards; }
@@ -170,7 +183,7 @@
   .row { gap: 8px; }
   .next { margin-top: 10px; }
 }
-@media (max-width: 900px) { .motto { position: static; display: block; width: auto; margin: 6px var(--edge) 0; padding-block: 6px; text-align: center; font-size: 16px; } .motto b { display: block; } }
+@media (max-width: 900px) { .motto { position: static; display: block; width: auto; margin: 6px var(--edge) 0; padding-block: 6px; text-align: center; font-size: 17px; } .motto b { margin: 10px auto 4px; } }
 /* On a low phone the city is smaller, so that all of it can be seen at once. */
 @media (max-width: 480px) and (max-height: 780px) { .hero, .sky { --wide: 78vw; } }
 @media (prefers-reduced-motion: reduce) { .sky i { transform: none; } .field i, .looking { animation: none; } }

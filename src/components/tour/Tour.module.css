@@ -1,5 +1,5 @@
 /* The page in the evening, with one lamp. Its colours are its own, because it lies on light pages and on dark ones. */
-.tour { --ink: #fbeedd; --ink-soft: #dcc0a4; --dim: 40 16 6; position: fixed; inset: 0; z-index: 1000; height: 100lvh; overflow: hidden; pointer-events: none; color: var(--ink); animation: dusk 520ms var(--soft); transition: opacity 340ms var(--soft); }
+.tour { --ink: #fbeedd; --ink-soft: #dcc0a4; --dim: 40 16 6; position: fixed; inset: 0; z-index: 1000; height: 100lvh; overflow: hidden; pointer-events: none; color: var(--ink); animation: dusk 200ms var(--soft); transition: opacity 340ms var(--soft); }
 @keyframes dusk { from { opacity: 0; } }
 .tour[data-leaving] { opacity: 0; }
 /* What is dark and what is light is drawn by lantern.ts. */
@@ -10,7 +10,7 @@
 
 /* The words stand in the dark with nothing round them. Behind them it is only darker, so that no line of the page shows through. */
 .words { position: absolute; left: 0; top: 0; width: min(348px, 100vw - 40px); pointer-events: auto; opacity: 0; transition: opacity 140ms linear; }
-.words[data-shown="true"] { opacity: 1; transition: opacity 320ms var(--soft); }
+.words[data-shown="true"] { opacity: 1; transition: opacity 200ms var(--soft); }
 .words::before { content: ""; position: absolute; inset: -16px -34px -14px; z-index: -1; pointer-events: none; background: rgb(var(--dim) / 0.93); filter: blur(20px); border-radius: 44px; }
 .says { font: 350 23px/1.34 var(--book); letter-spacing: -0.012em; text-wrap: pretty; }
 .says:lang(hi) { font-size: 20px; font-weight: 300; line-height: 1.62; letter-spacing: 0; }

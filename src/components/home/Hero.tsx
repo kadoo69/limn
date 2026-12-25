@@ -29,6 +29,19 @@ const sides = (kind: Reply["kind"]) => (kind === "against" ? "disagrees" : "agre
 /** A long line is set smaller, so any answer fits the screen without scrolling. */
 const sizeOf = (passage: string) => (passage.length < 80 ? "large" : passage.length < 150 ? "middle" : passage.length < 250 ? "small" : "least");
 
+/** Five birds folded from paper, that cross the sky behind the city one after another. */
+const BIRDS = (
+  <u className={s.flock}>
+    {[0, 1, 2, 3, 4].map((i) => (
+      <svg key={i} viewBox="0 0 36 28">
+        <path d="M17 15 24 14 23 2Z" opacity="0.62" />
+        <path d="M2 17 24 12.6 34 14.6 25 18.4 13 18.6Z" />
+        <path d="M11 16 22 14.4 11 0.5Z" opacity="0.84" />
+      </svg>
+    ))}
+  </u>
+);
+
 /** Where somebody new begins: not a cover, but the first page itself. */
 const START = { href: "/read/seneca-shortness-of-life?start", where: "On the Shortness of Life, by Seneca" };
 
@@ -107,7 +120,7 @@ export function Hero({ children }: { children: ReactNode }) {
 
   return (
     <section ref={root} className={`${s.hero} ${hand}`} onPointerMove={lean} aria-label="Begin">
-      <span className={s.sky} aria-hidden="true" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}><i><b /><b /><b /><b /></i></span>
+      <span className={s.sky} aria-hidden="true" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}><i><b /><b /><b /><b />{BIRDS}</i></span>
       <div className={s.words}>
         {children}
         <div aria-live="polite">

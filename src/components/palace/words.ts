@@ -7,7 +7,7 @@ export const tell = {
   about: "What is a memory palace?",
   aboutOld: "It is an old way to remember: you put each thing you want to keep in a place you can walk through.",
   aboutHere: "Here every book is a house. Each idea you remember, and each scene you read in a story, lights a window.",
-  beginning: "The first window is waiting.", begin: "Start with Seneca", seeOne: "See a finished one",
+  beginning: "The first window is waiting.", begin: "Choose a book", seeOne: "See a finished one",
   low: (count: number) => (count === 1 ? "One lamp burns low. Do you still know its idea?" : `${count} lamps burn low. Do you still know their ideas?`),
   fromPage: (page: number | null) => (page === null ? "the next page" : `page ${page}`), again: "Every window is lit.",
   sayIt: "Say this in your own words:", goOnIn: "Go on in", goOn: "Go on from",

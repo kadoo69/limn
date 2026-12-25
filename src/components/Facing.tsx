@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { firstPress } from "@/lib/client/firstPress";
 import { langOfText } from "@/lib/client/levels";
 import { plain } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
@@ -41,6 +42,7 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
     requestAnimationFrame(() => way.current?.focus({ preventScroll: true }));
   }, []);
   const gist = told.story ? null : gistOf(book, reader.stopsHere());
+  const knows = useSyncExternalStore(firstPress.subscribe, firstPress.get, firstPress.getOnServer);
   const recap = reader.cameBack ? before.at(-1)?.recap : undefined;
   return (
     <header className="facing">
@@ -57,6 +59,7 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
           {state.visiting && <button type="button" className="link facing-back" onClick={reader.comeBack}>{t.boredBack}</button>}
           {reader.cameBack && <AsYouSaid words={t} />}
           {state.aloud && <ListenHere reader={reader} state={state} />}
+          {!knows && !state.aloud && <p className="facing-tip" lang={t.lang}>{t.pressTip.map((words, i) => (i % 2 ? <b key={i}>{words}</b> : words))}</p>}
           <div className="facing-ways">
             {!state.aloud && state.live && <button type="button" className="link facing-read" data-tour="listen" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
             {told.some && <button type="button" className="link" data-tour="so-far" aria-expanded={soFar} onClick={() => reader.dispatch({ type: "so-far", open: true })}>{t.soFar}</button>}

@@ -28,7 +28,7 @@ describe("the place around the book", () => {
 
   it("stands in the middle of the opening in the left page", () => {
     // Measured in the browser: the words with their margins, and the middle of the opening.
-    for (const [w, h, page, middle] of [[1920, 1080, 1021.7, 269], [1512, 860, 811.4, 211.5], [1240, 860, 688, 163.5], [1194, 672, 683, 150.5], [1041, 800, 657, 147], [390, 844, 627.6, 195]]) {
+    for (const [w, h, page, middle] of [[1920, 1080, 1128.6, 256.3], [1512, 860, 888.5, 206.4], [1240, 860, 688, 163.5], [1194, 672, 683, 150.3], [1041, 800, 657, 146.5], [390, 844, 627.6, 195]]) {
       const f = frameOf(w, h, page);
       expect(Math.abs(f.ox + HEART.x * f.u - middle)).toBeLessThan(2);
     }

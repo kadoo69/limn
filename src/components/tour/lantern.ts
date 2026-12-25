@@ -10,6 +10,8 @@ const EDGES = [{ past: 20, blur: 54, clear: 0.42 }, { past: 0, blur: 17, clear: 
 /** No corner is rounder than this, so a paragraph keeps its corners in the light. */
 const ROUND = 46;
 const GLIDE_MS = 640;
+/** The first light answers a press, so it is quicker. */
+const FIRST_MS = 260;
 const FADE_MS = 200;
 const EDGE = 20;
 
@@ -67,7 +69,7 @@ export class Lantern {
     const span = rest === null ? 0 : spanOf(box.top - rest);
     this.scroll = rest === null ? null : { from: window.scrollY, start: now, span, rest };
     // The page moves first, and the light comes to where the control will stand.
-    this.glide = { from: this.pool ?? { x: innerWidth / 2, y: innerHeight / 2, rx: innerWidth * 1.2, ry: innerHeight * 1.2 }, start: now + span * 0.55, span: GLIDE_MS };
+    this.glide = { from: this.pool ?? { x: innerWidth / 2, y: innerHeight / 2, rx: innerWidth * 1.2, ry: innerHeight * 1.2 }, start: now + span * 0.55, span: this.pool ? GLIDE_MS : FIRST_MS };
   }
 
   /** The reader moves the page, so it is theirs. */

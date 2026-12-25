@@ -90,6 +90,8 @@ const en = {
   sameAsBefore: "I still think so",
   copyPage: "Copy this page",
   readToMe: "Read to me",
+  /** What a press on a sentence does. Every second piece is one of the three things. */
+  pressTip: ["Press any sentence to ", "highlight", " it, keep a ", "note", ", or ", "ask", " what it means."],
   dive: "Dive into the story",
   diveNext: "Dive into the next part",
   diveStops: "Where the dive goes",
@@ -368,6 +370,7 @@ const hi: Words = {
   sameAsBefore: "मुझे अब भी यही लगता है",
   copyPage: "यह पन्ना कॉपी करें",
   readToMe: "मुझे पढ़कर सुनाएँ",
+  pressTip: ["कोई भी वाक्य दबाएँ: ", "हाइलाइट", " करें, ", "पर्ची", " रखें, या उसका मतलब ", "पूछें", "।"],
   dive: "कहानी में उतरें",
   diveNext: "अगले भाग में उतरें",
   diveStops: "यहाँ-यहाँ रुकेंगे",

@@ -1,8 +1,13 @@
-/* Three spreads on one board, each with its words under it. */
-.stories { padding-block: clamp(44px, 6vw, 84px) clamp(34px, 4vw, 56px); content-visibility: auto; contain-intrinsic-height: auto 580px; }
-.stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 48px); margin: -14px 0 0; }
+/* Three spreads on one board, each with its words under it. The wall, the books in the shade and the board lie under the ribbon, so they are not in the section, and are measured up from its foot: --one is how wide a spread is. */
+.behind, .stories { --gap: clamp(18px, 3vw, 48px); --foot: clamp(34px, 4vw, 56px); --words: 122px; --one: calc((100vw - 2 * var(--edge) - 2 * var(--gap)) / 3); }
+.behind { position: absolute; inset: auto 0 0; height: calc(var(--foot) + var(--words) + var(--one) * 0.4); }
+.behind i { position: absolute; inset: auto 0 100%; height: calc(var(--one) * 0.47); background: url(./art/books-behind.webp) 50% 100% / auto 100% repeat-x; }
+/* The board they stand on, lit at the front. */
+.behind b { position: absolute; inset: 0; background: linear-gradient(rgb(70 28 8 / 0.5), rgb(70 28 8 / 0.16) 26px, transparent 90px), radial-gradient(70% 90% at 50% 70%, rgb(255 232 192 / 0.55), transparent), url(./art/wood-board.webp) 0 0 / 1200px auto, #dfb688; }
+.stories { padding-block: clamp(44px, 6vw, 84px) var(--foot); content-visibility: auto; contain-intrinsic-height: auto 580px; }
+.stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin: 6px 0 0; }
 .stories li > * { display: block; border-radius: 8px; }
-.words { display: grid; justify-items: start; margin-top: 2px; }
+.words { display: grid; align-content: start; justify-items: start; height: var(--words); padding-top: 2px; }
 .words strong { font: 300 clamp(24px, 2.1vw, 30px)/1.2 var(--book); letter-spacing: -0.024em; }
 .words strong:lang(hi) { font-size: clamp(22px, 1.95vw, 28px); line-height: 1.286; letter-spacing: 0; }
 .words > span { margin-top: 2px; font-size: 15.5px; color: #573c2b; }
@@ -10,6 +15,7 @@
 .stories a .words b::after { content: "\2192"; margin-left: 0.4em; font-weight: 400; }
 .stories a:hover b, .stories a:focus-visible b { background-size: 100% 1px; }
 @media (max-width: 760px) {
+  .behind, .stories { --one: 80vw; }
   .stories { contain-intrinsic-height: auto 475px; }
   /* A row to swipe, like the books above it. The next one looks in from the side. */
   .stories ul { display: flex; gap: 6px; margin: -8px calc(-1 * var(--edge)) 0; padding: 0 var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; }

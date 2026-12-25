@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { firstPress } from "@/lib/client/firstPress";
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
@@ -147,6 +148,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
     const marks = swipe(company.cells, root ? pickedIn(root, range) : [], MOST_MARKED);
     const paper = root?.closest(".page-paper")?.getBoundingClientRect();
     if (marks.length === 0 || !paper) return;
+    firstPress.done();
     reader.stopAloud();
     reader.stopDive();
     // The printed line under the hand.

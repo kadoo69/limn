@@ -8,7 +8,7 @@ export interface Tour { stops: Stop[]; /** At the end, one quiet offer. */ next?
 const at = (name: string) => `[data-tour="${name}"]`;
 
 const withFriend: Stop = { at: [at("with")], en: "Read it with a friend, and leave each other notes on the page.", hi: "किसी दोस्त के साथ पढ़ें, और पन्ने पर एक-दूसरे के लिए पर्चियाँ छोड़ें।" };
-const sentence: Stop = { at: ["[data-sentence]"], en: "Press any sentence to mark it, or to put a note beside it.", hi: "किसी भी वाक्य को दबाएँ, उस पर निशान लगाएँ या पर्ची रखें।" };
+const sentence: Stop = { at: ["[data-sentence]"], en: "Press any sentence to highlight it, add a note, or ask what it means.", hi: "किसी भी वाक्य को दबाएँ: हाइलाइट करें, पर्ची रखें, या उसका मतलब पूछें।", by: { model: "105b", did: "Answered" } };
 const word: Stop = { at: ["dfn[data-word]"], en: "A dotted line means an unusual word. Press it for the meaning.", hi: "बिंदुओं वाली रेखा कठिन शब्द के नीचे है। दबाएँ, अर्थ दिखेगा।" };
 const look: Stop = { at: [at("look")], en: "Make the words larger here, or read by lamplight in the evening.", hi: "यहाँ अक्षर बड़े करें, या शाम को दीये की रोशनी में पढ़ें।" };
 
@@ -35,8 +35,9 @@ export const TOURS: Record<Spot, Tour> = {
   },
   page: {
     stops: [
+      sentence,
       { at: [at("listen")], en: "Press this to have the book read aloud to you.", hi: "इसे दबाएँ, और किताब आपको पढ़कर सुनाई जाएगी।", by: { model: "bulbul", did: "Read" } },
-      sentence, word,
+      word,
       look,
       { at: [at("contents")], en: "This takes you back to the parts. Your place is kept.", hi: "यहाँ से सभी भागों पर लौटें। आपकी जगह बनी रहेगी।" },
     ],

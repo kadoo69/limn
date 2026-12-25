@@ -300,7 +300,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .reader[data-text-size="1"] { --larger: 1.105; }
 .reader[data-text-size="2"] { --larger: 1.237; }
 /* The print grows with the window, so a line keeps its number of words. The inner margin grows with the print, and the outer one is as wide as a note where there is room for one. */
-@media (min-width: 1041px) { .reader { --read: calc(max(20px, min(1.560vw, 2.750svh)) * var(--larger)); --measure: calc(var(--read) * 28.4); --in: min(var(--read) * 3, max(44px, 8.500vw - 44px)); } }
+@media (min-width: 1041px) { .reader { --read: calc(max(20px, min(1.560vw, 2.750svh)) * var(--larger)); --measure: clamp(var(--read) * 28.4, 100vw - 765px, var(--read) * 32); --in: min(var(--read) * 3, max(44px, 8.500vw - 44px)); --aside: clamp(0px, (100vw - 1260px) * 0.15, 28px); } }
 .desk:focus { outline: none; }
 .desk { position: relative; width: 100%; max-width: calc(1120px + 2 * var(--edge)); margin-inline: auto; padding: 0 var(--edge); }
 
@@ -583,6 +583,7 @@ p.read-again { min-height: 44px; }
 [data-lamp="on"] .note::after { background: color-mix(in srgb, var(--ink) 7%, var(--sheet)); }
 .note-quote { padding-right: 40px; font: italic 400 17px/1.55 var(--book); color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .chapter-text .note p { margin-bottom: 0; }
+.note { scroll-margin-block: 76px 88px; }
 .note-ask { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px -15px; }
 .note > .detail-close { right: 11px; }
 .note-ask input { flex: 1; min-width: 0; }
@@ -1059,6 +1060,10 @@ li[data-up="false"] .change-level { color: var(--pen); }
 .facing, .facing-in { position: relative; }
 .facing-rest { position: relative; z-index: 1; padding: 10px var(--side) 26px; background: var(--sheet); }
 .page-head h1:not(:lang(en)) { line-height: 1.35; letter-spacing: 0; }
+/* Said once, until somebody has pressed a sentence. */
+.facing-tip { max-width: 26em; margin-top: 14px; padding: 9px 0 10px 13px; border-left: 2px solid var(--pen); font: 400 16px/1.45 var(--ui); color: var(--ink-soft); text-wrap: pretty; }
+.facing-tip:lang(hi) { line-height: 1.65; }
+.facing-tip b { font-weight: 600; color: var(--ink); }
 .facing-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; margin-top: 12px; transition: opacity 500ms var(--soft); }
 /* While someone reads, the picture and the words are all there is. */
 .reader[data-quiet="true"] .facing:not(:hover) .facing-ways:not(:focus-within) { opacity: 0; }
@@ -1144,8 +1149,8 @@ li[data-up="false"] .change-level { color: var(--pen); }
 }
 
 @media (min-width: 1041px) {
-  /* The widths here are the ones src/lib/client/place/frame.ts draws the place for. The book fills the window but for a strip of the place on both sides. The left page is as wide as it takes to bring the middle of the words to the middle of the window, so there is as much room on their right, for notes, as there is on their left. */
-  .open-book { position: relative; display: grid; grid-template-columns: clamp(208px, 50% - var(--page-width) / 2, 42svh) minmax(0, 1fr); width: round(down, min(100% - clamp(56px, 26vw - 250px, 7.800vw), calc(var(--page-width) + 84svh + 28px)), 2px); margin: 14px auto 0; padding: 7px 14px 13px; }
+  /* The widths here are the ones src/lib/client/place/frame.ts draws the place for. The book fills the window but for a strip of the place on both sides. The left page is as wide as it takes to bring the middle of the words nearly to the middle of the window: --aside to the right of it on a wide one, so what is left beside them is one note wide and no more. */
+  .open-book { position: relative; display: grid; grid-template-columns: clamp(208px, 50% - var(--page-width) / 2 + var(--aside), 42svh) minmax(0, 1fr); width: round(down, min(100% - clamp(56px, 26vw - 250px, 7.800vw), calc(var(--page-width) + 84svh + 28px)), 2px); margin: 14px auto 0; padding: 7px 14px 13px; }
   [data-phase="reading"] .desk { display: block; max-width: none; padding: 0 0 74px; pointer-events: none; }
   /* Beside the book the lamp behind it can be pressed. */
   [data-phase="reading"] .desk > :not(.depth, .lamplight, .falloff) { pointer-events: auto; }

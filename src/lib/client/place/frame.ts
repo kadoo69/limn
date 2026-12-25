@@ -29,9 +29,9 @@ export const TWO_PAGES = 1041;
 export function frameOf(w: number, h: number, page: number, dpr = 1): Frame {
   let u: number, x: number, y: number, book: number;
   if (w >= TWO_PAGES) {
-    // These are the widths in globals.css: a strip on both sides, the boards, and the left page, which brings the words to the middle of the window.
+    // These are the widths in globals.css: a strip on both sides, the boards, and the left page, which brings the words nearly to the middle of the window.
     book = Math.min(w - Math.min(w * 0.078, Math.max(56, w * 0.26 - 250)), page + h * 0.84 + 28);
-    const facing = Math.max(208, Math.min((book - 28 - page) / 2, h * 0.42));
+    const facing = Math.max(208, Math.min((book - 28 - page) / 2 + Math.min(28, Math.max(0, (w - 1260) * 0.15)), h * 0.42));
     const picture = facing - 2 * Math.min(26, Math.max(16, w * 0.0135));
     x = (w - book) / 2 + 14 + facing / 2;
     y = h * 0.36;

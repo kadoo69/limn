@@ -18,7 +18,6 @@ import { tell } from "./words";
 import { unlit, viewsOf, withRoom } from "./views";
 import { bookPath, cityPath, goOut, type Way } from "./way";
 
-const FIRST = "seneca-shortness-of-life";
 /** Whoever has lit this many windows knows what the place is for. */
 const FEW = 4;
 
@@ -109,17 +108,14 @@ function MyBook({ entry, way, straight, last, onKept }: { entry: PalaceEntry; wa
   );
 }
 
-/** Nothing has been read yet. The whole city is there and sleeps, and one window waits for the first idea. */
+/** Nothing has been read yet. The whole city is there and sleeps. Any house opens its book, and the shelf has them all. */
 function Beginning({ shelf, way }: { shelf: PalaceBook[]; way: Way }) {
   const router = useRouter();
   const books = useMemo(() => shelf.map((book) => ({ book, scene: sceneOf(book.plan, { passed: [], rooms: {}, lamps: {} }, 0, [], 0) })), [shelf]);
-  const begin = (bookId: string) => router.push(`/read/${encodeURIComponent(bookId)}?start`);
-  const first = books.find(({ book }) => book.plan.bookId === FIRST);
-  return (
+  const begin = (bookId: string) => router.push(`/read/${encodeURIComponent(bookId)}?start`);  return (
     <>
       <Grounds
-        told books={books} open={null} way={way} onBegin={begin} next={first && { bookId: FIRST, nodeId: first.scene.towers[0].rooms[0].nodeId }}
-        foot={<Foot does={<Link className="press" href={`/read/${FIRST}?start`}>{tell.begin}</Link>} quiet={<Link className="link" href={cityPath(true)}>{tell.seeOne}</Link>}>{tell.beginning}</Foot>}
+        told books={books} open={null} way={way} onBegin={begin}        foot={<Foot does={<Link className="press" href="/#shelf">{tell.begin}</Link>} quiet={<Link className="link" href={cityPath(true)}>{tell.seeOne}</Link>}>{tell.beginning}</Foot>}
       />
       <h1 className="unseen">{tell.palace}</h1>
     </>
