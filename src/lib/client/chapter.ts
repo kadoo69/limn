@@ -8,7 +8,7 @@ const SHORT_FORMS = /(?:\b(?:Mr|Mrs|Dr|St|Prof|vs|etc|e\.g|i\.e|No|vol|p)|\b[A-Z
 /** A plain splitter, so the server and every browser cut the page the same way. */
 export function sentencesOf(text: string): string[] {
   const out: string[] = [];
-  for (const piece of text.match(/[^.!?।॥]+[.!?।॥]*["'”’)\]]*\s*|[.!?।॥]+\s*/g) ?? [text]) {
+  for (const piece of text.match(/[^.!?।॥]+[.!?।॥]*["'”’)\]]*[\u2070\u00B9\u00B2\u00B3\u2074-\u2079*\u2020\u2021\u00A7]*\s*|[.!?।॥]+\s*/g) ?? [text]) {
     const before = out[out.length - 1];
     const joins = before !== undefined && (SHORT_FORMS.test(before.trim()) || !/\s$/.test(before));
     if (joins) out[out.length - 1] = before + piece;

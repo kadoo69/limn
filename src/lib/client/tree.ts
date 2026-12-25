@@ -37,8 +37,18 @@ export function growTree(book: BookGraph, parts: string[][], width: number): Tre
   const narrow = width < 620;
   const leaf = narrow ? Math.min(168, (width - 14) / 2) : 164;
   const known = new Set(book.nodes.map((n) => n.id));
-  const groups = parts.map((ids) => ids.filter((id) => known.has(id))).filter((ids) => ids.length > 0);
-  if (book.edges.length > 0) return linked(book, width, leaf, narrow);
+  const seen = new Set<string>();
+  const groups = parts
+    .map((ids) => ids.filter((id) => {
+      if (!known.has(id) || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    }))
+    .filter((ids) => ids.length > 0);
+  const stray = book.nodes.map((n) => n.id).filter((id) => !seen.has(id));
+  if (stray.length > 0) groups.push(stray);
+  if (book.sourceType === "sample" && book.edges.length > 0) return linked(book, width, leaf, narrow);
+  if (groups.length === 0) return { width, height: TRUNK, leaf, leaves: [], branches: [], sprigs: [] };
   if (!narrow && groups.length > 1 && width / groups.length >= BOUGH_LEAF * 2 + 40) return boughs(groups, width, BOUGH_LEAF);
   return climbing(groups.flat(), width, Math.min(leaf, (width - 44) / 2));
 }
@@ -142,6 +152,7 @@ function finish(width: number, height: number, leaf: number, spots: Map<string, 
 /** The idea and everything it rests on, down to the trunk. */
 export function rootsOf(book: BookGraph, id: string): Set<string> {
   const found = new Set([id]);
+  if (book.sourceType !== "sample") return found;
   for (const each of found) book.edges.filter((e) => e.to === each).forEach((e) => found.add(e.from));
   return found;
 }

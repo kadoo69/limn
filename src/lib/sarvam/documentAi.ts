@@ -20,12 +20,33 @@ const IGNORED_TAGS = new Set([
   "header",
   "page-header",
   "running-header",
+  "running-head",
   "footer",
   "page-footer",
   "running-footer",
+  "running-foot",
   "page-number",
   "page-no",
+  "page-num",
   "pagenumber",
+  "folio",
+  "footnote-mark",
+  "footnote-marker",
+  "footnote-ref",
+]);
+/** Footnotes and captions move to the end of their page so they never split a sentence. */
+const NOTE_TAGS = new Set([
+  "footnote",
+  "foot-note",
+  "endnote",
+  "end-note",
+  "caption",
+  "figure-caption",
+  "table-caption",
+  "image-caption",
+  "figcaption",
+  "margin-note",
+  "marginalia",
 ]);
 const LEVEL_1_TAGS = new Set(["title", "doc-title", "document-title", "h1", "heading-1"]);
 const LEVEL_2_TAGS = new Set(["section-title", "section-header", "heading", "heading-2", "h2", "headline"]);
@@ -147,13 +168,17 @@ function decodeHtmlEntities(input: string): string {
 function mergeHyphenatedBreaks(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
-    .replace(/(\p{L})[-\u2010\u00AD][ \t]*\n[ \t]*(\p{L})/gu, "$1$2")
+    .replace(/([\p{L}\p{M}])[-\u2010\u00AD][ \t]*\n[ \t]*([\p{L}\p{M}])/gu, "$1$2")
     .replace(/[ \t]+\n/g, "\n")
     .trim();
 }
 
+const INLINE_FOOTNOTE_SUP =
+  /([\p{L}\p{M}]{2}|[.,;:!?\u0964\u0965"'\u201D\u2019)\]])<sup\b[^>]*>\s*(?:\[\d{1,3}\]|\d{1,3}|[*\u2020\u2021\u00A7])\s*<\/sup>/giu;
+
 function stripTagsToPlainText(html: string, collapseNewlines: boolean): string {
   const spaced = html
+    .replace(INLINE_FOOTNOTE_SUP, "$1")
     .replace(/<br\s*\/?>/gi, collapseNewlines ? " " : "\n")
     .replace(/<\/(?:p|div|li|tr)>/gi, collapseNewlines ? " " : "\n")
     .replace(/<\/(?:td|th)>/gi, " ")
@@ -276,6 +301,7 @@ export function buildPageLayout(rawBlocks: RawDocBlock[]): { text: string; block
   const blocks: PageBlock[] = [];
   let cursor = 0;
   let pendingListItems: string[] = [];
+  const pendingNotes: string[] = [];
 
   const appendSeparator = () => {
     if (chunks.length > 0) {
@@ -309,6 +335,12 @@ export function buildPageLayout(rawBlocks: RawDocBlock[]): { text: string; block
     if (!rawText.trim()) continue;
     const tag = normalizeTag(block.layout_tag);
     if (IGNORED_TAGS.has(tag)) continue;
+
+    if (NOTE_TAGS.has(tag)) {
+      const noteText = rawText.includes("<") ? stripTagsToPlainText(rawText, false) : mergeHyphenatedBreaks(rawText);
+      if (noteText) pendingNotes.push(noteText);
+      continue;
+    }
 
     if (LIST_TAGS.has(tag)) {
       const items = tag === "list-item" || tag === "bullet"
@@ -401,6 +433,13 @@ export function buildPageLayout(rawBlocks: RawDocBlock[]): { text: string; block
   }
 
   flushList();
+  for (const noteText of pendingNotes) {
+    appendSeparator();
+    const start = cursor;
+    chunks.push(noteText);
+    cursor += noteText.length;
+    blocks.push({ kind: "text", range: [start, cursor] });
+  }
   return { text: chunks.join(""), blocks };
 }
 

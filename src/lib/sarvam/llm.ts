@@ -14,7 +14,9 @@ import type {
   SocraticAction,
   Topic,
 } from "@/lib/types";
+import { frontMatterOf } from "@/lib/flow";
 import { joinRepeats, sameStretch } from "@/lib/graph/repeats";
+import { shapeParts } from "@/lib/parts";
 import { justDisputed } from "@/lib/pen/script";
 import { askingOnly, askingTopic } from "@/lib/socratic/questions";
 import { findPassage, groundGraph, normalizeText } from "@/lib/verify/grounding";
@@ -212,25 +214,29 @@ const SECTION_TOPICS_SYSTEM_PROMPT = [
   "Follow the text's own structure:",
   "- If the text is made of questions and answers or numbered headings, make one topic for each, in order, and use the book's own question (set fromBook to true).",
   "- headings lists the headings in source_pages. Every one that has text under it needs its own topic, so do not stop early.",
+  "- For plain prose without exam questions or distinct numbered topics, aim for 1 topic per 4 to 8 minutes of reading (about 800 to 1,600 words), beginning at a heading or a new paragraph.",
   "- A comparison table is one topic whose points are the differences that matter.",
   "- Never merge unrelated subjects into one topic.",
   "- Ignore lines about where or when a question was asked, page headers, footers, page numbers, and contents lists.",
-  "For each topic return: title, question, fromBook, page (from source_pages), points (3 to 6), and edges.",
+  "For each topic return: title, question, fromBook, page (from source_pages), points (3 to 5), and edges.",
+  "Rules for topic titles:",
+  "- 2 to 5 words saying what the part is about, using words spelled as they appear on the page.",
+  "- Never use a bare section label such as Section 3, Part 2, or Topic 1, and never repeat book_title.",
   "Rules for question:",
   "- One crisp question the tutor can ask out loud, under 18 words.",
   "- When the heading is itself a question, use it word for word.",
   "- It must not give away any of the topic's points, so never list what the answer should cover (no 'in terms of speed, cost and safety'). Name the real subject from the text.",
   "Rules for every point:",
   "- Points are what a good answer must say: one fact or mechanism each, not headings.",
-  "- Never add an overview point that only sums up the others.",
-  "- id: short lowercase snake_case slug unique within this topic.",
-  "- title: 2 to 5 words that name the subject. Never a number or a label such as Point 1 or Topic 1, for a point or for a topic.",
+  "- Never add an overview point that only sums up the others, and never include the same point twice.",
+  "- id: short lowercase snake_case slug unique within this topic, naming this point (not repeating the topic title).",
+  "- title: 2 to 5 words that name the subject, using words from the passage or its page spelled as printed there. Never a number at the end, never a twin title, and never a label such as Point 1 or Topic 1.",
   "- keyMechanism: the fact itself in one whole sentence under 30 words that makes sense on its own, with its subject named, using only what verbatimPassage says. Never add a reason, term or example that is not in the text, even a correct one. Never write an instruction that starts with a word like Explain or Describe.",
   "- commonMisconception: a concrete wrong belief that contradicts this point, under 20 words.",
   "- verbatimPassage: copy 25 to 200 characters word-for-word from one entry in source_pages, preserving language and script. Tables are shown with \" | \" between cells; quote from a single cell or one row.",
   "Rules for edges:",
   "- Put edges inside the topic only when one point really needs another. Empty array [] is fine. Never link across topics.",
-  "chapter must be the chapter's own title from the text, never a repeat of book_title. If none is found, return an empty string.",
+  "chapter must be the book's own subtitle only if printed at the very start of the first page, never a running head, never an inner heading like Section 2, and never a repeat of book_title. If none is printed there, return an empty string.",
   "Write titles, questions, summaries, mechanisms, and misconceptions in target_language, keeping Indic words in native script. Never use em dashes.",
   "If author or year is unknown, return an empty string.",
 ].join("\n");
@@ -1157,9 +1163,49 @@ export function topicFromTable(part: BookPage, language: Lang): ParsedTopic | nu
 /** A part long enough to hold a topic, and not a contents list or references. */
 const needsTopic = (part: BookPage) => part.text.length >= MIN_PART_CHARS && !SKIPPED_PART.test(part.text);
 
+/** Groups plain prose pages into section-sized stretches while keeping each heading as its own unit. */
+function coverageUnits(pages: BookPage[]): BookPage[] {
+  const raw = pages.flatMap((page) => splitPageAtHeadings(page, 0));
+  const out: BookPage[] = [];
+  for (const unit of raw) {
+    const startsWithHeading = unit.blocks?.[0]?.kind === "heading";
+    const prev = out[out.length - 1];
+    if (prev && !startsWithHeading && prev.text.length + unit.text.length + 2 <= SECTION_MAX_CHARS) {
+      const offset = prev.text.length + 2;
+      const shift = ([s, e]: [number, number]): [number, number] => [s + offset, e + offset];
+      const shifted: PageBlock[] = (unit.blocks ?? []).map((b): PageBlock =>
+        b.kind === "heading"
+          ? { kind: "heading", level: b.level, range: shift(b.range) }
+          : b.kind === "list"
+            ? { kind: "list", range: shift(b.range), items: b.items.map(shift) }
+            : b.kind === "table"
+              ? { kind: "table", range: shift(b.range), headerRow: b.headerRow, rows: b.rows.map((r) => r.map(shift)) }
+              : { kind: "text", range: shift(b.range) },
+      );
+      const combinedBlocks: PageBlock[] | undefined =
+        prev.blocks || unit.blocks
+          ? [
+              ...(prev.blocks ?? [{ kind: "text" as const, range: [0, prev.text.length] as [number, number] }]),
+              ...(shifted.length > 0
+                ? shifted
+                : [{ kind: "text" as const, range: [offset, offset + unit.text.length] as [number, number] }]),
+            ]
+          : undefined;
+      out[out.length - 1] = {
+        page: prev.page,
+        text: `${prev.text}\n\n${unit.text}`,
+        ...(combinedBlocks ? { blocks: combinedBlocks } : {}),
+      };
+    } else {
+      out.push(unit);
+    }
+  }
+  return out;
+}
+
 /**
- * The model sometimes stops after a few topics without saying so. Code checks every part of the
- * chapter for points, asks again for each part that has none, and keeps the topics in book order.
+ * The model sometimes stops after a few topics without saying so. Code checks every stretch of the
+ * chapter for points, asks again for each stretch that has none, and keeps the topics in book order.
  */
 async function fillMissedParts(
   input: CompileGraphInput,
@@ -1167,8 +1213,8 @@ async function fillMissedParts(
   deadlineMs: number,
   lastRound: boolean,
 ): Promise<SectionTopicsResult[]> {
-  // One part per heading, or the whole page where there are none.
-  const parts = input.pages.flatMap((page) => splitPageAtHeadings(page, 0));
+  // One unit per heading, or section-sized prose stretches where there are none.
+  const parts = coverageUnits(input.pages);
   // Index parts as synthetic page numbers so findPassage matches exact hits before any fuzzy pass.
   const indexedParts = parts.map((part, i): BookPage => ({ ...part, page: i }));
   const partOf = (point: ParsedTopic["points"][number]): number =>
@@ -1304,6 +1350,8 @@ function mergeAndNamespaceTopics(
       }
 
       const localToGlobal = new Map<string, string>();
+      const topicSlug = slugifyId(target.title).slice(0, 32);
+      const seenSlugs = new Set(target.nodes.map((n) => n.id.replace(/^t\d+_p\d+_/, "")));
       const isTable = incoming.points.some((point) => point.verbatimPassage.includes("\t"));
       const pointLimit = continuesPrev || isTable ? MAX_JOINED_TOPIC_POINTS : MAX_TOPIC_POINTS;
       for (const raw of incoming.points) {
@@ -1318,7 +1366,15 @@ function mergeAndNamespaceTopics(
           continue;
         }
         const pointNumber = target.nodes.length + 1;
-        const globalId = `t${topicIndex + 1}_p${pointNumber}_${String(cleanId(point.id)).slice(0, 28) || "pt"}`;
+        const rawSlug = String(cleanId(point.id) || "");
+        const repeatsTopic = topicSlug.length >= 6 && rawSlug.startsWith(topicSlug.slice(0, 16));
+        const pickedSlug =
+          !rawSlug || repeatsTopic || seenSlugs.has(rawSlug.slice(0, 28))
+            ? slugifyId(title).slice(0, 28)
+            : rawSlug.slice(0, 28);
+        const slug = pickedSlug || "pt";
+        seenSlugs.add(slug);
+        const globalId = `t${topicIndex + 1}_p${pointNumber}_${slug}`;
         localToGlobal.set(point.id, globalId);
         target.nodes.push({
           id: globalId,
@@ -1389,17 +1445,26 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
       });
     }
 
-    let chapterTitle = bookTitle;
+    const front = frontMatterOf(input.pages[0], bookTitle);
+    let chapterTitle = front.subtitle || bookTitle;
     let outlineAuthor = "";
     let outlineYear = "";
     const normBookTitle = normalizeTopicTitle(bookTitle);
-    for (const section of sectionResults) {
+    const firstPageFront = normalizeText((input.pages[0]?.text ?? "").slice(0, 400));
+    const genericSection = /^(?:section|sec\.?|part|chapter|ch\.?)\s+[\d\u0966-\u096Fivxlcdm]+$/i;
+    for (let i = 0; i < sectionResults.length; i += 1) {
+      const section = sectionResults[i];
+      const cand = section.chapter.trim();
+      const candNorm = cand ? normalizeText(cand) : "";
       if (
+        i === 0 &&
         chapterTitle === bookTitle &&
-        section.chapter.trim().length > 0 &&
-        normalizeTopicTitle(section.chapter) !== normBookTitle
+        candNorm.length > 0 &&
+        normalizeTopicTitle(cand) !== normBookTitle &&
+        !genericSection.test(cand) &&
+        firstPageFront.includes(candNorm)
       ) {
-        chapterTitle = section.chapter.trim();
+        chapterTitle = cand;
       }
       if (!outlineAuthor && section.author.trim()) outlineAuthor = section.author.trim();
       if (!outlineYear && section.year.trim()) outlineYear = section.year.trim();
@@ -1448,7 +1513,8 @@ export async function compileGraph(input: CompileGraphInput): Promise<CompileGra
       });
     }
 
-    const chapter = joinRepeats({ topics: groundedTopics, nodes: groundedNodes, edges: groundedEdges });
+    const deduped = joinRepeats({ topics: groundedTopics, nodes: groundedNodes, edges: groundedEdges });
+    const chapter = shapeParts(deduped, input.pages, { bookTitle, language: input.language });
     const repeats = groundedNodes.length - chapter.nodes.length;
 
     // Step 2: write four questions per point in parallel batches (at most 5 requests in flight).
