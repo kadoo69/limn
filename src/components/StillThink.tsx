@@ -6,6 +6,7 @@ import { copyText, type Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
+import { By } from "./By";
 import { TalkButton } from "./TalkButton";
 
 /** The last page. What the reader believed, the line that answered, and what they think now. Nobody is marked. */
@@ -33,7 +34,7 @@ export function StillThink({ book, reader, state }: { book: BookGraph; reader: R
       <figure data-side="book"><figcaption>{[line.author, t.page(line.page)].filter(Boolean).join(", ")}</figcaption><blockquote lang={line.language}>{/^\p{Ll}/u.test(line.passage) && "… "}{typeset(line.passage)}</blockquote></figure>
       {belief.after ? (
         <>
-          <figure data-side="after"><figcaption>{t.after}</figcaption><blockquote lang={langOfText(belief.after, book.language)}>“{typeset(belief.after)}”</blockquote></figure>
+          <figure data-side="after"><figcaption>{t.after}</figcaption><blockquote lang={langOfText(belief.after, book.language)}>“{typeset(belief.after)}”</blockquote>{state.heard.trim() === belief.after && <By model="saaras" did="Heard" lang={t.lang} />}</figure>
           <div className="know-ways">
             <button type="button" className="link" onClick={() => void copy()}>{copied ? t.stateKept : t.copyPage}</button>
             <button type="button" className="link" onClick={() => reader.thinkNow("")}>{t.sayMore}</button>

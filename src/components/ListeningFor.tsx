@@ -8,6 +8,7 @@ import type { ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { Landing } from "./Bird";
+import { By } from "./By";
 import { Branch, Trunk } from "./Tree";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState; points: Point[] }
@@ -26,6 +27,7 @@ export function ListeningFor({ book, reader, state, points }: Props) {
   return (
     <section className="listening-for" aria-label={t.listeningFor} data-pen-area>
       <h2>{t.listeningFor}</h2>
+      <By model="prism" did="Weighed" lang={t.lang} on={answered && state.checks.scored.length > 0} />
       <p className="unseen" role="status">{t.pointsKnown(said, points.length)}</p>
       <ol>
         {points.map(({ node, state: is, said: words, righted }, i) => {

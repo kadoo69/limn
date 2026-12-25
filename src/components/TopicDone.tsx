@@ -6,6 +6,7 @@ import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { Bird } from "./Bird";
 import { BookLine } from "./BookLine";
+import { By } from "./By";
 import { ChecksPanel } from "./ChecksPanel";
 import { Branch } from "./Tree";
 import s from "./TopicDone.module.css";
@@ -37,6 +38,7 @@ export function TopicDone({ book, reader, state, points, question }: Props) {
         <h1>{unscored ? t.compare : t.gained(held.length)}</h1>
         {unscored && <p className="quiet">{t.compareAll}</p>}
         {!unscored && again.length === 0 && <p className="quiet">{t.wholePart}</p>}
+        {!unscored && state.checks.scored.length > 0 && <p className={s.by}><By model="prism" did="Weighed" lang={t.lang} /></p>}
         {unscored && state.last && <Words book={book} text={state.last.transcript} />}
       </header>
       {held.length > 0 && (

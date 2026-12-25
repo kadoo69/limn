@@ -59,6 +59,7 @@
 /* The folds stay in the paper. */
 .sheet::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(rgb(var(--shade) / 0.085), rgb(255 255 255 / 0.24)) 0 calc(var(--fold-1) - 1px) / 100% 2px no-repeat, linear-gradient(rgb(var(--shade) / 0.085), rgb(255 255 255 / 0.24)) 0 calc(var(--fold-2) - 1px) / 100% 2px no-repeat; }
 .face { display: grid; }
+.sheet { --by: var(--on-soft); }
 .sheet .face[data-up="false"] { visibility: hidden; }
 .print { font: 400 18px/1.42 var(--book); letter-spacing: -0.004em; color: var(--on); text-wrap: pretty; }
 /* Letters with signs above them need the room that handwriting has under a name. */

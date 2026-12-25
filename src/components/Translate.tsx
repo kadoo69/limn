@@ -1,7 +1,9 @@
+import { isStory } from "@/lib/client/story";
 import { LANG_NAMES, LANGS } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { Lang } from "@/lib/types";
+import { By } from "./By";
 
 interface Props { reader: Reader; state: ReaderState; source: Lang; id: string; text: string }
 
@@ -27,7 +29,7 @@ export function Translate({ reader, state, source, id, text }: Props) {
         {LANGS.filter((l) => l !== source).map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}
       </select>
       {waiting && <p className="quiet" role="status">{t.translating}</p>}
-      {shown?.text && <p className="translated" lang={shown.lang}>{shown.text}</p>}
+      {shown?.text && <p className="translated" lang={shown.lang}>{shown.text}{shown.text !== text && !isStory(reader.book) && <By model="mayura" did="Translated" lang={t.lang} />}</p>}
     </div>
   );
 }

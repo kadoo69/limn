@@ -5,6 +5,7 @@ import { langOfText } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { KnowMark } from "@/lib/types";
+import { By } from "./By";
 import { TalkButton } from "./TalkButton";
 
 /** The reader says what they already know. Below it the pages of the chapter answer. */
@@ -34,6 +35,7 @@ export function KnowThis({ reader, state, example }: { reader: Reader; state: Re
             </>
           )}
         </p>
+        <p className="know-by"><By model="prism" did="Weighed" lang={t.lang} /></p>
         <div className="know-ways">
           {fresh + against > 0 && <button type="button" className="press" onClick={reader.readNew}>{t.startNew}</button>}
           <button type="button" className="link" onClick={() => (setText(known.text), setAgain(true))}>{t.sayMore}</button>
@@ -64,6 +66,7 @@ export function KnowThis({ reader, state, example }: { reader: Reader; state: Re
         )}
         {text.trim() !== "" && busy === "idle" && <button type="submit" className="press">{t.markIt}</button>}
       </div>
+      {(listening || waiting) && state.heard && <p className="know-by"><By model="saaras" did="Heard" lang={t.lang} /></p>}
       {example && text === "" && busy === "idle" && (
         <p className="know-try">{t.orTry}: <button type="button" lang={langOfText(example, reader.book.language)} onClick={() => (setText(example), setAgain(false), void reader.know(example))}>“{example}”</button></p>
       )}

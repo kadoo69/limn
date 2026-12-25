@@ -7,6 +7,7 @@ import { minutesOf, sittingsOf, WORDS_A_MINUTE, wordsIn } from "@/lib/client/cha
 import { isStory } from "@/lib/client/story";
 import { wordsFor } from "@/lib/client/words";
 import type { BookGraph } from "@/lib/types";
+import { By } from "../By";
 import a from "./add.module.css";
 import s from "./wait.module.css";
 
@@ -36,25 +37,28 @@ export function FoundWords({ book, work, onSee }: { book: BookGraph; work: Work;
           ? <button type="button" className={`link ${a.link}`} onClick={onSee}>See the parts</button>
           : <Link className={`link ${a.link}`} href={`/read/${book.id}`}>See the contents</Link>}
       </div>
+      <p className={s.by}>
+        {work.readMs > 0 && <By model="documentAi" did="Read" />}
+        <By model="105b" did="Parts and key lines found" />
+      </p>
       <Made book={book} work={work} />
       <button type="button" className={s.another} onClick={desk.finish}>Add another chapter</button>
     </>
   );
 }
 
-/** Which product did each step, and how long it took, measured here and never estimated. */
+/** How long each step took, measured here and never estimated. The lines above say which model did it. */
 function Made({ book, work }: { book: BookGraph; work: Work }) {
-  const model = work.trace[0]?.model;
   return (
     <details className={s.made}>
       <summary>How this was made</summary>
       <dl>
         {work.readMs > 0 && (
-          <div><dt>Sarvam Document AI</dt><dd>read {many(work.numbers.length, "page")} in {many(work.parts.length, "file")}, {seconds(work.readMs)}</dd></div>
+          <div><dt>Reading</dt><dd>{many(work.numbers.length, "page")} in {many(work.parts.length, "file")}, {seconds(work.readMs)}</dd></div>
         )}
-        <div><dt>Sarvam 105B{model ? <small>{model}</small> : null}</dt><dd>found the parts and key lines{work.trace.length > 0 ? ` in ${many(work.trace.length, "call")}` : ""}, {seconds(work.mapMs)}</dd></div>
+        <div><dt>Parts and key lines</dt><dd>{work.trace.length > 0 ? `${many(work.trace.length, "call")}, ` : ""}{seconds(work.mapMs)}</dd></div>
         <div><dt>Limn, in plain code</dt><dd>matched {many(book.nodes.length, "point")} to an exact line, dropped {book.droppedUngroundedCount}</dd></div>
-        <div><dt>Reading time</dt><dd>{many(wordsIn(book), "word")} at {WORDS_A_MINUTE} a minute</dd></div>
+        <div><dt>Your reading time</dt><dd>{many(wordsIn(book), "word")} at {WORDS_A_MINUTE} a minute</dd></div>
       </dl>
     </details>
   );

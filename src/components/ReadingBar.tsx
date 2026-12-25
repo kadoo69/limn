@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
+import { By } from "./By";
 import { CloseIcon, PauseIcon, PlayIcon } from "./icons";
 import { useTold } from "./story/useTold";
 
@@ -21,7 +22,10 @@ function Hold({ reader, state }: Props) {
   return (
     <>
       <button type="button" className="listen-hold" onClick={reader.holdAloud} aria-label={paused ? t.carryOnReading : t.pauseReading}>{paused ? <PlayIcon /> : <PauseIcon />}</button>
-      <p role="status">{paused ? t.paused : state.aloud === "waiting" ? t.voiceComing : t.readingToYou}</p>
+      <div className="listen-says">
+        <p role="status">{paused ? t.paused : state.aloud === "waiting" ? t.voiceComing : t.readingToYou}</p>
+        <By model="bulbul" did="Read" lang={t.lang} on={state.aloud === "reading"} />
+      </div>
       <Speed reader={reader} state={state} />
       <button type="button" className="round" aria-label={t.stopReading} title={t.stopReading} onClick={() => reader.stopAloud()}><CloseIcon /></button>
     </>

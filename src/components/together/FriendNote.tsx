@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { isStory } from "@/lib/client/story";
 import { langOfText } from "@/lib/client/levels";
 import { MOST, TINTS } from "@/lib/client/stickies";
 import type { Words } from "@/lib/client/words";
 import type { Mate, PageNote } from "@/lib/together/types";
 import type { Lang } from "@/lib/types";
+import { By } from "../By";
 import { hand } from "../home/hand";
 import notes from "../notes/Notes.module.css";
 import { keepCaret, takeHold } from "../notes/carry";
@@ -98,6 +100,7 @@ export function FriendNote({ note, mate, company, shared, words: t, away, movabl
     <div className={notes.friend}>
       <Who tint={mate.tint}>{title}</Who>
       {which === "own" ? <Written text={note.text} lang={looks} at={at} /> : <p className={s.print} lang={mine}>{said?.text}</p>}
+      {which === "mine" && said?.by && !isStory(company.book) && <By model={said.by} did="Translated" lang={t.lang} />}
       {said !== null && (
         <button type="button" className={s.turn} onClick={turn}>
           <small>{t.from(nameOf(said.from, t.lang))}</small>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { desk, type Trouble, type Work } from "@/lib/client/addChapter";
 import { sentencesOf } from "@/lib/client/chapter";
+import { By } from "../By";
 import { arrive } from "./arrive";
 import { Found, FoundWords } from "./Found";
 import { OwnCover } from "./OwnCover";
@@ -154,6 +155,7 @@ function Reading({ work }: { work: Work }) {
   return (
     <div className={s.heard}>
       {now ? <blockquote key={now.page} lang={work.language}>“{now.line}”<cite>page {now.page}</cite></blockquote> : <p>Sarvam Document AI has them now.</p>}
+      {now && <By model="documentAi" did="Read" />}
     </div>
   );
 }

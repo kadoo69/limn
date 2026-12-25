@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { By } from "./By";
 import { langOfText } from "@/lib/client/levels";
 import { GIVEN_BACK, type ReaderState } from "@/lib/client/readerState";
 import { typeset } from "@/lib/client/typeset";
@@ -19,7 +20,7 @@ export function Question({ state, children }: { state: ReaderState; children?: R
       <div className="question-words" key={question} data-long={question.length > LONG} aria-live="polite">
         {lead && <p className="question-lead" lang={lang}>{typeset(lead)}</p>}
         <h1 lang={lang}>{typeset(question)}</h1>
-        {translated?.text && <p className="question-other" lang={translated.lang}>{translated.text}</p>}
+        {translated?.text && <p className="question-other" lang={translated.lang}>{translated.text}{translated.text !== question && <By model="mayura" did="Translated" lang={t.lang} />}</p>}
       </div>
       <p className="question-status" role="status">{waiting ? (state.slow ? t.slow(waiting) : waiting) : translated && !translated.text ? t.translating : null}</p>
       {children}

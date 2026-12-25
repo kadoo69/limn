@@ -1,7 +1,8 @@
+import type { SarvamModel } from "../By";
 import type { Spot } from "./asked";
 
 /** One thing worth knowing about a place. at: the control itself, and the first of these that is on the page is meant. */
-export interface Stop { at: string[]; en: string; hi?: string }
+export interface Stop { at: string[]; en: string; hi?: string; /** The model that does it, and the verb for that. */ by?: { model: SarvamModel; did: string } }
 export interface Tour { stops: Stop[]; /** At the end, one quiet offer. */ next?: { spot: Spot; path: string; en: string; hi?: string } }
 
 const at = (name: string) => `[data-tour="${name}"]`;
@@ -15,7 +16,7 @@ const look: Stop = { at: [at("look")], en: "Make the words larger here, or read 
 export const TOURS: Record<Spot, Tour> = {
   home: {
     stops: [
-      { at: [at("ask")], en: "Write something you think. An author agrees or argues, in their own words." },
+      { at: [at("ask")], en: "Write something you think. An author agrees or argues, in their own words.", by: { model: "prism", did: "Matched" } },
       { at: ['html[data-back] [data-last="go"]'], en: "Press this to go on from the line where you stopped." },
       { at: ['#shelf a[href^="/read/"]'], en: "Press any book to take it off the shelf and open it." },
       { at: [at("menu")], en: "Stories, your palace and this tour are always in this menu." },
@@ -26,7 +27,7 @@ export const TOURS: Record<Spot, Tour> = {
     stops: [
       { at: [at("read")], en: "This opens the book, and next time it opens where you stopped.", hi: "इससे किताब खुलती है। अगली बार वहीं खुलेगी जहाँ आप रुके थे।" },
       { at: [at("part")], en: "The book in short parts. Press one to read just that.", hi: "किताब छोटे भागों में है। जो भाग पढ़ना हो, उसे दबाएँ।" },
-      { at: [at("know")], en: "Say what you know already. The book shows you what is new.", hi: "जो पहले से जानते हैं, वह बताएँ। किताब दिखाएगी कि नया क्या है।" },
+      { at: [at("know")], en: "Say what you know already. The book shows you what is new.", hi: "जो पहले से जानते हैं, वह बताएँ। किताब दिखाएगी कि नया क्या है।", by: { model: "prism", did: "Weighed" } },
       { at: [at("leaf")], en: "Every leaf is one idea. Press it for the author’s own line.", hi: "हर पत्ता एक विचार है। दबाएँ और लेखक की अपनी पंक्ति देखें।" },
       withFriend,
     ],
@@ -34,7 +35,7 @@ export const TOURS: Record<Spot, Tour> = {
   },
   page: {
     stops: [
-      { at: [at("listen")], en: "Press this to have the book read aloud to you.", hi: "इसे दबाएँ, और किताब आपको पढ़कर सुनाई जाएगी।" },
+      { at: [at("listen")], en: "Press this to have the book read aloud to you.", hi: "इसे दबाएँ, और किताब आपको पढ़कर सुनाई जाएगी।", by: { model: "bulbul", did: "Read" } },
       sentence, word,
       look,
       { at: [at("contents")], en: "This takes you back to the parts. Your place is kept.", hi: "यहाँ से सभी भागों पर लौटें। आपकी जगह बनी रहेगी।" },
@@ -51,7 +52,7 @@ export const TOURS: Record<Spot, Tour> = {
   storyPage: {
     stops: [
       { at: [at("so-far")], en: "Lost the thread? This tells you the story up to here.", hi: "कुछ छूट गया? यहाँ अब तक की कहानी मिल जाएगी।" },
-      { at: [at("listen")], en: "Press this to have the story read aloud to you.", hi: "इसे दबाएँ, और कहानी आपको पढ़कर सुनाई जाएगी।" },
+      { at: [at("listen")], en: "Press this to have the story read aloud to you.", hi: "इसे दबाएँ, और कहानी आपको पढ़कर सुनाई जाएगी।", by: { model: "bulbul", did: "Read" } },
       sentence, word,
       look,
     ],
