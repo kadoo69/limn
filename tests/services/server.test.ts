@@ -29,6 +29,9 @@ vi.mock("@/lib/verify/grounding", async (original) => {
   };
 });
 
+import { PDFDocument } from "pdf-lib";
+import { POST as ingestStartPost } from "@/app/api/ingest/start/route";
+import { OutOfCreditError } from "@/lib/sarvam/client";
 import { extractPages, buildPageLayout } from "@/lib/sarvam/documentAi";
 import {
   compileGraph,
@@ -43,7 +46,7 @@ import {
   withoutHints,
 } from "@/lib/sarvam/llm";
 import { transcribeAudio } from "@/lib/sarvam/saaras";
-import { checkRateLimit, RATE_LIMITS, resetRateLimits } from "@/lib/server/rateLimit";
+import { checkRateLimit, MAX_TRACKED_KEYS, RATE_LIMITS, resetRateLimits } from "@/lib/server/rateLimit";
 import { createSampleBookLoader } from "@/lib/server/resolveBook";
 import {
   BookGraphSchema,
@@ -363,6 +366,73 @@ describe("rateLimit", () => {
       expect(checkRateLimit("compile", "1.2.3.4", t0).allowed).toBe(true);
     }
     expect(checkRateLimit("compile", "1.2.3.4", t0).allowed).toBe(false);
+  });
+
+  it("bounds tracked keys on globalThis without evicting the shared everyone bucket", () => {
+    const t0 = 1_700_000_000_000;
+    const shared = globalThis as typeof globalThis & { limnRateLimit?: { buckets: Map<string, unknown> } };
+    expect(checkRateLimit("know", "everyone", t0, 2).allowed).toBe(true);
+    for (let i = 0; i < MAX_TRACKED_KEYS + 100; i += 1) {
+      checkRateLimit("know", `10.0.${Math.floor(i / 256)}.${i % 256}`, t0);
+    }
+    expect(shared.limnRateLimit?.buckets.size).toBeLessThanOrEqual(MAX_TRACKED_KEYS);
+    expect(shared.limnRateLimit?.buckets.has("know:everyone")).toBe(true);
+  });
+});
+
+describe("ingest start page limit and signal", () => {
+  const sendFile = (file: File, signal?: AbortSignal) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("language", "en-IN");
+    return ingestStartPost(
+      new Request("http://localhost/api/ingest/start", {
+        method: "POST",
+        headers: { "x-forwarded-for": "10.0.0.22" },
+        body: form,
+        signal,
+      }),
+    );
+  };
+
+  it("rejects PDFs over 20 pages and DOCX before Document AI, passes unopenable PDFs through, and forwards abort", async () => {
+    const bigPdf = await PDFDocument.create();
+    for (let i = 0; i < MAX_PARSE_PAGES + 1; i += 1) bigPdf.addPage();
+    const bigRes = await sendFile(new File([new Uint8Array(await bigPdf.save())], "big.pdf", { type: "application/pdf" }));
+    expect(bigRes.status).toBe(422);
+    expect((await bigRes.json()).error.code).toBe("TOO_MANY_PAGES");
+
+    const docxRes = await sendFile(
+      new File([new Uint8Array(32)], "notes.docx", {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      }),
+    );
+    expect(docxRes.status).toBe(415);
+
+    // An unopenable PDF still reaches Document AI (503 NO_KEY here) rather than failing with 500.
+    const brokenRes = await sendFile(new File([new Uint8Array([1, 2, 3, 4])], "broken.pdf", { type: "application/pdf" }));
+    expect(brokenRes.status).toBe(503);
+    expect((await brokenRes.json()).error.code).toBe("NO_KEY");
+
+    process.env.SARVAM_API_KEY = "sk-test-abort";
+    const smallPdf = await PDFDocument.create();
+    smallPdf.addPage();
+    const abort = new AbortController();
+    let forwarded: AbortSignal | null | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => {
+        forwarded = init?.signal;
+        forwarded?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        abort.abort();
+      })),
+    );
+    const abortedRes = await sendFile(
+      new File([new Uint8Array(await smallPdf.save())], "one.pdf", { type: "application/pdf" }),
+      abort.signal,
+    );
+    expect(abortedRes.status).toBe(499);
+    expect(forwarded?.aborted).toBe(true);
   });
 });
 
@@ -839,5 +909,102 @@ describe("points and questions", () => {
     const { book } = await compileGraph({ title: "Plants", pages: [{ page: 1, text, blocks }], language: "en-IN", sourceType: "pdf", retryDelayMs: 0 });
     expect(book.topics?.map((t) => t.title)).toEqual(heads);
     expect(topicCalls).toBe(3);
+  });
+
+  it("stops compileGraph immediately on 402 out-of-credit without splitting or filling missed parts", async () => {
+    process.env.SARVAM_API_KEY = "sk-test-credit";
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(async () =>
+      new Response(JSON.stringify({ error: { code: "insufficient_quota_error", message: "No credits" } }), {
+        status: 402,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const pages: BookPage[] = Array.from({ length: 3 }, (_, i) => ({
+      page: i + 1,
+      text: `Section ${i + 1} content. ${"word ".repeat(1_400)}`,
+    }));
+
+    await expect(
+      compileGraph({ title: "Long Book", pages, language: "en-IN", sourceType: "pdf", retryDelayMs: 0 }),
+    ).rejects.toBeInstanceOf(OutOfCreditError);
+    // At most the first wave of 3 sections; no half-splits and no fillMissedParts retries.
+    expect(mockFetch.mock.calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("batches 12 points into a single question-generation request", async () => {
+    process.env.SARVAM_API_KEY = "sk-test-batch";
+    const lines = [
+      "Glaciers carve deep valleys slowly across alpine mountain slopes.",
+      "Volcanic basalt cools rapidly beside oceanic spreading ridges.",
+      "Desert dunes migrate steadily downwind under shifting gusts.",
+      "Coral reefs shelter vibrant tropical fish near shallow lagoons.",
+      "Monsoon rains nourish rice paddies throughout coastal deltas.",
+      "Tidal currents mix salty estuary water inside sheltered bays.",
+      "Lightning splits nitrogen molecules high above storm clouds.",
+      "Redwood trunks transport sap upward past towering canopies.",
+      "Fungi decompose fallen oak timber beneath mossy forest floors.",
+      "Migratory cranes navigate vast wetlands following seasonal winds.",
+      "Beavers construct wooden dams blocking rushing highland streams.",
+      "Honeybees pollinate wild clover blossoms throughout sunny meadows.",
+    ];
+    const page: BookPage = { page: 1, text: lines.join("\n\n") };
+    const topicNames = ["Landforms", "Waterways", "Ecosystems"];
+    const topics = topicNames.map((title, t) => ({
+      title,
+      question: `What shapes ${title.toLowerCase()}?`,
+      fromBook: false,
+      page: 1,
+      points: [0, 1, 2, 3].map((p) => {
+        const line = lines[t * 4 + p];
+        return {
+          id: `p_${t}_${p}`,
+          title: `Idea ${t * 4 + p + 1}`,
+          keyMechanism: line,
+          commonMisconception: `Opposite of ${t * 4 + p + 1}.`,
+          verbatimPassage: line,
+        };
+      }),
+      edges: [],
+    }));
+    let questionCalls = 0;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as {
+        response_format: { json_schema: { name: string } };
+        messages: { content: string }[];
+      };
+      if (body.response_format.json_schema.name === "book_section_topics") {
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: JSON.stringify({ chapter: "", author: "", year: "", topics }) } }], usage: {} }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      questionCalls += 1;
+      const req = JSON.parse(body.messages[1].content) as { ideas: { id: string }[] };
+      return new Response(
+        JSON.stringify({
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                items: req.ideas.map(({ id }) => ({
+                  id,
+                  open: `How does ${id} work?`,
+                  narrower: `Why does ${id} happen?`,
+                  devil: `When would ${id} break?`,
+                  fresh: `Where else does ${id} apply?`,
+                })),
+              }),
+            },
+          }],
+          usage: {},
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }));
+
+    const { book } = await compileGraph({ title: "Twelve", pages: [page], language: "en-IN", sourceType: "text", retryDelayMs: 0 });
+    expect(book.nodes).toHaveLength(12);
+    expect(questionCalls).toBe(1);
   });
 });

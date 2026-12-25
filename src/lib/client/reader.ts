@@ -10,7 +10,7 @@ import type {
 import { disagrees } from "@/lib/verify/marks";
 import { dueToday, forgetTomorrow } from "./again";
 import { breathsOf, type Breath } from "./aloud";
-import { api, ApiError, refOf } from "./api";
+import { api, ApiError, refOf, refWith } from "./api";
 import { keepBelief, readBelief } from "./belief";
 import { closeOver, isShut, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
@@ -838,7 +838,7 @@ export class Reader {
     const signal = AbortSignal.any([this.calls.signal, asking.signal]);
     try {
       const response = await api.explain(
-        { ref: refOf(this.book), quote: note.quote, question, lang: spoken },
+        { ref: refWith(this.book, note.quote), quote: note.quote, question, lang: spoken },
         signal,
       );
       if (signal.aborted) return this.setBusy("idle");

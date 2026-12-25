@@ -5,7 +5,7 @@ import { getClientIp, HttpError } from "./http";
 const TEN_SECONDS_MS = 10 * 1000;
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const ONE_HOUR_MS = 60 * 60 * 1000;
-const MAX_TRACKED_KEYS = 2_000;
+export const MAX_TRACKED_KEYS = 2_000;
 
 export const RATE_LIMITS = {
   turn: { limit: 40, windowMs: TEN_MINUTES_MS },
@@ -16,7 +16,7 @@ export const RATE_LIMITS = {
   // A chapter read aloud takes a line every few seconds.
   speak: { limit: 150, windowMs: TEN_MINUTES_MS },
   answer: { limit: 40, windowMs: TEN_MINUTES_MS },
-  know: { limit: 30, windowMs: TEN_MINUTES_MS },
+  know: { limit: 12, windowMs: TEN_MINUTES_MS },
   transcribe: { limit: 150, windowMs: TEN_MINUTES_MS },
   translate: { limit: 60, windowMs: TEN_MINUTES_MS },
   note: { limit: 80, windowMs: TEN_MINUTES_MS },
@@ -44,7 +44,15 @@ interface WindowEntry {
   windowMs: number;
 }
 
-const buckets = new Map<string, WindowEntry>();
+interface RateLimitState {
+  buckets: Map<string, WindowEntry>;
+  lastPrunedAt: number;
+}
+
+// On globalThis so separately bundled routes share one rate-limit table.
+const shared = globalThis as typeof globalThis & { limnRateLimit?: RateLimitState };
+const state = (shared.limnRateLimit ??= { buckets: new Map<string, WindowEntry>(), lastPrunedAt: 0 });
+const buckets = state.buckets;
 
 function pruneExpired(now: number): void {
   for (const [key, entry] of buckets.entries()) {
@@ -55,6 +63,20 @@ function pruneExpired(now: number): void {
     } else {
       entry.timestamps = kept;
     }
+  }
+}
+
+function makeRoom(now: number): void {
+  if (Math.abs(now - state.lastPrunedAt) >= TEN_SECONDS_MS) {
+    pruneExpired(now);
+    state.lastPrunedAt = now;
+  }
+  if (buckets.size < MAX_TRACKED_KEYS) return;
+  // Evict oldest per-IP entries while preserving shared ":everyone" buckets.
+  for (const key of buckets.keys()) {
+    if (key.endsWith(":everyone")) continue;
+    buckets.delete(key);
+    if (buckets.size < MAX_TRACKED_KEYS) break;
   }
 }
 
@@ -74,17 +96,18 @@ export function checkRateLimit(
   const rule = { limit: limit * times, windowMs };
   const key = `${bucket}:${ip || "unknown"}`;
 
-  if (buckets.size > MAX_TRACKED_KEYS) {
-    pruneExpired(now);
+  const existing = buckets.get(key);
+  if (!existing && buckets.size >= MAX_TRACKED_KEYS) {
+    makeRoom(now);
   }
 
   const cutoff = now - rule.windowMs;
-  const existing = buckets.get(key);
   const timestamps = existing ? existing.timestamps.filter((t) => t > cutoff) : [];
 
   if (timestamps.length >= rule.limit) {
     const oldest = timestamps[0] ?? now;
     const retryMs = Math.max(1_000, oldest + rule.windowMs - now);
+    buckets.delete(key);
     buckets.set(key, { timestamps, windowMs: rule.windowMs });
     return {
       allowed: false,
@@ -94,6 +117,7 @@ export function checkRateLimit(
   }
 
   timestamps.push(now);
+  buckets.delete(key);
   buckets.set(key, { timestamps, windowMs: rule.windowMs });
   return {
     allowed: true,
@@ -120,4 +144,5 @@ export function assertRateLimit(req: Request, bucket: RateLimitBucket): void {
 
 export function resetRateLimits(): void {
   buckets.clear();
+  state.lastPrunedAt = 0;
 }

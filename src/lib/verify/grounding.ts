@@ -236,11 +236,19 @@ function findBestFuzzyInPage(
   }
 
   let best: FuzzyMatch | null = null;
+  const querySet = new Set(queryTokens);
   const sortedStarts = Array.from(candidateStarts).sort((a, b) => a - b);
 
   for (const startIdx of sortedStarts) {
     const avail = Math.min(maxLen, n - startIdx);
     if (avail < minLen) continue;
+
+    // LCS cannot exceed how many tokens in this window appear anywhere in the query.
+    let windowHits = 0;
+    for (let pk = 0; pk < avail; pk += 1) {
+      if (querySet.has(pageTokens[startIdx + pk].word)) windowHits += 1;
+    }
+    if (windowHits < minLen) continue;
 
     // DP for LCS of queryTokens[0..m-1] against every prefix of pageTokens[startIdx..startIdx+avail-1].
     let prevRow = new Array<number>(avail + 1).fill(0);

@@ -90,6 +90,7 @@ export interface StartParseInput {
   language: Lang;
   idempotencyKey?: string;
   retryDelayMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface StartParseResult {
@@ -104,6 +105,7 @@ export async function startParseJob(input: StartParseInput): Promise<StartParseR
       model: SARVAM_MODELS.docAi,
       timeoutMs: DEFAULT_TIMEOUTS_MS.docAi,
       retryDelayMs: input.retryDelayMs,
+      signal: input.signal,
     },
     (client) =>
       client.docAi.parse({

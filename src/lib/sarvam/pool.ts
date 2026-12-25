@@ -10,12 +10,18 @@ export async function mapWithConcurrency<T, R>(
   if (items.length === 0) return [];
   const results = new Array<R>(items.length);
   let nextIndex = 0;
+  let failed = false;
 
   async function worker() {
-    while (nextIndex < items.length) {
+    while (!failed && nextIndex < items.length) {
       const current = nextIndex;
       nextIndex += 1;
-      results[current] = await fn(items[current], current);
+      try {
+        results[current] = await fn(items[current], current);
+      } catch (err) {
+        failed = true;
+        throw err;
+      }
     }
   }
 

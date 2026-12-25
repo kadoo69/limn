@@ -16,6 +16,7 @@ import { createSseParser } from "@/lib/client/togetherStream";
 import { fileStore } from "@/lib/server/citadel/files";
 import type { StoredCitadel } from "@/lib/server/citadel/store";
 import { resetRateLimits } from "@/lib/server/rateLimit";
+import { togetherHub } from "@/lib/server/together/hub";
 import {
   MAX_HIGHLIGHTS, MAX_NOTE, MAX_NOTES, MAX_QUOTE,
   type Highlight, type LiveEvent, type MarksChange, type PageNote, type PageView, type Place,
@@ -907,5 +908,58 @@ describe("reading together", () => {
       expect(tab2.get().notes).toEqual([]);
       expect(tab2.get().mates[0]?.notes).toEqual([]);
     });
+  });
+
+  it("rejects /live if a reader leaves mid-handshake and replays newer marks sent during the read", async () => {
+    const id = await makeCitadelId();
+    await joinAs(id, ASHA, "Asha");
+    await joinAs(id, RAVI, "Ravi");
+
+    const raviStream = await openLiveStream(id, RAVI);
+    const raviInit = await raviStream.next();
+    expect(raviInit.type).toBe("page");
+    if (raviInit.type !== "page") throw new Error("Expected page");
+    const ashaKey = raviInit.view.mates[0].key;
+    const raviKey = raviInit.view.me.key;
+    const baseRev = raviInit.view.rev;
+
+    // 1. If leave removes Asha while /live is still reading disk, /live returns 403 and leaves no ghost presence.
+    const hub = togetherHub();
+    const realPrepare = hub.prepare.bind(hub);
+    const leaveSpy = vi.spyOn(hub, "prepare").mockImplementationOnce((cid, key, listener) => {
+      const prepared = realPrepare(cid, key, listener);
+      queueMicrotask(() => hub.removePerson(cid, key));
+      return prepared;
+    });
+    const rejected = await live(
+      new Request(`http://localhost/api/citadel/${id}/live`, {
+        method: "GET",
+        headers: { [SECRET_HEADER]: ASHA },
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    leaveSpy.mockRestore();
+    expect(rejected.status).toBe(403);
+    expect(hub.placeOf(id, ashaKey)).toBeNull();
+    expect(hub.move(id, ashaKey, { part: "p1", at: "1-0/0", writing: null })).toBe(false);
+
+    // 2. If Ravi broadcasts marks while /live is reading disk, Asha gets page then only newer marks.
+    const newerChange: MarksChange = { put: { highlight: mark("h-race", "Mid-handshake mark") } };
+    const staleChange: MarksChange = { put: { highlight: mark("h-old", "Already in snapshot") } };
+    const marksSpy = vi.spyOn(hub, "prepare").mockImplementationOnce((cid, key, listener) => {
+      const prepared = realPrepare(cid, key, listener);
+      queueMicrotask(() => {
+        hub.broadcastMarks(cid, raviKey, baseRev, staleChange);
+        hub.broadcastMarks(cid, raviKey, baseRev + 1, newerChange);
+      });
+      return prepared;
+    });
+    const ashaStream = await openLiveStream(id, ASHA);
+    marksSpy.mockRestore();
+
+    const first = await ashaStream.next();
+    expect(first.type).toBe("page");
+    const second = await ashaStream.next();
+    expect(second).toEqual({ type: "marks", key: raviKey, rev: baseRev + 1, change: newerChange });
   });
 });
