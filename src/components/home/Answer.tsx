@@ -200,7 +200,7 @@ function Answered({ rise, asking, state, reply: { kind, line } }: { rise: (line:
       <div className={`${s.words} ${s.reply}`}>
         <p className={s.who}>You said</p>
         <p className={s.yours}><span lang={langOf(text)}>{text}</span></p>
-        <h1 ref={heading} className={s.who} tabIndex={-1}><strong>{nameOf(line)}</strong> answered</h1>
+        <h1 ref={heading} className={s.who} tabIndex={-1}><strong>{nameOf(line)}</strong> {sides(kind)} with you</h1>
         <blockquote><p ref={passage} className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(excerpt(line.passage))}”</p></blockquote>
         <div className={s.after}>
           <p><cite lang={lang}>{line.title}</cite>{line.year && `, ${line.year}`}, page {line.page}</p>
