@@ -1,0 +1,85 @@
+{
+  "bookId": "austen-pride-and-prejudice",
+  "joins": [
+    {
+      "from": "truth-universally",
+      "to": "netherfield-is-let",
+      "why": "What every family believes is put to work the moment Netherfield is let.",
+      "quote": "this truth is so well fixed in the minds of the surrounding families"
+    },
+    {
+      "from": "netherfield-is-let",
+      "to": "the-call-paid",
+      "why": "She asks him to call, and he does it while saying he will not.",
+      "quote": "He had always intended to visit him, though to the last always assuring his wife that he should not go"
+    },
+    {
+      "from": "the-call-paid",
+      "to": "the-blue-coat",
+      "why": "His call brings Mr. Bingley to the house in return.",
+      "quote": "In a few days Mr. Bingley returned Mr. Bennet's visit"
+    },
+    {
+      "from": "only-five",
+      "to": "the-tide-turns",
+      "why": "The small party that walks in holds both the charm and the pride.",
+      "quote": "Mr. Bingley was good looking and gentleman-like"
+    },
+    {
+      "from": "not-handsome-enough",
+      "to": "mothers-report",
+      "why": "The slight her daughter overheard becomes her mother's grievance at home.",
+      "quote": "related, with much bitterness of spirit and some exaggeration, the shocking rudeness of Mr. Darcy."
+    }
+  ],
+  "objects": {
+    "truth-universally": {
+      "object": "ladder",
+      "why": "Every family means to climb by it."
+    },
+    "netherfield-is-let": {
+      "object": "bell",
+      "why": "News that has to be rung out."
+    },
+    "her-poor-nerves": {
+      "object": "feather",
+      "why": "He handles them very lightly."
+    },
+    "the-hat": {
+      "object": "spool",
+      "why": "A hat is being trimmed while he talks."
+    },
+    "kittys-cough": {
+      "object": "knot",
+      "why": "Tempers are tied up with waiting."
+    },
+    "the-call-paid": {
+      "object": "key",
+      "why": "His visit opens the door to them."
+    },
+    "the-blue-coat": {
+      "object": "mirror",
+      "why": "All they get is a look through glass."
+    },
+    "only-five": {
+      "object": "door",
+      "why": "Everyone watches who comes in."
+    },
+    "the-tide-turns": {
+      "object": "crown",
+      "why": "He holds himself above the company."
+    },
+    "not-handsome-enough": {
+      "object": "pin",
+      "why": "A short remark that pricks."
+    },
+    "she-laughs-it-off": {
+      "object": "kite",
+      "why": "She lets it fly off in laughter."
+    },
+    "mothers-report": {
+      "object": "jug",
+      "why": "It all pours out at once."
+    }
+  }
+}

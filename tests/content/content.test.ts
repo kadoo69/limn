@@ -90,7 +90,7 @@ it.each(SHELF)("%s is a whole book that quotes its own pages", (id) => {
 });
 
 it("keeps the whole shelf within what one question can choose from", () => {
-  expect(SHELF).toHaveLength(14);
+  expect(SHELF).toHaveLength(15);
   // Prism takes 255 choices and match.ts silently drops the ideas after 254.
   expect(SHELF.reduce((n, id) => n + (read(id) as BookGraph).nodes.length, 0)).toBeLessThanOrEqual(254);
 });
