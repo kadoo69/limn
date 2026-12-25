@@ -203,7 +203,7 @@ const SECTION_TOPICS_SYSTEM_PROMPT = [
   "- Points are what a good answer must say: one fact or mechanism each, not headings.",
   "- Never add an overview point that only sums up the others.",
   "- id: short lowercase snake_case slug unique within this topic.",
-  "- title: 2 to 5 words.",
+  "- title: 2 to 5 words that name the subject. Never a number or a label such as Point 1 or Topic 1, for a point or for a topic.",
   "- keyMechanism: the fact itself in one whole sentence under 30 words that makes sense on its own, with its subject named, using only what verbatimPassage says. Never add a reason, term or example that is not in the text, even a correct one. Never write an instruction that starts with a word like Explain or Describe.",
   "- commonMisconception: a concrete wrong belief that contradicts this point, under 20 words.",
   "- verbatimPassage: copy 25 to 200 characters word-for-word from one entry in source_pages, preserving language and script. Tables are shown with \" | \" between cells; quote from a single cell or one row.",
@@ -484,6 +484,15 @@ export function parseCutJson(text: string): { value: unknown; cut: boolean } {
   }
 }
 
+/** The model sometimes numbers a topic or a point instead of naming it. */
+const UNNAMED = /^(?:topic|point|idea|untitled|विषय|बिंदु|बिन्दु|विचार)[\s:.-]*[\d०-९]*$/i;
+
+/** The first words of the line itself, up to where it pauses, for a point that came without a name. */
+export function nameFrom(line: string): string {
+  const words = line.trim().replace(/^[^\p{L}\p{N}]+/u, "").split(/[,;:.!?।—|]/)[0].trim().split(/\s+/).slice(0, 6).join(" ").replace(/(?:\s+(?:of|the|an?|to|and|or|in|on|at|by|for|with|from|that|which|is|are|as|its?|his|her|their))+$/i, "").slice(0, 80);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function parseSectionTopics(
   content: string,
   fallbackPage: number,
@@ -503,8 +512,8 @@ export function parseSectionTopics(
   const topics: ParsedTopic[] = [];
 
   for (const rawTopic of asList(raw.topics)) {
-    const title = text(rawTopic.title, 120);
-    if (title.length < 2) continue;
+    const named = text(rawTopic.title, 120);
+    if (named.length < 2) continue;
 
     const points: ParsedTopic["points"] = [];
     const seenPointIds = new Set<string>();
@@ -527,7 +536,7 @@ export function parseSectionTopics(
         : keyMechanism;
       const result = RawPointSchema.safeParse({
         id,
-        title: clip(point.title, 80),
+        title: clip(typeof point.title === "string" && UNNAMED.test(point.title.trim()) && typeof point.verbatimPassage === "string" ? nameFrom(point.verbatimPassage) : point.title, 80),
         summary: clip(rawSummary, 300),
         keyMechanism,
         commonMisconception: typeof point.commonMisconception === "string" ? clip(point.commonMisconception, 400) : "",
@@ -539,6 +548,7 @@ export function parseSectionTopics(
     }
 
     if (points.length === 0) continue;
+    const title = UNNAMED.test(named) ? points[0].title : named;
 
     const known = new Set(points.map((point) => point.id));
     const edges: ParsedTopic["edges"] = [];

@@ -49,3 +49,12 @@ First live check, 24 December about 02:00 IST, from a laptop in India. One call 
 8. **Prism is less sure when one text holds two claims.** "Splitting work into small steps makes people faster, like the pin factory" scored 0.78 alone and 0.53 when a second, unrelated sentence followed it. We now judge sentence by sentence. *Suggestion:* say so in the docs, or let one request carry several texts.
 9. **The wording of a criterion matters more than the threshold.** "Accurately explains the mechanism" missed readers who plainly knew the idea. "Already holds the main point, even briefly" found them, and unrelated sentences still stayed under 0.2.
 10. **One choice over 164 ideas works.** Prism picked from 13 books at once, in English, Hindi and Hinglish: 40 beliefs of our own gave 30 fitting lines, 2 weak ones and 8 correct silences (docs/SHELF-CHECK.md). *Suggestion:* the limit of 255 choices is the first thing a bigger shelf will meet.
+
+### From real uploads, 25 December
+
+One English and one Hindi PDF of five pages each, a few runs each.
+
+1. **A chapter became a book in 16 to 32 seconds**, from pressing the button to the finished parts, with Document AI and Sarvam 105B together. The Hindi pages were read well.
+2. **Sarvam 105B sometimes numbers things instead of naming them.** Titles came back as "Topic 1" and "Point 1" to "Point 6" in valid JSON. We now name those from the quoted line.
+3. **Two lists in one schema: one can come back empty.** Asked for objects and joins together, the English run gave 12 objects and no joins, and the Hindi run gave 15 joins and no objects. Asked apart, with the allowed ids written into the schema and a fixed number of items, every idea got its object in both languages. *Suggestion:* a note on this in the structured output guide.
+4. **It joins neighbours.** Asked which ideas a text connects, it first chained them in the order they were printed. Saying that order alone is not a connection helped only in some runs: English gave 7 good ones once and none the next time, Hindi gave none once and a full chain the next time. We now throw a plain chain away in code.

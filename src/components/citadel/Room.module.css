@@ -6,6 +6,7 @@
 .where, .foot { position: absolute; left: 0; right: 0; display: grid; justify-items: center; padding-inline: 24px; text-align: center; }
 .where { top: 0; padding-block: 26px 74px; background: linear-gradient(var(--paper) 40%, color-mix(in srgb, var(--paper) 86%, transparent) 58%, color-mix(in srgb, var(--paper) 42%, transparent) 80%, transparent); }
 .where p { font: 400 17px/24px var(--ui); color: var(--ink-soft); }
+.where h2:lang(hi) { margin-top: 12px; line-height: 1.2; }
 .where h2 { margin-top: 4px; font: 300 clamp(30px, 5cqh, 46px)/1.1 var(--book); letter-spacing: -0.025em; text-wrap: balance; }
 .foot { bottom: 0; gap: 10px; padding-block: 74px 26px; background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 42%, transparent) 20%, color-mix(in srgb, var(--paper) 86%, transparent) 42%, var(--paper) 60%); }
 

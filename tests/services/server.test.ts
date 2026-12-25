@@ -423,6 +423,12 @@ describe("documentAi layout ranges", () => {
 });
 
 describe("compileGraph topic pipeline", () => {
+  it("names a point or a topic that came with only a number", () => {
+    const point = (n: number, line: string) => ({ id: `p${n}`, title: `Point ${n}`, keyMechanism: line, commonMisconception: "", verbatimPassage: line });
+    const parsed = parseSectionTopics(JSON.stringify({ chapter: "", author: "", year: "", topics: [{ title: "Topic 1", question: "Why wait?", fromBook: false, page: 1, points: [point(1, "postponement is the greatest waste of life: it wrings day after day from us"), point(2, "जीवन की सबसे बड़ी हानि टालना है, क्योंकि समय लौटता नहीं।")], edges: [] }] }), 1, new Set([1]));
+    expect(parsed.ok && parsed.data.topics[0]).toMatchObject({ title: "Postponement is the greatest waste", points: [{ title: "Postponement is the greatest waste" }, { title: "जीवन की सबसे बड़ी हानि टालना" }] });
+  });
+
   it("parses messy topic replies tolerantly and drops bad points and cross-topic links", () => {
     const parsed = parseSectionTopics(
       `\`\`\`json\n${JSON.stringify({

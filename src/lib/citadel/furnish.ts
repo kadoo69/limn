@@ -63,6 +63,13 @@ export function checkJoins({ nodes, pages }: Pick<BookGraph, "pages"> & { nodes:
   return kept;
 }
 
+/** True when the joins only follow the order the ideas are printed in, which tells a reader nothing. */
+export function onlyInOrder(nodes: { id: string }[], joins: Join[]): boolean {
+  const at = new Map(nodes.map((n, i) => [n.id, i]));
+  const next = joins.filter(({ from, to }) => at.get(to)! - at.get(from)! === 1).length;
+  return joins.length >= 5 && next / joins.length > 0.8;
+}
+
 /** Keeps the objects that are on our list, for ideas that are in this book. */
 export function checkObjects(nodes: { id: string }[], given: { id: string; object: string }[]): Record<string, string> {
   const ids = new Set(nodes.map((n) => n.id));

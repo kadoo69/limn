@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OBJECTS } from "@/components/citadel/objects";
 import { POST } from "@/app/api/furnish/route";
-import { checkJoins, checkObjects, joinsFor, objectsFor, SENSES } from "@/lib/citadel/furnish";
+import { checkJoins, checkObjects, joinsFor, objectsFor, onlyInOrder, SENSES } from "@/lib/citadel/furnish";
 import { resetRateLimits } from "@/lib/server/rateLimit";
 import type { BookGraph, FurnishRequest } from "@/lib/types";
 
@@ -36,6 +36,14 @@ describe("the checks on what a palace is furnished with", () => {
       { from: c, to: a, quote: LINES[0] },
     ]);
     expect(joins).toEqual([{ from: a, to: b, quote: LINES[1] }, { from: b, to: c, quote: LINES[2] }]);
+  });
+
+  it("does not take the order of printing for a join", () => {
+    const { nodes } = made([6]);
+    const chain = nodes.slice(1).map((n, i) => ({ from: nodes[i].id, to: n.id, quote: LINES[0] }));
+    expect(onlyInOrder(nodes, chain)).toBe(true);
+    expect(onlyInOrder(nodes, chain.slice(0, 2))).toBe(false);
+    expect(onlyInOrder(nodes, [...chain.slice(0, 3), { ...chain[3], to: nodes[5].id }, { ...chain[0], to: nodes[4].id }])).toBe(false);
   });
 
   it("never has more joins than a sample", () => {
@@ -96,7 +104,8 @@ describe("/api/furnish", () => {
     const book = made(Array<number>(60).fill(3));
     const long = { ...book, pages: book.pages.map((p) => ({ ...p, text: `${"Filler words go on. ".repeat(130)}${p.text}` })) };
     const { objects } = await (await send(bodyOf(long))).json();
-    expect(calls).toBe(4);
+    // Objects and joins are asked for apart, for each of the four pieces.
+    expect(calls).toBe(8);
     expect(Object.keys(objects)).toHaveLength(3);
   });
 });
