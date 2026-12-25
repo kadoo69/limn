@@ -328,7 +328,7 @@ export class Reader {
   };
 
   /** Goes to the page where somebody in the story first came in, and remembers the way back. */
-  visit = ({ at, person }: Met) => {
+  meet = ({ at, person }: Met) => {
     const { phase, part, visiting, stopped } = this.state;
     const from = phase === "reading" ? (visiting ?? { part, y: window.scrollY }) : stopped && { part: stopped.part, y: null };
     this.keepStop();
