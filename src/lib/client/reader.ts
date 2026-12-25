@@ -159,8 +159,8 @@ export class Reader {
     const asked = new URLSearchParams(location.search);
     const at = asked.get("at");
     if (at !== null || asked.has("start") || asked.has("on")) {
-      for (const done of ["at", "start", "on"]) asked.delete(done);
-      history.replaceState(history.state, "", location.pathname + (asked.size > 0 ? `?${asked}` : ""));
+      const rest = new URLSearchParams([...asked].filter(([name]) => !["at", "start", "on"].includes(name)));
+      history.replaceState(history.state, "", location.pathname + (rest.size > 0 ? `?${rest}` : ""));
     }
     // The line that answered a belief on Home, or "Start" on a chapter that was just added.
     const { belief } = this.state;
