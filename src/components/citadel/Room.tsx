@@ -4,6 +4,7 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
 import { hand } from "@/components/home/hand";
 import { langOfText } from "@/lib/client/levels";
+import { shorten } from "@/lib/client/lastRead";
 import { typeset } from "@/lib/client/typeset";
 import type { Light } from "./Building";
 import { recess, standing } from "./Building";
@@ -57,8 +58,9 @@ export function Room({ bookId, room, turned, onTurn, onPage, hush = false, foot,
     <MotionConfig reducedMotion="user">
       <div className={`${s.room} ${hand}`}>
         <header className={s.where} aria-live="polite">
-          <p>{say.where(part, floor)}</p>
+          <p>{say.where(part, floor, langOfText(part, "en-IN").startsWith("hi") ? "hi" : "en")}</p>
           {!hush && !turned && <h2 lang={lang}>{title}</h2>}
+          {!hush && !mine && room.line && <blockquote lang={langOfText(room.line, "en-IN")}>{typeset(shorten(room.line))}</blockquote>}
         </header>
         <div className={s.space}>
           {mine && (

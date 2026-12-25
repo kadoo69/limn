@@ -20,13 +20,15 @@ function state({ open, object, lamps }: SceneRoom): string {
 /** Everything the citadel says, in one place, so it can be joined to the other languages. */
 export const say = {
   citadel: (towers: SceneCitadel["towers"]) => `A citadel with ${towers.length} towers and ${towers.reduce((sum, t) => sum + t.rooms.length, 0)} rooms`,
-  room: (room: SceneRoom, part: string, floor: number) => `${room.title}. ${part}, ${floorName(floor)}. ${state(room)}`,
+  room: (room: SceneRoom, part: string, floor: number, lang: "en" | "hi" = "en") => `${room.title}. ${part}, ${floorName(floor, lang)}. ${state(room)}`,
   where: (part: string, floor: number, lang: "en" | "hi" = "en") => `${part}, ${floorName(floor, lang)}`,
   object: (id: string | null) => { const thing = objectOf(id); return thing ? an(thing.name) : "nothing"; },
   turnOver: "Turn it over", turnBack: "Turn it back", stepBack: "Step back", had: "I had it", gone: "It had gone",
   page: (page: number | null) => (page === null ? "Open the line in the book" : `Open page ${page}`),
   empty: "Nothing stands here yet.",
-  goIn: "Go in", leave: "Leave the walk", done: "Done",
+  goIn: "Go in", begin: "Begin",
+  lit: (lit: number, all: number) => `${lit} of ${all} ideas lit`, ideas: (all: number) => `${all} ideas to light`,
+  house: (title: string, author: string, [lit, all]: [number, number], asleep: boolean) => `${title}${author && `, ${author}`}. ${asleep ? `${all} ideas to light. Begin.` : `${lit} of ${all} ideas lit. Go in.`}`, leave: "Leave the walk", done: "Done",
   gate: (count: number) => (count === 1 ? "One room to pass." : `${count} rooms to pass, from the ground up.`),
   how: "Look at what stands in the window. Say the idea to yourself, then turn it over.",
   end: "You have passed every room.", endHow: "A lamp that has gone out can be lit on the next walk.",

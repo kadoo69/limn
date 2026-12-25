@@ -15,7 +15,8 @@ import { ink, n, type Cut } from "./tones";
 export type Light = "shut" | "empty" | "out" | "dim" | "bright";
 export function lightOf({ open, object, lamps }: SceneRoom): Light {
   if (!open) return "shut";
-  if (!object && !lamps.length) return "empty";
+  // A friend's lantern may hang here already. The window itself waits for the reader.
+  if (!object) return "empty";
   return lamps.some((l) => l.lit === "bright") ? "bright" : lamps.some((l) => l.lit === "dim") ? "dim" : "out";
 }
 /** How many people the citadel belongs to. Everyone keeps the same place under every window. */

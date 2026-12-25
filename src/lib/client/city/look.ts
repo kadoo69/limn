@@ -28,14 +28,22 @@ export type Keep = <T extends { dispose(): void }>(thing: T) => T;
 /** How long one window takes to light, in seconds. */
 export const KINDLE = 0.16;
 const VERTEX = /* glsl */ `
-attribute float aLit; attribute float aAt; attribute float aBook;
-uniform float uClock; uniform float uTouch; varying vec2 vUv; varying float vLit; varying float vOn;
+attribute float aLit; attribute float aAt; attribute float aBook; attribute float aId;
+uniform float uClock; uniform float uTouch; uniform float uAir; uniform float uMeant; uniform vec4 uWave; uniform float uWaveUp; uniform float uRun; uniform float uRunUp; uniform float uFlareId; uniform float uFlare;
+varying vec2 vUv; varying float vLit; varying float vOn; varying float vMeant; varying float vWave; varying float vFlare;
 void main() {
-  vUv = uv; vLit = aLit * smoothstep(aAt, aAt + ${KINDLE.toFixed(2)}, uClock); vOn = abs(aBook - uTouch) < 0.5 ? 1.0 : 0.0;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vUv = uv; float up = smoothstep(aAt, aAt + ${KINDLE.toFixed(2)}, uClock); vLit = aLit * up; vOn = abs(aBook - uTouch) < 0.5 ? 1.0 : 0.0;
+  vMeant = abs(aId - uMeant) < 0.5 ? up * (0.8 + 0.2 * sin(uAir * 2.1)) : 0.0;
+  vFlare = abs(aId - uFlareId) < 0.5 ? uFlare : 0.0;
+  vec4 at = modelMatrix * vec4(position, 1.0);
+  float off = (distance(at.xyz, uWave.xyz) - uWave.w) / 26.0;
+  vWave = uWaveUp * exp(-off * off);
+  // The lights beside the road are numbered from the edge of the page upwards.
+  if (aId < -50.0) { float k = (-100.0 - aId - uRun) * 0.55; vWave += uRunUp * exp(-k * k) * 2.2; }
+  gl_Position = projectionMatrix * viewMatrix * at;
 }`;
 const PANE = /* glsl */ `
-uniform float uNight; uniform vec3 uDark; uniform vec3 uDay; uniform vec3 uDayRim; uniform vec3 uCore; uniform vec3 uWarm; uniform vec3 uRim; varying vec2 vUv; varying float vLit; varying float vOn;
+uniform float uNight; uniform vec3 uDark; uniform vec3 uDay; uniform vec3 uDayRim; uniform vec3 uCore; uniform vec3 uWarm; uniform vec3 uRim; varying vec2 vUv; varying float vLit; varying float vOn; varying float vMeant; varying float vWave; varying float vFlare;
 void main() {
   vec2 p = (vUv - vec2(0.5, 0.36)) * vec2(1.5, 1.05);
   float d = length(p);
@@ -46,28 +54,33 @@ void main() {
   // A dark window has a faint warm edge: the room is there, and waits.
   vec2 q = abs(vUv - 0.5) * 2.0;
   vec3 waits = uDark * (0.75 + 1.9 * pow(max(q.x, q.y), 3.0) + 0.5 * vUv.y);
-  gl_FragColor = vec4(mix(waits, lit * (1.0 + 0.25 * vOn), vLit), 1.0);
+  // The window that is meant next holds an ember, and every pane catches the light that goes by.
+  waits += uRim * vMeant * (0.62 - 0.34 * d) + uRim * vWave * 0.42;
+  vec3 seen = mix(waits, lit * (1.0 + 0.25 * vOn + 0.22 * vWave), vLit);
+  gl_FragColor = vec4(mix(seen, uCore * 1.12, vFlare * (1.0 - 0.45 * d)), 1.0);
   #include <colorspace_fragment>
 }`;
 const HALO = /* glsl */ `
-uniform float uNight; uniform vec3 uGlow; varying vec2 vUv; varying float vLit; varying float vOn;
+uniform float uNight; uniform vec3 uGlow; varying vec2 vUv; varying float vLit; varying float vOn; varying float vMeant; varying float vWave; varying float vFlare;
 void main() {
   float d = length(vUv - 0.5) * 2.0;
-  float a = pow(max(0.0, 1.0 - d), 2.1) * vLit * uNight * (1.0 + 0.5 * vOn);
-  gl_FragColor = vec4(uGlow * a, a);
+  float a = pow(max(0.0, 1.0 - d), 2.1) * uNight * (vLit * (1.0 + 0.5 * vOn + 0.6 * vWave) + vMeant * 0.5 + vWave * 0.12 + vFlare * 0.55);
+  // The brightest light is redder at its edge, or pale paper would turn yellow under it.
+  gl_FragColor = vec4(uGlow * mix(vec3(1.0, 0.84, 0.78), vec3(1.0, 0.36, 0.32), min(1.0, vFlare + vWave)) * a, a);
 }`;
 
 export interface Lit { geometry: THREE.BufferGeometry; relight(light: number[]): void }
 /** One pane or one patch of light: four corners against the clock, the room it belongs to, and how much of its light it shows. also: a second room that must be lit as well. uv: its corners in the picture of the light, when they are not the usual ones. */
 export interface Patch { p: number[]; room: number; share: number; also?: number; uv?: number[][] }
 const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
-/** book: the number that is told apart when one is touched. Left out, each room is its own. */
-export function patches(quads: Patch[], light: number[], when: (room: number) => number, book?: number): Lit {
+/** book: the number that is told apart when one is touched. Left out, each room is its own. id: the number of one window in the whole picture, by which it can be meant or lit alone. */
+export function patches(quads: Patch[], light: number[], when: (room: number) => number, book?: number, id: (room: number) => number = (room) => room): Lit {
   const given = (now: number[], { room, share, also }: Patch) => Math.min(now[room] ?? 0, also === undefined ? 1 : (now[also] ?? 0)) * share;
 
   const made = new THREE.BufferGeometry();
   const n = quads.length;
-  const [pos, uv, lit, at, own] = [new Float32Array(n * 18), new Float32Array(n * 12), new Float32Array(n * 6), new Float32Array(n * 6), new Float32Array(n * 6)];
+  const [pos, uv] = [new Float32Array(n * 18), new Float32Array(n * 12)];
+  const [lit, at, own, one] = [0, 1, 2, 3].map(() => new Float32Array(n * 6));
   const corner = [0, 1, 2, 0, 2, 3];
   quads.forEach((quad, q) => corner.forEach((c, i) => {
     pos.set(quad.p.slice(c * 3, c * 3 + 3), (q * 6 + i) * 3);
@@ -75,30 +88,31 @@ export function patches(quads: Patch[], light: number[], when: (room: number) =>
     lit[q * 6 + i] = given(light, quad);
     at[q * 6 + i] = when(quad.room);
     own[q * 6 + i] = book ?? quad.room;
+    one[q * 6 + i] = id(quad.room);
   }));
-  for (const [name, data, size] of [["position", pos, 3], ["uv", uv, 2], ["aLit", lit, 1], ["aAt", at, 1], ["aBook", own, 1]] as const) made.setAttribute(name, new THREE.BufferAttribute(data, size));
+  for (const [name, data, size] of [["position", pos, 3], ["uv", uv, 2], ["aLit", lit, 1], ["aAt", at, 1], ["aBook", own, 1], ["aId", one, 1]] as const) made.setAttribute(name, new THREE.BufferAttribute(data, size));
   return { geometry: made, relight(now) { quads.forEach((quad, q) => lit.fill(given(now, quad), q * 6, q * 6 + 6)); made.getAttribute("aLit").needsUpdate = true; } };
 }
 export const upright = (x: number, y: number, z: number, w: number, h: number) => [x - w, y - h, z, x + w, y - h, z, x + w, y + h, z, x - w, y + h, z];
 export const flat = (x: number, y: number, z: number, w: number, d: number) => [x - w, y, z + d, x + w, y, z + d, x + w, y, z - d, x - w, y, z - d];
 
 /** The windows of one book: what is seen in the holes, and the light they throw on the paper round them. */
-export function windows(panes: Pane[], light: number[], book: number, when: (room: number) => number) {
+export function windows(panes: (Pane & { spill?: number })[], light: number[], book: number, when: (room: number) => number, id?: (room: number) => number) {
   return {
-    pane: patches(panes.map((p) => ({ p: upright(p.x, p.y, p.z, p.w / 2, p.h / 2), room: p.room, share: 1 })), light, when, book),
+    pane: patches(panes.map((p) => ({ p: upright(p.x, p.y, p.z, p.w / 2, p.h / 2), room: p.room, share: 1 })), light, when, book, id),
     halo: patches(panes.flatMap((p) => [
-      { p: upright(p.x, p.y - 0.2, p.z + 1.35, p.w * 2.1, p.h * 1.7), room: p.room, share: 0.54 },
-      ...(p.y < 6 ? [{ p: flat(p.x, 0.3, p.z + 3.4, p.w * 2.2, 5), room: p.room, share: 0.5 }] : []),
-    ]), light, when, book),
+      { p: upright(p.x, p.y - 0.3, p.z + 1.35, p.w * 2.1, p.h * 1.75), room: p.room, share: 0.62 },
+      { p: upright(p.x, p.y - 0.8, p.z + 1.6, p.w * 5.4, p.h * 4), room: p.room, share: 0.15 },
+      ...(p.y < 6 ? [{ p: p.spill === undefined ? flat(p.x, 0.3, p.z + 4.4, p.w * 2.5, 6.6) : flat(p.x, 0.12, p.z + p.spill, p.w * 3.4, p.h * 2.2), room: p.room, share: 0.74 }] : []),
+    ]), light, when, book, id),
   };
 }
-
 
 /** The inks everything is made with. */
 export function inks(keep: Keep, grain: THREE.Texture, lamp: boolean) {
   const paper = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, map: grain, bumpMap: grain, bumpScale: 0.7 }));
   const uniforms = {
-    uClock: { value: 0 }, uNight: { value: lamp ? 1 : 0 }, uTouch: { value: -1 }, uDark: { value: new THREE.Color() }, uDay: { value: new THREE.Color("#ffd9a3") }, uDayRim: { value: new THREE.Color("#ef9450") },
+    uClock: { value: 0 }, uNight: { value: lamp ? 1 : 0 }, uTouch: { value: -1 }, uAir: { value: 0 }, uMeant: { value: -1 }, uWave: { value: new THREE.Vector4() }, uWaveUp: { value: 0 }, uRun: { value: 0 }, uRunUp: { value: 0 }, uFlareId: { value: -1 }, uFlare: { value: 0 }, uDark: { value: new THREE.Color() }, uDay: { value: new THREE.Color("#ffd9a3") }, uDayRim: { value: new THREE.Color("#ef9450") },
     uCore: { value: new THREE.Color("#fff4dc") }, uWarm: { value: new THREE.Color("#ffc883") }, uRim: { value: new THREE.Color("#f07f35") }, uGlow: { value: new THREE.Color("#ffac74") },
   };
   const paneInk = keep(new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: PANE }));
@@ -126,10 +140,11 @@ export function moon(keep: Keep, grain: THREE.Texture, wide: number) {
 export const STARS = [[-1.62, 0.93, 2.3], [-1.28, 0.7, 1.2], [-1.02, 1.02, 1.5], [-0.82, 0.83, 0.9], [-1.9, 0.6, 1.4], [1.7, 0.98, 1.5], [1.36, 0.84, 2.5], [1.02, 1.03, 1], [0.86, 0.9, 1.6], [1.92, 0.7, 1.1], [-0.72, 1.06, 1], [2.1, 0.88, 0.9]] as const;
 
 export const MOOD = {
-  fill: [new THREE.Color("#fff6ea"), new THREE.Color("#7a5444"), 1.75, 0.85], under: [new THREE.Color("#dba47c"), new THREE.Color("#2a140c")],
-  key: [new THREE.Color("#fff0da"), new THREE.Color("#ffd2ad"), 2.7, 0.8], rim: [new THREE.Color("#ffe2bf"), new THREE.Color("#e08a55"), 0.5, 1.5],
-  far: [new THREE.Color("#efcda6"), new THREE.Color("#4b2919")],
-  fog: [new THREE.Color("#f8e4c9"), new THREE.Color("#33190f")], dark: [new THREE.Color("#7d472e"), new THREE.Color("#4a2415")],
+  // By night the moon is a pale light from high on one side, and the shade is warm. So every fold of an unlit house can be read.
+  fill: [new THREE.Color("#fff6ea"), new THREE.Color("#7d5a4a"), 1.75, 0.72], under: [new THREE.Color("#dba47c"), new THREE.Color("#2e150c")],
+  key: [new THREE.Color("#fff0da"), new THREE.Color("#ffe8d2"), 2.7, 1.45], rim: [new THREE.Color("#ffe2bf"), new THREE.Color("#ffa266"), 0.5, 2.3],
+  far: [new THREE.Color("#efcda6"), new THREE.Color("#5b3220")], mid: [new THREE.Color("#e3b88a"), new THREE.Color("#371b10")],
+  fog: [new THREE.Color("#f8e4c9"), new THREE.Color("#3a1d11")], dark: [new THREE.Color("#7d472e"), new THREE.Color("#3a1b10")],
 } as const;
 
 /** One soft key light, the light of the sky, and a rim from behind. */

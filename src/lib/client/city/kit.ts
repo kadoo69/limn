@@ -89,6 +89,7 @@ export function flue(m: Model, x: number, z: number, y: number, h: number, paper
   m.box(x - w / 2, x + w / 2, y, y + h, z - 1.1, z + 1.1, paper);
   m.box(x - w / 2 - 0.35, x + w / 2 + 0.35, y + h - 0.7, y + h, z - 1.45, z + 1.45, cap);
   for (let i = 0; i < pots; i++) m.turned(x + (i - (pots - 1) / 2) * (w / pots), z, [[0.42, y + h], [0.34, y + h + 1.5]], 6, "clay");
+  m.vent(x, y + h + (pots ? 1.4 : 0), z);
 }
 
 /** A folded tower with a paper cone on it. */
