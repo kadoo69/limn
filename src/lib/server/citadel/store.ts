@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Lamps, Rooms } from "@/lib/citadel/types";
+import type { Marks } from "@/lib/together/types";
 import { fileStore } from "./files";
 
 export interface StoredPerson {
@@ -10,9 +11,10 @@ export interface StoredPerson {
   tint: number;
   rooms: Rooms;
   lamps: Lamps;
+  marks?: Marks;
 }
 
-export interface StoredCitadel { id: string; bookId: string; made: number; people: StoredPerson[] }
+export interface StoredCitadel { id: string; bookId: string; made: number; rev?: number; people: StoredPerson[] }
 
 /** Where shared citadels are kept. This is all the rest of the server knows, so a database can take its place. */
 export interface CitadelStore {
