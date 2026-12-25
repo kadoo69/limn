@@ -2,8 +2,10 @@
 import { Fragment, type CSSProperties } from "react";
 import small from "./art/city-dusk-1000.webp";
 import large from "./art/city-dusk-1800.webp";
+import widest from "./art/city-dusk-2600.webp";
 import litSmall from "./art/city-lit-1000.webp";
 import litLarge from "./art/city-lit-1800.webp";
+import litWidest from "./art/city-lit-2600.webp";
 import places from "./art/city.json";
 import s from "./CityPicture.module.css";
 
@@ -70,19 +72,11 @@ export function CityPicture({ light }: { light: Light | null }) {
   const pane = place && light.nodeId ? place.windows[light.nodeId] : undefined;
   const [x, y] = pane ?? [left + width / 2, top + height / 2];
   return (
-    <div className={s.city} aria-hidden="true" style={{ "--lit-large": `url(${litLarge.src})`, "--lit-small": `url(${litSmall.src})` } as CSSProperties}>
-      <img className={s.picture} src={large.src} srcSet={`${small.src} 1000w, ${large.src} 1800w`} sizes="(max-width: 900px) 100vw, 60vw" width={large.width} height={large.height} alt="" fetchPriority="high" />
+    <div className={s.city} aria-hidden="true" style={{ "--lit-large": `image-set(url(${litLarge.src}) 1x, url(${litWidest.src}) 2x)`, "--lit-small": `url(${litSmall.src})` } as CSSProperties}>
+      <img className={s.picture} src={large.src} srcSet={`${small.src} 1000w, ${large.src} 1800w, ${widest.src} 2600w`} sizes="(max-width: 900px) 100vw, 60vw" width={large.width} height={large.height} alt="" fetchPriority="high" />
       {EVENING}
       {place && (
         <div key={`${light.bookId} ${light.nodeId}`} className={s.light}>
-          <svg className={s.beam} viewBox="0 0 100 100" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="beam-side" gradientUnits="userSpaceOnUse" x1={x * 100} y1="0" x2="-6" y2="0"><stop stopColor="#ffe7ac" stopOpacity="0.85" /><stop offset="1" stopColor="#ffd98a" stopOpacity="0.3" /></linearGradient>
-              <linearGradient id="beam-down" gradientUnits="userSpaceOnUse" x1="0" y1={y * 100} x2="0" y2="104"><stop stopColor="#ffe7ac" stopOpacity="0.9" /><stop offset="1" stopColor="#ffd98a" stopOpacity="0.2" /></linearGradient>
-            </defs>
-            <path className={s.side} fill="url(#beam-side)" d={`M${x * 100} ${y * 100 - 1}L-6 40V60L${x * 100} ${y * 100 + 1}Z`} />
-            <path className={s.down} fill="url(#beam-down)" d={`M${x * 100 - 0.6} ${y * 100}L14 104H66L${x * 100 + 0.6} ${y * 100}Z`} />
-          </svg>
           <i className={s.house} style={piece(left - AROUND, top - AROUND, width + 2 * AROUND, height + 2 * AROUND)} />
           {pane && <i className={s.pane} style={paneAt(x, y)} />}
           <i className={s.glow} style={{ left: percent(x), top: percent(y) }} />

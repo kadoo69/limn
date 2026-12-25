@@ -14,7 +14,9 @@ const ART = join(ROOT, "src/components/home/art/");
 const raw = process.argv[2] ?? join(tmpdir(), "home-city");
 mkdirSync(raw, { recursive: true });
 
-const [WIDE, HIGH, SHARP] = [1440, 1000, 2];
+const [WIDE, HIGH, SHARP] = [1440, 1000, 3];
+/** The widest one is for screens with two or more dots to a pixel. */
+const WIDTHS = [1000, 1800, 2600];
 /** How far the evening has come: 0 is day, 1 is night. The windows are brighter than the sky says, or nobody would see that they are lit. */
 const DUSK = { sky: 0.6, windows: 0.96, lamps: 0.85 };
 /** Somebody is at home here and there. The house of the book that answers first is dark, so that its window can be seen to light. */
@@ -84,7 +86,10 @@ const { outputFiles } = await build({
       const text = readFileSync(path, "utf8");
       const own = "let night = setup.night ? 1 : 0;";
       if (!text.includes(own)) throw new Error("city.ts sets the night another way now. Look for " + own);
-      return { contents: text.replace(own, "let night = Number(setup.night);"), loader: "ts" };
+      // The page never asks for more than two dots to a pixel. This picture does.
+      const dots = "Math.min(devicePixelRatio, 2)";
+      if (!text.includes(dots)) throw new Error("city.ts sets its sharpness another way now. Look for " + dots);
+      return { contents: text.replace(own, "let night = Number(setup.night);").replaceAll(dots, "devicePixelRatio"), loader: "ts" };
     });
   } }],
 });
@@ -108,8 +113,8 @@ for (const [k, data] of Object.entries(png)) writeFileSync(join(raw, k + ".png")
 // All of them are cut to the same edges, so that one lies exactly on the other.
 const { info } = await sharp(png.dusk).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
 const box = { left: -info.trimOffsetLeft, top: -info.trimOffsetTop, width: info.width, height: info.height };
-for (const k of ["dusk", "lit"]) for (const wide of [1000, 1800]) {
-  const out = await sharp(png[k]).extract(box).resize(wide).webp({ quality: 80, alphaQuality: 88, effort: 6 }).toFile(ART + "city-" + k + "-" + wide + ".webp");
+for (const k of ["dusk", "lit"]) for (const wide of WIDTHS) {
+  const out = await sharp(png[k]).extract(box).resize(wide, null, { kernel: "lanczos3" }).linear([1.07, 1.07, 1.07, 1], [-11, -11, -11, 0]).sharpen({ sigma: 0.8, m1: 0.5, m2: 1.4 }).webp({ quality: wide > 1800 ? 76 : 82, alphaQuality: 88, effort: 6 }).toFile(ART + "city-" + k + "-" + wide + ".webp");
   console.log(k, out.width, out.height, Math.round(out.size / 1024) + " KB");
 }
 // The clouds are paper in the last sun, a little lighter than over the palace. Hero.module.css cuts the four of them out of this one picture.
