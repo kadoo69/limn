@@ -1,7 +1,10 @@
 import { animate } from "motion";
 import { useLayoutEffect, type RefObject } from "react";
 import { springs } from "@/lib/client/springs";
+import { placesNow, restsAt } from "@/lib/client/notePlaces";
 import { pushApart } from "@/lib/client/stickies";
+import { REHANG } from "./carry";
+import { leftOf, topIn } from "./measure";
 
 /** From the words to a note, from a note to the edge of the page, and between two notes. */
 const FROM_WORDS = 34;
@@ -25,15 +28,32 @@ function hang(root: HTMLElement) {
   // While the page is held closer nothing is measured, because everything on it is larger.
   if (root.closest("[data-dive]")) return;
   const page = root.closest<HTMLElement>(".page");
-  if (!page) return;
-  // Counted in the page itself. While the book is being opened, its box on the screen is somewhere on the way.
-  let margin = page.offsetWidth - root.offsetWidth;
-  for (let el: Element | null = root; el instanceof HTMLElement && el !== page; el = el.offsetParent) margin -= el.offsetLeft;
+  const across = document.documentElement.clientWidth;
+  // Where the text rests, from the left edge of the window. While the book is being opened, its box on the screen is somewhere on the way.
+  const right = leftOf(root) + root.offsetWidth;
+  const margin = (page ? leftOf(page) + page.offsetWidth : across) - right;
   const width = Math.floor(Math.min(WIDE, margin - FROM_WORDS - FROM_EDGE) / 2) * 2;
-  const beside = width >= NARROW;
+  const beside = across > 1040 && width >= NARROW;
   root.dataset.notes = beside ? "beside" : "between";
   root.style.setProperty("--note", `${width}px`);
-  const notes = [...root.querySelectorAll<HTMLElement>("[data-slip]")];
+  const all = [...root.querySelectorAll<HTMLElement>("[data-slip]")];
+  const put = page ? placesNow() : {};
+  const free = all.filter((note) => note.dataset.held === undefined && put[note.dataset.slip ?? ""]);
+  // Those the reader has put somewhere are out of the text before anything is measured.
+  for (const note of all) if (note.dataset.held === undefined) note.toggleAttribute("data-moved", free.includes(note));
+  if (page) for (const note of free) {
+    const line = root.querySelector(`[data-sentence="${note.dataset.at}"]`);
+    const paper = note.offsetParent;
+    const rest = line && restsAt(put[note.dataset.slip ?? ""], { left: leftOf(page), top: 0, width: page.offsetWidth }, topIn(line, root), note.offsetWidth, across);
+    wanted.delete(note);
+    pushed.delete(note);
+    note.toggleAttribute("data-moved", Boolean(rest));
+    animate(note, { y: 0 }, { duration: 0 });
+    note.style.left = rest && paper ? `${rest.left - leftOf(paper)}px` : "";
+    note.style.top = rest ? `${rest.top - topIn(paper, root)}px` : "";
+  }
+  const notes = all.filter((note) => note.dataset.moved === undefined);
+  for (const note of notes) note.style.left = "";
   if (!beside) {
     for (const note of notes) {
       wanted.delete(note);
@@ -42,12 +62,7 @@ function hang(root: HTMLElement) {
     }
     return;
   }
-  // Counted in the page itself, so a page that is still turning on the screen gives the same places as one that lies still.
-  const down = (el: Element | null | undefined) => {
-    let top = 0;
-    for (let at: Element | null | undefined = el; at instanceof HTMLElement && at !== root; at = at.offsetParent) top += at.offsetTop;
-    return top;
-  };
+  const down = (el: Element | null | undefined) => topIn(el, root);
   const line = parseFloat(getComputedStyle(root).lineHeight);
   const places = notes.map((note) => {
     const sentence = root.querySelector(`[data-sentence="${note.dataset.at}"]`);
@@ -90,6 +105,7 @@ export function useMargin(root: RefObject<HTMLElement | null>, key: string, read
     sizes.observe(el);
     for (const note of el.querySelectorAll("[data-slip]")) sizes.observe(note);
     window.addEventListener("resize", again);
+    el.addEventListener(REHANG, again);
     // Once the book has been laid open, everything is where it stays. While it is still on its way, measuring would only hold it up.
     const flying = document.documentElement.dataset;
     const opened = new MutationObserver(() => flying.bookOut === undefined && flying.bookOpening === undefined && again());
@@ -98,6 +114,7 @@ export function useMargin(root: RefObject<HTMLElement | null>, key: string, read
       opened.disconnect();
       sizes.disconnect();
       window.removeEventListener("resize", again);
+      el.removeEventListener(REHANG, again);
     };
   }, [root, key, ready]);
 }

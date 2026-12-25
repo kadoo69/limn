@@ -3,10 +3,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { langOfText } from "@/lib/client/levels";
 import { MOST, TINTS } from "@/lib/client/stickies";
+import type { Words } from "@/lib/client/words";
 import type { Mate, PageNote } from "@/lib/together/types";
 import type { Lang } from "@/lib/types";
 import { hand } from "../home/hand";
 import notes from "../notes/Notes.module.css";
+import { keepCaret, takeHold } from "../notes/carry";
+import { Grip } from "../notes/Grip";
 import { Peel } from "../notes/Peel";
 import { useSettle } from "../notes/useSettle";
 import type { Company, CompanyState } from "./company";
@@ -25,10 +28,10 @@ const nameOf = (lang: Lang, page: string) => new Intl.DisplayNames([page], { typ
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-interface Props { note: PageNote; mate: Mate; company: Pick<Company, "book" | "putNote" | "dropNote">; shared: Pick<CompanyState, "opened" | "landed" | "mates" | "notes">; words: TogetherWords; away: boolean }
+interface Props { note: PageNote; mate: Mate; company: Pick<Company, "book" | "putNote" | "dropNote">; shared: Pick<CompanyState, "opened" | "landed" | "mates" | "notes">; words: TogetherWords; away: boolean; /** The reader can put it somewhere else, for themselves only. */ movable?: Pick<Words, "moveNote" | "putNoteBack"> }
 
 /** A friend's note. It lies folded, with their name on it, until the reader has read to its line. Then it opens by itself and is written out in their hand. */
-export function FriendNote({ note, mate, company, shared, words: t, away }: Props) {
+export function FriendNote({ note, mate, company, shared, words: t, away, movable }: Props) {
   const opened = shared.opened.includes(note.id);
   const sheet = useRef<HTMLDivElement>(null);
   const cast = useRef<HTMLElement>(null);
@@ -106,18 +109,20 @@ export function FriendNote({ note, mate, company, shared, words: t, away }: Prop
   const cuts = foldsOf(height);
   return (
     <aside
-      className={`${notes.slip} ${s.friend} ${hand}`} data-slip data-kind="friend" data-tint={TINTS[note.tint] ?? TINTS[0]} data-at={note.at} data-note={note.id} data-folded={!opened} data-keep-pen data-away={away} inert={away}
+      className={`${notes.slip} ${s.friend} ${hand}`} data-slip={movable ? note.id : ""} data-kind="friend" data-tint={TINTS[note.tint] ?? TINTS[0]} data-at={note.at} data-note={note.id} data-folded={!opened} data-keep-pen data-away={away} inert={away}
       aria-label={opened ? t.noteBy(mate.name) : `${t.leftYou(mate.name)}. ${t.opensHere}.`} lang={t.lang}
+      onPointerDown={movable ? takeHold : undefined} onMouseDown={movable ? keepCaret : undefined}
     >
       <div className={notes.hang}>
         <i className={notes.cast} ref={cast} />
         <div
-          className={`${notes.sheet} ${s.sheet}`} ref={sheet} data-shown={opened && !opening && !turning} inert={!opened} aria-hidden={!opened}
+          className={`${notes.sheet} ${s.sheet}`} ref={sheet} data-sheet data-shown={opened && !opening && !turning} inert={!opened} aria-hidden={!opened}
           style={{ "--fold-1": `${cuts[1]}px`, "--fold-2": `${cuts[2]}px` } as CSSProperties}
         >
           <i className={notes.shadow} />
           <div className={s.face} data-up={shown === "own"}>{face("own", since)}</div>
           {said !== null && <div className={s.face} data-up={shown === "mine"}>{face("mine", null)}</div>}
+          {movable && <Grip words={movable} />}
         </div>
         {!opened && height > 0 && <div className={s.folded} style={{ height: cuts[1] }}>{cover}</div>}
         {opening && <Unfold height={height} paper={face("own", 0)} cover={cover} onOpen={() => { setSince(performance.now() - began.current); setOpening(false); }} />}

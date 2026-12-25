@@ -165,7 +165,7 @@ const hourglass: Draw = (v) => {
   const { l, r } = v.f;
   const spans = Array.from({ length: Math.ceil((r - l) / 34) + 2 }, (_, i) => l - 20 + i * 34);
   const water = under(l - 60, r + 60, () => 150, 240) + spans.map((x) => arch(x, 160, 22, 90)).join("");
-  const [shafts, hollows] = v.f.wide ? [column(v.f.l + v.beside(62), 566, 430), column(v.f.r - v.beside(66), 566, 430)].reduce<[string, string]>((a, c) => [a[0] + c[0], a[1] + c[1]], ["", ""]) : ["", ""];
+  const [shafts, hollows] = v.f.wide ? [column(v.f.l + v.beside(62, 32), 566, 430), column(v.f.r - v.beside(66, 32), 566, 430)].reduce<[string, string]>((a, c) => [a[0] + c[0], a[1] + c[1]], ["", ""]) : ["", ""];
   const rail = v.f.wide ? 452 : 316;
   return {
     sheets: [

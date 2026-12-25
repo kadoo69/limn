@@ -8,6 +8,15 @@ export function BinIcon() {
   );
 }
 
+/** Back to where it was. */
+export function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" {...line}>
+      <path d="M9 14 4.5 9.5 9 5M5 9.500h9a5 5 0 0 1 0 10h-3" />
+    </svg>
+  );
+}
+
 /** A small sheet with its corner turned up. */
 export function NoteIcon() {
   return (

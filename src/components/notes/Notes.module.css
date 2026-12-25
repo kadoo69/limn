@@ -104,6 +104,25 @@
 .stick { min-height: 44px; margin-left: auto; padding: 0 11px; font: 500 16px/1 var(--ui); color: var(--on); }
 .stick:disabled { color: var(--on-soft); }
 
+/* Taken in the hand and put somewhere else. It lies over the page, the picture and the words, because it is the reader's own. */
+.slip[data-moved] { position: absolute; z-index: 30; margin: 0; }
+:global([data-notes="between"]) .slip[data-moved] { width: min(204px, 62%); }
+.slip[data-held] { z-index: 32; will-change: translate; }
+.hang { transition: scale 220ms var(--soft), rotate 220ms var(--soft); }
+.slip[data-held] .hang { scale: 1.03; rotate: -1deg; }
+.slip[data-held] .cast { opacity: 1; }
+/* The strip that is glued down. It can be pressed a little above the paper too. */
+.sheet > .grip { position: absolute; top: -14px; left: 0; right: 0; z-index: 1; height: 40px; touch-action: none; cursor: grab; }
+.sheet > .grip::after { content: ""; position: absolute; left: 50%; top: 20px; width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: currentColor; opacity: 0.2; transition: opacity 200ms; }
+.slip:hover .grip::after, .grip:focus-visible::after { opacity: 0.45; }
+.grip:focus-visible { outline-offset: -8px; }
+.sheet > .home { position: absolute; top: -14px; right: 0; z-index: 2; display: none; place-items: center; width: 44px; height: 44px; color: var(--on-soft); transition: opacity 200ms, color 200ms; }
+.slip[data-moved] .home { display: grid; }
+.home:hover { color: var(--on); }
+@media (hover: hover) { .slip:not(:hover) .home:not(:focus-visible) { opacity: 0; } .written, .slip[data-writing] .writing { cursor: grab; } .writing button { cursor: pointer; } .field textarea { cursor: text; } }
+:global([data-carrying]), :global([data-carrying]) * { cursor: grabbing !important; }
+.written[data-calm]:focus-visible { outline: none; }
+
 /* Together, on the contents page: one row of equal sheets. */
 .yours { padding: 34px 0 18px; }
 .yours h2 { font: 300 clamp(26px, 2.6vw, 34px)/1.14 var(--book); letter-spacing: -0.024em; text-align: center; }
@@ -129,4 +148,4 @@
     var(--grain), var(--slip);
 }
 
-@media (prefers-reduced-motion: reduce) { .yours li:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .yours li:hover { transform: none; } .hang { transition: none; } .slip[data-held] .hang { scale: none; rotate: none; } }

@@ -22,6 +22,7 @@ import { MapMotion } from "./mapMotion";
 import { keepPlace, keepSpeed, keepTextSize, readPlace, readSpeed, readTextSize, SPEEDS } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
 import { forgetLast, keepLast } from "./lastRead";
+import { putNote } from "./notePlaces";
 import { keepStop, lastTime, lineAt, nodesOf, planSkip, readStop, startOf } from "./readOn";
 import { springs } from "./springs";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
@@ -775,6 +776,7 @@ export class Reader {
     if (this.state.busy === "listening") this.dropRecording();
     this.dispatch({ type: "pad", pad: null });
     this.keepStickies(this.state.stickies.filter((s) => s.id !== id));
+    putNote(id, null);
     this.shares?.unshare(id);
   };
 
