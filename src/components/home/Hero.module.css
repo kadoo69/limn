@@ -9,7 +9,7 @@
 .sky::before { content: ""; position: absolute; right: calc(var(--edge) * 0.1 + var(--wide) * 0.5 - 520px); top: calc(var(--tall) * 0.88 - 1040px); width: 1040px; height: 1040px; border-radius: 50%; background: radial-gradient(closest-side, #fff3d3 0 26%, rgb(255 236 196 / 0.7) 26.3% 46%, rgb(255 230 184 / 0.42) 46.3% 68%, rgb(255 226 176 / 0.24) 68.3% 99.6%, transparent); }
 .hero, .sky { --wide: min(59vw, calc((100svh - 128px) * 1.38), 1120px); }
 .sky i { position: absolute; width: 760px; aspect-ratio: 1400 / 280; background: var(--clouds) 0 0 / 100% 100%; transform: translate(calc(var(--px) * -14px), calc(var(--py) * -6px)); transition: transform 900ms var(--soft); }
-.sky i { right: calc(var(--wide) * 0.5 - 380px); top: 13%; opacity: 0.7; }
+.sky i { right: calc(var(--wide) * 0.5 - 380px); top: calc(var(--tall) * 0.13); opacity: 0.7; }
 .city { position: absolute !important; right: calc(var(--edge) * 0.1); top: calc(var(--tall) - var(--wide) * 0.7234 - 16px); width: var(--wide); transform: translate(calc(var(--px) * -8px), calc(var(--py) * -4px)); transition: transform 900ms var(--soft); }
 .city::before { content: ""; position: absolute; left: 2%; right: 2%; bottom: -3%; height: 16%; background: radial-gradient(closest-side, rgb(74 34 14 / 0.55), transparent); }
 .desk { position: absolute; left: 9%; bottom: 1.5%; width: 27%; }
