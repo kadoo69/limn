@@ -5,6 +5,19 @@ import { lineBoxes } from "@/lib/client/textRange";
 /** How fast the pen goes over the paper, in seconds for one pixel. */
 const PACE = 0.0011;
 
+const LETTER = /[\p{L}\p{M}\p{N}]/u;
+
+/** A hand rarely stops exactly between two words, so a stroke takes in the words it began and ended in. */
+export function wholeWords(text: string, start: number, end: number): { start: number; end: number } {
+  const inside = (i: number) => i > 0 && i < text.length && LETTER.test(text[i - 1]) && LETTER.test(text[i]);
+  // Spaces at either end are not part of what was meant.
+  while (start < end - 1 && /\s/.test(text[start])) start++;
+  while (end > start + 1 && /\s/.test(text[end - 1])) end--;
+  while (inside(start)) start--;
+  while (inside(end)) end++;
+  return { start, end };
+}
+
 /** The characters of each sentence that a range lies over. */
 export function pickedIn(root: Element, range: Range): { sentence: string; start: number; end: number }[] {
   const upTo = (el: Element, node: Node, offset: number) => {
@@ -16,7 +29,7 @@ export function pickedIn(root: Element, range: Range): { sentence: string; start
   return [...root.querySelectorAll<HTMLElement>("[data-sentence]")].filter((el) => range.intersectsNode(el)).flatMap((el) => {
     const start = el.contains(range.startContainer) ? upTo(el, range.startContainer, range.startOffset) : 0;
     const end = el.contains(range.endContainer) ? upTo(el, range.endContainer, range.endOffset) : (el.textContent ?? "").length;
-    return end > start ? [{ sentence: el.dataset.sentence ?? "", start, end }] : [];
+    return end > start ? [{ sentence: el.dataset.sentence ?? "", ...wholeWords(el.textContent ?? "", start, end) }] : [];
   });
 }
 

@@ -267,7 +267,10 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
   const cell = ({ key, sentences }: Cell) =>
     sentences.map((s, i) => {
       const id = `${key}/${i}`;
-      const isChosen = state.note?.paragraph === key && (flat(s).includes(state.note.quote) || state.note.quote.includes(flat(s)));
+      const from = sentences.slice(0, i).join("").length;
+      const isChosen = chosen && !chosen.asked
+        ? chosen.marks.some((m) => m.cell === key && m.start <= from && m.end >= from + s.trimEnd().length)
+        : state.note?.paragraph === key && (flat(s).includes(state.note.quote) || state.note.quote.includes(flat(s)));
       const met = meetings.get(id);
       return (
         <Fragment key={id}>
@@ -281,7 +284,6 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     const open = note && block.rows.flat().find((c) => c.key === note.paragraph);
     return (
       <>
-        {offerAt && holds(block, offerAt) && <Offer at={offerAt} words={tt} away={away} onExample={() => answerOffer(company.meetExample)} onInvite={() => answerOffer(onInvite)} onAway={() => answerOffer()} />}
         {written.filter((n) => holds(block, n.at)).map((n) => <MyNote key={n.id} sticky={n} pad={pad?.id === n.id ? pad : null} reader={reader} state={state} away={away} seen={shared.notes.some((one) => one.id === n.id) ? tt.seen : null} />)}
         {left.filter(({ note: n }) => holds(block, n.at)).map(({ note: n, mate }) => <FriendNote key={n.id} note={n} mate={mate} company={company} shared={shared} words={tt} away={away} />)}
         {open && chosen?.asked && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={open.sentences.join("")} />}
@@ -298,6 +300,11 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     const met = block.rows.flat().flatMap((c) => c.sentences.flatMap((_, i) => meetings.get(`${c.key}/${i}`) ?? [])).find((m) => m.said);
     return met?.said && <p className="mark-note" data-mark={met.against ? "against" : "with"} lang={t.lang}>{t.youSaidLine(met.said)}</p>;
   };
+
+  // Before its paragraph, so that on a narrow screen it is seen with the line and not after it.
+  const offer = (block: LaidBlock) => offerAt && holds(block, offerAt) && (
+    <Offer at={offerAt} words={tt} away={away} onExample={() => answerOffer(company.meetExample)} onInvite={() => answerOffer(onInvite)} onAway={() => answerOffer()} />
+  );
 
   const first = blocks[0];
   // A large first letter, only where the part opens on a full paragraph of Latin print.
@@ -322,7 +329,7 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
             {/* Before the page number, so the paragraph under it still opens with its large letter. */}
             {guessBefore(own[0])}
             {(pages.length > 1 || page !== first?.page || part) && <p className="page-number" aria-hidden="true">{page}</p>}
-            <PageBlocks blocks={own} cell={cell} before={(b) => <>{b !== own[0] && guessBefore(b)}{noteBefore(b)}</>} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
+            <PageBlocks blocks={own} cell={cell} before={(b) => <>{b !== own[0] && guessBefore(b)}{noteBefore(b)}{offer(b)}</>} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
           </section>
         ))}
       </div>

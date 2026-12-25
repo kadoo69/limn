@@ -13,8 +13,8 @@
 
 /* The tab that hangs from it. */
 .tab { position: absolute; top: calc(100% - 1px); right: var(--edge); z-index: 1; display: flex; align-items: center; gap: 4px 20px; min-height: 46px; padding: 0 18px 1px; border-radius: 0 0 10px 10px; background: var(--sheet); box-shadow: 0 0 0 1px rgb(var(--shade) / 0.07), 0 10px 18px -12px rgb(var(--shade) / 0.6); clip-path: inset(0 -20px -30px); animation: hang 420ms var(--soft); }
-.tab p { font: 400 15px/1.3 var(--ui); color: var(--ink-soft); }
-.tab button { min-height: 44px; }
+.tab p { font: 400 15px/20px var(--ui); color: var(--ink-soft); }
+.tab button { display: flex; align-items: center; min-height: 44px; }
 .tab button:hover .who { text-decoration: underline; text-underline-offset: 4px; }
 @keyframes hang { from { opacity: 0; transform: translateY(-14px); } }
 
@@ -45,7 +45,7 @@
 
 /* Where a friend is reading: a small flag of their own paper at the edge of the page. */
 .markers { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.marker { position: absolute; top: 0; right: calc(100% - var(--side) + 8px); display: flex; padding: 3px 13px 4px 7px; pointer-events: auto; background: var(--who); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); animation: arrive 500ms var(--soft); }
+.marker { position: absolute; top: 0; right: calc(100% - var(--side) + 8px); display: flex; padding: 3px 12px 4px 7px; pointer-events: auto; background: var(--who); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); animation: arrive 500ms var(--soft); }
 .marker .who { gap: 5px; font-size: 14px; color: var(--flag); }
 .marker .who path { fill: var(--flag); }
 .marker b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
@@ -60,14 +60,18 @@
 .sheet { visibility: hidden; }
 .sheet[data-shown="true"] { visibility: visible; }
 /* The folds stay in the paper. */
-.sheet::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(rgb(var(--shade) / 0.13), rgb(255 255 255 / 0.4)) 0 calc(var(--fold-1) - 1px) / 100% 2px no-repeat, linear-gradient(rgb(var(--shade) / 0.13), rgb(255 255 255 / 0.4)) 0 calc(var(--fold-2) - 1px) / 100% 2px no-repeat; }
+.sheet::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(rgb(var(--shade) / 0.13), rgb(255 255 255 / 0.24)) 0 calc(var(--fold-1) - 1px) / 100% 2px no-repeat, linear-gradient(rgb(var(--shade) / 0.13), rgb(255 255 255 / 0.24)) 0 calc(var(--fold-2) - 1px) / 100% 2px no-repeat; }
 .face { display: grid; }
 .sheet .face[data-up="false"] { visibility: hidden; }
 .print { font: 400 18px/1.42 var(--book); letter-spacing: -0.004em; color: var(--on); text-wrap: pretty; }
-.turn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; align-self: end; min-height: 44px; margin-bottom: -8px; padding-top: 12px; font: 500 15px/20px var(--ui); text-align: left; color: var(--on); }
+.turn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; align-self: end; min-height: 44px; padding-top: 12px; font: 500 15px/20px var(--ui); text-align: left; color: var(--on); }
 .turn small { font: 400 14px/20px var(--ui); color: var(--on-soft); }
 .turn span { border-bottom: 1px solid color-mix(in srgb, var(--on) 40%, transparent); }
 .turn:hover span { border-color: var(--on); }
+
+/* On coloured paper the name is written in the ink of that paper, and the lantern keeps its colour. */
+.sheet .who, .cover .who { color: var(--on); }
+.sheet .who path, .cover .who path { fill: color-mix(in srgb, var(--who) 74%, var(--on)); }
 
 /* Written out, a word at a time. */
 .writing span { animation: ink 240ms ease-out both; animation-delay: calc(var(--after) - var(--since)); }
@@ -86,13 +90,15 @@
 .flap { transform-origin: 50% 0; }
 .cut { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 0 1px rgb(var(--shade) / 0.3); }
 .cut > div { position: absolute; left: 0; right: 0; display: grid; }
-.cut > i { position: absolute; inset: 0; opacity: 0; background: rgb(58 22 8); }
+.cut > i { position: absolute; inset: 0; opacity: 0; background: rgb(112 58 28); }
 .under { transform: rotateX(180deg); }
 
 /* One line back, on a strip of the reader's own paper. */
 .answers { margin-left: 18px; font: 400 15px/20px var(--ui); }
-.reply { min-height: 44px; margin-left: -2px; padding: 0 2px; font: 500 16px/1 var(--ui); color: var(--ink); }
-.reply:hover { text-decoration: underline; text-underline-offset: 5px; }
+.reply { align-self: end; min-height: 46px; margin: 10px calc(-1 * var(--pad)) 0; padding: 0 var(--pad); border-top: 1px solid var(--rule); border-bottom-right-radius: 58px 7px; font: 500 16px/1 var(--ui); text-align: left; color: var(--on); transition: background 200ms var(--soft); }
+.reply:hover { background: rgb(255 255 255 / 0.28); }
+.reply:focus-visible { outline-offset: -4px; border-radius: 6px; }
+:global(:root[data-lamp="on"]) .reply:hover { background: rgb(255 236 214 / 0.08); }
 .answer { padding: 9px 14px 5px; background: linear-gradient(168deg, rgb(255 255 255 / 0.2), transparent 50%), #fff9ec; color: #2c221b; box-shadow: 0 0 0.8px rgb(var(--shade) / 0.6), 0 1px 2px rgb(var(--shade) / 0.2), 0 9px 13px -8px rgb(var(--shade) / 0.42); }
 form.answer { display: flex; align-items: center; padding: 3px 4px 3px 14px; }
 form.answer input { flex: 1; min-width: 0; height: 44px; color: inherit; background: none; }

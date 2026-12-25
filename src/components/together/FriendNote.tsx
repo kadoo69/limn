@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { LANG_NAMES, langOfText } from "@/lib/client/levels";
+import { langOfText } from "@/lib/client/levels";
 import { MOST, TINTS } from "@/lib/client/stickies";
 import type { Mate, PageNote } from "@/lib/together/types";
 import type { Lang } from "@/lib/types";
@@ -19,6 +19,9 @@ import type { TogetherWords } from "./words";
 /** From one word of a note to the next, as it is written out. */
 const WORD_MS = 46;
 const BEFORE_MS = 520;
+
+/** "Hindi", for a page in English. */
+const nameOf = (lang: Lang, page: string) => new Intl.DisplayNames([page], { type: "language" }).of(lang.slice(0, 2)) ?? lang;
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -84,16 +87,19 @@ export function FriendNote({ note, mate, company, shared, words: t, away }: Prop
 
   const to = note.to === null ? null : (shared.mates.find((m) => m.notes.some((n) => n.id === note.to))?.name ?? "");
   const title = to === null ? mate.name : to === "" ? t.answersYou(mate.name) : t.answers(mate.name, to);
+  const [answering, setAnswering] = useState(false);
+  const answers = shared.notes.filter((n) => n.to === note.id);
   const face = (which: "own" | "mine", at: number | null) => (
     <div className={notes.friend}>
       <Who tint={mate.tint}>{title}</Who>
       {which === "own" ? <Written text={note.text} lang={looks} at={at} /> : <p className={s.print} lang={mine}>{said?.text}</p>}
       {said !== null && (
         <button type="button" className={s.turn} onClick={turn}>
-          <small>{t.from(LANG_NAMES[said.from])}</small>
-          <span>{which === "mine" ? t.ownWords(mate.name) : t.backTo(LANG_NAMES[mine])}</span>
+          <small>{t.from(nameOf(said.from, t.lang))}</small>
+          <span>{which === "mine" ? t.ownWords(mate.name) : t.backTo(nameOf(mine, t.lang))}</span>
         </button>
       )}
+      {answers.length === 0 && <button type="button" className={s.reply} aria-expanded={answering} onClick={() => setAnswering(!answering)}>{t.answer}</button>}
     </div>
   );
   const cover = <Cover tint={mate.tint} title={t.leftYou(mate.name)} how={t.opensHere} />;
@@ -117,9 +123,9 @@ export function FriendNote({ note, mate, company, shared, words: t, away }: Prop
         {opening && <Unfold height={height} paper={face("own", 0)} cover={cover} onOpen={() => { setSince(performance.now() - began.current); setOpening(false); }} />}
         {turning && <Peel height={height} front={face(shown, since === null ? null : 1e5)} back={face(other, null)} onDown={() => { setSide(other); setTurning(false); }} />}
       </div>
-      {opened && !opening && (
+      {(answering || answers.length > 0) && (
         <Answers
-          answers={shared.notes.filter((n) => n.to === note.id)} name={mate.name} words={t} lang={company.book.language} onTakeBack={company.dropNote}
+          answers={answers} writing={answering} name={mate.name} words={t} lang={company.book.language} onTakeBack={company.dropNote} onDone={() => setAnswering(false)}
           onSend={(text) => company.putNote({ id: `a${Date.now().toString(36)}`, at: note.at, line: note.line, text, tint: 0, to: note.id })}
         />
       )}
@@ -143,14 +149,16 @@ export function Cover({ tint, title, how }: { tint: number; title: string; how: 
   return <span className={s.cover}><Who tint={tint}>{title}</Who><small>{how}</small></span>;
 }
 
-function Answers({ answers, onSend, onTakeBack, name, words: t, lang }: { answers: PageNote[]; onSend: (text: string) => void; onTakeBack: (id: string) => void; name: string; words: TogetherWords; lang: Lang }) {
-  const [writing, setWriting] = useState(false);
+interface AnswersProps { answers: PageNote[]; writing: boolean; onSend: (text: string) => void; onDone: () => void; onTakeBack: (id: string) => void; name: string; words: TogetherWords; lang: Lang }
+
+/** One line back, on a strip under the note. */
+function Answers({ answers, writing, onSend, onDone, onTakeBack, name, words: t, lang }: AnswersProps) {
   const [text, setText] = useState("");
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (text.trim()) onSend(text.trim().slice(0, MOST));
     setText("");
-    setWriting(false);
+    onDone();
   };
   return (
     <div className={s.answers}>
@@ -160,12 +168,12 @@ function Answers({ answers, onSend, onTakeBack, name, words: t, lang }: { answer
           <div><small>{t.waits(name)}</small><button type="button" onClick={() => onTakeBack(a.id)}>{t.takeBack}</button></div>
         </div>
       ))}
-      {writing ? (
-        <form className={s.answer} onSubmit={send} onKeyDown={(e) => e.key === "Escape" && setWriting(false)}>
+      {writing && (
+        <form className={s.answer} onSubmit={send} onKeyDown={(e) => e.key === "Escape" && onDone()}>
           <input className={notes.hand} value={text} maxLength={MOST} aria-label={t.answerHint} placeholder={t.answerHint} autoFocus onChange={(e) => setText(e.target.value)} />
           <button type="submit" disabled={!text.trim()}>{t.send}</button>
         </form>
-      ) : answers.length === 0 && <button type="button" className={s.reply} onClick={() => setWriting(true)}>{t.answer}</button>}
+      )}
     </div>
   );
 }

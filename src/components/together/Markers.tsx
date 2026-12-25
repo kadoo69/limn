@@ -10,6 +10,8 @@ import type { TogetherWords } from "./words";
 
 /** Below this there is only room for the lantern. */
 const NAME_NEEDS = 54;
+/** How far it may lie over the fold between the two pages. */
+const OVER_FOLD = 16;
 
 /** A small paper marker at the edge of the page, beside the line each friend is at. It moves with them and never moves the page. */
 export function Markers({ text, mates, page, words: t }: { text: RefObject<HTMLElement | null>; mates: Mate[]; page: (sentence: string) => string; words: TogetherWords }) {
@@ -29,7 +31,7 @@ function Marker({ text, mate, at, label }: { text: RefObject<HTMLElement | null>
       const paper = (el.offsetParent ?? root).getBoundingClientRect();
       const words = root.getBoundingClientRect();
       // On two pages the marker keeps to its own margin. On one it may stand out over the edge of the book.
-      const room = window.innerWidth > 1040 ? words.left - paper.left - 14 : Math.min(120, words.left - 10);
+      const room = window.innerWidth > 1040 ? words.left - paper.left - 8 + OVER_FOLD : Math.min(120, words.left - 10);
       el.dataset.named = String(room >= NAME_NEEDS);
       el.style.maxWidth = `${room}px`;
       const y = Math.round(line.top - paper.top + line.height / 2 - el.offsetHeight / 2);
