@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { By } from "@/components/By";
 import { OBJECTS, PaperObject } from "@/components/citadel/objects";
 import { MAX_WORDS, type Room as Kept } from "@/lib/citadel/types";
 import { langOfText } from "@/lib/client/levels";
@@ -17,9 +18,12 @@ const FEW = 7;
 export function Furnish({ suggested, language, draft, onDraft, onKeep }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  const change = (next: Partial<Kept>) => { setProblem(null); onDraft({ ...draft, ...next }); };
+  /** The words were said out loud, and nothing in them has been changed since. */
+  const [heard, setHeard] = useState(false);
+  const change = (next: Partial<Kept>) => { setProblem(null); if ("words" in next) setHeard(false); onDraft({ ...draft, ...next }); };
   const { phase, notice, live, ring, start, stop } = useSaying(language, (said) => {
     change({ words: `${draft.words} ${said}`.trim().slice(0, MAX_WORDS) });
+    setHeard(true);
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) field.current?.focus({ preventScroll: true });
   });
   const listening = phase === "listening";
@@ -67,7 +71,7 @@ export function Furnish({ suggested, language, draft, onDraft, onKeep }: Props) 
 
   return (
     <form className={s.furnish} onSubmit={(e) => { e.preventDefault(); setProblem(onKeep()); }}>
-      <p className={s.told} role="status">{listening ? tell.listening : phase === "hearing" ? tell.hearing : (problem ?? notice ?? tell.how)}</p>
+      <p className={s.told} role="status">{listening ? tell.listening : phase === "hearing" ? tell.hearing : (problem ?? notice ?? (heard ? <By model="saaras" did="Heard" /> : tell.how))}</p>
       <fieldset className={s.things} data-all={all}>
         <legend className="unseen">{tell.things}</legend>
         {(all ? row : row.slice(0, FEW)).map(({ id, name }) => (

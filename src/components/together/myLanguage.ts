@@ -41,12 +41,13 @@ export function setMyLanguage(lang: Lang) {
   listeners.forEach((tell) => tell());
 }
 
-export interface Said { text: string; from: Lang }
+/** by: the model that translated it, as the server said. Not there for an example, which was written beforehand. */
+export interface Said { text: string; from: Lang; by?: "105b" | "mayura" }
 
 const known = (kept: string | null): Said | null => {
   try {
-    const { text, from } = JSON.parse(kept ?? "null") as Said;
-    return text.trim() && from in LANG_NAMES ? { text, from } : null;
+    const { text, from, by } = JSON.parse(kept ?? "null") as Said;
+    return text.trim() && from in LANG_NAMES ? { text, from, by: by === "105b" || by === "mayura" ? by : undefined } : null;
   } catch {
     return null;
   }
@@ -68,12 +69,18 @@ export function useSaid(note: { id: string; text: string; line: string }, looks:
     if (!wanted) return;
     const calls = new AbortController();
     const kept = known(read(key));
-    const coming = kept ? Promise.resolve(kept) : api.note({ text: note.text, line: note.line, to }, calls.signal);
-    coming.then(({ text, from: found }) => {
+    // The last model asked is the one whose words these are.
+    const ask = async () => {
+      const { text, from, trace } = await api.note({ text: note.text, line: note.line, to }, calls.signal);
+      const last = trace.at(-1)?.product;
+      return { text, from, by: last === "Sarvam 105B" ? ("105b" as const) : last === "Mayura" ? ("mayura" as const) : undefined };
+    };
+    const coming = kept ? Promise.resolve(kept) : ask();
+    coming.then(({ text, from: found, by }) => {
       if (calls.signal.aborted || !text.trim()) return;
       const from = found ?? (text.trim() === note.text.trim() ? to : looks);
-      keep(key, JSON.stringify({ text, from }));
-      setGot({ key, said: { text, from } });
+      keep(key, JSON.stringify({ text, from, by }));
+      setGot({ key, said: { text, from, by } });
     }, () => {});
     return () => calls.abort();
   }, [wanted, to, looks, key, note.text, note.line]);

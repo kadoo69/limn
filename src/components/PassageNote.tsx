@@ -8,6 +8,7 @@ import { passedIn } from "@/lib/client/passed";
 import { isStory } from "@/lib/client/story";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
+import { By } from "./By";
 import { CloseIcon, MicIcon, SendIcon } from "./icons";
 import { NoteIcon } from "./notes/icons";
 import { Translate } from "./Translate";
@@ -65,6 +66,7 @@ export function PassageNote({ book, reader, state, note, text }: Props) {
           <>
             <p className="quiet">{note.question}</p>
             <p className="note-answer">{typeset(note.lines.join(" "))}</p>
+            {!story && state.checks.author === "planner" && <By model="105b" did="Answered" lang={t.lang} />}
           </>
         )}
       </div>

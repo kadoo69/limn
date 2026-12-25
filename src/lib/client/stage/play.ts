@@ -24,6 +24,8 @@ export interface PlayView {
   again: boolean;
   paused: boolean;
   muted: boolean;
+  /** Whose voice the last line had: the one recorded for this scene, or Bulbul where the recording did not come. */
+  voice: "recorded" | "bulbul" | null;
 }
 
 export interface PlayEvents {
@@ -48,7 +50,7 @@ function mostlySaid(heard: string, line: string): boolean {
 
 /** Runs a scene line by line: Bulbul for the others, the microphone or a tap for the reader. */
 export class Play {
-  private view: PlayView = { index: 0, turn: "voice", listening: false, mic: null, voicesOut: false, again: false, paused: false, muted: false };
+  private view: PlayView = { index: 0, turn: "voice", listening: false, mic: null, voicesOut: false, again: false, paused: false, muted: false, voice: null };
   private readonly player = new VoicePlayer();
   private mine: ReadonlySet<string> = new Set();
   /** Every line gets a new number. Anything that wakes up under an old one stops there. */
@@ -213,6 +215,7 @@ export class Play {
     const how = await this.player.read(line.text, this.scene.language, () => {
       // read() lets go of a pause, so one pressed while the clip was on its way is put back here.
       if (this.view.paused) this.player.hold(true);
+      this.set({ voice: source?.startsWith("blob:") ? "recorded" : "bulbul" });
       let at = 0;
       clearInterval(this.pump);
       this.pump = window.setInterval(() => {
@@ -224,6 +227,7 @@ export class Play {
     if (run !== this.run) return;
     this.events.onLevel(0);
     if (how === "failed") {
+      this.set({ voice: null });
       if (!this.view.muted) this.set({ voicesOut: true });
       await this.rest(readingMs(line.text));
     } else if (this.view.voicesOut) this.set({ voicesOut: false });

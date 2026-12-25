@@ -10,6 +10,7 @@ import type { BookGraph, TurnRecord } from "@/lib/types";
 import { sentencesOf } from "@/lib/client/chapter";
 import { disagrees } from "@/lib/verify/marks";
 import { AnswerDock } from "./AnswerDock";
+import { By } from "./By";
 import { ChecksPanel } from "./ChecksPanel";
 import { ClosedBook } from "./ClosedBook";
 import { ListeningFor } from "./ListeningFor";
@@ -47,6 +48,7 @@ export function AskScreen({ book, reader, state, examples }: Props) {
           <div className="said-so-far">
             <h2>{t.saidSoFar}</h2>
             {[...answers].reverse().map((a) => <Said key={a.turn} book={book} answer={a} label={t.exampleAnswer} ui={t.lang} />)}
+            {answers.at(-1)?.source === "speech" && <By model="saaras" did="Heard" lang={t.lang} />}
           </div>
         )}
         {state.live && answers.length > 0 && !quiet && (

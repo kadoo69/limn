@@ -70,6 +70,8 @@
 .asked { text-wrap: pretty; }
 .where { padding-left: 18px; font-size: 16px; font-variant-numeric: oldstyle-nums; color: var(--ink-soft); white-space: nowrap; }
 
+.by { display: flex; flex-wrap: wrap; gap: 2px 26px; margin-top: 20px; }
+.heard > small { margin-top: 10px; }
 .another { min-height: 44px; font-size: 15px; color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 5px; }
 .another:hover { color: var(--ink); }
 .another:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; border-radius: 6px; }

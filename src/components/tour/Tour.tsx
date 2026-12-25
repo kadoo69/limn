@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { By } from "../By";
 import { still } from "../home/still";
 import { CloseIcon } from "../icons";
 import { askedStore, showAround, stopShowing, type Asked } from "./asked";
@@ -208,6 +209,7 @@ export function Tour({ asked }: { asked: Asked }) {
       <div ref={around} className={s.around} onClick={() => leave(true)} />
       <div ref={words} className={s.words} data-shown={shown} role="dialog" aria-label={t.name} aria-describedby={id} lang={lang}>
         <p id={id} className={s.says} aria-live="polite" {...says} />
+        {stop.by && <p className={s.by}><By {...stop.by} lang={lang} /></p>}
         <div className={s.ways}>
           <button ref={onward} type="button" className="press" onClick={() => (last ? leave(true) : go(at + 1))}>{last ? t.done : t.next}</button>
           {at > 0 && <button type="button" className={`link ${s.back}`} onClick={() => go(at - 1)}>{t.back}</button>}

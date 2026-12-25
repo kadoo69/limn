@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { By } from "@/components/By";
 import { LampButton } from "@/components/LampButton";
 import { Morning } from "@/components/Morning";
 import { Wordmark } from "@/components/Wordmark";
@@ -224,6 +225,7 @@ export function StageScreen({ scene, sourceId }: Props) {
               {yours && view.mic === "silent" && <> <button type="button" className="link" onClick={() => play.current?.listenAgain()}>{say.listenAgain}</button></>}
             </p>
           </div>
+          {view.voice && <p className={s.by} data-flat={flat}><By model={view.voice === "recorded" ? "stories" : "bulbul"} did="Voices" on={!yours && !view.paused && !view.muted} /></p>}
           {view.paused && <button type="button" className={`press ${s.carry}`} onClick={() => play.current?.pause(false)}>{say.resume}</button>}
           {view.voicesOut && !yours && !view.paused && <p className={s.out} role="status">{say.voicesOut}</p>}
           {flat && <p className={s.out}>{say.flat}</p>}
