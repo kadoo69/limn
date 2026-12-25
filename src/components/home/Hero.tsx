@@ -50,6 +50,15 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
   useLayoutEffect(() => void document.documentElement.toggleAttribute("data-back", last !== null), [last]);
   useEffect(() => asking.mount(), [asking]);
 
+  // The evening over the city stands still while nobody can see it.
+  useEffect(() => {
+    const here = root.current;
+    if (!here) return;
+    const watch = new IntersectionObserver(([entry]) => here.toggleAttribute("data-away", !entry.isIntersecting));
+    watch.observe(here);
+    return () => watch.disconnect();
+  }, []);
+
   // Nobody has to watch it to the end. Any key or press shows how it ends, and a key also starts to write.
   useEffect(() => {
     const end = () => {
@@ -102,8 +111,7 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
 
   return (
     <section ref={root} className={`${s.hero} ${hand}`} data-play={playing && !own ? "" : undefined} data-own={own} onPointerMove={lean} aria-label="Ask the shelf">
-      <span className={s.sky} aria-hidden="true" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}><i /></span>
-      <CityPicture className={s.city} light={light} />
+      <span className={s.sky} aria-hidden="true" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}><i><b /><b /><b /><b /></i></span>
       <div className={s.words}>
         {children}
         <div ref={sheet} className={s.sheet}>
@@ -121,6 +129,10 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
           </div>
           <Ask asking={asking} state={state} field={field} first={first} onAnimationEnd={ended} />
         </div>
+      </div>
+      <div className={s.city}>
+        <p className={s.motto}><strong>Make your own memory palace</strong> <span><i>Every book is a house.</i> <i>Every idea you remember lights a window.</i></span></p>
+        <CityPicture light={light} />
       </div>
       <script dangerouslySetInnerHTML={{ __html: LAST_FIRST }} />
     </section>

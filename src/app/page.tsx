@@ -35,7 +35,7 @@ export default async function Home() {
       <main>
         <Hero first={{ said: FIRST.said, reply: { kind: FIRST.kind, line } }}>
           <h1>The first book that <em>reads you.</em></h1>
-          <p>Tell it something you believe. A real author answers in their own words<span>, and every idea you remember lights a window in your city</span>.</p>
+          <p>Tell it something you believe. A real author answers in their own words.</p>
         </Hero>
         <Together book={book} />
         <div className={s.case}>
