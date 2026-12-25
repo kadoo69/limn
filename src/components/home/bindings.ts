@@ -41,5 +41,6 @@ const NAMES: Record<string, string> = {
   "dostoevsky-white-nights": "Dostoevsky",
   "austen-pride-and-prejudice": "Austen",
   "shelley-frankenstein": "Shelley",
+  "wilde-dorian-gray": "Wilde",
 };
 export const nameOf = ({ bookId, author, title }: BookLine) => NAMES[bookId] ?? (author || title);
