@@ -1,0 +1,358 @@
+{
+  "id": "shelley-frankenstein",
+  "title": "Frankenstein",
+  "chapter": "A Night in November",
+  "author": "Mary Shelley",
+  "year": "1831",
+  "language": "en-IN",
+  "sourceNote": "One stretch from Chapter IV to the end of Chapter V, without the chapter heading, the picture caption or the footnote mark and its note, in the text of the 1831 edition (London, H. Colburn and R. Bentley), copied by script from Project Gutenberg eBook #42324 (https://www.gutenberg.org/ebooks/42324). Public domain: Shelley died in 1851. Italic marks and line breaks are removed, double hyphens are set as dashes, and the page numbers are Limn's own.",
+  "sourceType": "sample",
+  "mapAuthor": "Claude, checked against the text by code",
+  "kind": "story",
+  "people": [
+    {
+      "name": "Victor",
+      "who": "A young student who tells the story, and sets out to make a living being.",
+      "page": 1,
+      "passage": "It was with these feelings that I began the creation of a human being."
+    },
+    {
+      "name": "His father",
+      "who": "He is far away at home, and waits for his son's letters.",
+      "page": 2,
+      "passage": "I well remembered the words of my father"
+    },
+    {
+      "name": "The creature",
+      "who": "The being Victor has built, at the moment its eye opens.",
+      "page": 4,
+      "passage": "I saw the dull yellow eye of the creature open"
+    },
+    {
+      "name": "Elizabeth",
+      "who": "Somebody dear to him from home, who comes into his dream.",
+      "page": 4,
+      "passage": "I thought I saw Elizabeth, in the bloom of health"
+    },
+    {
+      "name": "Henry Clerval",
+      "who": "A friend from home who gets down from the Swiss coach.",
+      "page": 5,
+      "passage": "I perceived Henry Clerval"
+    }
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "text": "When I found so astonishing a power placed within my hands, I hesitated a long time concerning the manner in which I should employ it. Although I possessed the capacity of bestowing animation, yet to prepare a frame for the reception of it, with all its intricacies of fibres, muscles, and veins, still remained a work of inconceivable difficulty and labour. I doubted at first whether I should attempt the creation of a being like myself, or one of simpler organization; but my imagination was too much exalted by my first success to permit me to doubt of my ability to give life to an animal as complex and wonderful as man. The materials at present within my command hardly appeared adequate to so arduous an undertaking; but I doubted not that I should ultimately succeed. I prepared myself for a multitude of reverses; my operations might be incessantly baffled, and at last my work be imperfect: yet, when I considered the improvement which every day takes place in science and mechanics, I was encouraged to hope my present attempts would at least lay the foundations of future success. Nor could I consider the magnitude and complexity of my plan as any argument of its impracticability. It was with these feelings that I began the creation of a human being. As the minuteness of the parts formed a great hinderance to my speed, I resolved, contrary to my first intention, to make the being of a gigantic stature; that is to say, about eight feet in height, and proportionably large. After having formed this determination, and having spent some months in successfully collecting and arranging my materials, I began.\n\nNo one can conceive the variety of feelings which bore me onwards, like a hurricane, in the first enthusiasm of success. Life and death appeared to me ideal bounds, which I should first break through, and pour a torrent of light into our dark world. A new species would bless me as its creator and source; many happy and excellent natures would owe their being to me. No father could claim the gratitude of his child so completely as I should deserve theirs. Pursuing these reflections, I thought, that if I could bestow animation upon lifeless matter, I might in process of time (although I now found it impossible) renew life where death had apparently devoted the body to corruption."
+    },
+    {
+      "page": 2,
+      "text": "These thoughts supported my spirits, while I pursued my undertaking with unremitting ardour. My cheek had grown pale with study, and my person had become emaciated with confinement. Sometimes, on the very brink of certainty, I failed; yet still I clung to the hope which the next day or the next hour might realise. One secret which I alone possessed was the hope to which I had dedicated myself; and the moon gazed on my midnight labours, while, with unrelaxed and breathless eagerness, I pursued nature to her hiding-places. Who shall conceive the horrors of my secret toil, as I dabbled among the unhallowed damps of the grave, or tortured the living animal to animate the lifeless clay? My limbs now tremble, and my eyes swim with the remembrance; but then a resistless, and almost frantic, impulse, urged me forward; I seemed to have lost all soul or sensation but for this one pursuit. It was indeed but a passing trance, that only made me feel with renewed acuteness so soon as, the unnatural stimulus ceasing to operate, I had returned to my old habits. I collected bones from charnel-houses; and disturbed, with profane fingers, the tremendous secrets of the human frame. In a solitary chamber, or rather cell, at the top of the house, and separated from all the other apartments by a gallery and staircase, I kept my workshop of filthy creation: my eye-balls were starting from their sockets in attending to the details of my employment. The dissecting room and the slaughter-house furnished many of my materials; and often did my human nature turn with loathing from my occupation, whilst, still urged on by an eagerness which perpetually increased, I brought my work near to a conclusion.\n\nThe summer months passed while I was thus engaged, heart and soul, in one pursuit. It was a most beautiful season; never did the fields bestow a more plentiful harvest, or the vines yield a more luxuriant vintage: but my eyes were insensible to the charms of nature. And the same feelings which made me neglect the scenes around me caused me also to forget those friends who were so many miles absent, and whom I had not seen for so long a time. I knew my silence disquieted them; and I well remembered the words of my father: \"I know that while you are pleased with yourself, you will think of us with affection, and we shall hear regularly from you. You must pardon me if I regard any interruption in your correspondence as a proof that your other duties are equally neglected.\""
+    },
+    {
+      "page": 3,
+      "text": "I knew well therefore what would be my father's feelings; but I could not tear my thoughts from my employment, loathsome in itself, but which had taken an irresistible hold of my imagination. I wished, as it were, to procrastinate all that related to my feelings of affection until the great object, which swallowed up every habit of my nature, should be completed.\n\nI then thought that my father would be unjust if he ascribed my neglect to vice, or faultiness on my part; but I am now convinced that he was justified in conceiving that I should not be altogether free from blame. A human being in perfection ought always to preserve a calm and peaceful mind, and never to allow passion or a transitory desire to disturb his tranquillity. I do not think that the pursuit of knowledge is an exception to this rule. If the study to which you apply yourself has a tendency to weaken your affections, and to destroy your taste for those simple pleasures in which no alloy can possibly mix, then that study is certainly unlawful, that is to say, not befitting the human mind. If this rule were always observed; if no man allowed any pursuit whatsoever to interfere with the tranquillity of his domestic affections, Greece had not been enslaved; Cæsar would have spared his country; America would have been discovered more gradually; and the empires of Mexico and Peru had not been destroyed.\n\nBut I forget that I am moralising in the most interesting part of my tale; and your looks remind me to proceed.\n\nMy father made no reproach in his letters, and only took notice of my silence by enquiring into my occupations more particularly than before. Winter, spring, and summer passed away during my labours; but I did not watch the blossom or the expanding leaves—sights which before always yielded me supreme delight—so deeply was I engrossed in my occupation. The leaves of that year had withered before my work drew near to a close; and now every day showed me more plainly how well I had succeeded. But my enthusiasm was checked by my anxiety, and I appeared rather like one doomed by slavery to toil in the mines, or any other unwholesome trade, than an artist occupied by his favourite employment. Every night I was oppressed by a slow fever, and I became nervous to a most painful degree; the fall of a leaf startled me, and I shunned my fellow-creatures as if I had been guilty of a crime. Sometimes I grew alarmed at the wreck I perceived that I had become; the energy of my purpose alone sustained me: my labours would soon end, and I believed that exercise and amusement would then drive away incipient disease; and I promised myself both of these when my creation should be complete."
+    },
+    {
+      "page": 4,
+      "text": "It was on a dreary night of November, that I beheld the accomplishment of my toils. With an anxiety that almost amounted to agony, I collected the instruments of life around me, that I might infuse a spark of being into the lifeless thing that lay at my feet. It was already one in the morning; the rain pattered dismally against the panes, and my candle was nearly burnt out, when, by the glimmer of the half-extinguished light, I saw the dull yellow eye of the creature open; it breathed hard, and a convulsive motion agitated its limbs.\n\nHow can I describe my emotions at this catastrophe, or how delineate the wretch whom with such infinite pains and care I had endeavoured to form? His limbs were in proportion, and I had selected his features as beautiful. Beautiful!—Great God! His yellow skin scarcely covered the work of muscles and arteries beneath; his hair was of a lustrous black, and flowing; his teeth of a pearly whiteness; but these luxuriances only formed a more horrid contrast with his watery eyes, that seemed almost of the same colour as the dun white sockets in which they were set, his shrivelled complexion and straight black lips.\n\nThe different accidents of life are not so changeable as the feelings of human nature. I had worked hard for nearly two years, for the sole purpose of infusing life into an inanimate body. For this I had deprived myself of rest and health. I had desired it with an ardour that far exceeded moderation; but now that I had finished, the beauty of the dream vanished, and breathless horror and disgust filled my heart. Unable to endure the aspect of the being I had created, I rushed out of the room, and continued a long time traversing my bedchamber, unable to compose my mind to sleep. At length lassitude succeeded to the tumult I had before endured; and I threw myself on the bed in my clothes, endeavouring to seek a few moments of forgetfulness. But it was in vain: I slept, indeed, but I was disturbed by the wildest dreams. I thought I saw Elizabeth, in the bloom of health, walking in the streets of Ingolstadt. Delighted and surprised, I embraced her; but as I imprinted the first kiss on her lips, they became livid with the hue of death; her features appeared to change, and I thought that I held the corpse of my dead mother in my arms; a shroud enveloped her form, and I saw the grave-worms crawling in the folds of the flannel. I started from my sleep with horror; a cold dew covered my forehead, my teeth chattered, and every limb became convulsed: when, by the dim and yellow light of the moon, as it forced its way through the window shutters, I beheld the wretch—the miserable monster whom I had created. He held up the curtain of the bed; and his eyes, if eyes they may be called, were fixed on me. His jaws opened, and he muttered some inarticulate sounds, while a grin wrinkled his cheeks. He might have spoken, but I did not hear; one hand was stretched out, seemingly to detain me, but I escaped, and rushed down stairs. I took refuge in the courtyard belonging to the house which I inhabited; where I remained during the rest of the night, walking up and down in the greatest agitation, listening attentively, catching and fearing each sound as if it were to announce the approach of the demoniacal corpse to which I had so miserably given life."
+    },
+    {
+      "page": 5,
+      "text": "Oh! no mortal could support the horror of that countenance. A mummy again endued with animation could not be so hideous as that wretch. I had gazed on him while unfinished; he was ugly then; but when those muscles and joints were rendered capable of motion, it became a thing such as even Dante could not have conceived.\n\nI passed the night wretchedly. Sometimes my pulse beat so quickly and hardly, that I felt the palpitation of every artery; at others, I nearly sank to the ground through languor and extreme weakness. Mingled with this horror, I felt the bitterness of disappointment; dreams that had been my food and pleasant rest for so long a space were now become a hell to me; and the change was so rapid, the overthrow so complete!\n\nMorning, dismal and wet, at length dawned, and discovered to my sleepless and aching eyes the church of Ingolstadt, its white steeple and clock, which indicated the sixth hour. The porter opened the gates of the court, which had that night been my asylum, and I issued into the streets, pacing them with quick steps, as if I sought to avoid the wretch whom I feared every turning of the street would present to my view. I did not dare return to the apartment which I inhabited, but felt impelled to hurry on, although drenched by the rain which poured from a black and comfortless sky.\n\nI continued walking in this manner for some time, endeavouring, by bodily exercise, to ease the load that weighed upon my mind. I traversed the streets, without any clear conception of where I was, or what I was doing. My heart palpitated in the sickness of fear; and I hurried on with irregular steps, not daring to look about me:—\n\n\"Like one who, on a lonely road, Doth walk in fear and dread, And, having once turned round, walks on, And turns no more his head; Because he knows a frightful fiend Doth close behind him tread.\"\n\nContinuing thus, I came at length opposite to the inn at which the various diligences and carriages usually stopped. Here I paused, I knew not why; but I remained some minutes with my eyes fixed on a coach that was coming towards me from the other end of the street. As it drew nearer, I observed that it was the Swiss diligence: it stopped just where I was standing; and, on the door being opened, I perceived Henry Clerval, who, on seeing me, instantly sprung out. \"My dear Frankenstein,\" exclaimed he, \"how glad I am to see you! how fortunate that you should be here at the very moment of my alighting!\""
+    },
+    {
+      "page": 6,
+      "text": "Nothing could equal my delight on seeing Clerval; his presence brought back to my thoughts my father, Elizabeth, and all those scenes of home so dear to my recollection. I grasped his hand, and in a moment forgot my horror and misfortune; I felt suddenly, and for the first time during many months, calm and serene joy. I welcomed my friend, therefore, in the most cordial manner, and we walked towards my college. Clerval continued talking for some time about our mutual friends, and his own good fortune in being permitted to come to Ingolstadt. \"You may easily believe,\" said he, \"how great was the difficulty to persuade my father that all necessary knowledge was not comprised in the noble art of book-keeping; and, indeed, I believe I left him incredulous to the last, for his constant answer to my unwearied entreaties was the same as that of the Dutch schoolmaster in the Vicar of Wakefield:—'I have ten thousand florins a year without Greek, I eat heartily without Greek.' But his affection for me at length overcame his dislike of learning, and he has permitted me to undertake a voyage of discovery to the land of knowledge.\"\n\n\"It gives me the greatest delight to see you; but tell me how you left my father, brothers, and Elizabeth.\"\n\n\"Very well, and very happy, only a little uneasy that they hear from you so seldom. By the by, I mean to lecture you a little upon their account myself.—But, my dear Frankenstein,\" continued he, stopping short, and gazing full in my face, \"I did not before remark how very ill you appear; so thin and pale; you look as if you had been watching for several nights.\"\n\n\"You have guessed right; I have lately been so deeply engaged in one occupation, that I have not allowed myself sufficient rest, as you see: but I hope, I sincerely hope, that all these employments are now at an end, and that I am at length free.\"\n\nI trembled excessively; I could not endure to think of, and far less to allude to, the occurrences of the preceding night. I walked with a quick pace, and we soon arrived at my college. I then reflected, and the thought made me shiver, that the creature whom I had left in my apartment might still be there, alive, and walking about. I dreaded to behold this monster; but I feared still more that Henry should see him. Entreating him, therefore, to remain a few minutes at the bottom of the stairs, I darted up towards my own room. My hand was already on the lock of the door before I recollected myself. I then paused; and a cold shivering came over me. I threw the door forcibly open, as children are accustomed to do when they expect a spectre to stand in waiting for them on the other side; but nothing appeared. I stepped fearfully in: the apartment was empty; and my bed-room was also freed from its hideous guest. I could hardly believe that so great a good fortune could have befallen me; but when I became assured that my enemy had indeed fled, I clapped my hands for joy, and ran down to Clerval."
+    },
+    {
+      "page": 7,
+      "text": "We ascended into my room, and the servant presently brought breakfast; but I was unable to contain myself. It was not joy only that possessed me; I felt my flesh tingle with excess of sensitiveness, and my pulse beat rapidly. I was unable to remain for a single instant in the same place; I jumped over the chairs, clapped my hands, and laughed aloud. Clerval at first attributed my unusual spirits to joy on his arrival; but when he observed me more attentively, he saw a wildness in my eyes for which he could not account; and my loud, unrestrained, heartless laughter, frightened and astonished him.\n\n\"My dear Victor,\" cried he, \"what, for God's sake, is the matter? Do not laugh in that manner. How ill you are! What is the cause of all this?\"\n\n\"Do not ask me,\" cried I, putting my hands before my eyes, for I thought I saw the dreaded spectre glide into the room; \"he can tell.—Oh, save me! save me!\" I imagined that the monster seized me; I struggled furiously, and fell down in a fit.\n\nPoor Clerval! what must have been his feelings? A meeting, which he anticipated with such joy, so strangely turned to bitterness. But I was not the witness of his grief; for I was lifeless, and did not recover my senses for a long, long time.\n\nThis was the commencement of a nervous fever, which confined me for several months. During all that time Henry was my only nurse. I afterwards learned that, knowing my father's advanced age, and unfitness for so long a journey, and how wretched my sickness would make Elizabeth, he spared them this grief by concealing the extent of my disorder. He knew that I could not have a more kind and attentive nurse than himself; and, firm in the hope he felt of my recovery, he did not doubt that, instead of doing harm, he performed the kindest action that he could towards them.\n\nBut I was in reality very ill; and surely nothing but the unbounded and unremitting attentions of my friend could have restored me to life. The form of the monster on whom I had bestowed existence was for ever before my eyes, and I raved incessantly concerning him. Doubtless my words surprised Henry: he at first believed them to be the wanderings of my disturbed imagination; but the pertinacity with which I continually recurred to the same subject, persuaded him that my disorder indeed owed its origin to some uncommon and terrible event."
+    },
+    {
+      "page": 8,
+      "text": "By very slow degrees, and with frequent relapses, that alarmed and grieved my friend, I recovered. I remember the first time I became capable of observing outward objects with any kind of pleasure, I perceived that the fallen leaves had disappeared, and that the young buds were shooting forth from the trees that shaded my window. It was a divine spring; and the season contributed greatly to my convalescence. I felt also sentiments of joy and affection revive in my bosom; my gloom disappeared, and in a short time I became as cheerful as before I was attacked by the fatal passion.\n\n\"Dearest Clerval,\" exclaimed I, \"how kind, how very good you are to me. This whole winter, instead of being spent in study, as you promised yourself, has been consumed in my sick room. How shall I ever repay you? I feel the greatest remorse for the disappointment of which I have been the occasion; but you will forgive me.\"\n\n\"You will repay me entirely, if you do not discompose yourself, but get well as fast as you can; and since you appear in such good spirits, I may speak to you on one subject, may I not?\"\n\nI trembled. One subject! what could it be? Could he allude to an object on whom I dared not even think?\n\n\"Compose yourself,\" said Clerval, who observed my change of colour, \"I will not mention it, if it agitates you; but your father and cousin would be very happy if they received a letter from you in your own handwriting. They hardly know how ill you have been, and are uneasy at your long silence.\"\n\n\"Is that all, my dear Henry? How could you suppose that my first thought would not fly towards those dear, dear friends whom I love, and who are so deserving of my love.\"\n\n\"If this is your present temper, my friend, you will perhaps be glad to see a letter that has been lying here some days for you: it is from your cousin, I believe.\""
+    }
+  ],
+  "nodes": [
+    {
+      "id": "a-power-in-his-hands",
+      "title": "A power in his hands",
+      "summary": "He has found how to give life, and wavers over what to do with the power.",
+      "keyMechanism": "He has found how to give life, and wavers over what to do with the power.",
+      "commonMisconception": "",
+      "verbatimPassage": "When I found so astonishing a power placed within my hands, I hesitated a long time concerning the manner in which I should employ it.",
+      "pageNumber": 1,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "room-at-the-top",
+      "title": "The room at the top",
+      "summary": "Alone at the top of the house he works on what he hides from everybody.",
+      "keyMechanism": "Alone at the top of the house he works on what he hides from everybody.",
+      "commonMisconception": "",
+      "verbatimPassage": "In a solitary chamber, or rather cell, at the top of the house, and separated from all the other apartments by a gallery and staircase, I kept my workshop of filthy creation",
+      "pageNumber": 2,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "a-summer-unseen",
+      "title": "A summer unseen",
+      "summary": "A fine summer goes by outside while he forgets the fields, his friends and his home.",
+      "keyMechanism": "A fine summer goes by outside while he forgets the fields, his friends and his home.",
+      "commonMisconception": "",
+      "verbatimPassage": "but my eyes were insensible to the charms of nature.",
+      "pageNumber": 2,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "the-yellow-eye",
+      "title": "The yellow eye",
+      "summary": "By a dying candle, after nearly two years of work, the thing he made begins to breathe.",
+      "keyMechanism": "By a dying candle, after nearly two years of work, the thing he made begins to breathe.",
+      "commonMisconception": "",
+      "verbatimPassage": "I saw the dull yellow eye of the creature open; it breathed hard, and a convulsive motion agitated its limbs.",
+      "pageNumber": 4,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "at-the-curtain",
+      "title": "At the bed curtain",
+      "summary": "He wakes from a bad dream to find the creature looking at him and reaching out.",
+      "keyMechanism": "He wakes from a bad dream to find the creature looking at him and reaching out.",
+      "commonMisconception": "",
+      "verbatimPassage": "He held up the curtain of the bed; and his eyes, if eyes they may be called, were fixed on me.",
+      "pageNumber": 4,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "into-the-rain",
+      "title": "Into the rain",
+      "summary": "When morning comes he walks the wet streets, afraid to meet it at every corner.",
+      "keyMechanism": "When morning comes he walks the wet streets, afraid to meet it at every corner.",
+      "commonMisconception": "",
+      "verbatimPassage": "pacing them with quick steps, as if I sought to avoid the wretch whom I feared every turning of the street would present to my view.",
+      "pageNumber": 5,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "a-lonely-road",
+      "title": "Without knowing where",
+      "summary": "Fear drives him on, and he does not know where he is or what he is doing.",
+      "keyMechanism": "Fear drives him on, and he does not know where he is or what he is doing.",
+      "commonMisconception": "",
+      "verbatimPassage": "I traversed the streets, without any clear conception of where I was, or what I was doing.",
+      "pageNumber": 5,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "a-face-from-home",
+      "title": "A face from home",
+      "summary": "Out of the coach steps Clerval, and with him everything he had put out of mind.",
+      "keyMechanism": "Out of the coach steps Clerval, and with him everything he had put out of mind.",
+      "commonMisconception": "",
+      "verbatimPassage": "I perceived Henry Clerval, who, on seeing me, instantly sprung out.",
+      "pageNumber": 5,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "so-thin-and-pale",
+      "title": "So thin and pale",
+      "summary": "His friend sees at once what the months of work have done to him.",
+      "keyMechanism": "His friend sees at once what the months of work have done to him.",
+      "commonMisconception": "",
+      "verbatimPassage": "I did not before remark how very ill you appear; so thin and pale",
+      "pageNumber": 6,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "the-empty-room",
+      "title": "Behind the door",
+      "summary": "He throws open his own door as a child would, dreading what waits behind it.",
+      "keyMechanism": "He throws open his own door as a child would, dreading what waits behind it.",
+      "commonMisconception": "",
+      "verbatimPassage": "I threw the door forcibly open, as children are accustomed to do when they expect a spectre to stand in waiting for them",
+      "pageNumber": 6,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "the-fit",
+      "title": "Save me",
+      "summary": "His wild joy breaks, and he falls down believing the creature has seized him.",
+      "keyMechanism": "His wild joy breaks, and he falls down believing the creature has seized him.",
+      "commonMisconception": "",
+      "verbatimPassage": "I imagined that the monster seized me; I struggled furiously, and fell down in a fit.",
+      "pageNumber": 7,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "buds-at-the-window",
+      "title": "Buds at the window",
+      "summary": "After a long illness he begins to see the world again, and it is spring.",
+      "keyMechanism": "After a long illness he begins to see the world again, and it is spring.",
+      "commonMisconception": "",
+      "verbatimPassage": "I perceived that the fallen leaves had disappeared, and that the young buds were shooting forth from the trees that shaded my window.",
+      "pageNumber": 8,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "a-letter-waiting",
+      "title": "A letter waiting",
+      "summary": "His friend has kept a letter for him, and thinks he may be ready for it.",
+      "keyMechanism": "His friend has kept a letter for him, and thinks he may be ready for it.",
+      "commonMisconception": "",
+      "verbatimPassage": "you will perhaps be glad to see a letter that has been lying here some days for you",
+      "pageNumber": 8,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    }
+  ],
+  "edges": [],
+  "topics": [
+    {
+      "id": "a-work-in-secret",
+      "title": "A Work in Secret",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 1,
+      "nodeIds": [
+        "a-power-in-his-hands",
+        "room-at-the-top",
+        "a-summer-unseen"
+      ],
+      "recap": "A student who has found how to give life shuts himself away for months to build a being eight feet tall, forgetting the seasons and his family."
+    },
+    {
+      "id": "a-night-in-november",
+      "title": "A Night in November",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 4,
+      "nodeIds": [
+        "the-yellow-eye",
+        "at-the-curtain",
+        "into-the-rain"
+      ],
+      "recap": "On a wet November night the creature opens its eye. Filled with horror, its maker flees, wakes to find it at his bedside, and runs from it through the night and into the morning."
+    },
+    {
+      "id": "a-coach-in-the-street",
+      "title": "A Coach in the Street",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 5,
+      "nodeIds": [
+        "a-lonely-road",
+        "a-face-from-home",
+        "so-thin-and-pale"
+      ],
+      "recap": "Wandering sick with fear, he meets his old friend Henry Clerval getting down from a coach, and for a moment forgets his horror."
+    },
+    {
+      "id": "back-at-his-rooms",
+      "title": "Back at His Rooms",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 6,
+      "nodeIds": [
+        "the-empty-room",
+        "the-fit",
+        "buds-at-the-window",
+        "a-letter-waiting"
+      ],
+      "recap": "He finds the creature gone and is wild with relief, then falls into a fever. Clerval nurses him for months, and in spring tells him of a letter from home."
+    }
+  ],
+  "droppedUngroundedCount": 0
+}
