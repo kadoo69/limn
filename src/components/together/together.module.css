@@ -96,6 +96,10 @@
 .cover { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 var(--pad); text-align: left; }
 .cover .who { font-size: 16px; }
 .cover small { padding-left: 20px; font: 400 14px/18px var(--ui); color: var(--on-soft); }
+/* Closed like a letter: the flap comes down from above, and the name stands under its point. */
+.cover[data-letter="true"] { justify-content: flex-end; padding-bottom: 18px; border-radius: 3px; background: linear-gradient(168deg, rgb(255 255 255 / 0.24), transparent 52%), var(--grain), var(--slip); }
+.cover[data-letter="true"]::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(100% - 74px); background: linear-gradient(rgb(255 255 255 / 0.2), rgb(var(--shade) / 0.07)), var(--slip); clip-path: polygon(0 0, 100% 0, 51% 97%, 50% 100%, 49% 97%); }
+.cover[data-letter="true"]::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(100% - 74px); background: rgb(var(--shade) / 0.3); clip-path: polygon(0 1.200px, 49% 97%, 50% 100%, 51% 97%, 100% 1.200px, 100% 0, 51% calc(97% - 1.200px), 50% calc(100% - 1.200px), 49% calc(97% - 1.200px), 0 0); }
 /* Three thicknesses of paper. */
 .folded { position: absolute; inset: 0 0 auto; border-radius: 3px; box-shadow: 0 0 0.8px rgb(var(--shade) / 0.6), 0 1px 0 color-mix(in srgb, var(--slip) 78%, rgb(var(--shade))), 0 2px 0 var(--slip), 0 3px 0 color-mix(in srgb, var(--slip) 74%, rgb(var(--shade))), 0 5px 5px -1px rgb(var(--shade) / 0.3), 0 14px 16px -10px rgb(var(--shade) / 0.5); }
 

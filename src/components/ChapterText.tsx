@@ -128,7 +128,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
     ...theirs.filter((h) => !shared.reached.includes(h.id)).map((h) => ({ id: h.id, at: `${h.cell}/${sentenceAt(company.cells.get(h.cell) ?? [], h.start)}`, atOnce: true })),
     ...left.filter(({ note }) => !shared.opened.includes(note.id)).map(({ note }) => ({ id: note.id, at: note.at })),
   ];
-  useReached(text, waiting, (id) => (theirs.some((h) => h.id === id) ? company.reach(id) : company.openNote(id)), !away);
+  useReached(text, waiting, (id) => (theirs.some((h) => h.id === id) ? company.reach(id) : company.openNote(id)), whole && !away);
   // What a friend marks on the lines that can be seen now is drawn while they make it.
   const { drawn, reached } = shared;
   useEffect(() => {
