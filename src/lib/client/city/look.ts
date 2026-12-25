@@ -40,6 +40,8 @@ void main() {
   vec2 p = (vUv - vec2(0.5, 0.36)) * vec2(1.5, 1.05);
   float d = length(p);
   vec3 fire = mix(mix(uCore, uWarm, smoothstep(0.05, 0.42, d)), uRim, smoothstep(0.36, 0.95, d));
+  // A low light is an ember, not a pale one. White that is only half there looks grey.
+  fire = mix(uRim * (1.0 - 0.35 * d), fire, smoothstep(0.08, 0.75, vLit));
   vec3 lit = mix(mix(uDay, uDayRim, smoothstep(0.1, 0.8, d)), fire, uNight);
   // A dark window has a faint warm edge: the room is there, and waits.
   vec2 q = abs(vUv - 0.5) * 2.0;

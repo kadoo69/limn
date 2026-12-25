@@ -39,11 +39,17 @@
 
 .names { position: absolute; left: 0; right: 0; }
 .names li { position: absolute; top: 0; translate: -50% 0; font: 400 clamp(13px, 2.100cqh, 18px)/1.28 var(--book); text-align: center; text-wrap: balance; color: var(--ink-soft); }
-.seen { position: absolute; left: 24px; right: 24px; bottom: 18px; height: 34px; overflow: hidden; font: 300 25px/34px var(--book); letter-spacing: -0.015em; text-align: center; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 260ms var(--soft); }
+.seen { position: absolute; left: 24px; right: 24px; bottom: 18px; box-sizing: border-box; height: 48px; padding-top: 14px; overflow: hidden; font: 300 25px/34px var(--book); letter-spacing: -0.015em; text-align: center; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 260ms var(--soft); }
 .seen[data-on="true"] { opacity: 1; }
+
+/* The way to the parts before and after these: on both sides of the title, and at the top of a phone. */
+.turns { position: absolute; left: max(24px, var(--edge, 24px)); right: max(24px, var(--edge, 24px)); bottom: 14px; z-index: 2; display: flex; justify-content: space-between; pointer-events: none; }
+.turns button { pointer-events: auto; transition: opacity 260ms var(--soft); }
+.turns button:disabled { opacity: 0; pointer-events: none; }
 
 /* On a phone the book runs to the edges of the screen, so that every window is still wide enough for a thumb. */
 @container (max-width: 600px) {
+  .turns { top: 16px; bottom: auto; left: auto; gap: 18px; }
   .view, .stage[data-deep="true"] .view { width: min(106cqw, (100cqh - 76px) * var(--ratio)); }
 }
 @media (prefers-reduced-motion: reduce) {

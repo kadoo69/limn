@@ -27,5 +27,5 @@ export const say = {
   gate: (count: number) => (count === 1 ? "One room to pass." : `${count} rooms to pass, from the ground up.`),
   how: "Look at what stands in the window. Say the idea to yourself, then turn it over.",
   end: "You have passed every room.", endHow: "A lamp that has gone out can be lit on the next walk.",
-  palace: "Your books", city: "Every lit window is an idea you remember.", all: "All your books", openGround: "Open ground", openGroundHow: "The next book you read will stand here.",
+  palace: "Your books", city: "Every lit window is an idea you remember.", all: "All your books", earlier: "Earlier parts", later: "Later parts", stretches: "Parts of the book", openGround: "Open ground", openGroundHow: "The next book you read will stand here.",
 };

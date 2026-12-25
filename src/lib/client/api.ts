@@ -1,6 +1,6 @@
 import type {
   ActRequest, ActResponse, AnswerBackRequest, AnswerBackResponse, AskRequest, AskResponse, BookGraph, BookRef, CompileRequest, CompileResponse, ExplainRequest, ExplainResponse,
-  FollowRequest, FollowResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, KnowRequest, KnowResponse, Lang, SpeakRequest,
+  FollowRequest, FollowResponse, FurnishRequest, FurnishResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, KnowRequest, KnowResponse, Lang, SpeakRequest,
   SpeakResponse, SpeechLang, TranscribeResponse, TranslateRequest, TranslateResponse, TurnRequest, TurnResponse,
 } from "@/lib/types";
 import { aroundPassages } from "./chapter";
@@ -96,6 +96,8 @@ export const api = {
   know: (body: KnowRequest, signal?: AbortSignal) => post<KnowResponse>("/api/know", body, 30_000, signal),
   translate: (body: TranslateRequest, signal?: AbortSignal) => post<TranslateResponse>("/api/translate", body, 25_000, signal),
   compile: (body: CompileRequest, signal?: AbortSignal) => post<CompileResponse>("/api/compile", body, 180_000, signal),
+  /** Objects and stairs for the palace of an added chapter. Nobody waits for it. */
+  furnish: (body: FurnishRequest, signal?: AbortSignal) => post<FurnishResponse>("/api/furnish", body, 130_000, signal),
 
   transcribe(audio: Blob, lang: SpeechLang, signal?: AbortSignal): Promise<TranscribeResponse> {
     const form = new FormData();

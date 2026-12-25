@@ -231,7 +231,8 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     for (const slot of order) {
       const one = books[slot.index];
       const model = new Model();
-      districtOf(one.bookId).build(model, partsOf(one.rooms));
+      const [district, parts] = [districtOf(one.bookId), partsOf(one.rooms)];
+      for (const piece of district.pieces?.(model, parts) ?? [() => district.build(model, parts)]) { piece(); await pause(); }
       await pause();
       const group = new THREE.Group();
       group.matrixAutoUpdate = false;

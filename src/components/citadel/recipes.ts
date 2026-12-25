@@ -1,4 +1,4 @@
-import { headOf, seedOf } from "@/lib/client/city/seed";
+import { designOf, type Style } from "@/lib/client/city/design";
 import type { Front, Tree } from "./grounds";
 import type { Head } from "./openings";
 import type { Roof } from "./roofs";
@@ -49,7 +49,18 @@ const RECIPES: Record<string, Recipe> = {
   "william-james-habit": { rise: "centre", roofs: ["crested", "clock", "clock", "crested"], head: "pointed", walls: ["clay", "sand", "sand", "clay"], trim: "umber", top: "umber", front: "merlons" },
 };
 
-/** A good plain building, for a chapter somebody added. */
-const PLAIN: Recipe = { rise: "centre", roofs: ["cone", "dome", "keep"], head: "round", walls: ["sand", "cream"], trim: "clay", top: "rust", front: "merlons" };
+/** The roof beside the great one, for a book somebody added. */
+const BESIDE: Record<Style, Roof> = { dome: "keep", eaves: "eaves", light: "tiles", mill: "cone", garden: "garden", vault: "vault", stave: "stave", cones: "cones", wind: "dome" };
+const added = new Map<string, Recipe>();
+/** A book somebody added has the same walls, windows and roofs here as in the city. */
+function addedOf(bookId: string): Recipe {
+  const known = added.get(bookId);
+  if (known) return known;
+  const { style, head, walls, roof, trim, edge, tree, rise } = designOf(bookId);
+  const beside = BESIDE[style];
+  const recipe: Recipe = { rise, roofs: [beside, style, beside], head, walls, trim, top: roof, front: ({ wall: "plain", teeth: "merlons", fence: "fence" } as const)[edge], tree };
+  added.set(bookId, recipe);
+  return recipe;
+}
 
-export const recipeOf = (bookId: string): Recipe => RECIPES[bookId] ?? { ...PLAIN, head: headOf(seedOf(bookId)) };
+export const recipeOf = (bookId: string): Recipe => RECIPES[bookId] ?? addedOf(bookId);

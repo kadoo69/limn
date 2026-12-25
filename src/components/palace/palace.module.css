@@ -13,7 +13,7 @@
 .right { right: max(24px, var(--edge)); display: flex; gap: 26px; animation: arrive 600ms var(--soft); }
 
 /* The name of the book stands where the city wrote it. It makes room for the name of an idea. */
-.title { position: absolute; left: 24px; right: 24px; bottom: 19px; overflow: hidden; pointer-events: none; font: 300 23px/32px var(--book); letter-spacing: -0.012em; text-align: center; text-overflow: ellipsis; white-space: nowrap; transition: opacity 260ms var(--soft); }
+.title { position: absolute; left: 24px; right: 24px; bottom: 19px; padding-top: 14px; overflow: hidden; pointer-events: none; font: 300 23px/32px var(--book); letter-spacing: -0.012em; text-align: center; text-overflow: ellipsis; white-space: nowrap; transition: opacity 260ms var(--soft); }
 .title i { margin-left: 0.7em; font-size: 0.78em; font-style: italic; letter-spacing: 0; color: var(--ink-soft); }
 .page .inside p[data-on] { bottom: 18px; }
 .inside:has(p[data-on="true"]) .title { opacity: 0; transition-duration: 80ms; }

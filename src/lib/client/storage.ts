@@ -1,5 +1,6 @@
 import type { BookGraph } from "@/lib/types";
 import { dropCitadel } from "./citadelKept";
+import { styleOf, STYLES } from "./city/design";
 
 const BOOK = "deepread:book:";
 const SESSION = "deepread:session:";
@@ -47,9 +48,16 @@ function parse<T>(raw: string | null): T | null {
   }
 }
 
+/** The look of a building comes from the id of its book, so the id is chosen to give one that the books added lately do not have. */
+function freshId(): string {
+  const taken = readShelf().slice(0, STYLES.length - 1).map(({ id }) => styleOf(id));
+  const ids = Array.from({ length: 40 }, (_, i) => `own-${(Date.now() + i).toString(36)}`);
+  return ids.find((id) => !taken.includes(styleOf(id))) ?? ids[0];
+}
+
 /** Added chapters stay in this browser. Returns the book under its local id, or null if storage is full. */
 export function keepBook(book: BookGraph, cover?: number[][]): BookGraph | null {
-  const own = { ...book, id: `own-${Date.now().toString(36)}` };
+  const own = { ...book, id: freshId() };
   if (!put(BOOK + own.id, JSON.stringify(own))) return null;
   const entry: ShelfEntry = { id: own.id, title: own.title, ideas: own.nodes.length, questions: own.topics?.length ?? 0, ...(cover ? { cover } : {}) };
   if (put(SHELF, JSON.stringify([entry, ...readShelf()]))) {
@@ -60,12 +68,20 @@ export function keepBook(book: BookGraph, cover?: number[][]): BookGraph | null 
   return null;
 }
 
+/** The objects and stairs of an added chapter. tries: how often asking for them has failed. */
+export interface KeptFurnishing { tries: number; done?: unknown }
+const FURNISHING = "limn:furnishing:";
+export const readFurnishing = (id: string) => parse<KeptFurnishing>(read(FURNISHING + id));
+export const keepFurnishing = (id: string, value: KeptFurnishing) => void put(FURNISHING + id, JSON.stringify(value));
+export const dropFurnishing = (id: string) => drop(FURNISHING + id);
+
 /** Takes an added chapter, and what was said about it, out of this browser. */
 export function dropBook(id: string) {
   drop(BOOK + id);
   drop(SESSION + id);
   drop(`limn:notes:${id}`);
   drop(`limn:guesses:${id}`);
+  dropFurnishing(id);
   dropCitadel(id);
   put(SHELF, JSON.stringify(readShelf().filter((entry) => entry.id !== id)));
   shelfChanged();

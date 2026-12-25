@@ -246,6 +246,11 @@ export type IngestStatusResponse =
 export interface CompileRequest { title: string; pages: BookPage[]; language: Lang; sourceType: "pdf" | "photo" | "text" }
 export interface CompileResponse { book: BookGraph; trace: ProductTrace[] }
 
+/** The palace of a chapter somebody added: an object to suggest for each idea, and the stairs between ideas. part counts the parts of the book from 0. */
+export interface FurnishRequest { title: string; language: Lang; pages: BookPage[]; ideas: { id: string; title: string; line: string; page: number | null; part: number }[] }
+/** Only what passed the checks. An idea without an object, and a book without joins, get a plain choice in the browser. */
+export interface FurnishResponse { objects: Record<string, string>; joins: { from: string; to: string; quote: string }[]; trace: ProductTrace[] }
+
 /** One line of a book on the shelf, with everything needed to show where it stands. */
 export interface BookLine {
   bookId: string;

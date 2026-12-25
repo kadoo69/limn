@@ -1,8 +1,8 @@
-import { disc, band, BOWL, cap, columns, cypress, DOME, finial, flue, OGEE, pavilion, pine, spire, teeth, tree, type Built, type Head } from "./kit";
+import { disc, band, BOWL, cap, columns, cypress, finial, flue, OGEE, pavilion, pine, spire, teeth, tree, type Built, type Head } from "./kit";
 import { box, type Loop } from "../stage/cut";
 import { curved } from "./districts";
-import { headOf, seedOf } from "./seed";
 import type { Model, Paper } from "./solids";
+import { uploadQuarter } from "./uploads";
 
 /** One tower of a book seen from close by. Its roof is drawn from its own middle, standing on y = 0. */
 export interface Top { index: number; count: number; /** How high the wall under it is. */ wall: number; /** The one the eye goes to first. */ main: boolean; /** The way out from the middle of the place: -1 or 1. */ out: -1 | 1 }
@@ -228,20 +228,4 @@ const QUARTERS: Record<string, Quarter> = {
   },
 };
 
-const WALLS: Paper[] = ["sand", "cream", "clay", "straw", "rust"];
-/** A chapter somebody added. The same seed as in the city gives it the same walls, windows and roofs. */
-const added = (seed: number): Quarter => ({
-  head: headOf(seed), trim: "cream", walls: Array.from({ length: 5 }, (_, i) => WALLS[(seed + i * 2) % 5]), edge: (["wall", "teeth", "fence"] as const)[seed % 3], green: seed % 2 ? cypress : round("rust"),
-  roof(m, { index }) {
-    const kind = (seed + index * (1 + (seed % 3))) % 5;
-    const wall = WALLS[(seed + index * 2) % 5];
-    band(m, ALL, 0, 1, wall === "cream" ? "sand" : "cream", 0.6);
-    if (kind === 0) { m.hip(-H, H, -F, F, 1, 10, "rust", 0, 1.3); finial(m, 0, 0, 11.4, 1.2); }
-    else if (kind === 1) { m.turned(0, 0, [[6.4, 1], [6.4, 4]], 14, "sand"); cap(m, DOME, 0, 0, 4, 6.2, "umber", 14); finial(m, 0, 0, 12.9, 1.1); }
-    else if (kind === 2) teeth(m, ALL, 1, wall, 1.4);
-    else if (kind === 3) { m.gable(-H, H, -F, F + 0.4, 1, 9, "umber", "z", wall, 1); eye(m, 4.4, 1.2, F + 0.4); flue(m, H - 2, -3, 1, 9, "rust", "cream", 1, 2.8); }
-    else { m.gable(-H, H, -F, F, 1, 7.6, "rust", "x", wall, 1); spire(m, 0, 0, 2, 6, 11, 8, "cream", "umber", 6, 0.6); }
-  },
-});
-
-export const quarterOf = (bookId: string): Quarter => QUARTERS[bookId] ?? added(seedOf(bookId));
+export const quarterOf = (bookId: string): Quarter => QUARTERS[bookId] ?? uploadQuarter(bookId);
