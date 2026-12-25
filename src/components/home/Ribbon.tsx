@@ -32,10 +32,10 @@ function lay(main: HTMLElement): Laid | null {
   let spots: Spot[];
   let [from, bend] = [city.top + city.height * CARPET.ends, city.top + city.height * CARPET.bends];
   if (phone) {
-    // It comes out from under the sheet, runs down the margin, and passes behind the page and the whole bookcase.
+    // The sheet hides the way it takes under it, so it comes out at the right, beside the headline. Then it runs down the margin, and passes behind the page and the whole bookcase.
     from = bend = free - 28;
     const margin = w - 9;
-    spots = [[x0, from], [w * 0.8, together.top + 66], [margin, together.top + 190], [margin - 1, together.top + 330], [w * 0.62, together.bottom - 60], [w * 0.5, stories.top], [w * 0.5, end.top - 30], [w * 0.62, end.top + 26], [margin, end.top + 150], [margin - 2, end.top + (night.top - end.top) * 0.72], [w * 0.62, night.top + night.height * 0.66]];
+    spots = [[w * 0.86, from], [w * 0.9, together.top + 44], [margin, together.top + 128], [margin - 1, together.top + 330], [w * 0.62, together.bottom - 60], [w * 0.5, stories.top], [w * 0.5, end.top - 30], [w * 0.62, end.top + 26], [margin, end.top + 150], [margin - 2, end.top + (night.top - end.top) * 0.72], [w * 0.62, night.top + night.height * 0.66]];
   } else {
     const gap = Math.min(48, Math.max(18, w * 0.03));
     const between = edge + ((inner + gap) * 2) / 3 - gap / 2;
@@ -45,9 +45,10 @@ function lay(main: HTMLElement): Laid | null {
     spots = [
       [x0, from], [x0, together.top + 70], [x0 - 10, (together.top + together.bottom) / 2], [x0 + 60, together.bottom - 92],
       [beside, shelf.top + 210], [beside - 4, shelf.bottom - 30],
-      [between, stories.top + 330], [between + 4, stories.bottom - 40],
-      [fold, add.top + 190], [fold, end.top + 6],
-      [words, end.top + (night.top - end.top) * 0.55], [w / 2 + night.width * 0.075, night.top + night.height * 0.5],
+      [between - 5, stories.top + 330], [between - 2, stories.bottom - 40],
+      // Behind the book of blank pages it goes over to the right, so that it comes out beside the last headline and not above it.
+      [fold, add.top + 170], [words - 4, end.top + 16],
+      [words + 8, end.top + (night.top - end.top) * 0.5], [w / 2 + night.width * 0.075, night.top + night.height * 0.5],
     ];
   }
   const silk = silkAlong(spots, { wide, bend, free: phone ? from : free, twist: end.top + (night.top - end.top) * 0.24, dusk: end.top - 60, night: end.top + 320 });
@@ -87,8 +88,8 @@ export function Ribbon() {
     const run = (what: Element, frames: Keyframe[]) => what.animate(frames, { timeline, fill: "both" } as KeyframeAnimationOptions);
     // The window on the ribbon goes down with its end, and the ribbon in it goes up by as much, so the cloth itself never moves.
     const all = [
-      run(cut.current, way.map(({ at, x, y }) => ({ offset: at, transform: `translate(${x - silk.left}px, ${y - silk.top}px)` }))),
-      run(kept.current, way.map(({ at, x, y }) => ({ offset: at, transform: `translate(${silk.left - x}px, ${silk.top - y}px)` }))),
+      run(cut.current, way.map(({ at, x, y, turn }) => ({ offset: at, transform: `translate(${x - silk.left}px, ${y - silk.top}px) rotate(${turn}deg)` }))),
+      run(kept.current, way.map(({ at, x, y, turn }) => ({ offset: at, transform: `rotate(${-turn}deg) translate(${silk.left - x}px, ${silk.top - y}px)` }))),
     ];
     // Behind the town, and out of the gate.
     const carpet = root.current?.parentElement?.querySelector("[data-ribbon=carpet]");
@@ -117,7 +118,7 @@ export function Ribbon() {
                 <path className={s.near} d={silk.cloth} transform="translate(2.5 3)" />
                 <path fill="url(#silk)" d={silk.cloth} />
                 <path className={s.sheen} d={silk.sheen} />
-                {silk.hems.map((hem, i) => <path key={i} className={s.hem} d={hem} />)}
+                {silk.hems.map((hem, i) => <path key={i} className={s.hem} d={hem} strokeWidth={laid.wide * 0.055} />)}
               </svg>
             </div>
           </div>

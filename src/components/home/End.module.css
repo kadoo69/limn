@@ -1,13 +1,13 @@
 /* Under the last board the evening goes on where the first screen left it, and turns into night on the way down. */
 .end {
-  --long: 104vw; --words: 104px;
+  --long: 104vw; --words: 84px;
   position: relative; color: #fdeeda; background: linear-gradient(rgb(var(--shade) / 0.42), rgb(var(--shade) / 0.1) 34px, transparent 90px), linear-gradient(#b8713f, #9a5a33 70px, #74391e 170px, #4c2213 290px, #2e150c 440px, #1f0e08 620px, #1a0c07 760px);
 }
 .end[data-away] { --night: paused; }
 .sky { position: absolute; inset: 0; overflow: clip; }
 /* The moon has come up on the other side of the ribbon: rings of paper, like the sun before it. */
 .sky i { --r: 330px; position: absolute; left: calc(50% - min(44vw, 660px) - var(--r) + 74px); top: calc(250px - var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; background: radial-gradient(closest-side, #f0c79a 0 17.4%, rgb(214 140 92 / 0.34) 17.8% 28%, rgb(214 140 92 / 0.15) 28.3% 52%, rgb(214 140 92 / 0.07) 52.3% 99.6%, transparent); }
-.sky b { position: absolute; left: calc(50% - min(44vw, 660px)); top: 262px; width: 196px; aspect-ratio: 209 / 52; margin-left: -8px; background: var(--clouds) no-repeat; background-size: 669.9% auto; background-position: 19.56% 100%; opacity: 0.86; filter: brightness(0.5) sepia(0.3); }
+.sky b { position: absolute; left: calc(50% - min(44vw, 660px)); top: 262px; width: 196px; aspect-ratio: 209 / 64; margin-left: -8px; background: linear-gradient(#a8683f, #7d4526); --shape: var(--clouds) 19.56% 100% / 669.9% auto no-repeat; -webkit-mask: var(--shape); mask: var(--shape); clip-path: inset(0 0 12%); }
 .words { position: relative; z-index: 2; display: grid; justify-items: center; padding: var(--words) var(--edge) 0; text-align: center; }
 .words h2 { font-size: clamp(36px, 4.6vw, 68px) !important; line-height: 1.06 !important; }
 .words h2 em { display: block; color: #ffc98f; }
@@ -15,7 +15,7 @@
 .words :global(.press) { min-height: 50px; margin-top: 18px; padding-inline: 26px; color: #2b1710; background: #ffd9a6; }
 .words :global(.press):hover { background: #ffe9c9; }
 /* Its two ends reach over the edges of the window. */
-.city { position: relative; z-index: 2; left: 50%; width: var(--long); margin: 14px 0 0 calc(var(--long) / -2); }
+.city { position: relative; z-index: 2; left: 50%; width: var(--long); margin: 18px 0 0 calc(var(--long) / -2); }
 /* The town stands on dark ground that catches a little of its light. */
 .city::before { content: ""; position: absolute; z-index: -1; left: 6%; right: 6%; bottom: -7%; height: 26%; background: radial-gradient(closest-side, rgb(150 74 34 / 0.42), transparent); }
 @media (prefers-reduced-motion: no-preference) {

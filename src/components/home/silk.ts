@@ -52,11 +52,11 @@ export function silkAlong(spots: Spot[], { wide, bend, free, twist, dusk, night 
     const day = mix([150, 44, 26], [206, 76, 48], Math.min(1, Math.max(0, light)));
     const dark = mix([104, 28, 17], [158, 50, 30], Math.min(1, Math.max(0, light + 0.12)));
     let colour = mix(day, dark, smooth((y - dusk) / (night - dusk)));
-    if (y < bend) colour = [182, 60, 36];
+    if (y < bend) colour = [166, 50, 28];
     else if (y < free) colour = [112, 33, 18];
     else colour = mix([112, 33, 18], colour, smooth((y - free) / 54));
     shades.push({ y: fixed(y), colour: `rgb(${colour.join(" ")})` });
-    if (i > 0 && i < line.length - 1 && line[i - 1][1] < bend && y >= bend) shades.splice(-1, 0, { y: bend, colour: "rgb(182 60 36)" }, { y: bend + 0.5, colour: "rgb(112 33 18)" });
+    if (i > 0 && i < line.length - 1 && line[i - 1][1] < bend && y >= bend) shades.splice(-1, 0, { y: bend, colour: "rgb(166 50 28)" }, { y: bend + 0.5, colour: "rgb(112 33 18)" });
   });
   const round = ([one, other]: Spot[][]) => `M${one.map((p) => p.join(" ")).join("L")}L${other.toReversed().map((p) => p.join(" ")).join("L")}Z`;
   const xs = line.map(([x]) => x);
@@ -69,7 +69,12 @@ export function silkAlong(spots: Spot[], { wide, bend, free, twist, dusk, night 
 }
 
 /** Where the cut end is on its way. It hangs over the edge a little at first, then stays at the same height of the window until all of it is out. at: how far the page has been scrolled, from 0 to 1. */
-export function wayOf(line: Spot[], { hang, window: high, scroll, share }: { hang: number; window: number; scroll: number; share: number }): { at: number; x: number; y: number }[] {
+export function wayOf(line: Spot[], { hang, window: high, scroll, share }: { hang: number; window: number; scroll: number; share: number }): { at: number; x: number; y: number; turn: number }[] {
+  /** How far the cloth leans here, in degrees, so that its end is cut straight across. */
+  const turnAt = (y: number) => {
+    const i = Math.max(1, Math.min(line.length - 2, line.findIndex((spot) => spot[1] >= y)));
+    return (-Math.atan2(line[i + 1][0] - line[i - 1][0], line[i + 1][1] - line[i - 1][1]) * 180) / Math.PI;
+  };
   const start = line[0][1] + hang;
   const end = line[line.length - 1];
   const reach = (y: number) => (y - share * high) / scroll;
@@ -81,5 +86,5 @@ export function wayOf(line: Spot[], { hang, window: high, scroll, share }: { han
   all.push(...out);
   if (reach(end[1]) > 0 && reach(end[1]) < 1) all.push({ at: reach(end[1]), x: end[0], y: end[1] });
   const last = all[all.length - 1];
-  return [...all, { ...last, at: 1 }];
+  return [...all, { ...last, at: 1 }].map((step) => ({ ...step, turn: Math.round(turnAt(step.y) * 10) / 10 }));
 }

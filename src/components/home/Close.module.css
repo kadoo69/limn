@@ -1,5 +1,5 @@
 /* Two halves, left and right of the carpet that comes out of the gate. */
-.footer { --half: calc(50% - 62px); position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) 72px minmax(0, 11fr); column-gap: 26px; padding: 18px var(--edge) 28px; color: #d3b698; }
+.footer { --half: calc(50% - 62px); position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) 72px minmax(0, 11fr); column-gap: 26px; padding: 14px var(--edge) 22px; color: #d3b698; }
 .entry { max-width: 15em; font: 400 18px/1.42 var(--book); }
 .entry strong { margin-right: 4px; font-weight: 300; font-size: 52px; line-height: 0.9; letter-spacing: -0.04em; color: #fdf6ea; }
 .meaning { display: block; margin-top: 10px; color: #ecd6bb; }
@@ -8,10 +8,10 @@
 .footer li a:hover { text-decoration-color: #e0673f; }
 .built { grid-column: 4; }
 .built h2 { font: 400 18px/1.42 var(--book) !important; letter-spacing: 0 !important; color: #ecd6bb; }
-.built dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 26px; margin-top: 14px; }
+.built dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 26px; margin-top: 10px; }
 .built dt { font-size: 16px; line-height: 1.3; color: #fdeeda; }
 .built dd { margin: 1px 0 0; font-size: 14.5px; line-height: 1.35; color: #c9ab8f; }
-.small { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 7fr); gap: 8px 52px; margin-top: 26px; padding-top: 16px; border-top: 1px solid rgb(253 238 218 / 0.13); font-size: 13.5px; line-height: 1.5; color: #c2a48a; }
+.small { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 7fr); gap: 8px 52px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgb(253 238 218 / 0.13); font-size: 13.5px; line-height: 1.5; color: #c2a48a; }
 @media (max-width: 1000px) {
   .footer { grid-template-columns: minmax(0, 1fr); row-gap: 26px; padding-top: 34px; }
   .footer nav { grid-column: 1; }

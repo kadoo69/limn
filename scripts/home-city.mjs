@@ -168,8 +168,8 @@ async function night() {
   const only = Buffer.from(`<svg width="${WIDE * SHARP}" height="${HIGH * SHARP}"><filter id="f"><feGaussianBlur stdDeviation="${dots(1.2)}"/></filter><g filter="url(#f)">${windows.map(({ x, y }) => `<ellipse cx="${dots(x)}" cy="${dots(y)}" rx="${dots(6.5)}" ry="${dots(8)}"/>`).join("")}</g></svg>`);
   const dark = await sharp(png.dusk).composite([{ input: { create: { width: carpet.width, height: HIGH * SHARP - carpet.top, channels: 4, background: "#000" } }, left: carpet.left, top: carpet.top, blend: "dest-out" }]).png().toBuffer();
   const lit = await sharp(png.lit).composite([{ input: only, blend: "dest-in" }]).png().toBuffer();
-  for (const wide of WIDTHS) await kept("night-" + wide, crisp(sharp(dark).extract(box), wide).webp({ quality: 68, alphaQuality: 80, effort: 6 }));
-  for (const wide of [1000, 1800]) await kept("night-lit-" + wide, crisp(sharp(lit).extract(box), wide).webp({ quality: 66, alphaQuality: 60, effort: 6 }));
+  for (const wide of WIDTHS) await kept("night-" + wide, crisp(sharp(dark).extract(box), wide).webp({ quality: wide > 1800 ? 60 : 68, alphaQuality: 80, effort: 6 }));
+  for (const wide of [1000, 1800]) await kept("night-lit-" + wide, crisp(sharp(lit).extract(box), wide).webp({ quality: 58, alphaQuality: 50, effort: 6 }));
   await kept("night-carpet", sharp(png.dusk).extract(carpet).linear([1.07, 1.07, 1.07, 1], [-11, -11, -11, 0]).webp({ quality: 82, effort: 6 }));
   const at = ({ x, y }) => [share((x * SHARP - box.left) / box.width), share((y * SHARP - box.top) / box.height)];
   const laid = [(carpet.left - box.left) / box.width, (carpet.top - box.top) / box.height, carpet.width / box.width, carpet.height / box.height].map(share);

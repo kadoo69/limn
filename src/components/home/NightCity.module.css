@@ -3,11 +3,12 @@
 .carpet { position: absolute; overflow: hidden; }
 .carpet img { display: block; width: 100%; height: 100%; }
 .lamps, .window, .candle, .ember { position: absolute; pointer-events: none; }
-.window { background-image: var(--lit); background-repeat: no-repeat; -webkit-mask: radial-gradient(closest-side, #000 34%, transparent); mask: radial-gradient(closest-side, #000 34%, transparent); }
-.candle, .ember { width: 5.2%; aspect-ratio: 1; margin: -2.6% 0 0 -2.6%; border-radius: 50%; }
-.candle { opacity: 0; background: radial-gradient(closest-side, rgb(255 228 170 / 0.7), rgb(255 186 104 / 0.3) 28%, rgb(255 160 76 / 0.1) 62%, transparent); }
-.ember { opacity: 0.5; background: radial-gradient(closest-side, rgb(255 170 96 / 0.75), rgb(240 127 53 / 0.3) 24%, transparent 74%); }
-.lamps { width: 5%; aspect-ratio: 2; margin: -1.25% 0 0 -2.5%; opacity: 0; background: radial-gradient(closest-side, rgb(255 206 134 / 0.6), rgb(255 170 88 / 0.2) 34%, transparent) 0 50% / 58% 100% no-repeat, radial-gradient(closest-side, rgb(255 206 134 / 0.6), rgb(255 170 88 / 0.2) 34%, transparent) 100% 50% / 58% 100% no-repeat; }
+.window { background-image: var(--lit-large); background-repeat: no-repeat; -webkit-mask: radial-gradient(ellipse closest-side, #000 58%, transparent 90%); mask: radial-gradient(ellipse closest-side, #000 58%, transparent 90%); }
+/* Small, so that no light lies over the next house. */
+.candle, .ember { width: 1.9%; aspect-ratio: 1; margin: -0.95% 0 0 -0.95%; border-radius: 50%; }
+.candle { opacity: 0; background: radial-gradient(closest-side, rgb(255 214 140 / 0.42), rgb(255 176 92 / 0.24) 36%, transparent); }
+.ember { opacity: 0.65; background: radial-gradient(closest-side, rgb(255 170 96 / 0.75), rgb(240 127 53 / 0.3) 24%, transparent 74%); }
+.lamps { width: 4.4%; aspect-ratio: 2.4; margin: -0.92% 0 0 -2.2%; opacity: 0; background: radial-gradient(closest-side, rgb(255 206 134 / 0.6), rgb(255 170 88 / 0.2) 34%, transparent) 0 50% / 58% 100% no-repeat, radial-gradient(closest-side, rgb(255 206 134 / 0.6), rgb(255 170 88 / 0.2) 34%, transparent) 100% 50% / 58% 100% no-repeat; }
 @media (prefers-reduced-motion: no-preference) {
   /* Written out, because the minifier loses "infinite" in a short form without a name. */
   .lamps, .candle, .ember { animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-play-state: var(--night, running); }
@@ -19,4 +20,5 @@
 }
 @keyframes breathe { 50% { opacity: 0.75; } }
 @keyframes candle { 24% { opacity: 0.6; } 41% { opacity: 0.3; } 63% { opacity: 0.78; } 82% { opacity: 0.26; } }
-@keyframes ember { 50% { opacity: 0.85; } }
+@keyframes ember { 50% { opacity: 1; } }
+@media (max-width: 900px) { .window { background-image: var(--lit-small); } }
