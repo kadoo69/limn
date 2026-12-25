@@ -6,7 +6,7 @@ import { parseOrThrow } from "@/lib/server/validate";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    assertRateLimit(req, "citadelRead");
+    await assertRateLimit(req, "citadelRead");
     return jsonOk(await readPage((await params).id, hashOf(req)));
   } catch (err) {
     return handleRouteError(err);
@@ -15,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    assertRateLimit(req, "togetherMarks");
+    await assertRateLimit(req, "togetherMarks");
     const hash = hashOf(req);
     const body = parseOrThrow(MarksChangeSchema, await readJsonBody(req, MAX_MARK_BODY_BYTES));
     return jsonOk(await putMarks((await params).id, hash, body));

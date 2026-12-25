@@ -10,9 +10,11 @@ import {
 } from "@/lib/server/validate";
 import type { TranscribeResponse } from "@/lib/types";
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "transcribe");
+    await assertRateLimit(req, "transcribe");
     const formData = await readMultipartForm(req, MAX_MULTIPART_BYTES);
     const upload = await validateUploadFile(formData.get("file"), "audio");
 

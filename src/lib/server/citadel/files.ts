@@ -61,7 +61,7 @@ export function fileStore(dir = folder(), max = MAX_CITADELS): CitadelStore {
       }
       await rename(beside, to);
     } catch (error) {
-      await rm(beside, { force: true });
+      await rm(beside, { force: true }).catch(() => {});
       throw error;
     }
   }

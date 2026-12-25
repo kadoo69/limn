@@ -6,9 +6,11 @@ import type { TranslateResponse } from "@/lib/types";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "translate");
+    await assertRateLimit(req, "translate");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(TranslateRequestSchema, raw);
 

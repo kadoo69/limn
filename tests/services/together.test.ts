@@ -909,7 +909,6 @@ describe("reading together", () => {
       expect(tab2.get().mates[0]?.notes).toEqual([]);
     });
   });
-
   it("rejects /live if a reader leaves mid-handshake and replays newer marks sent during the read", async () => {
     const id = await makeCitadelId();
     await joinAs(id, ASHA, "Asha");
@@ -926,9 +925,9 @@ describe("reading together", () => {
     // 1. If leave removes Asha while /live is still reading disk, /live returns 403 and leaves no ghost presence.
     const hub = togetherHub();
     const realPrepare = hub.prepare.bind(hub);
-    const leaveSpy = vi.spyOn(hub, "prepare").mockImplementationOnce((cid, key, listener) => {
-      const prepared = realPrepare(cid, key, listener);
-      queueMicrotask(() => hub.removePerson(cid, key));
+    const leaveSpy = vi.spyOn(hub, "prepare").mockImplementationOnce(async (cid, key, listener) => {
+      const prepared = await realPrepare(cid, key, listener);
+      queueMicrotask(() => void hub.removePerson(cid, key));
       return prepared;
     });
     const rejected = await live(
@@ -940,17 +939,17 @@ describe("reading together", () => {
     );
     leaveSpy.mockRestore();
     expect(rejected.status).toBe(403);
-    expect(hub.placeOf(id, ashaKey)).toBeNull();
-    expect(hub.move(id, ashaKey, { part: "p1", at: "1-0/0", writing: null })).toBe(false);
+    expect((await hub.placesOf(id)).get(ashaKey)).toBeUndefined();
+    expect(await hub.move(id, ashaKey, { part: "p1", at: "1-0/0", writing: null })).toBe(false);
 
     // 2. If Ravi broadcasts marks while /live is reading disk, Asha gets page then only newer marks.
     const newerChange: MarksChange = { put: { highlight: mark("h-race", "Mid-handshake mark") } };
     const staleChange: MarksChange = { put: { highlight: mark("h-old", "Already in snapshot") } };
-    const marksSpy = vi.spyOn(hub, "prepare").mockImplementationOnce((cid, key, listener) => {
-      const prepared = realPrepare(cid, key, listener);
+    const marksSpy = vi.spyOn(hub, "prepare").mockImplementationOnce(async (cid, key, listener) => {
+      const prepared = await realPrepare(cid, key, listener);
       queueMicrotask(() => {
-        hub.broadcastMarks(cid, raviKey, baseRev, staleChange);
-        hub.broadcastMarks(cid, raviKey, baseRev + 1, newerChange);
+        void hub.broadcastMarks(cid, raviKey, baseRev, staleChange);
+        void hub.broadcastMarks(cid, raviKey, baseRev + 1, newerChange);
       });
       return prepared;
     });

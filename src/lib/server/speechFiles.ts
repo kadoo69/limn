@@ -2,13 +2,22 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 
 const MAX_SPEECH_BYTES = 400 * 1024 * 1024;
+const MAX_VERCEL_SPEECH_BYTES = 128 * 1024 * 1024;
 const MP3_PATTERN = /^[0-9a-f]{64}\.mp3$/;
 
-/** LIMN_SPEECH_DIR, or a folder beside the app that git ignores. */
-const folder = () => process.env.LIMN_SPEECH_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "speech");
+/** LIMN_SPEECH_DIR, tmpdir on Vercel, or a local folder beside the app that git ignores. */
+const folder = () =>
+  process.env.LIMN_SPEECH_DIR ||
+  (process.env.VERCEL
+    ? path.join(/* turbopackIgnore: true */ os.tmpdir(), "limn-speech")
+    : path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "speech"));
+
+const maxSpeechBytes = () =>
+  process.env.VERCEL && !process.env.LIMN_SPEECH_DIR ? MAX_VERCEL_SPEECH_BYTES : MAX_SPEECH_BYTES;
 
 const fileName = (key: string) => `${createHash("sha256").update(key).digest("hex")}.mp3`;
 const pathOf = (dir: string, name: string) => path.join(/* turbopackIgnore: true */ dir, name);
@@ -101,12 +110,12 @@ function touch(index: SpeechIndex, name: string, size: number): void {
   index.bytes += size;
 }
 
-async function evictFor(index: SpeechIndex, name: string, incoming: number): Promise<void> {
+async function evictFor(index: SpeechIndex, name: string, incoming: number, limit: number): Promise<void> {
   const previous = index.files.get(name) ?? 0;
   let projected = index.bytes - previous + incoming;
-  if (projected <= MAX_SPEECH_BYTES) return;
+  if (projected <= limit) return;
   for (const [oldest, size] of index.files) {
-    if (projected <= MAX_SPEECH_BYTES) break;
+    if (projected <= limit) break;
     if (oldest === name) continue;
     await rm(pathOf(index.dir, oldest), { force: true });
     index.files.delete(oldest);
@@ -133,11 +142,11 @@ async function writeAtomic(target: string, bytes: Uint8Array): Promise<void> {
   }
 }
 
-async function writeSpeech(dir: string, name: string, bytes: Uint8Array): Promise<void> {
+async function writeSpeech(dir: string, name: string, bytes: Uint8Array, limit: number): Promise<void> {
   try {
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const index = await loadIndex(dir);
-    await evictFor(index, name, bytes.byteLength);
+    await evictFor(index, name, bytes.byteLength, limit);
     await writeAtomic(pathOf(dir, name), bytes);
     touch(index, name, bytes.byteLength);
   } catch {
@@ -160,11 +169,12 @@ export async function readSpeech(key: string): Promise<Buffer | null> {
 }
 
 export function keepSpeech(key: string, bytes: Uint8Array): Promise<void> {
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_SPEECH_BYTES) return Promise.resolve();
+  const limit = maxSpeechBytes();
+  if (bytes.byteLength === 0 || bytes.byteLength > limit) return Promise.resolve();
   // Capture dir before queueing so a later env change cannot redirect this write.
   const dir = folder();
   const name = fileName(key);
-  const run = store.queue.then(() => writeSpeech(dir, name, bytes));
+  const run = store.queue.then(() => writeSpeech(dir, name, bytes, limit));
   store.queue = run.then(() => {}, () => {});
   return run;
 }

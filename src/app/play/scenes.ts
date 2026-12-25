@@ -8,7 +8,7 @@ const VOICES = path.join(process.cwd(), "data", "voices");
 /** The scenes that open, read once at build time. A scene is listed only once its words are in data/scenes and its stage is drawn. */
 export async function listScenes(): Promise<Scene[]> {
   "use cache";
-  const names = (await readdir(FOLDER)).filter((f) => f.endsWith(".json")).sort();
+  const names = (await readdir(FOLDER).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).sort();
   return Promise.all(names.map(async (f) => withVoices(JSON.parse(await readFile(path.join(FOLDER, f), "utf8")) as Scene)));
 }
 

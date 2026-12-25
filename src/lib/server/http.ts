@@ -43,6 +43,14 @@ export function jsonError(
 }
 
 export function getClientIp(req: Request): string {
+  if (process.env.VERCEL) {
+    // Vercel overwrites this header at the edge, so callers cannot forge it.
+    const vercelIp = req.headers.get("x-vercel-forwarded-for")?.split(",").pop()?.trim();
+    if (vercelIp) return vercelIp;
+    const realIp = req.headers.get("x-real-ip")?.trim();
+    if (realIp) return realIp;
+    return "unknown";
+  }
   // The last address was added by the proxy nearest to us. Anything before it is whatever the caller wrote.
   const nearest = req.headers.get("x-forwarded-for")?.split(",").pop()?.trim();
   if (nearest) return nearest;

@@ -16,9 +16,11 @@ import type { AskRequest, AskResponse } from "@/lib/types";
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "ask");
+    await assertRateLimit(req, "ask");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body: AskRequest = parseOrThrow(AskRequestSchema, raw);
     const book = resolveBook(body.ref);

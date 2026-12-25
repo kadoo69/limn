@@ -7,11 +7,11 @@ import type { CompileResponse } from "@/lib/types";
 // 180,000 Devanagari characters need ~540 KB in UTF-8 JSON plus wrapper overhead.
 const MAX_BODY_BYTES = 1536 * 1024;
 
-export const maxDuration = 120;
+export const maxDuration = 200;
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "compile");
+    await assertRateLimit(req, "compile");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(CompileRequestSchema, raw);
 

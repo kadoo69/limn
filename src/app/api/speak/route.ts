@@ -7,9 +7,11 @@ import type { SpeakResponse } from "@/lib/types";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "speak");
+    await assertRateLimit(req, "speak");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(SpeakRequestSchema, raw);
     // Scenes and sample books say the same lines to everyone. Anything else may hold a reader's own words, so it is not kept.

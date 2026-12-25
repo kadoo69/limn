@@ -6,7 +6,7 @@ import { parseOrThrow } from "@/lib/server/validate";
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "citadelMake");
+    await assertRateLimit(req, "citadelMake");
     const { bookId } = parseOrThrow(MakeCitadelSchema, await readJsonBody(req, MAX_BODY_BYTES));
     return jsonOk(await makeCitadel(bookId), 201);
   } catch (err) {

@@ -13,9 +13,11 @@ import { isVerbatim } from "@/lib/verify/quotes";
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_TOPIC_POINTS = 8;
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "turn");
+    await assertRateLimit(req, "turn");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body: TurnRequest = parseOrThrow(TurnRequestSchema, raw);
     const book = resolveBook(body.ref);

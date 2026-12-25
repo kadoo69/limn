@@ -7,11 +7,11 @@ import type { FurnishResponse } from "@/lib/types";
 // As much text as /api/compile takes, and a line for each idea.
 const MAX_BODY_BYTES = 1792 * 1024;
 
-export const maxDuration = 120;
+export const maxDuration = 150;
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "furnish");
+    await assertRateLimit(req, "furnish");
     const body = parseOrThrow(FurnishRequestSchema, await readJsonBody(req, MAX_BODY_BYTES));
     return jsonOk((await furnishBook(body, req.signal)) satisfies FurnishResponse);
   } catch (err) {

@@ -1,11 +1,13 @@
 import "server-only";
 
 import { getClientIp, HttpError } from "./http";
+import { redisConfig, redisPipeline, withTimeout, type RedisConfig } from "./redis";
 
 const TEN_SECONDS_MS = 10 * 1000;
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const ONE_HOUR_MS = 60 * 60 * 1000;
 export const MAX_TRACKED_KEYS = 2_000;
+const REDIS_LIMIT_TIMEOUT_MS = 800;
 
 export const RATE_LIMITS = {
   turn: { limit: 40, windowMs: TEN_MINUTES_MS },
@@ -129,9 +131,91 @@ export function checkRateLimit(
 /** Everyone together may use this many times one reader's share, so a made-up address cannot spend without end. */
 const EVERYONE = 25;
 
-export function assertRateLimit(req: Request, bucket: RateLimitBucket): void {
-  const own = checkRateLimit(bucket, getClientIp(req));
-  const result = own.allowed ? checkRateLimit(bucket, "everyone", Date.now(), EVERYONE) : own;
+/** Buckets that spend Sarvam credits or create shared palaces are counted in Redis when configured. */
+const SHARED_BUCKETS = new Set<RateLimitBucket>([
+  "turn",
+  "ask",
+  "follow",
+  "act",
+  "explain",
+  "speak",
+  "answer",
+  "know",
+  "transcribe",
+  "translate",
+  "note",
+  "ingestStart",
+  "compile",
+  "furnish",
+  "citadelMake",
+]);
+
+async function checkRedisRateLimit(
+  config: RedisConfig,
+  bucket: RateLimitBucket,
+  ip: string,
+  now: number,
+): Promise<RateLimitResult | null> {
+  const { limit, windowMs } = RATE_LIMITS[bucket];
+  const windowId = Math.floor(now / windowMs);
+  const ttlSec = Math.ceil(windowMs / 1000) + 1;
+  const retryAfterSeconds = Math.max(1, Math.ceil(((windowId + 1) * windowMs - now) / 1000));
+  const cleanIp = (ip || "unknown").slice(0, 64);
+  const ownKey = `limn:rl:${bucket}:${cleanIp}:${windowId}`;
+  const allKey = `limn:rl:${bucket}:everyone:${windowId}`;
+
+  try {
+    return await withTimeout(REDIS_LIMIT_TIMEOUT_MS, async (signal) => {
+      const [ownRaw] = await redisPipeline(
+        config,
+        [
+          ["INCR", ownKey],
+          ["EXPIRE", ownKey, ttlSec],
+        ],
+        { timeoutMs: REDIS_LIMIT_TIMEOUT_MS, signal },
+      );
+      const ownCount = Number(ownRaw);
+      if (!Number.isFinite(ownCount)) throw new Error("Invalid counter.");
+      if (ownCount > limit) {
+        return { allowed: false, remaining: 0, retryAfterSeconds };
+      }
+      const [allRaw] = await redisPipeline(
+        config,
+        [
+          ["INCR", allKey],
+          ["EXPIRE", allKey, ttlSec],
+        ],
+        { timeoutMs: REDIS_LIMIT_TIMEOUT_MS, signal },
+      );
+      const allCount = Number(allRaw);
+      if (!Number.isFinite(allCount)) throw new Error("Invalid counter.");
+      if (allCount > limit * EVERYONE) {
+        return { allowed: false, remaining: 0, retryAfterSeconds };
+      }
+      return {
+        allowed: true,
+        remaining: Math.max(0, limit - ownCount),
+        retryAfterSeconds: 0,
+      };
+    });
+  } catch {
+    // Fall back to the in-memory limit rather than opening the gate when Redis is slow or unreachable.
+    return null;
+  }
+}
+
+export async function assertRateLimit(req: Request, bucket: RateLimitBucket): Promise<void> {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const config = SHARED_BUCKETS.has(bucket) ? redisConfig() : null;
+  const shared = config ? await checkRedisRateLimit(config, bucket, ip, now) : null;
+  let result: RateLimitResult;
+  if (shared) {
+    result = shared;
+  } else {
+    const own = checkRateLimit(bucket, ip, now);
+    result = own.allowed ? checkRateLimit(bucket, "everyone", now, EVERYONE) : own;
+  }
   if (!result.allowed) {
     throw new HttpError(
       429,

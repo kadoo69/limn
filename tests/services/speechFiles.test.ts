@@ -30,6 +30,7 @@ describe("speech kept on disk", () => {
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     delete process.env.SARVAM_API_KEY;
     delete process.env.LIMN_SPEECH_DIR;
@@ -73,5 +74,35 @@ describe("speech kept on disk", () => {
     expect(result.audioBase64).toBe(CLIP);
     expect(result.mime).toBe("audio/mpeg");
     expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the system temporary folder on Vercel and reuses cached audio", async () => {
+    delete process.env.LIMN_SPEECH_DIR;
+    vi.stubEnv("VERCEL", "1");
+    const vercelDir = path.join(tmpdir(), "limn-speech");
+    const before = new Set(await readdir(vercelDir).catch(() => [] as string[]));
+    const asked = vi.fn<typeof fetch>(async () => json({ audios: [CLIP] }));
+    vi.stubGlobal("fetch", asked);
+
+    const uniqueLine = `Vercel temporary speech check ${Date.now()}.`;
+    try {
+      const first = await synthesizeSpeech({ text: uniqueLine, lang: "en-IN", cache: true });
+      expect(first.trace).toHaveLength(1);
+      await vi.waitFor(async () => {
+        const names = await readdir(vercelDir).catch(() => [] as string[]);
+        expect(names.some((name) => name.endsWith(".mp3") && !before.has(name))).toBe(true);
+      });
+
+      clearSpeechCache();
+      const second = await synthesizeSpeech({ text: uniqueLine, lang: "en-IN", cache: true });
+      expect(asked).toHaveBeenCalledTimes(1);
+      expect(second.audioBase64).toBe(first.audioBase64);
+      expect(second.trace).toEqual([]);
+    } finally {
+      const after = await readdir(vercelDir).catch(() => [] as string[]);
+      for (const name of after) {
+        if (!before.has(name)) await rm(path.join(vercelDir, name), { force: true }).catch(() => {});
+      }
+    }
   });
 });

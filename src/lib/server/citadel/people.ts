@@ -150,7 +150,7 @@ export async function joinCitadel(id: string, hash: string, { bookId, name, ...b
     };
     return { keep, give: { view: viewFor(keep, me), citadel: keep } };
   });
-  togetherHub().broadcastPage(done.citadel);
+  await togetherHub().broadcastPage(done.citadel);
   return done.view;
 }
 
@@ -244,8 +244,8 @@ export async function leaveCitadel(id: string, hash: string): Promise<Things> {
       give: { back: { rooms: me.rooms, lamps: me.lamps }, leftKey: personKey(citadel.id, me.hash), citadel: keep },
     };
   });
-  togetherHub().removePerson(id, done.leftKey);
-  if (done.citadel) togetherHub().broadcastPage(done.citadel);
+  await togetherHub().removePerson(id, done.leftKey);
+  if (done.citadel) await togetherHub().broadcastPage(done.citadel);
   return done.back;
 }
 
@@ -313,8 +313,8 @@ export async function putMarks(id: string, hash: string, changeReq: MarksChange)
   });
 
   if (done.citadel) {
-    if (done.prunedOther) togetherHub().broadcastPage(done.citadel);
-    else togetherHub().broadcastMarks(done.citadel.id, done.key, done.rev, changeReq);
+    if (done.prunedOther) await togetherHub().broadcastPage(done.citadel);
+    else await togetherHub().broadcastMarks(done.citadel.id, done.key, done.rev, changeReq);
   }
   return { rev: done.rev };
 }
@@ -322,6 +322,6 @@ export async function putMarks(id: string, hash: string, changeReq: MarksChange)
 export async function putPlace(id: string, hash: string, place: Place): Promise<Record<string, never>> {
   // Only the secret leads to the key, and only somebody inside has a stream. So a move, sent several times a second, reads no file.
   const citadelId = checkId(id);
-  if (!togetherHub().move(citadelId, personKey(citadelId, hash), place)) await readMember(citadelId, hash);
+  if (!(await togetherHub().move(citadelId, personKey(citadelId, hash), place))) await readMember(citadelId, hash);
   return {};
 }
