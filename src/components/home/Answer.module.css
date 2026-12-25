@@ -147,6 +147,9 @@
   .lead .said { min-height: 2.5em; }
   .lead .said + .who { margin-top: 8px; }
   .lead h1 { margin-top: 0; }
+  /* One row from the start, whichever font is there yet. */
+  .lead .by { flex-wrap: nowrap; justify-content: space-between; column-gap: 10px; }
+  .by :global(.link) { flex: none; }
   .field { margin-top: 6px; }
   .field > * { font-size: 31px; }
   .tools { margin-top: 8px; gap: 6px 16px; }
