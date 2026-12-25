@@ -38,9 +38,14 @@ export function FriendNote({ note, mate, company, shared, words: t, away, movabl
   useSettle(sheet, cast, !shared.landed.includes(note.id));
 
   const [height, setHeight] = useState(0);
+  /** Between two paragraphs it lies closed like a letter, as large as it will be, so the text never moves and no gap is left under it. */
+  const [letter, setLetter] = useState(false);
   useLayoutEffect(() => {
     if (!sheet.current) return;
-    const sizes = new ResizeObserver(([entry]) => setHeight(Math.round(entry.borderBoxSize[0].blockSize)));
+    const sizes = new ResizeObserver(([entry]) => {
+      setHeight(Math.round(entry.borderBoxSize[0].blockSize));
+      setLetter(entry.target.closest<HTMLElement>("[data-notes]")?.dataset.notes === "between");
+    });
     sizes.observe(sheet.current);
     return () => sizes.disconnect();
   }, []);
@@ -105,7 +110,11 @@ export function FriendNote({ note, mate, company, shared, words: t, away, movabl
       {answers.length === 0 && <button type="button" className={s.reply} aria-expanded={answering} onClick={() => setAnswering(!answering)}>{t.answer}</button>}
     </div>
   );
-  const cover = <Cover tint={mate.tint} title={t.leftYou(mate.name)} how={t.opensHere} />;
+  const cover = <Cover tint={mate.tint} title={t.leftYou(mate.name)} how={t.opensHere} letter={letter} />;
+  const unfolded = () => {
+    setSince(performance.now() - began.current);
+    setOpening(false);
+  };
   const cuts = foldsOf(height);
   return (
     <aside
@@ -124,8 +133,8 @@ export function FriendNote({ note, mate, company, shared, words: t, away, movabl
           {said !== null && <div className={s.face} data-up={shown === "mine"}>{face("mine", null)}</div>}
           {movable && <Grip words={movable} />}
         </div>
-        {!opened && height > 0 && <div className={s.folded} style={{ height: cuts[1] }}>{cover}</div>}
-        {opening && <Unfold height={height} paper={face("own", 0)} cover={cover} onOpen={() => { setSince(performance.now() - began.current); setOpening(false); }} />}
+        {!opened && height > 0 && <div className={s.folded} style={{ height: letter ? height : cuts[1] }}>{cover}</div>}
+        {opening && (letter ? <Peel height={height} front={cover} back={face("own", 0)} onDown={unfolded} /> : <Unfold height={height} paper={face("own", 0)} cover={cover} onOpen={unfolded} />)}
         {turning && <Peel height={height} front={face(shown, since === null ? null : 1e5)} back={face(other, null)} onDown={() => { setSide(other); setTurning(false); }} />}
       </div>
       {(answering || answers.length > 0) && (
@@ -150,8 +159,8 @@ function Written({ text, lang, at }: { text: string; lang: Lang; at: number | nu
 }
 
 /** The outside of a folded note. */
-export function Cover({ tint, title, how }: { tint: number; title: string; how: string }) {
-  return <span className={s.cover}><Who tint={tint}>{title}</Who><small>{how}</small></span>;
+export function Cover({ tint, title, how, letter }: { tint: number; title: string; how: string; letter?: boolean }) {
+  return <span className={s.cover} data-letter={letter}><Who tint={tint}>{title}</Who><small>{how}</small></span>;
 }
 
 interface AnswersProps { answers: PageNote[]; writing: boolean; onSend: (text: string) => void; onDone: () => void; onTakeBack: (id: string) => void; name: string; words: TogetherWords; lang: Lang }
