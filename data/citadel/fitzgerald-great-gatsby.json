@@ -2,104 +2,98 @@
   "bookId": "fitzgerald-great-gatsby",
   "joins": [
     {
-      "from": "the-telegram",
-      "to": "a-fathers-pride",
-      "why": "The telegram brings the father into his son's house.",
-      "quote": "It was Gatsby’s father, a solemn old man, very helpless and dismayed"
+      "from": "fathers-advice",
+      "to": "slow-to-judge",
+      "why": "His father's words become a habit of waiting before he judges.",
+      "quote": "In consequence, I’m inclined to reserve all judgments, a habit that has opened up many curious natures to me"
     },
     {
-      "from": "nobody-is-in",
-      "to": "out-of-nothing",
-      "why": "Once Nick gets past the door, the story of the beginning comes out.",
-      "quote": "In a moment Meyer Wolfsheim stood solemnly in the doorway, holding out both hands."
+      "from": "house-next-door",
+      "to": "a-name-comes-up",
+      "why": "The neighbour he does not know is spoken of across the bay.",
+      "quote": "“You live in West Egg,” she remarked contemptuously. “I know somebody there.”"
     },
     {
-      "from": "the-photograph",
-      "to": "the-schedule",
-      "why": "From the picture of the house the father turns to the boy who meant to have it.",
-      "quote": "He seemed reluctant to put away the picture"
+      "from": "the-telephone",
+      "to": "on-the-veranda",
+      "why": "The call breaks up the table, and Daisy takes Nick outside.",
+      "quote": "Among the broken fragments of the last five minutes at table I remember the candles being lit again, pointlessly"
     },
     {
-      "from": "not-mixed-up",
-      "to": "nobody-came",
-      "why": "The oldest friend keeps away, and so does everyone else.",
-      "quote": "I saw that for some reason of his own he was determined not to come"
-    },
-    {
-      "from": "careless-people",
+      "from": "a-name-comes-up",
       "to": "the-green-light",
-      "why": "After the careless ones, Nick thinks of the one who hoped.",
-      "quote": "And as I sat there brooding on the old, unknown world, I thought of Gatsby’s wonder"
+      "why": "Having heard the name at dinner, Nick thinks of calling to him.",
+      "quote": "Miss Baker had mentioned him at dinner, and that would do for an introduction."
     }
   ],
   "objects": {
-    "the-telegram": {
-      "object": "bell",
-      "why": "Word arrives from far away."
+    "fathers-advice": {
+      "object": "seed",
+      "why": "A few words planted early and still growing."
     },
-    "a-fathers-pride": {
-      "object": "ladder",
-      "why": "He sees how high his son climbed."
-    },
-    "a-pair-of-shoes": {
-      "object": "knot",
-      "why": "A small tie is all the man remembers."
-    },
-    "nobody-is-in": {
-      "object": "door",
-      "why": "It is shut against him."
-    },
-    "out-of-nothing": {
-      "object": "crown",
-      "why": "He boasts that he made the man."
-    },
-    "not-mixed-up": {
-      "object": "mask",
-      "why": "Feeling shows, and he hides behind caution."
-    },
-    "the-photograph": {
-      "object": "mirror",
-      "why": "A picture held up in place of the thing."
-    },
-    "the-schedule": {
-      "object": "hourglass",
-      "why": "Every hour of a day, written down."
-    },
-    "nobody-came": {
-      "object": "feather",
-      "why": "The house that was full is empty."
-    },
-    "at-the-grave": {
-      "object": "jug",
-      "why": "The rain pours down on everything."
-    },
-    "the-trains-home": {
-      "object": "compass",
-      "why": "They point him back to where he belongs."
-    },
-    "a-night-scene": {
-      "object": "spool",
-      "why": "His dreams wind it round and round."
-    },
-    "parting-from-jordan": {
-      "object": "bridge",
-      "why": "He leaves what joined them."
-    },
-    "tom-on-the-avenue": {
+    "slow-to-judge": {
       "object": "scales",
-      "why": "He weighs what Tom has done."
+      "why": "He waits before he weighs anybody."
     },
-    "careless-people": {
+    "the-exception": {
+      "object": "kite",
+      "why": "A gift for hope that rises above the rest."
+    },
+    "beginning-again": {
+      "object": "compass",
+      "why": "A newcomer who can already show the way."
+    },
+    "two-eggs": {
       "object": "shell",
-      "why": "They draw back into what protects them."
+      "why": "Two shapes like crushed eggs on the water."
+    },
+    "house-next-door": {
+      "object": "door",
+      "why": "A great house he has not entered."
+    },
+    "tom-on-the-porch": {
+      "object": "crown",
+      "why": "He stands as if he ruled the place."
+    },
+    "the-rosy-room": {
+      "object": "feather",
+      "why": "Everything floats until the windows shut."
+    },
+    "daisys-voice": {
+      "object": "bell",
+      "why": "A sound that stays in the ear."
+    },
+    "a-name-comes-up": {
+      "object": "key",
+      "why": "One name suddenly opens a question."
+    },
+    "candles-outside": {
+      "object": "hourglass",
+      "why": "She counts the days to the longest one."
+    },
+    "toms-book": {
+      "object": "ladder",
+      "why": "He puts people on higher and lower rungs."
+    },
+    "the-butlers-nose": {
+      "object": "jug",
+      "why": "Silver to polish from morning till night."
+    },
+    "the-telephone": {
+      "object": "knot",
+      "why": "A tangle that everyone else knows about."
+    },
+    "on-the-veranda": {
+      "object": "nest",
+      "why": "She speaks of her child."
+    },
+    "little-fool": {
+      "object": "mask",
+      "why": "Feeling and performance are hard to tell apart."
     },
     "the-green-light": {
       "object": "lantern",
-      "why": "One light across the water."
-    },
-    "beat-on": {
-      "object": "boat",
-      "why": "Boats against the current."
+      "why": "One small light across the water."
     }
   }
 }
