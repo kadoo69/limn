@@ -120,7 +120,6 @@ describe("POST /api/note", () => {
     const cases = [
       { note: "Yaar ruk ke padho", to: "en-IN", bad: JSON.stringify({ from: "hi-IN", text: "   " }), mayura: "Wait and read it" },
       { note: "Nice line", to: "hi-IN", bad: JSON.stringify({ from: "en-IN", text: "अ".repeat(80) }), mayura: "बढ़िया लाइन" },
-      { note: "Wait for the last sentence", to: "hi-IN", bad: JSON.stringify({ from: "en-IN", text: "अरे यहीं से मज़ा आता है, आगे पढ़!" }), mayura: "आख़िरी वाक्य का इंतज़ार करो" },
       { note: "Read this slowly", to: "ta-IN", bad: JSON.stringify({ from: "en-IN", text: "Read it gently" }), mayura: "இதை மெதுவாகப் படி" },
       { note: "यह हिस्सा धीरे पढ़ना", to: "mr-IN", bad: JSON.stringify({ from: "hi-IN", text: "यह हिस्सा धीरे पढ़ना" }), mayura: "हा भाग हळू वाच" },
     ] as const;
@@ -136,7 +135,7 @@ describe("POST /api/note", () => {
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.text).toBe(item.mayura);
-      expect(data.trace.map((t: { product: string }) => t.product)).toEqual(["Sarvam 105B", "Mayura"]);
+      expect(data.trace.map((t: { product: string }) => t.product)).toEqual(["Sarvam 105B", "Sarvam 105B", "Mayura"]);
     }
 
     // When both 105B and Mayura fail, the route returns the error shape.
