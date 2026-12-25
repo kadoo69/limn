@@ -9,7 +9,7 @@
 .words :global(.press):hover { background: #9d2d0a; }
 
 .scene { --note: 256px; position: relative; display: grid; justify-items: start; padding: 0 calc(var(--note) - 30px) 0 26px; }
-.page { position: relative; width: min(540px, 100%); padding: 24px 44px 46px 58px; background: linear-gradient(90deg, rgb(var(--shade) / 0.22), transparent 46px), #fffaf1; border-radius: 2px 5px 5px 2px; box-shadow: 0 0 1px rgb(var(--shade) / 0.8), 3px 3px 0 -1px #f3e3cb, 4px 4px 1px -1px rgb(var(--shade) / 0.5), 7px 7px 0 -2px #f7ead6, 8px 8px 1px -2px rgb(var(--shade) / 0.5), 0 40px 60px -26px rgb(84 38 14 / 0.6); }
+.page { position: relative; isolation: isolate; width: min(540px, 100%); padding: 24px 44px 46px 58px; background: linear-gradient(90deg, rgb(var(--shade) / 0.22), transparent 46px), #fffaf1; border-radius: 2px 5px 5px 2px; box-shadow: 0 0 1px rgb(var(--shade) / 0.8), 3px 3px 0 -1px #f3e3cb, 4px 4px 1px -1px rgb(var(--shade) / 0.5), 7px 7px 0 -2px #f7ead6, 8px 8px 1px -2px rgb(var(--shade) / 0.5), 0 40px 60px -26px rgb(84 38 14 / 0.6); }
 .running { display: flex; justify-content: space-between; margin-bottom: 16px; font: 400 14px/1.4 var(--book); color: #7a6251; }
 .running cite { font-style: italic; }
 .text { font: 400 18px/1.62 var(--book); text-wrap: pretty; }
@@ -33,16 +33,34 @@
 .outside b { font: 400 30px/1 var(--book); letter-spacing: -0.02em; }
 .outside small { margin-top: 5px; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .scene[data-reached="soon"] .flap { transform: rotateX(180deg); }
-  .scene[data-reached="soon"] .you { transform: translateY(var(--far, -262px)); }
-  .scene[data-reached="now"] .you { animation: down 2.1s 200ms cubic-bezier(0.5, 0, 0.3, 1) backwards; }
-  .scene[data-reached="now"] .flap { animation: open 1s 2.25s cubic-bezier(0.4, 0.1, 0.2, 1.12) backwards; }
-  .scene[data-reached="now"] .inside > * { animation: show 600ms 3.1s var(--soft) backwards; }
+/* The scrolling plays the page, down forwards and up backwards. One way from 0 to 1 is laid over the time the page is in the window. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scene { --phase: cover; --start: 28%; --way: 32%; view-timeline-name: --reading; view-timeline-axis: block; }
+    .stroke, .you, .flap, .inside > * {
+      animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --reading;
+      animation-range-start: var(--phase) calc(var(--start) + var(--way) * var(--from)); animation-range-end: var(--phase) calc(var(--start) + var(--way) * var(--to));
+    }
+    .you { --from: 0; --to: 0.6; animation-name: down; }
+    .flap { --from: 0.62; --to: 0.84; animation-name: open; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+    .inside > * { --from: 0.8; --to: 0.94; animation-name: show; }
+    .stroke { animation-name: draw; }
+    .page[data-drawn] mark { background: none; }
+  }
+  /* With room for all of it, it stays in the middle of the window while it is read. */
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1400px) and (min-height: 640px) {
+    .ground { --phase: contain; --start: 5%; --way: 86%; view-timeline-name: --reading; view-timeline-axis: block; }
+    .ground::after { content: ""; display: block; height: 80svh; }
+    .together { position: sticky; top: calc(50svh - 388px); }
+    .scene { --phase: inherit; --start: inherit; --way: inherit; view-timeline-name: none; }
+  }
 }
-@keyframes down { from { transform: translateY(var(--far, -262px)); } }
+.stroke { position: absolute; z-index: -1; background: #ffd08f; transform-origin: 0 50%; }
+.stroke[data-by="friend"] { background: #ecb79c; }
+@keyframes down { from { transform: translateY(var(--far, -350px)); } }
 @keyframes open { from { transform: rotateX(180deg); } }
 @keyframes show { from { opacity: 0; } }
+@keyframes draw { from { transform: scaleX(0); } }
 
 @media (max-width: 1160px) { .together { grid-template-columns: minmax(0, 1fr); gap: 34px; } }
 @media (max-width: 900px) {
@@ -55,7 +73,6 @@
   /* The part of the page that matters here, so the note is seen on the same screen. */
   .text:has(+ .text) { display: none; }
   .text + .text { text-indent: 0; }
-  .scene[data-reached] { --far: -150px; }
   .you { left: -17px; padding: 4px 14px 4px 8px; }
   .note { right: -8px; bottom: 26px; width: 272px; margin: 0; }
 }
