@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as answerPost } from "@/app/api/answer/route";
 import { clearSpeechCache, MAX_CACHE_CHARS, speechCacheChars, synthesizeSpeech } from "@/lib/sarvam/bulbul";
@@ -15,14 +18,20 @@ const say = (text: string) => answerPost(new Request("http://localhost/api/answe
 }));
 
 describe("what the server keeps", () => {
-  beforeEach(() => {
+  let speechDir = "";
+
+  beforeEach(async () => {
     process.env.SARVAM_API_KEY = "sk-test-value";
+    speechDir = await mkdtemp(path.join(tmpdir(), "limn-speech-"));
+    process.env.LIMN_SPEECH_DIR = speechDir;
     resetRateLimits();
     clearSpeechCache();
   });
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllGlobals();
     delete process.env.SARVAM_API_KEY;
+    delete process.env.LIMN_SPEECH_DIR;
+    await rm(speechDir, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
   });
 
   it("keeps the answer to a saying from Home, and never one to a reader's own words", async () => {
