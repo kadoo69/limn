@@ -364,7 +364,7 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .page-table tbody th { font-weight: 600; }
 /* A hard word: the faintest of dots, for somebody who is looking for it. */
 dfn { font-style: inherit; text-decoration: underline dotted color-mix(in srgb, var(--ink) 25%, transparent) 1.5px; text-underline-offset: 0.26em; cursor: help; }
-@media (hover: hover) { dfn:hover { text-decoration-color: var(--pen); } }
+@media (hover: hover) { [data-pointing] dfn:hover { text-decoration-color: var(--pen); } }
 /* Four readers, four colours, the same as their lanterns in the palace. The name goes with the colour everywhere, and so does the shape of the lantern. */
 :root { --who-0: #b8370f; --who-1: #7a3f28; --who-2: #a85a1f; --who-3: #8d4452; --flag: #fff6ea; --hl-0: #ffbf9f; --hl-1: #dcc5b0; --hl-2: #fde0a8; --hl-3: #eec0c6; --pool-0: #ffa37a; --pool-1: #ccb096; --pool-2: #f8cd80; --pool-3: #e2a3ac; }
 :root[data-lamp="on"] { --who-0: #ff8d5f; --who-1: #e3bd9f; --who-2: #ffc07a; --who-3: #f0a4ae; --flag: #22150e; --hl-0: #8f3d1c; --hl-1: #6b5341; --hl-2: #7d5a20; --hl-3: #7c3a47; --pool-0: #a34a26; --pool-1: #7b614d; --pool-2: #906a2b; --pool-3: #8f4854; }
@@ -404,7 +404,9 @@ mark[data-wet] { background: none; }
 .end-ways small { display: block; font: 400 15px/1.4 var(--ui); color: var(--ink-soft); text-wrap: pretty; }
 /* Focus by light: the lit words keep their ink, and the page recedes with distance. */
 [data-focus-root] [data-block] { transition: opacity 500ms var(--soft); }
-[data-focus-root] [data-part] { transition: color 500ms var(--soft), background 250ms var(--soft); }
+[data-focus-root] [data-part] { transition: color 500ms var(--soft); }
+/* A colour that comes up is only for a hand that points. It goes at once, so nothing is printed again while the page moves. */
+[data-focus-root][data-pointing] [data-part] { transition: color 500ms var(--soft), background 250ms var(--soft); }
 [data-focus] [data-far="1"] { opacity: 0.72; }
 [data-focus] [data-far="2"] { opacity: 0.6; }
 [data-focus] [data-far="3"] { opacity: 0.52; }
@@ -522,7 +524,7 @@ mark[data-wet] { background: none; }
 .page-from { margin-bottom: 4px; font-size: 15px; color: var(--ink-soft); }
 .page-number { position: absolute; top: 0.240em; left: calc(var(--side) / -2 - 15px); width: 30px; margin: 0; font: italic 400 15px/1.660 var(--book); text-align: center; color: var(--ink-soft); }
 .sentence { cursor: pointer; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background 250ms var(--soft); }
-@media (hover: hover) { .sentence:hover { background: color-mix(in srgb, var(--glow-mid) 24%, transparent); } }
+@media (hover: hover) { [data-pointing] .sentence:hover { background: color-mix(in srgb, var(--glow-mid) 24%, transparent); } }
 .sentence[data-chosen="true"] { background: color-mix(in srgb, var(--light) 22%, var(--sheet)); }
 .fold summary { display: inline-block; padding: 11px 0; color: var(--ink-soft); font-size: 15px; }
 .fold summary:hover { text-decoration: underline; text-underline-offset: 4px; }
