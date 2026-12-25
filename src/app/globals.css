@@ -196,13 +196,26 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 /* There is one light. While the pen or Talk has it, the dot of the i is only ink. */
 [data-light-out] .reader .wordmark-i i, .reader:has(.talk) .wordmark-i i { background: currentColor; box-shadow: none; }
 /* The title sits on the centre line of the page, whatever stands on either side of it. */
-.bar-title { position: absolute; left: 50%; max-width: calc(100% - 2 * var(--edge) - 420px); translate: -50% 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 17px/1.4 var(--book); color: var(--ink-soft); }
-.bar-tools { display: flex; align-items: center; gap: 14px; margin-left: auto; }
-.text-size { display: flex; align-items: baseline; justify-content: center; gap: 1px; font: 400 21px/44px var(--book); }
-.text-size span:first-child { font-size: 14px; }
+.bar-title { position: absolute; left: 50%; top: calc(50% + 2px); max-width: calc(100% - 2 * var(--edge) - 620px); translate: -50% -50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 17px/1.4 var(--book); color: var(--ink-soft); }
+.bar-ways { display: flex; align-items: center; gap: 22px; margin-left: 12px; }
+.bar .link { white-space: nowrap; }
+.bar-tools { display: flex; align-items: center; gap: 22px; margin-left: auto; }
 
 .reader .bar { gap: 14px; }
-.bar-title { min-height: 44px; }
+/* A slip of paper that comes down from a word in the bar. */
+.bar-slip { position: relative; }
+.slip-down { position: absolute; top: calc(100% + 6px); right: -18px; z-index: 5; width: 300px; padding: 10px 18px 12px; border-radius: 6px; background: var(--sheet); box-shadow: 0 0 0 1px rgb(var(--shade) / 0.08), var(--lift); animation: slip-down 260ms var(--soft); transform-origin: 88% 0; }
+@keyframes slip-down { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; font: 400 16px/1.2 var(--ui); }
+.settings-row + .settings-row { border-top: 1px solid var(--hair); }
+.settings-row > div { display: flex; padding: 3px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.settings-row button { min-width: 46px; height: 38px; padding: 0 12px; border-radius: 7px; font: 500 15px/1 var(--ui); color: var(--ink-soft); transition: background 200ms var(--soft), color 200ms; }
+.settings-row button[aria-pressed="true"] { color: var(--ink); background: var(--sheet); box-shadow: var(--flush); }
+.settings-row .text-size { font: 400 16px/1 var(--book); }
+.settings-row .text-size[data-size="1"] { font-size: 20px; }
+.settings-row .text-size[data-size="2"] { font-size: 25px; }
+.settings-palace { display: none; }
+@media (max-width: 640px) { .bar-palace { display: none; } .settings-palace { display: flex; width: 100%; border-top: 1px solid var(--hair); min-height: 56px; } }
 /* The bar steps back while someone reads or talks. A key, a tap or any movement brings it back. */
 .reader > .bar { transition: opacity 500ms var(--soft); }
 .reader[data-quiet="true"] > .bar:not(:focus-within, :hover) { opacity: 0; }
@@ -350,13 +363,22 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .page-table tbody tr + tr > * { border-top: 1px solid var(--hair); }
 .page-table thead th { font: 500 15px/1.35 var(--ui); color: var(--ink-soft); border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .page-table tbody th { font-weight: 600; }
-/* The end of a part. The page is cut, and the evening of the place stands in the opening. */
+/* The end of a part, on the same paper. One thing to do, and under a hairline the others, each with what it does. */
 .page-end { position: relative; }
-.page-gap { position: relative; height: clamp(210px, 33vh, 330px); }
-.page-gap span { position: absolute; inset: 0 0 auto; z-index: 1; }
-.page-last { padding-top: 40px; padding-bottom: 52px; }
-.page-last > svg:last-child { display: none; }
-.page-palace { flex: 1 1 190px; min-height: 44px; }
+.page-end .page-last { padding: 0 var(--side) 64px; }
+.page-paper:has(+ .page-end) { padding-bottom: 40px; }
+.end-of { display: flex; align-items: center; gap: 18px; margin-bottom: 44px; font-size: 15px; color: var(--ink-soft); }
+.end-of::before, .end-of::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+.end-next { display: flex; align-items: flex-start; justify-content: space-between; gap: 36px; }
+.end-next > div:first-child { flex: 1; min-width: 0; }
+.end-next .press, .end-keep .press { min-height: 52px; margin-top: 26px; padding-inline: 26px; font-size: 17px; }
+.end-keep .press { margin-top: 0; }
+.end-keep .quiet { margin-top: 12px; }
+.end-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 36px; margin-top: 44px; border-top: 1px solid var(--hair); }
+.end-ways li > * { display: block; width: 100%; padding: 14px 0 10px; text-align: left; }
+.end-ways .link { min-height: 28px; }
+.end-ways li > :hover .link { background-size: 100% 1px; }
+.end-ways small { display: block; font: 400 15px/1.4 var(--ui); color: var(--ink-soft); text-wrap: pretty; }
 /* Focus by light: the lit words keep their ink, and the page recedes with distance. */
 [data-focus-root] [data-block] { transition: opacity 500ms var(--soft); }
 [data-focus-root] [data-part] { transition: color 500ms var(--soft), background 250ms var(--soft); }
@@ -473,10 +495,8 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .still figure[data-side="book"] blockquote { font-size: 24px; line-height: 1.38; letter-spacing: -0.012em; }
 .still figure[data-side="after"] blockquote { font-size: 32px; font-weight: 300; line-height: 1.24; letter-spacing: -0.022em; }
 .still .link { margin-top: 10px; }
-.page-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .page-next { font: 400 22px/1.35 var(--book); letter-spacing: -0.01em; }
-.page-from { margin-top: 4px; font-size: 15px; color: color-mix(in srgb, var(--ink) 80%, transparent); }
-.page-last .page-ways { margin-top: 28px; }
+.page-from { margin-bottom: 4px; font-size: 15px; color: var(--ink-soft); }
 .page-number { position: absolute; top: 0.240em; left: calc(var(--side) / -2 - 15px); width: 30px; margin: 0; font: italic 400 15px/1.660 var(--book); text-align: center; color: var(--ink-soft); }
 .sentence { cursor: pointer; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background 250ms var(--soft); }
 @media (hover: hover) { .sentence:hover { background: color-mix(in srgb, var(--glow-mid) 24%, transparent); } }
@@ -841,6 +861,8 @@ li[data-up="false"] .change-level { color: var(--pen); }
   :root { --edge: 20px; --bar: 60px; }
   .bar { gap: 10px; }
   .bar-title { display: none; }
+  .bar-ways { margin-left: 4px; }
+  .bar-tools .link, .bar-ways .link { font-size: 15px; }
   .bar-tools { margin-left: auto; gap: 10px; }
   /* A phone has room for one page, so the cover turns away past the left edge of the screen. */
   [data-phase] .desk { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -870,7 +892,10 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .note { margin-inline: -12px; padding: 20px 12px; }
   .note > .detail-close { right: -5px; }
   .page-end .press { justify-content: center; min-height: 52px; }
-  .page-ways .press { width: 100%; }
+  .end-next, .end-next > div:first-child { display: block; width: 100%; }
+  .page-end .press { width: 100%; }
+  .end-ways { grid-template-columns: minmax(0, 1fr); margin-top: 34px; }
+  .end-ways li + li { border-top: 1px solid var(--hair); }
   .opening-end { grid-template-columns: auto auto; justify-content: space-between; }
   .opening-end > div { grid-column: 1 / -1; justify-content: space-between; }
   .know-field { flex-wrap: wrap; gap: 10px 16px; }
@@ -968,7 +993,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
 .facing-ways { display: flex; align-items: center; gap: 8px; margin-top: 22px; transition: opacity 500ms var(--soft); }
 /* While someone reads, the picture and the words are all there is. */
 .reader[data-quiet="true"] .facing-ways:not(:hover, :focus-within) { opacity: 0; }
-.facing-more { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: var(--ink-soft); transition: color 200ms, background 200ms; }
+.facing-more { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 8px 1px 10px; border-radius: 10px; font: 500 16px/1 var(--ui); color: var(--ink-soft); transition: color 200ms, background 200ms; }
 .facing-more:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .more-ways { z-index: 37; padding: 18px var(--side) 24px; background: var(--sheet); animation: slide-up 620ms var(--soft); }
 .more-do { display: grid; justify-items: start; }
@@ -1034,10 +1059,9 @@ li[data-up="false"] .change-level { color: var(--pen); }
 @media (max-width: 1040px) {
   /* One page. The place stands in the opening above it, on both sides where there is room, and under its last line. */
   [data-phase="reading"] .desk { max-width: none; padding: 0; }
-  .open-book { position: relative; width: min(100%, calc(var(--read) * 29.6 + 2 * var(--side))); margin: calc(-1 * var(--bar)) auto 0; padding-bottom: 25svh; }
+  .open-book { position: relative; width: min(100%, calc(var(--read) * 29.6 + 2 * var(--side))); margin: calc(-1 * var(--bar)) auto 0; }
   .facing-hole { height: 44svh; }
   .page-paper { padding-top: 26px; }
-  .page-last > svg:last-child { display: block; }
   .chapter-text { margin-top: 0; }
   .more-ways { position: fixed; left: 0; right: 0; bottom: 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 }
@@ -1045,8 +1069,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .open-book { --side: var(--edge); }
   .facing-rest { padding-bottom: 14px; }
   .page-paper { padding: 18px var(--side) 40px; }
-  .page-last { padding: 32px var(--side) 44px; }
-  .page-gap { height: 36svh; }
+  .page-end .page-last { padding-bottom: 44px; }
   .chapter-text { margin-top: 6px; }
 }
 
@@ -1074,7 +1097,6 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .more-ways { position: absolute; inset: auto 0 0; padding: 18px 34px 26px; }
   .page { transform-origin: 0 0; }
   .page-paper { border-radius: 0 5px 0 0; }
-  .page-gap { box-shadow: inset 9px 0 12px -8px rgb(var(--shade) / 0.5), inset -6px 0 9px -7px rgb(var(--shade) / 0.4); }
   .page::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, rgb(var(--shade) / 0.22), rgb(var(--shade) / 0.08) 1.600%, rgb(var(--shade) / 0.02) 5%, transparent 9%); }
   /* The page is held closer than the book it lies in, so the edges of the other leaves would cut through its words. */
   .reader[data-dive] .open-book::after { opacity: 0; }

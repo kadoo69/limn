@@ -35,7 +35,6 @@ import { troubleWords, type Words } from "./words";
 
 const SLOW_MS = 6_000;
 const GAIN_MS = 1_800;
-const TEXT_SIZES = 3;
 const FOLLOW_BAR = 0.5;
 /** A point comes up when Prism is this sure of it twice in a row. */
 const HEARD_BAR = 0.7;
@@ -272,9 +271,8 @@ export class Reader {
     requestAnimationFrame(() => requestAnimationFrame(() => !signal.aborted && then()));
   }
 
-  /** Three sizes of print, one after the other. */
-  nextTextSize = () => {
-    const size = (this.state.textSize + 1) % TEXT_SIZES;
+  /** size: 0, 1 or 2. */
+  setTextSize = (size: number) => {
     keepTextSize(size);
     this.dispatch({ type: "text-size", size });
   };

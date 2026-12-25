@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { guessIn, writerOf } from "@/lib/client/guesses";
 import { markBlocks } from "@/lib/client/known";
@@ -8,18 +7,15 @@ import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
-import { pullOf } from "@/lib/client/readOn";
 import { holds } from "@/lib/client/stickies";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
-import { CutEdge } from "./CutEdge";
 import { GuessNote } from "./notes/GuessNote";
 import { MyNote } from "./notes/MyNote";
 import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
-import { StillThink } from "./StillThink";
-import { KeepOne } from "./palace/KeepOne";
+import { PartEnd } from "./PartEnd";
 import { usePassing } from "./usePassing";
 
 const MAX_QUOTE = 600;
@@ -165,12 +161,9 @@ export function ChapterText({ book, reader, state }: Props) {
   };
 
   const first = blocks[0];
-  const next = reader.partAfter();
-  const pull = next && pullOf(book, reader.parts, next);
   // A large first letter, only where the part opens on a full paragraph of Latin print.
   const opening = first?.kind === "text" ? first.rows[0][0].sentences.join("") : "";
   const initial = /^[A-Z][a-z ]/.test(opening) && opening.length > 220 && !marks?.has(first.key);
-  const stayed = <button type="button" className="link" title={t.sayWhatStayedNote} onClick={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())}>{t.sayWhatStayed}</button>;
   return (
     <article className="page" data-page data-initial={initial}>
       <div className="page-paper">
@@ -194,36 +187,7 @@ export function ChapterText({ book, reader, state }: Props) {
         ))}
       </div>
       </div>
-      {/* The page is cut here. The evening of the place stands in the opening, and the next part lies under it. */}
-      <footer className="page-end">
-        <div className="page-gap" aria-hidden="true"><span><CutEdge down /></span></div>
-        <div className="page-last">
-        <CutEdge />
-        {next ? (
-          <>
-            {pull && <blockquote className="page-pull" lang={book.language}><p>“{typeset(pull.verbatimPassage)}”</p></blockquote>}
-            <p className="page-next" lang={book.language}>{next.topic.title}</p>
-            {pull && <p className="page-from">{t.pullFrom(t.page(pull.pageNumber ?? next.blocks[0]?.page ?? 1))}</p>}
-            <div className="page-ways">
-              <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
-              {stayed}
-              <span className="page-palace">{part && <KeepOne bookId={book.id} nodeIds={part.topic.nodeIds} lang={t.lang === "hi" ? "hi" : "en"} />}</span>
-            </div>
-          </>
-        ) : (
-          <>
-            <StillThink book={book} reader={reader} state={state} />
-            <div className="page-ways">
-              <button type="button" className="press" onClick={reader.contents}>{t.contents}</button>
-              {stayed}
-              <Link className="link" href="/#stories">{t.intoStory}</Link>
-              <span className="page-palace">{part && <KeepOne bookId={book.id} nodeIds={part.topic.nodeIds} lang={t.lang === "hi" ? "hi" : "en"} />}</span>
-            </div>
-          </>
-        )}
-        <CutEdge down />
-        </div>
-      </footer>
+      <PartEnd book={book} reader={reader} state={state} part={part} />
     </article>
   );
 }
