@@ -12,7 +12,7 @@ import { dueToday, forgetTomorrow } from "./again";
 import { breathsOf, type Breath } from "./aloud";
 import { api, ApiError, refOf } from "./api";
 import { keepBelief, readBelief } from "./belief";
-import { closeOver, openFrom, turnOver } from "./bookFlight";
+import { closeOver, isShut, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
 import { recede } from "./focus";
 import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, replyLang, wasAsked, weakest } from "./levels";
@@ -200,7 +200,7 @@ export class Reader {
   read = (topicId: string | null) => {
     this.voice.unlock();
     this.leave();
-    void (document.querySelector("[data-book]") ? openFrom(this.cloth) : turnOver());
+    void (isShut() ? openFrom(this.cloth) : turnOver());
     this.dispatch({ type: "open-book", part: topicId, bySitting: topicId !== null });
     if (topicId) keepPlace(this.book.id, topicId);
     window.scrollTo({ top: 0, behavior: "instant" });

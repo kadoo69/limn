@@ -34,7 +34,7 @@ export function Contents({ book, reader, state }: Props) {
   return (
     <div className={`${s.door} ${hand}`}>
       <div className={s.hole} aria-hidden="true" />
-      <div className={s.paper}>
+      <div className={s.paper} data-doorstep>
         <CutEdge />
         <header className={s.opening}>
           <div>

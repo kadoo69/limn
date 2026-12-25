@@ -219,13 +219,18 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 /* A shelf book in your hand. Its width is the cover's, seen a little from the side. */
 .held-book { --book-height: 348px; display: block; width: calc(var(--book-height) * 0.72); }
 .held-book[data-opens="true"] { cursor: pointer; }
-/* Between two screens this stands in for the book. */
-.flight { position: fixed; z-index: 45; overflow: visible; pointer-events: none; perspective: 2400px; transform-origin: 50% 50%; border-radius: 3px 7px 7px 3px; background: var(--sheet); box-shadow: 0 30px 60px -30px rgb(var(--shade) / 0.5); }
-.flight i { position: absolute; inset: 0; border-radius: inherit; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform-origin: 0 50%; background: linear-gradient(90deg, rgb(var(--shade) / 0.26), rgb(var(--shade) / 0.04) 14px, rgb(var(--shade) / 0.24) 23.8px, transparent 36.4px), var(--cloth, #f0e6d8); }
-.flight:not(.turning) > div { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+/* Between two screens this stands in for the book: a copy of it, and the sheet inside it. Everything turns about the foot of the spine. */
+.flight { position: fixed; z-index: 45; overflow: visible; pointer-events: none; perspective: 2400px; }
+.flight.booked { width: 0; height: 0; perspective: none; }
+.flight-sheet, .flight-cover { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; }
+.flight-sheet { overflow: hidden; border-radius: 3px 7px 7px 3px; background: var(--sheet); }
+.flight-cover, .flight-cover .flight-volume, .flight-volume > span, .flight-volume [data-turn] { transform-style: preserve-3d; }
+.flight .flight-volume, .flight-volume > span { position: absolute; left: 0; bottom: 0; margin: 0; perspective: none; visibility: visible; }
+.flight .flight-volume [data-turn] { left: 0; transform: none; transition: none; animation: none; }
+.flight .flight-board { position: absolute; inset: 0; width: auto; height: auto; margin: 0; visibility: visible; transform-origin: 0 50%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.flight-cloth { border-radius: 2px 4px 4px 2px; background: linear-gradient(90deg, rgb(var(--shade) / 0.26), rgb(var(--shade) / 0.04) 4%, rgb(var(--shade) / 0.24) 7%, transparent 11%), var(--cloth, #f0e6d8); }
 /* A page turning over the next one, which is already lying under it. */
-.flight:is(.turning, .cover) { background: none; box-shadow: none; }
-.turning i { transform-style: preserve-3d; -webkit-backface-visibility: visible; backface-visibility: visible; background: none; will-change: transform; }
+.turning > i { position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; transform-style: preserve-3d; -webkit-backface-visibility: visible; backface-visibility: visible; background: none; will-change: transform; }
 .turning .leaf-side { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .turning .leaf-back { transform: rotateY(180deg); }
 .turning .page { margin: 0; }
@@ -237,7 +242,6 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 /* It fades out before the cut edges, which it could not follow. */
 .turning .leaf-shade { position: absolute; inset: 0; background: linear-gradient(transparent, rgb(var(--shade) / 0.24) 70px, rgb(var(--shade) / 0.24) calc(100% - 70px), transparent); }
 .turning .leaf-cast { position: absolute; background: linear-gradient(90deg, rgb(var(--shade) / 0.5), rgb(var(--shade) / 0.16) 46%, transparent); }
-.flight.cover i { box-shadow: 0 30px 60px -30px rgb(var(--shade) / 0.5); }
 .open-book .facing { transition: opacity 560ms var(--soft); }
 .open-book { transition: background-color 560ms var(--soft), box-shadow 560ms var(--soft); }
 .open-book::before, .open-book::after { transition: opacity 560ms var(--soft); }

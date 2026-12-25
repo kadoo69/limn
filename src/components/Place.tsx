@@ -7,18 +7,23 @@ import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import s from "./Place.module.css";
 
+const partAt = ({ parts }: Reader, id: string | null) => Math.max(0, parts.findIndex((p) => p.topic.id === id));
+
+/** The part whose place is seen: the open one, or on the doorstep the one the book will open at. */
+function placeAt(reader: Reader, { phase, part, stopped }: ReaderState): number | null {
+  if (phase === "reading") return partAt(reader, part);
+  return phase === "contents" ? partAt(reader, stopped?.part ?? reader.upcoming()?.topic.id ?? null) : null;
+}
+
 /** The place the book is about. It arrives as the book is opened, and stays behind and around it while it is read. */
 export function Place({ reader, state }: { reader: Reader; state: ReaderState }) {
   const root = useRef<HTMLDivElement>(null);
   const view = useRef<PlaceView | null>(null);
   const { parts } = reader;
-  const partAt = (id: string | null) => Math.max(0, parts.findIndex((p) => p.topic.id === id));
-  /** The part whose place is seen: the open one, or on the doorstep the one the book will open at. */
-  const placeAt = (now: ReaderState) => (now.phase === "reading" ? partAt(now.part) : now.phase === "contents" ? partAt(now.stopped?.part ?? reader.upcoming()?.topic.id ?? null) : null);
   const reading = state.phase === "reading";
-  const at = placeAt(state);
+  const at = placeAt(reader, state);
   // While the book is shut, the place of the part it will open at is made ready.
-  const soon = at === null ? partAt(reader.upcoming()?.topic.id ?? null) : null;
+  const soon = at === null ? partAt(reader, reader.upcoming()?.topic.id ?? null) : null;
 
   useEffect(() => {
     if (!root.current) return;
@@ -28,7 +33,7 @@ export function Place({ reader, state }: { reader: Reader; state: ReaderState })
     let open = reader.getState();
     const unread = reader.subscribe(() => {
       const now = reader.getState();
-      if (now.part !== open.part || now.phase !== open.phase) (placeAt(now) === placeAt(open) ? place.ease : place.hold)();
+      if (now.part !== open.part || now.phase !== open.phase) (placeAt(reader, now) === placeAt(reader, open) ? place.ease : place.hold)();
       open = now;
     });
     const near = ({ target }: Event) => target instanceof Element && target.closest("[data-lit-lamp]") && void place.lampSoon();
