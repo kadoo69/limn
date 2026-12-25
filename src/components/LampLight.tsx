@@ -1,12 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { lampStore, turnLamp } from "@/lib/client/lamp";
+import { switchStore, turnLamp } from "@/lib/client/lamp";
 import s from "./Lamp.module.css";
 
 /** The lamp beside the book, partly out of the picture. All the light on the page comes from it. Pressing it lights it or puts it out. */
 export function Lamp({ on: onLabel, off: offLabel }: { on: string; off: string }) {
-  const on = useSyncExternalStore(lampStore.subscribe, lampStore.get, lampStore.getOnServer);
+  const on = useSyncExternalStore(switchStore.subscribe, switchStore.get, switchStore.getOnServer);
   const label = on ? offLabel : onLabel;
   return (
     <button type="button" className={s.lamp} data-lit-lamp={on} aria-label={label} title={label} onClick={(e) => turnLamp(e.currentTarget.querySelector("[data-bulb]") ?? e.currentTarget)}>

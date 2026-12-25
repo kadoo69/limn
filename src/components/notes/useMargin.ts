@@ -85,8 +85,9 @@ export function useMargin(root: RefObject<HTMLElement | null>, key: string) {
     sizes.observe(el);
     for (const note of el.querySelectorAll("[data-slip]")) sizes.observe(note);
     window.addEventListener("resize", again);
-    // The book has just been laid open, so everything is where it stays.
-    const opened = new MutationObserver(again);
+    // Once the book has been laid open, everything is where it stays. While it is still on its way, measuring would only hold it up.
+    const flying = document.documentElement.dataset;
+    const opened = new MutationObserver(() => flying.bookOut === undefined && flying.bookOpening === undefined && again());
     opened.observe(document.documentElement, { attributeFilter: ["data-book-out", "data-book-opening", "data-lamp"] });
     return () => {
       opened.disconnect();

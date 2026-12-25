@@ -128,7 +128,6 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
         {phase === "contents" && <Contents book={book} reader={reader} state={state} />}
         {phase === "reading" && (
           <>
-            <i className="bar-from" aria-hidden="true" />
             <div className="open-book">
               <Facing book={book} reader={reader} state={state} />
               <ChapterText book={book} reader={reader} state={state} company={company} shared={shared} hard={hard} onInvite={invite} />

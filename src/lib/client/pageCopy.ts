@@ -17,7 +17,7 @@ export function copyWords(root: HTMLElement): HTMLCanvasElement | null {
     const parent = node.parentElement;
     const around = parent?.getBoundingClientRect();
     // A note stuck to the page is paper of its own, so its words do not go with the book's.
-    if (!parent || parent.closest("[data-slip]") || !around || around.bottom < 0 || around.top > window.innerHeight) continue;
+    if (!parent || parent.closest("[data-slip], [data-aside]") || !around || around.bottom < 0 || around.top > window.innerHeight) continue;
     const style = getComputedStyle(parent);
     const print = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     context.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;

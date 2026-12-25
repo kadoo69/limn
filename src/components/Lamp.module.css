@@ -13,13 +13,13 @@
 .lamp:hover .shade { fill: #ae5033; }
 .lamp:hover .lit { fill: #c46443; }
 .lamp:focus-visible { outline-offset: -8px; }
-:global(:root[data-lamp="on"]) .arm path { stroke: #4b2b1f; }
-:global(:root[data-lamp="on"]) .cap { fill: #4b2b1f; }
-:global(:root[data-lamp="on"]) .arm circle { fill: #3a2018; }
-:global(:root[data-lamp="on"]) .shade { fill: #a84c2b; }
-:global(:root[data-lamp="on"]) .lit { fill: #c9663d; }
-:global(:root[data-lamp="on"]) .inner { fill: #ffd9a0; }
-:global(:root[data-lamp="on"]) .bulb { fill: #fff1d6; }
+.lamp[data-lit-lamp="true"] .arm path { stroke: #4b2b1f; }
+.lamp[data-lit-lamp="true"] .cap { fill: #4b2b1f; }
+.lamp[data-lit-lamp="true"] .arm circle { fill: #3a2018; }
+.lamp[data-lit-lamp="true"] .shade { fill: #a84c2b; }
+.lamp[data-lit-lamp="true"] .lit { fill: #c9663d; }
+.lamp[data-lit-lamp="true"] .inner { fill: #ffd9a0; }
+.lamp[data-lit-lamp="true"] .bulb { fill: #fff1d6; }
 @media (min-width: 1240px) {
   .lamp { display: block; }
   :global([data-text-size="2"]) .lamp { display: none; }
