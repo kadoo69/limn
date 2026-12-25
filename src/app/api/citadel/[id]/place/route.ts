@@ -6,7 +6,7 @@ import { parseOrThrow } from "@/lib/server/validate";
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    assertRateLimit(req, "togetherPlace");
+    await assertRateLimit(req, "togetherPlace");
     const hash = hashOf(req);
     const body = parseOrThrow(PlaceSchema, await readJsonBody(req, MAX_PLACE_BODY_BYTES));
     return jsonOk(await putPlace((await params).id, hash, body));

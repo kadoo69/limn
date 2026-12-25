@@ -22,8 +22,20 @@ const tamil = Anek_Tamil({ variable: "--font-tamil", subsets: ["tamil"], preload
 const telugu = Anek_Telugu({ variable: "--font-telugu", subsets: ["telugu"], preload: false });
 const fonts = [newsreader, instrument, anek, martel, bangla, gujarati, gurmukhi, kannada, malayalam, odia, tamil, telugu];
 
+function resolveMetadataBase(): URL | undefined {
+  const raw = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (!raw) return undefined;
+  try {
+    return new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return undefined;
+  }
+}
+
 const about = "Say something you believe, and a real line from a book answers you. Step into a story, or let a chapter mark itself for what you already know.";
+const metadataBase = resolveMetadataBase();
 export const metadata: Metadata = {
+  ...(metadataBase ? { metadataBase } : {}),
   title: { default: `${BRAND.name}: the first book that reads you`, template: `%s | ${BRAND.name}` },
   description: about,
   openGraph: { siteName: BRAND.name, type: "website", description: about },

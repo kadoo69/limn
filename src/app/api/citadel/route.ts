@@ -7,7 +7,7 @@ import { parseOrThrow } from "@/lib/server/validate";
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "citadelMake");
+    await assertRateLimit(req, "citadelMake");
     const raw = await readJsonBody(req, MAX_MAKE_BODY_BYTES);
     if (typeof raw === "object" && raw !== null && "book" in raw) {
       const bytes = Buffer.byteLength(JSON.stringify((raw as { book: unknown }).book ?? null), "utf8");

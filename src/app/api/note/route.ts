@@ -6,9 +6,11 @@ import type { NoteResponse } from "@/lib/types";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "note");
+    await assertRateLimit(req, "note");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(NoteRequestSchema, raw);
 

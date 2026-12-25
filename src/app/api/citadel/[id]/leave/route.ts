@@ -4,7 +4,7 @@ import { assertRateLimit } from "@/lib/server/rateLimit";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    assertRateLimit(req, "citadelWrite");
+    await assertRateLimit(req, "citadelWrite");
     return jsonOk(await leaveCitadel((await params).id, hashOf(req)));
   } catch (err) {
     return handleRouteError(err);

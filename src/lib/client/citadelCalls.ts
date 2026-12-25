@@ -6,7 +6,7 @@ import type { BookGraph } from "@/lib/types";
 
 /** The server's answer when it is not a yes. status 0 means that no answer came. */
 export class Refused extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly code = "") {
     super(message);
   }
 }
@@ -27,8 +27,8 @@ async function ask<T>(path: string, method: "GET" | "POST" | "PUT", secret?: str
   } catch {
     throw new Refused(0, "");
   }
-  const { error } = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
-  throw new Refused(response.status, error?.message ?? "");
+  const { error } = (await response.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+  throw new Refused(response.status, error?.message ?? "", error?.code ?? "");
 }
 
 export const calls = {
@@ -45,6 +45,9 @@ export const calls = {
 
 /** Plain words for the reader. Nothing made in the browser is ever lost by a failure here. */
 export function explain(error: unknown): string {
+  if (error instanceof Refused && error.code === "SHARING_UNAVAILABLE" && error.message) {
+    return error.message;
+  }
   const status = error instanceof Refused ? error.status : 0;
   if (status === 0 || status >= 500) return "The connection dropped. Everything you made is still in this browser, so you can try again.";
   if (status === 429) return "That was a lot in a short time. Wait a minute, then try again.";

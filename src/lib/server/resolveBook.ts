@@ -200,11 +200,28 @@ export function resolveBook(ref: BookRef): BookGraph {
 
 let sceneLines: Set<string> | null = null;
 
+function loadSceneLines(): Set<string> {
+  const lines = new Set<string>();
+  let names: string[];
+  try {
+    names = fs.readdirSync(SCENES_DIR);
+  } catch {
+    return lines;
+  }
+  for (const name of names) {
+    if (!name.endsWith(".json")) continue;
+    try {
+      const scene = JSON.parse(fs.readFileSync(path.join(SCENES_DIR, name), "utf8")) as Scene;
+      for (const line of scene.lines) lines.add(line.text.trim());
+    } catch {
+      continue;
+    }
+  }
+  return lines;
+}
+
 /** Words that ship with the app and are the same for every reader: the sample books and the lines of the scenes. */
 export function isAuthoredText(text: string): boolean {
-  sceneLines ??= new Set(
-    fs.readdirSync(SCENES_DIR).filter((name) => name.endsWith(".json"))
-      .flatMap((name) => (JSON.parse(fs.readFileSync(path.join(SCENES_DIR, name), "utf8")) as Scene).lines.map((line) => line.text.trim())),
-  );
+  sceneLines ??= loadSceneLines();
   return sceneLines.has(text.trim()) || getDefaultLoader().isAuthored(text);
 }

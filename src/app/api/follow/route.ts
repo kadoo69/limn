@@ -9,7 +9,7 @@ const MAX_BODY_BYTES = 512 * 1024;
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "follow");
+    await assertRateLimit(req, "follow");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(FollowRequestSchema, raw);
     const book = resolveBook(body.ref);

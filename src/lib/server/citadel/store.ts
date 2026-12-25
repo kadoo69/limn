@@ -3,7 +3,12 @@ import "server-only";
 import type { Lamps, Rooms } from "@/lib/citadel/types";
 import type { Marks } from "@/lib/together/types";
 import type { BookGraph } from "@/lib/types";
+import { HttpError } from "../http";
+import { redisConfig } from "../redis";
 import { fileStore } from "./files";
+import { redisStore } from "./redis";
+
+export const SHARING_UNAVAILABLE_MESSAGE = "Reading together is not set up here.";
 
 export interface StoredPerson {
   /** SHA-256 of their secret. The secret itself is never kept. */
@@ -41,4 +46,16 @@ export interface CitadelStore {
   change<T>(id: string, work: (citadel: StoredCitadel) => { keep: StoredCitadel | null; give: T }): Promise<{ give: T } | null>;
 }
 
-export const citadelStore = (): CitadelStore => fileStore();
+/** Refuses local file sharing on Vercel, where instances do not share a writable disk. */
+export function assertSharingAvailable(): void {
+  if (process.env.VERCEL && !redisConfig()) {
+    throw new HttpError(503, "SHARING_UNAVAILABLE", SHARING_UNAVAILABLE_MESSAGE);
+  }
+}
+
+export const citadelStore = (): CitadelStore => {
+  const config = redisConfig();
+  if (config) return redisStore(config);
+  assertSharingAvailable();
+  return fileStore();
+};

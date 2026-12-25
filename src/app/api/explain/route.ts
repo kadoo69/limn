@@ -20,6 +20,8 @@ import { splitSentences } from "@/lib/verify/quotes";
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
+export const maxDuration = 60;
+
 /** Shorter pieces of a line can stand in several ideas at once. */
 const WHOLE_LINE_CHARS = 25;
 
@@ -97,7 +99,7 @@ function buildDirectFallbackScript(
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "explain");
+    await assertRateLimit(req, "explain");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(ExplainRequestSchema, raw);
     const book = resolveBook(body.ref);

@@ -4,7 +4,9 @@ import type { StoredCitadel, StoredPerson } from "@/lib/server/citadel/store";
 import { handleRouteError, HttpError } from "@/lib/server/http";
 import { assertRateLimit } from "@/lib/server/rateLimit";
 import { pageViewFor, personKey, togetherHub } from "@/lib/server/together/hub";
-import type { LiveEvent } from "@/lib/together/types";
+import type { LiveEvent, PageView } from "@/lib/together/types";
+
+export const maxDuration = 300;
 
 const KEEP_ALIVE_MS = 15_000;
 const MAX_STREAM_MS = 240_000;
@@ -12,15 +14,19 @@ const encoder = new TextEncoder();
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    assertRateLimit(req, "togetherLive");
+    await assertRateLimit(req, "togetherLive");
     const hash = hashOf(req);
     const { id } = await params;
     if (!CITADEL_ID.test(id)) {
       throw new HttpError(404, "CITADEL_NOT_FOUND", "There is no palace at this link.");
     }
+    const hub = togetherHub();
+    if (req.signal.aborted) {
+      return new Response(null, { status: 204 });
+    }
     const myKey = personKey(id, hash);
 
-    // Connect before reading disk so concurrent leave or mark updates are never missed.
+    // Listen before reading storage so concurrent leave or mark updates are never missed.
     const gate: {
       held: LiveEvent[] | null;
       kicked: boolean;
@@ -33,7 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       close: null,
     };
 
-    const connection = togetherHub().prepare(id, myKey, {
+    const connection = await hub.prepare(id, myKey, {
       send(event) {
         if (gate.kicked) return;
         if (gate.deliver) gate.deliver(event);
@@ -48,26 +54,51 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
     let citadel: StoredCitadel;
     let me: StoredPerson;
+    let initialView: PageView;
+    let placeCursor = 0;
     try {
       ({ citadel, me } = await readMember(id, hash));
+      if (gate.kicked) {
+        throw new HttpError(403, "NOT_INSIDE", "You are not in this palace.");
+      }
+      if (req.signal.aborted) {
+        await connection.disconnect();
+        return new Response(null, { status: 204 });
+      }
+      // Place events after this cursor arrived while presence was read and must be replayed.
+      placeCursor = gate.held?.length ?? 0;
+      initialView = await pageViewFor(citadel, me);
+      if (gate.kicked) {
+        throw new HttpError(403, "NOT_INSIDE", "You are not in this palace.");
+      }
+      if (req.signal.aborted) {
+        await connection.disconnect();
+        return new Response(null, { status: 204 });
+      }
+      if (!(await connection.activate()) || gate.kicked) {
+        throw new HttpError(403, "NOT_INSIDE", "You are not in this palace.");
+      }
+      if (req.signal.aborted) {
+        await connection.disconnect();
+        return new Response(null, { status: 204 });
+      }
     } catch (err) {
-      connection.disconnect();
+      await connection.disconnect();
       throw err;
     }
 
-    if (gate.kicked) {
-      connection.disconnect();
-      throw new HttpError(403, "NOT_INSIDE", "You are not in this palace.");
-    }
-
     let cleanup = () => {
-      connection.disconnect();
+      void connection.disconnect();
     };
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        if (req.signal.aborted || gate.kicked || !connection.activate()) {
-          connection.disconnect();
-          controller.close();
+        if (req.signal.aborted || gate.kicked) {
+          void connection.disconnect();
+          try {
+            controller.close();
+          } catch {
+            // Stream was already closed.
+          }
           return;
         }
         let closed = false;
@@ -83,7 +114,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           clearInterval(pingTimer);
           clearTimeout(lifeTimer);
           req.signal.removeEventListener("abort", cleanup);
-          connection.disconnect();
+          void connection.disconnect();
           try {
             controller.close();
           } catch {
@@ -102,17 +133,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         };
         const writeEvent = (event: LiveEvent) => write(`data: ${JSON.stringify(event)}\n\n`);
 
-        // Send the snapshot first, then replay only held events newer than its revision.
-        const initialView = pageViewFor(citadel, me);
+        // Send the snapshot first, then replay held events newer than its revision.
         const initialRev = initialView.rev;
         writeEvent({ type: "page", view: initialView });
         if (closed) return;
 
         let sawNewerPage = false;
+        let seenIndex = 0;
         while (gate.held && gate.held.length > 0) {
           const batch = gate.held;
           gate.held = [];
           for (const event of batch) {
+            const index = seenIndex++;
             if (closed) return;
             if (event.type === "page") {
               if (event.view.rev > initialRev) {
@@ -121,7 +153,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
               }
             } else if (event.type === "marks") {
               if (event.rev > initialRev) writeEvent(event);
-            } else if (sawNewerPage) {
+            } else if (sawNewerPage || index >= placeCursor) {
               writeEvent(event);
             }
           }
@@ -130,7 +162,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         gate.held = null;
         gate.deliver = writeEvent;
 
-        pingTimer = setInterval(() => write(": keep-alive\n\n"), KEEP_ALIVE_MS);
+        pingTimer = setInterval(() => {
+          write(": keep-alive\n\n");
+          void connection.refresh();
+        }, KEEP_ALIVE_MS);
         lifeTimer = setTimeout(cleanup, MAX_STREAM_MS);
         req.signal.addEventListener("abort", cleanup, { once: true });
       },

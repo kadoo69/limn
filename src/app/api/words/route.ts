@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "words");
+    await assertRateLimit(req, "words");
     const body = parseOrThrow(WordsRequestSchema, await readJsonBody(req, MAX_BODY_BYTES));
     return jsonOk((await findHardWords(body, req.signal)) satisfies WordsResponse);
   } catch (err) {

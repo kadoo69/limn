@@ -7,7 +7,7 @@ import { parseOrThrow } from "@/lib/server/validate";
 /** What the link leads to, for somebody who has not come in yet. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    assertRateLimit(req, "citadelRead");
+    await assertRateLimit(req, "citadelRead");
     return jsonOk(await invitationTo((await params).id));
   } catch (err) {
     return handleRouteError(err);
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    assertRateLimit(req, "citadelJoin");
+    await assertRateLimit(req, "citadelJoin");
     const hash = hashOf(req);
     const body = parseOrThrow(JoinCitadelSchema, await readJsonBody(req, MAX_BODY_BYTES));
     return jsonOk(await joinCitadel((await params).id, hash, body));

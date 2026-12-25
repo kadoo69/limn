@@ -11,6 +11,8 @@ import {
 } from "@/lib/server/validate";
 import type { IngestStartResponse } from "@/lib/types";
 
+export const maxDuration = 90;
+
 async function checkPdfPageCount(buffer: Buffer): Promise<void> {
   let pageCount: number;
   try {
@@ -27,7 +29,7 @@ async function checkPdfPageCount(buffer: Buffer): Promise<void> {
 
 export async function POST(req: Request) {
   try {
-    assertRateLimit(req, "ingestStart");
+    await assertRateLimit(req, "ingestStart");
     const formData = await readMultipartForm(req, MAX_MULTIPART_BYTES);
     const upload = await validateUploadFile(formData.get("file"), "document");
     if (upload.contentType === "application/pdf") {

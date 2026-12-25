@@ -38,7 +38,7 @@ export function FirstName({ action, busy: doing, words: t, onName, focus = true 
   };
   return (
     <form className={s.name} onSubmit={(e) => void go(e)}>
-      <input value={name} maxLength={MAX_NAME} autoComplete="given-name" autoCapitalize="words" spellCheck={false} aria-label={t.first} placeholder={t.first} autoFocus={focus} onChange={(e) => { setName(e.target.value); setProblem(null); }} />
+      <input value={name} maxLength={MAX_NAME} autoComplete="given-name" autoCapitalize="words" spellCheck={false} aria-label={t.first} placeholder={t.first} autoFocus={focus && typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches} onChange={(e) => { setName(e.target.value); setProblem(null); }} />
       <button type="submit" className="press" disabled={busy || !name.trim()}>{busy ? doing : action}</button>
       {problem && <p role="status">{problem}</p>}
     </form>
