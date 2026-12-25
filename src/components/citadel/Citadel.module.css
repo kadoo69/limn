@@ -39,7 +39,7 @@
 
 .names { position: absolute; left: 0; right: 0; }
 .names li { position: absolute; top: 0; translate: -50% 0; font: 400 clamp(13px, 2.100cqh, 18px)/1.28 var(--book); text-align: center; text-wrap: balance; color: var(--ink-soft); }
-.seen { position: absolute; left: 24px; right: 24px; bottom: 18px; height: 34px; overflow: hidden; font: 300 25px/34px var(--book); letter-spacing: -0.015em; text-align: center; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 260ms var(--soft); }
+.seen { position: absolute; left: 24px; right: 24px; bottom: 18px; box-sizing: border-box; height: 48px; padding-top: 14px; overflow: hidden; font: 300 25px/34px var(--book); letter-spacing: -0.015em; text-align: center; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 260ms var(--soft); }
 .seen[data-on="true"] { opacity: 1; }
 
 /* The way to the parts before and after these: on both sides of the title, and at the top of a phone. */

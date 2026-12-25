@@ -11,7 +11,7 @@
 .door:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .words { position: absolute; left: 24px; right: 24px; bottom: 22px; height: 32px; margin: 0; pointer-events: none; opacity: 0; transition: opacity 600ms var(--soft); text-align: center; font: 300 23px/32px var(--book); letter-spacing: -0.012em; }
 .words[data-on="true"] { opacity: 1; }
-.words span { position: absolute; inset: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity 80ms linear; }
+.words span { position: absolute; inset: -14px 0 0; padding-top: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity 80ms linear; }
 /* One line is gone before the next one comes, so they are never read through each other. */
 .words span[data-on="true"] { opacity: 1; transition: opacity 260ms var(--soft) 80ms; }
 .words .name { animation: arrive 260ms var(--soft) 80ms backwards; }

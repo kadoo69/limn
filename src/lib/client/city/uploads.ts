@@ -1,18 +1,19 @@
 import { crown, GREEN, markOf } from "./crowns";
-import { designOf, pick, type Style } from "./design";
+import { designOf, pick, type Design, type Style } from "./design";
 import type { District } from "./districts";
 import { band, bush, house, opening, WIN, type Part } from "./kit";
 import type { Quarter } from "./quarters";
-import type { Paper } from "./solids";
+import type { Model, Paper } from "./solids";
 
 /* The place of a book somebody added, worked out from its design and from how many parts and ideas it has. */
 
 const [SIDE, BASE, BROW, ROOF] = [1.9, 2.6, 1.3, 4.4];
 const MARK = 3.1;
+const TALLEST = 56;
 
 interface House { part: Part; index: number; x: number; z: number; cols: number; base: number; wide: number; main: boolean }
 interface Rank { houses: House[]; y: number; z: number; from: number; to: number }
-interface Lay { ranks: Rank[]; wide: number; /** The top of the highest wall. */ high: number; mark: { x: number; z: number; y: number; h: number } | null }
+interface Lay { ranks: Rank[]; wide: number; /** The top of the highest wall. */ high: number; /** How much smaller than drawn a very long book is shown, so that it does not dwarf the books beside it. */ size: number; mark: { x: number; z: number; y: number; h: number } | null }
 
 /** Houses stand in the order of the parts. When they are too many for one row, the next row stands behind the first and higher. */
 function layOf(bookId: string, parts: Part[]): Lay {
@@ -56,40 +57,50 @@ function layOf(bookId: string, parts: Part[]): Lay {
     y += top + ROOF;
     return rank;
   });
-  return { ranks, wide, high, mark };
+  return { ranks, wide, high, mark, size: Math.min(1, TALLEST / high) };
 }
 
-export const uploadWide = (bookId: string, parts: Part[]) => layOf(bookId, parts).wide + 6;
+export function uploadWide(bookId: string, parts: Part[]) {
+  const { wide, size } = layOf(bookId, parts);
+  return (wide + 6) * size;
+}
 
 export const uploadDistrict = (bookId: string): District => {
   const look = designOf(bookId);
   return { tall: 0.5 + (look.seed % 5) * 0.03, wide: 0, build(m, parts) {
-    const { ranks, wide, mark } = layOf(bookId, parts);
-    for (const { houses, y, z, from, to } of ranks.toReversed()) {
-      if (y) {
-        m.box(from - 1.4, to + 1.4, 0, y - 0.8, z - 4.6, z + 4.6, "clay");
-        m.box(from - 2, to + 2, y - 0.8, y, z - 5, z + 5.2, "straw");
-        const bays = Math.round((to - from) / 5);
-        for (let i = 0; i < bays; i++) m.card([opening("round", from + ((i + 0.5) * (to - from)) / bays, y - 9, 2.9, 6.6)], z + 4.6, "umber", undefined, 0.25);
-      }
-      for (const h of houses) {
-        const wall: Paper = look.walls[h.index % 3];
-        const b = house(m, h.part, { x: h.x, y, z: z + h.z, cols: h.cols, head: look.head, paper: wall, trim: look.trim, base: h.base, brow: BROW, side: SIDE, deep: 8 });
-        band(m, { ...b, top: 0 }, y, 1, wall === "clay" || wall === "rust" ? "umber" : "clay", 0.35);
-        crown(m, b, Math.min(0.68, Math.max(0.5, h.wide / 17.6)) * (h.main ? 1.12 : 1), h.main, look, wall);
-      }
-    }
-    if (mark) markOf(look)?.(m, mark.x, mark.z, mark.y, MARK, mark.h, look);
-    const green = GREEN[look.tree];
-    green(m, -wide / 2 - 2, -2, 11 + (look.seed % 4));
-    if (look.seed % 2) green(m, wide / 2 + 2, -3, 9 + (look.seed % 5));
-    bush(m, wide / 2 + 1.6, 2, 1.9);
-    bush(m, -wide / 2 - 1.2, 3, 1.4, "rust");
+    const lay = layOf(bookId, parts);
+    m.at(0, 0, 0, () => stand(m, look, lay), 0, lay.size);
   } };
 };
 
+function stand(m: Model, look: Design, { ranks, wide, mark }: Lay) {
+  for (const { houses, y, z, from, to } of ranks.toReversed()) {
+    if (y) {
+      m.box(from - 1.4, to + 1.4, 0, y - 0.8, z - 4.6, z + 4.6, "clay");
+      m.box(from - 2, to + 2, y - 0.8, y, z - 5, z + 5.2, "straw");
+      const bays = Math.round((to - from) / 5);
+      for (let i = 0; i < bays; i++) m.card([opening("round", from + ((i + 0.5) * (to - from)) / bays, y - 9, 2.9, 6.6)], z + 4.6, "umber", undefined, 0.25);
+    }
+    for (const h of houses) {
+      const wall: Paper = look.walls[h.index % 3];
+      const b = house(m, h.part, { x: h.x, y, z: z + h.z, cols: h.cols, head: look.head, paper: wall, trim: look.trim, base: h.base, brow: BROW, side: SIDE, deep: 8 });
+      band(m, { ...b, top: 0 }, y, 1, wall === "clay" || wall === "rust" ? "umber" : "clay", 0.35);
+      crown(m, b, Math.min(0.68, Math.max(0.5, h.wide / 17.6)) * (h.main ? 1.12 : 1), h.main, look, wall);
+    }
+  }
+  if (mark) markOf(look)?.(m, mark.x, mark.z, mark.y, MARK, mark.h, look);
+  const green = GREEN[look.tree];
+  green(m, -wide / 2 - 2, -2, 11 + (look.seed % 4));
+  if (look.seed % 2) green(m, wide / 2 + 2, -3, 9 + (look.seed % 5));
+  bush(m, wide / 2 + 1.6, 2, 1.9);
+  bush(m, -wide / 2 - 1.2, 3, 1.4, "rust");
+}
+
 /** How high on the hill it stands: a large book near the top, with nothing behind it that it could hide. */
-export const uploadTall = (bookId: string, parts: Part[]) => Math.min(1.4, Math.max(uploadDistrict(bookId).tall, (layOf(bookId, parts).high - 16) / 38));
+export function uploadTall(bookId: string, parts: Part[]) {
+  const { high, size } = layOf(bookId, parts);
+  return Math.max(uploadDistrict(bookId).tall, (high * size - 16) / 38);
+}
 
 /** The great roofs that would touch the top of the sky from close by are drawn a little lower there. */
 const LOWER: Partial<Record<Style, number>> = { stave: 0.66, eaves: 0.68, garden: 0.78 };
