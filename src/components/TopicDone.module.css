@@ -1,6 +1,7 @@
 /* A branch reaches in over the edge of the page, with a bird on it for each thing just explained. */
 .bough { --said: 1; position: absolute; top: 78px; right: 0; width: min(360px, 48%); }
 .bough.bough > i { width: 100%; }
+.by { margin-top: 12px; }
 .perch { position: absolute; bottom: 14px; }
 .perch svg { transform: scaleX(-1); width: 42px; }
 
