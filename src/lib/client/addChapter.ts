@@ -1,13 +1,25 @@
 import type { BookGraph, BookPage, Lang, ProductTrace } from "@/lib/types";
-import { isPageNumberLine, joinPages } from "@/lib/flow";
+import { checkPageWords, isPageNumberLine, joinPages, PAGE_CHECK_NOTICE, type PageEvidence } from "@/lib/flow";
 import { api, ApiError } from "./api";
 import { coverLines, MAX_CHARS, MAX_PAGES, numberedAsInFile, pagesFromText } from "./chapter";
+import { shrinkPhotoFace } from "./faceImage";
 import { Pace, PARTS_AT_ONCE } from "./pace";
 import { plain } from "./pageLayout";
 import type { Page, Slice } from "./pdf/cut";
-import { guessLanguage, titleFromFile, titleFromText } from "./pdf/guess";
+import { guessLanguage, isJunkAuthor, isJunkTitle, titleAndAuthorFromPage, titleFromFile, titleFromText } from "./pdf/guess";
 import type { OpenBook } from "./pdf/open";
-import { dropDraft, dropDraftPart, keepBook, keepDraft, keepDraftParts, readDraft, readDraftParts } from "./storage";
+import {
+  dropDraft,
+  dropDraftPart,
+  keepBook,
+  keepDraft,
+  keepDraftParts,
+  keepPageFace,
+  keepPageFaces,
+  readBook,
+  readDraft,
+  readDraftParts,
+} from "./storage";
 
 const EMPTY_BLOB = new Blob();
 
@@ -17,6 +29,8 @@ export const SHORT_PAGES = 20;
 const STILL_MS = 6 * 60_000;
 const PHOTO_SIDE = 2_000;
 const MOST_PHOTO_BYTES = 3.9 * 1024 * 1024;
+/** Ignore sparse watermarks or blank covers when checking text-layer coverage. */
+const MIN_CHECK_WORDS = 8;
 
 export interface Range { from: number; to: number }
 export interface Photo { id: string; name: string; blob: Blob; url: string }
@@ -61,6 +75,23 @@ export interface Work {
   trouble: Trouble | null;
   book: BookGraph | null;
   cover: number[][];
+  /** Layout evidence read from a PDF's text layer, indexed by chapter page (1..N). */
+  evidence?: PageEvidence[];
+  /** Chapter pages already retried once by themselves after a low word-match check. */
+  rechecked?: Record<number, boolean>;
+  /** Chapter pages that stayed below 97% text-layer match after retry. */
+  uncertain?: number[];
+  /** Author read from page 1 or PDF metadata, when present. */
+  author?: string;
+  /** True when the starting title fell back to a junk file name or metadata. */
+  titleFromJunk?: boolean;
+}
+
+interface FaceRun {
+  book: OpenBook | null;
+  stopper: AbortController;
+  bookId: string | null;
+  finished: boolean;
 }
 
 export interface AddState {
@@ -141,6 +172,12 @@ class AddDesk {
   /** Pages already read from the open source, by their number in it, so no page is sent twice. */
   private known = { language: "" as Lang | "", texts: new Map<number, ReadPage>() };
   private savedFaces = new Map<number, Blob>();
+  private pageFaces = new Map<number, Blob>();
+  private faceRun: FaceRun | null = null;
+  /** Open PDFs still finishing background page-face saves after the book is already shelved. */
+  private detachedBooks = new Set<OpenBook>();
+  private sourceAuthor = "";
+  private autoTitleJunk = false;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -174,7 +211,10 @@ class AddDesk {
     if (photos.length > 0) return this.openPhotos(photos);
     if (isText(files[0])) {
       this.openText(await files[0].text());
-      if (!this.typed.title) this.set({ title: titleFromFile(files[0].name) });
+      const fileTitle = titleFromFile(files[0].name);
+      if (!this.typed.title && fileTitle && (!this.state.title || !isJunkTitle(files[0].name))) {
+        this.set({ title: fileTitle });
+      }
       return;
     }
     this.set({ problem: `Limn cannot open “${files[0].name}”. It takes PDFs, photos of pages and plain text. From another kind of file, save a PDF or paste the text.` });
@@ -187,6 +227,8 @@ class AddDesk {
       const { openPdf } = await import("./pdf/open");
       const book = await openPdf(file);
       this.clearSource();
+      this.sourceAuthor = book.author ?? "";
+      this.autoTitleJunk = Boolean(book.titleFromJunk);
       const whole = book.pages <= MAX_PAGES && (book.pages <= SHORT_PAGES || book.contents.length === 0);
       this.set({
         stage: "choosing", title: book.title, language: book.language ?? "en-IN", languageKnown: book.language !== null,
@@ -241,18 +283,30 @@ class AddDesk {
   };
 
   private clearSource() {
+    this.stopFaceCapture();
     const { source } = this.state;
-    if (source?.kind === "pdf") source.book.close();
+    if (source?.kind === "pdf" && !this.detachedBooks.has(source.book)) source.book.close();
     if (source?.kind === "photo") source.photos.forEach((p) => URL.revokeObjectURL(p.url));
     this.known = { language: "", texts: new Map() };
     this.typed = { title: false, language: false };
+    this.sourceAuthor = "";
+    this.autoTitleJunk = false;
     this.savedFaces.clear();
+  }
+
+  private stopFaceCapture() {
+    if (this.faceRun && !this.faceRun.bookId) {
+      this.faceRun.stopper.abort();
+    }
+    this.faceRun = null;
+    this.pageFaces.clear();
   }
 
   // ---- Choosing
 
   setTitle(title: string) {
     this.typed.title = true;
+    this.autoTitleJunk = false;
     this.set({ title, problem: null });
   }
 
@@ -276,6 +330,7 @@ class AddDesk {
     if (source?.kind !== "pdf") return;
     const first = Math.min(Math.max(1, range.from), source.book.pages);
     const last = Math.min(Math.max(first, range.to), source.book.pages, first + MAX_PAGES - 1);
+    if (from && !this.typed.title) this.autoTitleJunk = false;
     this.set({
       source: { ...source, range: { from: first, to: last }, next: "from", entry: from?.entry ?? null },
       problem: null,
@@ -349,12 +404,48 @@ class AddDesk {
     this.draftId = crypto.randomUUID();
     this.set({
       stage: "working", problem: null,
-      work: { title: title.trim(), language, sourceType: source.kind, note, numbers, read, parts: [], phase: "cutting", mapping: null, readMs: 0, mapMs: 0, trace: [], trouble: null, book: null, cover: [] },
+      work: {
+        title: title.trim(),
+        language,
+        sourceType: source.kind,
+        note,
+        numbers,
+        read,
+        parts: [],
+        phase: "cutting",
+        mapping: null,
+        readMs: 0,
+        mapMs: 0,
+        trace: [],
+        trouble: null,
+        book: null,
+        cover: [],
+        ...(this.sourceAuthor ? { author: this.sourceAuthor } : {}),
+        ...(this.autoTitleJunk ? { titleFromJunk: true } : {}),
+      },
     });
     this.run(async (signal) => {
       const missing: Page[] = numbers.map((number, i) => ({ at: i + 1, number })).filter((p) => !read[p.at]);
+      const evidenceTask =
+        source.kind === "pdf" && source.book.evidence
+          ? source.book.evidence(numbers).catch((): PageEvidence[] => [])
+          : Promise.resolve<PageEvidence[]>([]);
+      if (source.kind === "pdf" || source.kind === "photo") {
+        this.startFaceCapture(source, numbers);
+      }
+      const [slices, rawEvidence] = await Promise.all([
+        missing.length > 0 ? this.cut(source, missing, signal) : Promise.resolve<Slice[]>([]),
+        evidenceTask,
+      ]);
+      if (signal.aborted) return;
+      if (rawEvidence.length > 0) {
+        const atByNumber = new Map(numbers.map((num, idx) => [num, idx + 1]));
+        const evidence = rawEvidence
+          .map((ev) => ({ ...ev, page: atByNumber.get(ev.page) ?? ev.page }))
+          .sort((a, b) => a.page - b.page);
+        this.setWork({ evidence });
+      }
       if (missing.length > 0) {
-        const slices = await this.cut(source, missing, signal);
         const parts: Part[] = slices.map(({ at, file }) => ({ id: crypto.randomUUID(), at, file, state: "waiting", jobId: null, done: 0, why: null }));
         this.setWork({ parts });
         if (this.draftId) void keepDraftParts(this.draftId, parts);
@@ -363,6 +454,47 @@ class AddDesk {
       await this.read(signal);
     });
   };
+
+  private startFaceCapture(source: Extract<Source, { kind: "pdf" | "photo" }>, numbers: number[]) {
+    this.stopFaceCapture();
+    const run: FaceRun = {
+      book: source.kind === "pdf" ? source.book : null,
+      stopper: new AbortController(),
+      bookId: null,
+      finished: false,
+    };
+    this.faceRun = run;
+    const photos = source.kind === "photo" ? source.photos.map((p) => p.blob) : [];
+
+    void (async () => {
+      try {
+        for (const n of numbers) {
+          if (run.stopper.signal.aborted) break;
+          let blob: Blob | null = null;
+          if (source.kind === "pdf") {
+            blob = source.book.picture ? await source.book.picture(n).catch(() => null) : null;
+          } else {
+            const photo = photos[n - 1];
+            blob = photo ? await shrinkPhotoFace(photo) : null;
+          }
+          if (run.stopper.signal.aborted || !blob) continue;
+          if (run.bookId) {
+            if (!readBook(run.bookId)) break;
+            const ok = await keepPageFace(run.bookId, n, blob);
+            if (!ok) break;
+          } else {
+            this.pageFaces.set(n, blob);
+          }
+        }
+      } finally {
+        run.finished = true;
+        if (run.book && this.detachedBooks.has(run.book)) {
+          this.detachedBooks.delete(run.book);
+          run.book.close();
+        }
+      }
+    })();
+  }
 
   private async cut(source: Source, pages: Page[], signal: AbortSignal): Promise<Slice[]> {
     try {
@@ -420,7 +552,98 @@ class AddDesk {
     }
     const failed = this.state.work?.parts.filter((p) => p.state === "failed") ?? [];
     if (failed.length > 0) return this.trouble(this.missing(failed));
+    await this.verifyPages(signal);
     await this.map(signal);
+  }
+
+  /** Checks pages with a text layer against our read; retries once on its own if below 97%. */
+  private async verifyPages(signal: AbortSignal) {
+    const { work, source } = this.state;
+    const evidence = work?.evidence;
+    if (!work || !evidence || evidence.length === 0) return;
+
+    const read = { ...work.read };
+    const rechecked: Record<number, boolean> = { ...(work.rechecked ?? {}) };
+    const uncertain = new Set<number>(work.uncertain ?? []);
+    let changed = false;
+
+    for (const ev of evidence) {
+      if (signal.aborted) return;
+      if (ev.words.length < MIN_CHECK_WORDS) continue;
+      const current = read[ev.page];
+      const firstCheck = checkPageWords(ev.words, current?.text ?? "");
+      if (!firstCheck.below) {
+        if (uncertain.delete(ev.page)) changed = true;
+        continue;
+      }
+
+      if (!rechecked[ev.page] && source?.kind === "pdf") {
+        const fileNumber = work.numbers[ev.page - 1];
+        if (fileNumber !== undefined) {
+          rechecked[ev.page] = true;
+          changed = true;
+          let bestCheck = firstCheck;
+          try {
+            const slices = await this.cut(source, [{ at: ev.page, number: fileNumber }], signal);
+            const single = slices[0];
+            if (single) {
+              const retried = await this.readSinglePage(single.file, work.language, signal);
+              if (retried) {
+                const retryCheck = checkPageWords(ev.words, retried.text);
+                if (retryCheck.ratio > bestCheck.ratio) {
+                  read[ev.page] = retried;
+                  this.known.texts.set(fileNumber, retried);
+                  bestCheck = retryCheck;
+                }
+              }
+            }
+          } catch (error) {
+            if (signal.aborted || (error instanceof ApiError && error.code === "CANCELLED")) throw error;
+          }
+          if (bestCheck.below) uncertain.add(ev.page);
+          else uncertain.delete(ev.page);
+          continue;
+        }
+      }
+
+      if (!uncertain.has(ev.page)) {
+        uncertain.add(ev.page);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.setWork({ read, rechecked, uncertain: [...uncertain].sort((a, b) => a - b) });
+      void this.save();
+    }
+  }
+
+  private async readSinglePage(blob: Blob, language: Lang, signal: AbortSignal): Promise<ReadPage | null> {
+    const file = new File([blob], "page.pdf", { type: blob.type || "application/pdf" });
+    const { jobId } = await api.ingestStart(file, language, () => {}, signal);
+    let moved = Date.now();
+    let lost = 0;
+    while (Date.now() - moved < STILL_MS) {
+      await wait(this.pace.next(Date.now()), signal);
+      try {
+        const status = await api.ingestStatus(jobId, signal);
+        lost = 0;
+        if (status.status === "done") {
+          const page = status.pages[0];
+          return page ? { text: page.text, ...(page.blocks ? { blocks: page.blocks } : {}) } : null;
+        }
+        if (status.status === "failed") return null;
+        if (status.pagesDone > 0) moved = Date.now();
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        if (signal.aborted || HOPELESS.test(error.code)) throw error;
+        const busy = error.status === 429;
+        const passing = busy || error.status >= 500 || error.code === "OFFLINE" || error.code === "TIMEOUT";
+        if (!passing || (lost += 1) > 3) return null;
+        await wait(busy ? 20_000 : 3_000 * lost, signal);
+      }
+    }
+    return null;
   }
 
   private missing(failed: Part[]): Trouble {
@@ -524,8 +747,12 @@ class AddDesk {
   private async map(signal: AbortSignal, most = Infinity) {
     const { work } = this.state;
     if (!work) return;
+    const uncertain = new Set(work.uncertain ?? []);
+    const rawPages = this.pages()
+      .filter((p) => p.page <= most)
+      .map((p) => (uncertain.has(p.page) ? { ...p, warning: PAGE_CHECK_NOTICE } : p));
     // Pages come back from several Document AI jobs, so rejoin broken paragraphs once all are here.
-    const pages = joinPages(this.pages().filter((p) => p.page <= most));
+    const pages = joinPages(rawPages, work.evidence);
     const size = pages.reduce((sum, p) => sum + p.text.length, 0);
     if (size < FEWEST_CHARS) {
       return this.trouble({ heading: "There is not enough text here", words: "Limn found almost no words on these pages. If they are photos or scans, a sharper, flatter picture helps. Otherwise choose other pages.", fix: "choose" });
@@ -537,7 +764,11 @@ class AddDesk {
         fix: "fit",
       });
     }
-    const title = work.title || fallbackTitle(pages) || "Your pages";
+    const pageMeta = titleAndAuthorFromPage(pages[0]);
+    const needsPageTitle =
+      !this.typed.title && (!work.title || Boolean(work.titleFromJunk) || isJunkTitle(work.title));
+    const title =
+      (needsPageTitle && pageMeta.title) || work.title || pageMeta.title || fallbackTitle(pages) || "Your pages";
     const began = Date.now();
     this.setWork({ title, phase: "mapping", mapping: began, trouble: null, cover: coverLines(pages) });
     const { book, trace } = await api.compile({ title, pages, language: work.language, sourceType: work.sourceType }, signal);
@@ -549,8 +780,19 @@ class AddDesk {
         : (work.sourceType === "pdf" || work.sourceType === "photo") && work.numbers.length > 0 && lastNumber !== undefined
           ? pageRange(work.numbers[0], lastNumber).replace(/^p/, "P")
           : title;
+    const modelAuthor = book.author && !isJunkAuthor(book.author) ? book.author : "";
+    const savedAuthor = work.author && !isJunkAuthor(work.author) ? work.author : "";
+    const author = pageMeta.author || savedAuthor || this.sourceAuthor || modelAuthor || undefined;
     // The pages are kept as joined here, layout and all.
-    const kept = { ...book, title, chapter, pages, ...(work.note ? { sourceNote: work.note } : {}) };
+    const kept: BookGraph = {
+      ...book,
+      title,
+      chapter,
+      pages,
+      ...(work.note ? { sourceNote: work.note } : {}),
+    };
+    if (author) kept.author = author;
+    else delete kept.author;
     this.setWork({ mapMs: Date.now() - began, trace, book: numberedAsInFile(kept, work.numbers) });
     this.shelve();
   }
@@ -574,6 +816,15 @@ class AddDesk {
     if (!kept) {
       return this.trouble({ heading: "Your book is ready, but there is no room to keep them", words: "This browser’s storage is full. Remove a chapter from your shelf below, then keep this one. It is safe until you do.", fix: "keep" });
     }
+    const readyFaces = [...this.pageFaces.entries()];
+    if (this.faceRun && !this.faceRun.stopper.signal.aborted) {
+      this.faceRun.bookId = kept.id;
+      if (this.faceRun.book && !this.faceRun.finished) {
+        this.detachedBooks.add(this.faceRun.book);
+      }
+    }
+    this.pageFaces.clear();
+    if (readyFaces.length > 0) void keepPageFaces(kept.id, readyFaces);
     this.setWork({ phase: "ready", book: kept });
     this.forget();
   }
@@ -597,6 +848,7 @@ class AddDesk {
   /** Stops, and puts the chooser back as it was. Pages already read stay known. */
   stop = () => {
     this.stopper.abort();
+    this.stopFaceCapture();
     this.forget();
     if (this.state.stage === "working") this.set({ stage: this.state.source ? "choosing" : "empty", work: null, problem: null });
   };

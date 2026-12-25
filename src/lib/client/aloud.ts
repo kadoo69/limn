@@ -1,3 +1,4 @@
+import { stripFootnoteMarks } from "@/lib/flow";
 import type { LaidBlock } from "./pageLayout";
 
 /** What the voice says in one go, and the sentences on the page it belongs to. */
@@ -16,13 +17,16 @@ export function breathsOf(blocks: LaidBlock[]): Breath[] {
     if (block.kind === "note") continue;
     for (const row of block.rows) {
       if (block.kind === "table") {
-        out.push({ ids: row.flatMap((c) => c.sentences.map((_, i) => `${c.key}/${i}`)), text: row.map((c) => c.sentences.join(" ").trim()).filter(Boolean).join(", ") });
+        out.push({
+          ids: row.flatMap((c) => c.sentences.map((_, i) => `${c.key}/${i}`)),
+          text: row.map((c) => stripFootnoteMarks(c.sentences.join(" ")).trim()).filter(Boolean).join(", "),
+        });
         continue;
       }
       for (const { key, sentences } of row) {
         let open: Breath | null = null;
         sentences.forEach((sentence, i) => {
-          const text = sentence.trim();
+          const text = stripFootnoteMarks(sentence).trim();
           if (!SPOKEN.test(text)) return;
           if (open && open.text.length + text.length < BREATH_CHARS) {
             open.ids.push(`${key}/${i}`);

@@ -30,7 +30,7 @@ import { holdAudio, MicError, releaseAudio, VoiceCapture, type StopReason } from
 import { blocksOfNode } from "./pageLayout";
 import { checkStickies, keepGuesses, keepStickies, MOST, placeOfSticky, readMargins, sentenceOfQuote, type Pad, type Sticky } from "./stickies";
 import { nextPart, partOfNode, partsOf, topicOfNode, type Part } from "./sittings";
-import { dropSession, keepSession, readSession } from "./storage";
+import { dropSession, keepSession, readPageFace, readSession } from "./storage";
 import { isStory, nextInStory, passPart, type Met } from "./story";
 import { passedIn } from "./passed";
 import { findRange } from "./textRange";
@@ -264,6 +264,12 @@ export class Reader {
     this.read(part?.topic.id ?? null);
     this.onceDrawn(() => this.glideTo(this.pages.get(page) ?? null, "start"));
   };
+
+  /** The kept picture of one page of an own book, or null when none is stored. */
+  pageFace = (page: number): Promise<Blob | null> =>
+    this.book.sourceType === "sample" || this.book.sourceType === "text"
+      ? Promise.resolve(null)
+      : readPageFace(this.book.id, page);
 
   /** Goes to the first paragraph that has something the reader did not know, or that they would argue with. */
   readNew = () => {

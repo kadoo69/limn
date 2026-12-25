@@ -828,7 +828,7 @@ function splitPageAtHeadings(page: BookPage, maxChars: number): BookPage[] {
           rows: block.rows.map((row) => row.map(shift)),
         };
       }
-      return { kind: "text", range: shift(block.range) };
+      return { kind: block.kind === "note" ? "note" : "text", range: shift(block.range) };
     });
     return { page: page.page, text: page.text.slice(start, end), blocks: shiftedBlocks };
   });
@@ -1180,7 +1180,7 @@ function coverageUnits(pages: BookPage[]): BookPage[] {
             ? { kind: "list", range: shift(b.range), items: b.items.map(shift) }
             : b.kind === "table"
               ? { kind: "table", range: shift(b.range), headerRow: b.headerRow, rows: b.rows.map((r) => r.map(shift)) }
-              : { kind: "text", range: shift(b.range) },
+              : { kind: b.kind === "note" ? "note" : "text", range: shift(b.range) },
       );
       const combinedBlocks: PageBlock[] | undefined =
         prev.blocks || unit.blocks

@@ -1,4 +1,5 @@
 import type { HardWord, Lang } from "@/lib/types";
+import { isFootnoteMark, stripFootnoteMarks } from "@/lib/flow";
 import type { Part } from "./sittings";
 
 export type { HardWord };
@@ -35,10 +36,14 @@ export function placeWords(parts: Part[], words: HardWord[]): Map<string, Placed
   }
   const out = new Map<string, Placed[]>();
   for (const word of words) {
+    if (isFootnoteMark(word.term)) continue;
+    const clean = stripFootnoteMarks(word.term).trim();
+    if (!clean || isFootnoteMark(clean)) continue;
+    const entry = clean === word.term ? word : { ...word, term: clean };
     for (const { key, text } of cells.get(word.page) ?? []) {
-      const start = firstPlace(text, word.term);
+      const start = firstPlace(text, entry.term);
       if (start < 0) continue;
-      out.set(key, [...(out.get(key) ?? []), { word, start, end: start + word.term.length }]);
+      out.set(key, [...(out.get(key) ?? []), { word: entry, start, end: start + entry.term.length }]);
       break;
     }
   }
