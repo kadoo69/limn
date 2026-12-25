@@ -102,6 +102,15 @@ export class Reader {
   /** Where the reader was when they asked to skip, so they can go back. */
   private leftAt: { part: string | null; y: number } | null = null;
 
+  /** What happens to a note of the reader's own when it is stuck down or thrown away, for friends who can see it. */
+  private shares: { share: (note: Sticky, fresh: boolean) => void; unshare: (id: string) => void } | null = null;
+  shareWith = (friends: NonNullable<Reader["shares"]>) => {
+    this.shares = friends;
+    return () => {
+      this.shares = null;
+    };
+  };
+
   /** cloth: the colour the book is bound in, for the book that flies between screens. */
   constructor(readonly book: BookGraph, steady = false, private readonly cloth = "") {
     this.state = initialState(book);
@@ -149,7 +158,10 @@ export class Reader {
     this.dispatch({ type: "guesses", guesses: margins.guesses });
     const asked = new URLSearchParams(location.search);
     const at = asked.get("at");
-    if (at !== null || asked.has("start") || asked.has("on")) history.replaceState(history.state, "", location.pathname);
+    if (at !== null || asked.has("start") || asked.has("on")) {
+      for (const done of ["at", "start", "on"]) asked.delete(done);
+      history.replaceState(history.state, "", location.pathname + (asked.size > 0 ? `?${asked}` : ""));
+    }
     // The line that answered a belief on Home, or "Start" on a chapter that was just added.
     const { belief } = this.state;
     if (at && nodeById(this.book, at)) this.openAt(at, belief?.kind === "against" && belief.line.nodeId === at ? "red" : "ink");
@@ -689,7 +701,10 @@ export class Reader {
     if (this.state.busy === "listening") this.dropRecording();
     const { id, at, line, text, tint } = pad;
     const others = stickies.filter((s) => s.id !== id);
-    this.keepStickies(text.trim() ? [...others, { id, at, line, text: text.trim(), tint }] : others);
+    const note = text.trim() ? { id, at, line, text: text.trim(), tint } : null;
+    this.keepStickies(note ? [...others, note] : others);
+    if (note) this.shares?.share(note, pad.fresh);
+    else this.shares?.unshare(id);
     this.dispatch({ type: "pad", pad: null });
   };
 
@@ -697,15 +712,33 @@ export class Reader {
     if (this.state.busy === "listening") this.dropRecording();
     this.dispatch({ type: "pad", pad: null });
     this.keepStickies(this.state.stickies.filter((s) => s.id !== id));
+    this.shares?.unshare(id);
   };
 
   /** Opens the book at the sentence a note is stuck to. */
   openSticky = (id: string) => {
     const sticky = this.state.stickies.find((s) => s.id === id);
-    const place = sticky && placeOfSticky(this.parts, sticky);
+    if (sticky) this.goTo(sticky.at);
+  };
+
+  /** Goes to a sentence, in the part it is printed in. In the open part the page only glides there. */
+  goTo = (at: string) => {
+    const place = placeOfSticky(this.parts, { at });
     if (!place) return;
-    this.read(place.part);
-    this.onceDrawn(() => this.glideTo(this.chapterEl?.querySelector(`[data-sentence="${sticky.at}"]`) ?? null));
+    this.stopAloud();
+    this.stopDive(true);
+    this.stopSkip();
+    const { phase, part } = this.state;
+    if (phase !== "reading" || (part !== null && part !== place.part)) this.read(place.part);
+    // A long sentence is shown from its first line.
+    this.onceDrawn(() => {
+      const sentence = this.chapterEl?.querySelector(`[data-sentence="${at}"]`);
+      if (!sentence) return;
+      const line = document.createRange();
+      line.setStart(sentence, 0);
+      line.collapse(true);
+      this.glideTo(line);
+    });
   };
 
   private keepGuesses(guesses: ReaderState["guesses"]) {

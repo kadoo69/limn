@@ -363,6 +363,27 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .page-table tbody tr + tr > * { border-top: 1px solid var(--hair); }
 .page-table thead th { font: 500 15px/1.35 var(--ui); color: var(--ink-soft); border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .page-table tbody th { font-weight: 600; }
+/* Four readers, four colours, the same as their lanterns in the palace. The name goes with the colour everywhere, and so does the shape of the lantern. */
+:root { --who-0: #b8370f; --who-1: #7a3f28; --who-2: #a85a1f; --who-3: #8d4452; --flag: #fff6ea; --hl-0: #ffbf9f; --hl-1: #dcc5b0; --hl-2: #fde0a8; --hl-3: #eec0c6; --pool-0: #ffa37a; --pool-1: #ccb096; --pool-2: #f8cd80; --pool-3: #e2a3ac; }
+:root[data-lamp="on"] { --who-0: #ff8d5f; --who-1: #e3bd9f; --who-2: #ffc07a; --who-3: #f0a4ae; --flag: #22150e; --hl-0: #8f3d1c; --hl-1: #6b5341; --hl-2: #7d5a20; --hl-3: #7c3a47; --pool-0: #a34a26; --pool-1: #7b614d; --pool-2: #906a2b; --pool-3: #8f4854; }
+[data-who="0"] { --who: var(--who-0); --hl: var(--hl-0); --pool: var(--pool-0); }
+[data-who="1"] { --who: var(--who-1); --hl: var(--hl-1); --pool: var(--pool-1); }
+[data-who="2"] { --who: var(--who-2); --hl: var(--hl-2); --pool: var(--pool-2); }
+[data-who="3"] { --who: var(--who-3); --hl: var(--hl-3); --pool: var(--pool-3); }
+/* A highlighter: flat colour, a little more ink where the stroke begins and ends, and corners a felt tip would leave. It reaches past the words without moving them. */
+mark { --from: var(--hl); --to: var(--hl); margin: 0 -2px; padding: 0 2px; color: inherit; background: linear-gradient(90deg, var(--from), var(--hl) 5px, var(--hl) calc(100% - 5px), var(--to)); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+mark[data-begins="true"] { --from: var(--pool); border-radius: 4px 0 0 2px; }
+mark[data-stops="true"] { --to: var(--pool); border-radius: 0 3px 4px 0; }
+mark[data-begins="true"][data-stops="true"] { border-radius: 4px 3px 4px 2px; }
+/* Two people on the same words: the second one shows as a band under the first. */
+mark[data-also="0"] { --band: var(--pool-0); }
+mark[data-also="1"] { --band: var(--pool-1); }
+mark[data-also="2"] { --band: var(--pool-2); }
+mark[data-also="3"] { --band: var(--pool-3); }
+mark[data-also] { background: linear-gradient(var(--band), var(--band)) 0 100% / 100% 5px no-repeat, linear-gradient(90deg, var(--from), var(--hl) 5px, var(--hl) calc(100% - 5px), var(--to)); }
+mark[data-wet] { background: none; }
+.page-strokes { position: absolute; inset: 0; pointer-events: none; }
+.page-strokes i { position: absolute; transform-origin: 0 50%; border-radius: 4px 3px 4px 2px; background: linear-gradient(90deg, var(--pool), var(--hl) 6px, var(--hl) calc(100% - 10px), var(--pool)); }
 /* The end of a part, on the same paper. One thing to do, and under a hairline the others, each with what it does. */
 .page-end { position: relative; }
 .page-end .page-last { padding: 0 var(--side) 64px; }

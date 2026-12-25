@@ -13,7 +13,7 @@ import { BinIcon } from "./icons";
 import s from "./Notes.module.css";
 import { pressDown } from "./useSettle";
 
-interface Props { sticky: Sticky; pad: Pad | null; reader: Reader; state: ReaderState; away: boolean }
+interface Props { sticky: Sticky; pad: Pad | null; reader: Reader; state: ReaderState; away: boolean; /** Said on the note when friends can read it. */ seen: string | null }
 
 /** A closed note says about six lines, so a long one does not fill the margin. Pressing it opens all of it. */
 const CLOSED = 96;
@@ -21,7 +21,7 @@ const CLOSED = 96;
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The reader's own note, in their own hand. Pressing it lifts it off again to be changed. */
-export function MyNote({ sticky, pad, reader, state, away }: Props) {
+export function MyNote({ sticky, pad, reader, state, away, seen }: Props) {
   const t = state.words;
   const { text, tint } = pad ?? sticky;
   const writing = pad !== null;
@@ -58,6 +58,7 @@ export function MyNote({ sticky, pad, reader, state, away }: Props) {
           {pad ? <Writing sheet={sheet} pad={pad} reader={reader} state={state} /> : (
             <button type="button" ref={written} className={s.written} aria-label={t.changeNote(text)} onClick={() => reader.changeSticky(sticky.id)}>
               <span className={s.hand} lang={langOfText(text, reader.book.language)}>{opening(text, CLOSED)}</span>
+              {seen && <small className={s.seen}>{seen}</small>}
             </button>
           )}
         </div>

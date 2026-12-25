@@ -85,7 +85,7 @@ export function checkStickies(parts: Part[], kept: unknown): Sticky[] {
 }
 
 /** The page a note is stuck on, and the part that page is in. */
-export function placeOfSticky(parts: Part[], { at }: Sticky): { part: string; page: number } | null {
+export function placeOfSticky(parts: Part[], { at }: Pick<Sticky, "at">): { part: string; page: number } | null {
   for (const { topic, blocks } of parts) {
     const block = blocks.find((b) => holds(b, at));
     if (block) return { part: topic.id, page: block.page };

@@ -10,23 +10,39 @@ import type { ReaderState } from "@/lib/client/readerState";
 import { holds } from "@/lib/client/stickies";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
+import { runsOf, sentenceAt, swipe, type Drawn } from "@/lib/client/ahead";
+import { MAX_QUOTE as MOST_MARKED } from "@/lib/together/types";
+import type { Company, CompanyState } from "./together/company";
+import { exampleIdea } from "./together/exampleFriend";
+import { FriendNote } from "./together/FriendNote";
+import { pickedIn, useStrokes } from "./together/highlights";
+import { Markers } from "./together/Markers";
+import { Offer, offerIsAway, putOfferAway } from "./together/Offer";
+import { PassageBar } from "./together/PassageBar";
+import { useReached, useWhere } from "./together/useReached";
+import { togetherWords } from "./together/words";
 import { GuessNote } from "./notes/GuessNote";
 import { MyNote } from "./notes/MyNote";
 import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
 import { PartEnd } from "./PartEnd";
+import { lineEnds } from "@/lib/client/lineEnds";
 import { usePassing } from "./usePassing";
 
 const MAX_QUOTE = 600;
 
-interface Props { book: BookGraph; reader: Reader; state: ReaderState }
+interface Props { book: BookGraph; reader: Reader; state: ReaderState; company: Company; shared: CompanyState; onInvite: () => void }
+
+/** The words the reader has just chosen: what a highlight would cover, and where they are on the paper. */
+interface Picked { quote: string; marks: ReturnType<typeof swipe>; x: number; y: number; asked: boolean }
 
 const flat = (text: string) => asStored(text).replace(/\s+/g, " ").trim();
 
 /** The open book: one part at a time, or the whole chapter. */
-export function ChapterText({ book, reader, state }: Props) {
+export function ChapterText({ book, reader, state, company, shared, onInvite }: Props) {
   const t = state.words;
+  const tt = togetherWords(t.lang);
   const { parts } = reader;
   const at = parts.findIndex((p) => p.topic.id === state.part);
   const part = at < 0 ? null : parts[at];
@@ -86,38 +102,101 @@ export function ChapterText({ book, reader, state }: Props) {
   const away = state.dive !== null || (state.skip !== null && !state.skip.over) || listening;
   const text = useRef<HTMLDivElement | null>(null);
   usePassing(text, book, blocks);
+
+  // ---- Reading together
+  const under = useRef<HTMLDivElement>(null);
+  const mine = useMemo(() => shared.highlights.map((h): Drawn => ({ ...h, tint: shared.me?.tint ?? 0, name: null })), [shared.highlights, shared.me]);
+  const theirs = useMemo(() => shared.mates.flatMap((m) => m.highlights.map((h): Drawn => ({ ...h, tint: m.tint, name: m.name }))), [shared.mates]);
+  const lying = useMemo(() => {
+    const out = new Map<string, Drawn[]>();
+    for (const h of [...mine, ...theirs.filter((one) => shared.reached.includes(one.id))]) out.set(h.cell, [...(out.get(h.cell) ?? []), h]);
+    return out;
+  }, [mine, theirs, shared.reached]);
+  useStrokes(text, under, [...lying.values()].flat().map((h) => h.id));
+  const inPart = useMemo(() => new Set(order), [order]);
+  const left = useMemo(
+    () => shared.mates.flatMap((mate) => mate.notes.filter((n) => inPart.has(n.at)).map((note) => ({ note, mate })))
+      .sort((a, b) => order.indexOf(a.note.at) - order.indexOf(b.note.at) || Number(a.note.to !== null) - Number(b.note.to !== null)),
+    [shared.mates, inPart, order],
+  );
+  const waiting = [
+    ...theirs.filter((h) => !shared.reached.includes(h.id)).map((h) => ({ id: h.id, at: `${h.cell}/${sentenceAt(company.cells.get(h.cell) ?? [], h.start)}`, atOnce: true })),
+    ...left.filter(({ note }) => !shared.opened.includes(note.id)).map(({ note }) => ({ id: note.id, at: note.at })),
+  ];
+  useReached(text, waiting, (id) => (theirs.some((h) => h.id === id) ? company.reach(id) : company.openNote(id)), !away);
+  const writing = pad?.at ?? null;
+  const whereAt = useRef<string | null>(null);
+  useWhere(text, state.part ?? "", (sentence) => {
+    whereAt.current = sentence;
+    company.at({ part: state.part, at: sentence, writing });
+  });
+  useEffect(() => {
+    if (whereAt.current) company.at({ part: state.part, at: whereAt.current, writing });
+  }, [company, state.part, writing]);
+  // Asked once, beside the line the example begins at.
+  const [offered, setOffered] = useState(() => typeof window !== "undefined" && !offerIsAway());
+  const idea = nodeById(book, exampleIdea(book.id));
+  const offerAt = offered && shared.phase === "alone" && idea ? [...lineEnds(book, blocks)].find(([, ids]) => ids.includes(idea.id))?.[0] : undefined;
+  const answerOffer = (then?: () => void) => {
+    putOfferAway();
+    setOffered(false);
+    then?.();
+  };
   const placeText = useCallback((el: HTMLDivElement | null) => {
     text.current = el;
     reader.placeChapter(el);
   }, [reader]);
-  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id)].join());
+  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), offerAt].join());
 
-  const pick = (cell: string, words: string) => {
+  const [picked, setPicked] = useState<Picked | null>(null);
+  /** Chooses the words of a range. at: where the hand is, or null for the keyboard. */
+  const pick = (range: Range, at: { x: number; y: number } | null) => {
+    const root = text.current;
+    const marks = swipe(company.cells, root ? pickedIn(root, range) : [], MOST_MARKED);
+    const paper = root?.closest(".page-paper")?.getBoundingClientRect();
+    if (marks.length === 0 || !paper) return;
     reader.stopAloud();
     reader.stopDive();
-    const text = flat(words).slice(0, MAX_QUOTE);
-    if (text.length > 1) reader.dispatch({ type: "note", note: { paragraph: cell, quote: text } });
+    // The printed line under the hand.
+    const off = (r: DOMRect) => (at ? Math.abs(r.top + r.height / 2 - at.y) : 0);
+    const line = [...range.getClientRects()].filter((r) => r.width > 1).sort((a, b) => off(a) - off(b))[0];
+    const quote = flat(marks[0].quote).slice(0, MAX_QUOTE);
+    setPicked({ quote, marks, x: (at?.x ?? (line?.left ?? 0) + (line?.width ?? 0) / 2) - paper.left, y: (line?.top ?? at?.y ?? 0) - paper.top, asked: false });
+    reader.dispatch({ type: "note", note: { paragraph: marks[0].cell, quote } });
   };
-  const sentenceAt = (target: EventTarget) => (target instanceof Element ? target.closest<HTMLElement>("[data-sentence]") : null);
-  const cellOf = (el: HTMLElement) => (el.dataset.sentence ?? "").split("/")[0];
+  const letGo = useCallback(() => reader.dispatch({ type: "note", note: null }), [reader]);
+  const sentenceOf = (target: EventTarget) => (target instanceof Element ? target.closest<HTMLElement>("[data-sentence]") : null);
+  const across = (first: Node, last: Node) => {
+    const range = document.createRange();
+    range.setStartBefore(first);
+    range.setEndAfter(last);
+    return range;
+  };
+  /** The words of one highlight, wherever its pieces are. */
+  const strokeAt = (target: EventTarget): Range | null => {
+    const id = target instanceof Element ? target.closest<HTMLElement>("[data-highlights]")?.dataset.highlights?.split(" ")[0] : undefined;
+    const pieces = id ? [...(text.current?.querySelectorAll(`[data-highlights~="${id}"]`) ?? [])] : [];
+    return pieces.length > 0 ? across(pieces[0], pieces[pieces.length - 1]) : null;
+  };
 
   const clicked = (e: MouseEvent) => {
-    const sentence = sentenceAt(e.target);
-    if (!sentence) return;
     const selection = window.getSelection();
-    const dragged = selection && !selection.isCollapsed ? selection.toString() : "";
-    if (!dragged) setStop(sentence.dataset.sentence ?? stop);
+    const at = { x: e.clientX, y: e.clientY };
+    if (selection && !selection.isCollapsed && selection.toString().trim()) return pick(selection.getRangeAt(0).cloneRange(), at);
+    const sentence = sentenceOf(e.target);
+    if (!sentence) return;
+    setStop(sentence.dataset.sentence ?? stop);
     // While the book is being read out, a tap moves the voice there.
-    if (!dragged && listening) return void reader.readAloud(sentence.dataset.sentence);
-    pick(cellOf(sentence), dragged || (sentence.textContent ?? ""));
+    if (listening) return void reader.readAloud(sentence.dataset.sentence);
+    pick(strokeAt(e.target) ?? across(sentence, sentence), at);
   };
   const pressed = (e: KeyboardEvent<HTMLElement>) => {
-    const sentence = sentenceAt(e.target);
+    const sentence = sentenceOf(e.target);
     if (!sentence) return;
     if (e.key === " " && state.aloud) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      return pick(cellOf(sentence), sentence.textContent ?? "");
+      return pick(across(sentence, sentence), null);
     }
     const move = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const next = move && order[order.indexOf(sentence.dataset.sentence ?? "") + move];
@@ -126,26 +205,86 @@ export function ChapterText({ book, reader, state }: Props) {
     setStop(next);
     e.currentTarget.querySelector<HTMLElement>(`[data-sentence="${next}"]`)?.focus();
   };
+  // A finger makes a selection without a click, so the page waits until it rests.
+  const latest = useRef(pick);
+  useEffect(() => {
+    latest.current = pick;
+  });
+  useEffect(() => {
+    if (window.matchMedia("(hover: hover)").matches) return;
+    let timer = 0;
+    const changed = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const selection = window.getSelection();
+        if (!selection || selection.isCollapsed || !selection.toString().trim() || !text.current?.contains(selection.anchorNode)) return;
+        latest.current(selection.getRangeAt(0).cloneRange(), null);
+      }, 500);
+    };
+    document.addEventListener("selectionchange", changed);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("selectionchange", changed);
+    };
+  }, []);
 
+  const chosen = picked && state.note?.quote === picked.quote ? picked : null;
+  const meet = (list: Drawn[]) => (chosen ? list.filter((h) => chosen.marks.some((m) => m.cell === h.cell && m.start < h.end && m.end > h.start)) : []);
+  const own = meet(mine);
+  const [friendly] = meet(theirs.filter((h) => shared.reached.includes(h.id)));
+  const marked = chosen !== null && chosen.marks.every((m) => own.some((h) => h.cell === m.cell && h.start <= m.start && h.end >= m.end));
+  /** Draws a highlight, or takes it off. Swiping over the end of one makes it longer. */
+  const markIt = () => {
+    if (!chosen) return;
+    company.unhighlight(own.map((h) => h.id));
+    if (!marked) {
+      company.highlight(chosen.marks.map((m) => {
+        const joined = own.filter((h) => h.cell === m.cell);
+        const [start, end] = [Math.min(m.start, ...joined.map((h) => h.start)), Math.max(m.end, ...joined.map((h) => h.end))];
+        return { cell: m.cell, start, end, quote: (company.cells.get(m.cell) ?? []).join("").slice(start, end) };
+      }));
+    }
+    window.getSelection()?.removeAllRanges();
+    letGo();
+  };
+
+  /** The words of a sentence, cut where a highlight begins or ends. Printed quotes keep their count, so the cuts still fit. */
+  const painted = (s: string, key: string, sentences: string[], i: number) => {
+    const printed = typeset(s);
+    const marks = lying.get(key);
+    if (!marks) return printed;
+    return runsOf(s.length, sentences.slice(0, i).join("").length, marks).map(({ start, end, marks: here, first: begins, last: stops }) => {
+      const words = printed.slice(start, end);
+      if (here.length === 0) return words;
+      return (
+        <mark
+          key={start} data-highlights={here.map((h) => h.id).join(" ")} data-who={here[0].tint % 4} data-also={here[1] ? here[1].tint % 4 : undefined} data-begins={begins} data-stops={stops}
+          title={here.map((h) => (h.name === null ? tt.yours : tt.whose(h.name))).join(", ")}
+        >{words}</mark>
+      );
+    });
+  };
   const cell = ({ key, sentences }: Cell) =>
     sentences.map((s, i) => {
       const id = `${key}/${i}`;
-      const chosen = state.note?.paragraph === key && (flat(s).includes(state.note.quote) || state.note.quote.includes(flat(s)));
+      const isChosen = state.note?.paragraph === key && (flat(s).includes(state.note.quote) || state.note.quote.includes(flat(s)));
       const met = meetings.get(id);
       return (
         <Fragment key={id}>
           {met?.said && <span className="margin-said" data-against={met.against} lang={t.lang}>{t.youSaidLine(met.said)}</span>}
-          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={chosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}>{typeset(s)}</span>
+          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={isChosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}>{painted(s, key, sentences, i)}</span>
         </Fragment>
       );
     });
   const noteAfter = (block: LaidBlock) => {
     const { note } = state;
-    const mine = note && block.rows.flat().find((c) => c.key === note.paragraph);
+    const open = note && block.rows.flat().find((c) => c.key === note.paragraph);
     return (
       <>
-        {written.filter((n) => holds(block, n.at)).map((n) => <MyNote key={n.id} sticky={n} pad={pad?.id === n.id ? pad : null} reader={reader} state={state} away={away} />)}
-        {mine && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={mine.sentences.join("")} />}
+        {offerAt && holds(block, offerAt) && <Offer at={offerAt} words={tt} away={away} onExample={() => answerOffer(company.meetExample)} onInvite={() => answerOffer(onInvite)} onAway={() => answerOffer()} />}
+        {written.filter((n) => holds(block, n.at)).map((n) => <MyNote key={n.id} sticky={n} pad={pad?.id === n.id ? pad : null} reader={reader} state={state} away={away} seen={shared.notes.some((one) => one.id === n.id) ? tt.seen : null} />)}
+        {left.filter(({ note: n }) => holds(block, n.at)).map(({ note: n, mate }) => <FriendNote key={n.id} note={n} mate={mate} company={company} shared={shared} words={tt} away={away} />)}
+        {open && chosen?.asked && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={open.sentences.join("")} />}
       </>
     );
   };
@@ -169,6 +308,7 @@ export function ChapterText({ book, reader, state }: Props) {
       <div className="page-paper">
       {/* What the pen draws on this page. It lies under the words and goes wherever they go. */}
       <svg className="page-ink" data-ink aria-hidden="true" />
+      <div className="page-strokes" ref={under} aria-hidden="true" />
       <div className="chapter-text" lang={book.language} data-focus-root ref={placeText} onClick={clicked} onKeyDown={pressed}>
         {pages.map(({ page, blocks: own }) => (
           <section
@@ -186,8 +326,15 @@ export function ChapterText({ book, reader, state }: Props) {
           </section>
         ))}
       </div>
+      {shared.mates.length > 0 && <Markers text={text} mates={shared.mates.filter((m) => m.place?.at && inPart.has(m.place.at))} page={(s) => t.page(company.spots.get(s)?.page ?? 1)} words={tt} />}
+      {chosen && !chosen.asked && (
+        <PassageBar
+          spot={chosen} words={tt} marked={marked} whose={friendly ? tt.whose(friendly.name ?? "") : null}
+          onMark={markIt} onNote={reader.newSticky} onAsk={() => setPicked({ ...chosen, asked: true })} onShut={letGo}
+        />
+      )}
       </div>
-      <PartEnd book={book} reader={reader} state={state} part={part} />
+      <PartEnd book={book} reader={reader} state={state} part={part} shared={shared} words={tt} />
     </article>
   );
 }
