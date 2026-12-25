@@ -42,7 +42,7 @@ export function ListenHere({ reader, state }: Props) {
 export function ReadingBar({ reader, state, called }: Props & { called: boolean }) {
   const t = state.words;
   const { aloud, notice, note } = state;
-  const { story, recaps, people } = useTold(reader, t);
+  const { story, some: told } = useTold(reader, t);
   useEffect(() => {
     if (!aloud) return;
     const pressed = (e: KeyboardEvent) => {
@@ -67,7 +67,6 @@ export function ReadingBar({ reader, state, called }: Props & { called: boolean 
   if (aloud) return <div className="listen-bar" data-state={aloud}><Hold reader={reader} state={state} /></div>;
   if (state.soFar) return null;
   if (state.visiting && !notice) return <div className="listen-bar" data-state="called"><button type="button" className="link" onClick={reader.comeBack}>{t.boredBack}</button></div>;
-  const told = recaps.length > 0 || people.length > 0;
   if (called && !notice && (!story || told || state.live)) {
     return (
       <div className="listen-bar" data-state="called" data-keep-pen>

@@ -4,6 +4,8 @@ import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { desk, type Work } from "@/lib/client/addChapter";
 import { minutesOf, sittingsOf, WORDS_A_MINUTE, wordsIn } from "@/lib/client/chapter";
+import { isStory } from "@/lib/client/story";
+import { wordsFor } from "@/lib/client/words";
 import type { BookGraph } from "@/lib/types";
 import a from "./add.module.css";
 import s from "./wait.module.css";
@@ -65,14 +67,17 @@ const AFTER_COVER = 0.95;
 export function Found({ book, width, from }: { book: BookGraph; width: number; from: { width: number; height: number } }) {
   const calm = useReducedMotion();
   const topics = book.topics ?? [];
+  const t = wordsFor(book.language);
+  // What a part of a story is called can give it away.
+  const named = (title: string, i: number, fromBook = false) => (isStory(book) && !fromBook ? t.part(i + 1) : title);
   const sittings = sittingsOf(book);
   const groups = topics.length > 0
     ? sittings.map((sitting, i) => ({
         name: sittings.length > 1 ? `${ORDINALS[i] ?? `Sitting ${i + 1}`}${ORDINALS[i] ? " sitting" : ""}` : null,
         minutes: minutesOf(sitting.words),
-        lines: topics.filter((t) => sitting.topicIds.includes(t.id)).map((t) => ({ id: t.id, words: t.title, page: t.page })),
+        lines: topics.filter((t) => sitting.topicIds.includes(t.id)).map((t) => ({ id: t.id, words: named(t.title, topics.indexOf(t), t.fromBook), page: t.page })),
       }))
-    : [{ name: null, minutes: 0, lines: book.nodes.map((n) => ({ id: n.id, words: n.title, page: n.pageNumber })) }];
+    : [{ name: null, minutes: 0, lines: book.nodes.map((n, i) => ({ id: n.id, words: named(n.title, i), page: n.pageNumber })) }];
   const order = new Map(groups.flatMap((g) => g.lines).map((line, i) => [line.id, i]));
   // Twenty questions take no longer to appear than about four seconds.
   const step = Math.min(0.34, 4 / Math.max(1, order.size));

@@ -354,8 +354,9 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const starInk = keep(new THREE.PointsMaterial({ map: spot, color: "#ffdcb4", size: 2.1, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     const stars = new THREE.Points(keep(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(holes.flat(), 3))), starInk);
     const cut = new Model();
-    // On a phone the menu has the highest part of the sky, so the stars stay under it.
-    for (const [x, y, r] of STARS.filter(([x]) => !tall || Math.abs(x) < 1.8)) cut.card([star(x * span * (tall ? (plan.rows.length > 4 ? 0.55 : 0.48) : 0.86), (tall ? 0.55 + (y - 0.6) * 0.6 : y) * (Math.max(top, tall ? 150 : 0) + 4), r * small, x * 9)], 0, "cream", undefined, 0.4);
+    const told = setup.head > 150;
+    // On a phone the menu has the highest part of the sky, so the stars stay under it. No star stands behind the words that say what this place is.
+    for (const [x, y, r] of STARS.filter(([x, y]) => (tall ? !told && Math.abs(x) < 1.8 : x > -1.2 || y > 0.8))) cut.card([star(x * span * (tall ? (plan.rows.length > 4 ? 0.55 : 0.48) : 0.86), (tall ? 0.55 + (y - 0.6) * 0.6 : y) * (Math.max(top, tall ? 150 : 0) + 4), r * small, x * 9)], 0, "cream", undefined, 0.4);
     const paperStarInk = keep(new THREE.MeshBasicMaterial({ color: "#c79a72", transparent: true, opacity: 0, fog: false }));
     const paperStars = new THREE.Mesh(keep(cut.geometry(-1e4)), paperStarInk);
     paperStars.position.z = behind - 40;
