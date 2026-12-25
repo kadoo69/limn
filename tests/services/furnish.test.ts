@@ -85,7 +85,7 @@ describe("/api/furnish", () => {
     expect(await response.json()).toMatchObject({ objects: { p0_0: "wheel" }, joins: [{ from: "p0_0", to: "p0_1", quote: LINES[1] }] });
   });
 
-  it("asks about a long book in a few pieces, and one bad piece does not cost the others", async () => {
+  it("asks about a book of 60 pages in a few pieces, and one bad piece does not cost the others", async () => {
     process.env.SARVAM_API_KEY = "test-key";
     let calls = 0;
     vi.stubGlobal("fetch", vi.fn(async (_: unknown, init?: RequestInit) => {
@@ -93,8 +93,8 @@ describe("/api/furnish", () => {
       expect(sent.source_pages.reduce((n, p) => n + p.text.length, 0)).toBeLessThanOrEqual(24_000);
       return ++calls === 1 ? answer("not json") : answer(JSON.stringify({ objects: [{ id: sent.ideas[0].id, object: "bell" }], joins: [] }));
     }));
-    const book = made(Array<number>(36).fill(5));
-    const long = { ...book, pages: book.pages.map((p) => ({ ...p, text: `${"Filler words go on. ".repeat(240)}${p.text}` })) };
+    const book = made(Array<number>(60).fill(3));
+    const long = { ...book, pages: book.pages.map((p) => ({ ...p, text: `${"Filler words go on. ".repeat(130)}${p.text}` })) };
     const { objects } = await (await send(bodyOf(long))).json();
     expect(calls).toBe(4);
     expect(Object.keys(objects)).toHaveLength(3);
