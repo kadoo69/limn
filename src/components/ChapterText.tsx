@@ -19,6 +19,7 @@ import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
 import { StillThink } from "./StillThink";
+import { KeepOne } from "./palace/KeepOne";
 import { usePassing } from "./usePassing";
 
 const MAX_QUOTE = 600;
@@ -206,7 +207,7 @@ export function ChapterText({ book, reader, state }: Props) {
             <div className="page-ways">
               <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
               {stayed}
-              <span className="page-palace" />
+              <span className="page-palace">{part && <KeepOne bookId={book.id} nodeIds={part.topic.nodeIds} lang={t.lang === "hi" ? "hi" : "en"} />}</span>
             </div>
           </>
         ) : (
@@ -216,7 +217,7 @@ export function ChapterText({ book, reader, state }: Props) {
               <button type="button" className="press" onClick={reader.contents}>{t.contents}</button>
               {stayed}
               <Link className="link" href="/#stories">{t.intoStory}</Link>
-              <span className="page-palace" />
+              <span className="page-palace">{part && <KeepOne bookId={book.id} nodeIds={part.topic.nodeIds} lang={t.lang === "hi" ? "hi" : "en"} />}</span>
             </div>
           </>
         )}
