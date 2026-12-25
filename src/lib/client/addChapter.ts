@@ -791,8 +791,11 @@ class AddDesk {
       pages,
       ...(work.note ? { sourceNote: work.note } : {}),
     };
-    if (author) kept.author = author;
-    else delete kept.author;
+    // A part that opens with the author's name is named after its first idea instead.
+    if (author) {
+      kept.topics = kept.topics?.map((t) => (plain(t.title) === plain(author) ? { ...t, title: kept.nodes.find((n) => n.id === t.nodeIds[0])?.title ?? t.title } : t));
+      kept.author = author;
+    } else delete kept.author;
     this.setWork({ mapMs: Date.now() - began, trace, book: numberedAsInFile(kept, work.numbers) });
     this.shelve();
   }
