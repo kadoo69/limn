@@ -10,10 +10,13 @@ export interface Asked {
   from: HTMLElement | null;
   /** The reader is on the way to this address, and it begins once they are there. */
   path: string | null;
+  /** Every asking is its own, also when the last look around is still on its way out. */
+  turn: number;
 }
 
 const listeners = new Set<() => void>();
 let asked: Asked | null = null;
+let turn = 0;
 
 /** What the reader has asked to be shown, or null. Nothing but a press ever sets it. */
 export const askedStore = {
@@ -31,6 +34,7 @@ function set(next: Asked | null) {
 }
 
 export function showAround(spot: Spot, lang: Lang | string = "en", from: HTMLElement | null = null, path: string | null = null) {
-  set({ spot, lang: lang === "hi" ? "hi" : "en", from, path });
+  set({ spot, lang: lang === "hi" ? "hi" : "en", from, path, turn: ++turn });
 }
-export const stopShowing = () => set(null);
+/** Ends that one look around, and never one that was asked for since. */
+export const stopShowing = (which: Asked) => void (asked === which && set(null));
