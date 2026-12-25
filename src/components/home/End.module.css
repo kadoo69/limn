@@ -1,0 +1,7 @@
+.end { display: grid; justify-items: center; padding: 104px var(--edge) 96px; text-align: center; color: #fdeeda; background: linear-gradient(#4a1f10, #2a120a 62%, #1a0c07); }
+.end h2 { font-size: clamp(36px, 4.6vw, 68px) !important; line-height: 1.06 !important; }
+.end h2 em { display: block; color: #ffc98f; }
+.end p { max-width: 30em; margin-top: 22px; text-wrap: balance; font: 400 20px/1.5 var(--book); color: #ecd0b2; }
+.end :global(.press) { min-height: 50px; margin-top: 26px; padding-inline: 26px; color: #2b1710; background: #ffd9a6; }
+.end :global(.press):hover { background: #ffe9c9; }
+@media (max-width: 900px) { .end { padding-block: 72px 68px; } }

@@ -1,5 +1,5 @@
 /* Bring your own book. One row of leaves runs through every step: blank, then the reader's own pages. */
-.add { position: relative; max-width: 1136px; margin: 0 auto; padding: 0 clamp(0px, 568px - 482 * var(--k), 120px) 1px 0; }
+.add { position: relative; padding: 0 0 1px; }
 .add h3:focus { outline: none; }
 
 /* A quiet, clear ring: ink, thin, set off from the thing it marks. */
@@ -171,7 +171,7 @@ button.page[data-in="true"] .folio { transform: translateY(12px); }
   .invite { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   /* The ribbon hangs on this side. */
   .inviteWords { padding: 0 40px 34px 0; }
-  .leaves { --step: 22px; order: -1; width: auto; height: 236px; margin: 0 -8px; }
+  .leaves { --step: 22px; width: auto; height: 236px; margin: 0 -8px; }
   .ground { left: 5%; right: 5%; height: 104px; }
   .ground i { height: 168px; }
   .leaf { width: 104px; height: 145px; margin-left: -52px; bottom: 60px; }
