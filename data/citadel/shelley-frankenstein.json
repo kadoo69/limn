@@ -1,0 +1,89 @@
+{
+  "bookId": "shelley-frankenstein",
+  "joins": [
+    {
+      "from": "a-power-in-his-hands",
+      "to": "room-at-the-top",
+      "why": "Having chosen what to do with his power, he shuts himself in to do it.",
+      "quote": "It was with these feelings that I began the creation of a human being."
+    },
+    {
+      "from": "room-at-the-top",
+      "to": "a-summer-unseen",
+      "why": "The work in that room takes the whole summer from him.",
+      "quote": "The summer months passed while I was thus engaged, heart and soul, in one pursuit."
+    },
+    {
+      "from": "the-yellow-eye",
+      "to": "at-the-curtain",
+      "why": "What opened its eye on the table comes looking for him.",
+      "quote": "but now that I had finished, the beauty of the dream vanished, and breathless horror and disgust filled my heart."
+    },
+    {
+      "from": "a-face-from-home",
+      "to": "so-thin-and-pale",
+      "why": "Once the greeting is over, his friend looks at him properly.",
+      "quote": "I did not before remark how very ill you appear"
+    },
+    {
+      "from": "the-fit",
+      "to": "buds-at-the-window",
+      "why": "The fever that begins with the fit lasts until spring.",
+      "quote": "This was the commencement of a nervous fever, which confined me for several months."
+    }
+  ],
+  "objects": {
+    "a-power-in-his-hands": {
+      "object": "key",
+      "why": "He holds what opens the secret of life."
+    },
+    "room-at-the-top": {
+      "object": "ladder",
+      "why": "It is up the stairs, away from everybody."
+    },
+    "a-summer-unseen": {
+      "object": "hourglass",
+      "why": "The season runs out unnoticed."
+    },
+    "the-yellow-eye": {
+      "object": "lantern",
+      "why": "A dull light opens in the dark."
+    },
+    "at-the-curtain": {
+      "object": "mask",
+      "why": "A face that should not be there."
+    },
+    "into-the-rain": {
+      "object": "bell",
+      "why": "The church clock strikes six."
+    },
+    "a-lonely-road": {
+      "object": "compass",
+      "why": "He has lost all sense of where he is."
+    },
+    "a-face-from-home": {
+      "object": "bridge",
+      "why": "A way back to the people he left."
+    },
+    "so-thin-and-pale": {
+      "object": "scales",
+      "why": "His friend weighs what has changed."
+    },
+    "the-empty-room": {
+      "object": "door",
+      "why": "He flings it open, expecting the worst."
+    },
+    "the-fit": {
+      "object": "knot",
+      "why": "His body seizes and will not loose."
+    },
+    "buds-at-the-window": {
+      "object": "seed",
+      "why": "Life comes back in a gentler way."
+    },
+    "a-letter-waiting": {
+      "object": "feather",
+      "why": "Somebody at home has taken up a pen."
+    }
+  }
+}

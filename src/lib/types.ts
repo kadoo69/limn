@@ -62,6 +62,17 @@ export interface Topic {
   page: number;
   /** Ids of the ideas (ConceptNode) to cover, in the order the book gives them. */
   nodeIds: string[];
+  /** Stories only: what happens in this part, in one or two sentences. Shown only to somebody who has read it. */
+  recap?: string;
+}
+
+/** Somebody in a story, as the reader has met them by the page where they first appear. Nothing that comes later is given away. */
+export interface StoryPerson {
+  name: string;
+  who: string;
+  page: number;
+  /** The exact words on that page where they first appear. */
+  passage: string;
 }
 
 export interface BookGraph {
@@ -76,6 +87,9 @@ export interface BookGraph {
   /** Which model or person wrote the concept map, shown to the reader. */
   mapAuthor: string;
   language: Lang;
+  /** A story is read for itself, so nothing in it is asked back. Absent on books of ideas. */
+  kind?: "story";
+  people?: StoryPerson[];
   pages: BookPage[];
   nodes: ConceptNode[];
   edges: ConceptEdge[];

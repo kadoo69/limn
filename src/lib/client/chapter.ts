@@ -162,6 +162,7 @@ export function numberedAsInFile(book: BookGraph, numbers: number[]): BookGraph 
     ...book,
     pages: book.pages.map((p) => ({ ...p, page: inFile(p.page) })),
     nodes: book.nodes.map((n) => ({ ...n, pageNumber: n.pageNumber === null ? null : inFile(n.pageNumber) })),
+    ...(book.people ? { people: book.people.map((p) => ({ ...p, page: inFile(p.page) })) } : {}),
     ...(book.topics ? { topics: book.topics.map((t) => ({ ...t, page: inFile(t.page) })) } : {}),
   };
 }

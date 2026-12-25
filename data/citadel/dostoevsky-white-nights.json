@@ -1,0 +1,85 @@
+{
+  "bookId": "dostoevsky-white-nights",
+  "joins": [
+    {
+      "from": "lonely-all-at-once",
+      "to": "nobody-asks-him",
+      "why": "The strange loneliness becomes plain as he watches the whole city leave without him.",
+      "quote": "It seemed as though Petersburg threatened to become a wilderness, so that at last I felt ashamed, mortified and sad that I had nowhere to go for the holidays"
+    },
+    {
+      "from": "faces-he-knows",
+      "to": "lonely-all-at-once",
+      "why": "His company was the faces in the street, and now they are going.",
+      "quote": "But what did I want with acquaintances? I was acquainted with all Petersburg as it was; that was why I felt as though they were all deserting me"
+    },
+    {
+      "from": "the-knotted-stick",
+      "to": "arm-in-arm",
+      "why": "Having seen the man off, he offers her his arm.",
+      "quote": "\"Give me your arm,\" I said to the girl. \"And he won't dare to annoy us further.\""
+    },
+    {
+      "from": "love-in-his-head",
+      "to": "your-own-enemy",
+      "why": "His talk of dreams draws her plain answer.",
+      "quote": "Don't be vexed; I am only laughing at your being your own enemy"
+    },
+    {
+      "from": "on-one-condition",
+      "to": "twenty-years",
+      "why": "Having set her condition, she lets herself trust him.",
+      "quote": "I, too, have no one to whom I can say a word, whose advice I can ask."
+    }
+  ],
+  "objects": {
+    "faces-he-knows": {
+      "object": "feather",
+      "why": "A light touch of the hat, and no more."
+    },
+    "lonely-all-at-once": {
+      "object": "boat",
+      "why": "Everyone is carried off down the river."
+    },
+    "nobody-asks-him": {
+      "object": "door",
+      "why": "Nobody opens one to ask him in."
+    },
+    "past-the-gates": {
+      "object": "kite",
+      "why": "For once he is light and in open air."
+    },
+    "girl-at-the-rail": {
+      "object": "bridge",
+      "why": "They meet beside the water of the canal."
+    },
+    "the-knotted-stick": {
+      "object": "anchor",
+      "why": "He stands firm between her and the man."
+    },
+    "arm-in-arm": {
+      "object": "knot",
+      "why": "Two arms are linked for the first time."
+    },
+    "love-in-his-head": {
+      "object": "spool",
+      "why": "He spins long romances out of nothing."
+    },
+    "your-own-enemy": {
+      "object": "mirror",
+      "why": "She shows him himself."
+    },
+    "the-turning": {
+      "object": "lantern",
+      "why": "The last light before she goes home."
+    },
+    "on-one-condition": {
+      "object": "scales",
+      "why": "Friendship on one side, a limit on the other."
+    },
+    "twenty-years": {
+      "object": "key",
+      "why": "A secret is half promised to him."
+    }
+  }
+}

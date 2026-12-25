@@ -11,7 +11,8 @@ const smith = books.find((b) => b.id === "adam-smith-division-of-labour")!;
 const parts = partsOf(smith);
 
 describe("the book's guesses", () => {
-  it.each(books.map((b) => [b.id, b] as const))("%s has one real, short guess for every part", (id, book) => {
+  // A story asks nothing back, so it has no guesses.
+  it.each(books.filter((b) => b.kind !== "story").map((b) => [b.id, b] as const))("%s has one real, short guess for every part", (id, book) => {
     const { notes } = GUESSES[id];
     const placed = partsOf(book).map((part) => guessIn(book, part));
     expect(placed.map((g) => g?.nodeId)).toEqual(notes.map((n) => n.nodeId));

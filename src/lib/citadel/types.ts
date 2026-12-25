@@ -1,6 +1,6 @@
 // Shared shapes of the Citadel. Only types and limits live here, so the server, the page and the drawing can all use them.
 
-import type { BookPage, ConceptNode, Lang, Topic } from "@/lib/types";
+import type { BookPage, ConceptNode, Lang, StoryPerson, Topic } from "@/lib/types";
 
 // ---- What the drawing needs.
 
@@ -59,6 +59,8 @@ export interface SharedBook {
   title: string;
   chapter: string;
   language: Lang;
+  kind?: "story";
+  people?: StoryPerson[];
   pages: BookPage[];
   topics?: Topic[];
   nodes: ConceptNode[];

@@ -72,6 +72,8 @@ function prepareSharedBook(raw: SharedBook, bookId: string): BookGraph {
     sourceType: "text",
     mapAuthor: "",
     language: raw.language,
+    ...(raw.kind ? { kind: raw.kind } : {}),
+    ...(raw.people ? { people: raw.people } : {}),
     pages: raw.pages,
     nodes,
     edges: [],

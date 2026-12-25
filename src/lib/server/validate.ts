@@ -158,7 +158,16 @@ export const TopicSchema = z.object({
   fromBook: z.boolean(),
   page: z.number().int().min(1).max(MAX_PAGE_NUMBER),
   nodeIds: z.array(z.string().min(1).max(120)).min(1).max(20),
+  recap: z.string().max(600).optional(),
 });
+
+export const StoryPersonSchema = z.strictObject({
+  name: z.string().trim().min(1).max(80),
+  who: z.string().trim().min(1).max(200),
+  page: z.number().int().min(1).max(MAX_PAGE_NUMBER),
+  passage: z.string().min(1).max(600),
+});
+export const PeopleSchema = z.array(StoryPersonSchema).max(24);
 
 /** Filters topics to existing unique nodeIds and drops invalid or empty topics instead of rejecting the chapter. */
 export function sanitizeTopics(rawTopics: unknown[] | undefined, validNodeIds: Set<string>): Topic[] {
@@ -224,6 +233,8 @@ export const BookGraphSchema = z
     sourceNote: z.string().max(500).optional(),
     mapAuthor: z.string().max(120),
     language: LangSchema,
+    kind: z.literal("story").optional(),
+    people: PeopleSchema.optional(),
     pages: PagesSchema,
     nodes: z.array(ConceptNodeSchema).min(1).max(MAX_NODES_PER_BOOK),
     edges: z.array(ConceptEdgeSchema).max(300),
