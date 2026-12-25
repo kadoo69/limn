@@ -25,7 +25,7 @@ const nameOf = (lang: Lang, page: string) => new Intl.DisplayNames([page], { typ
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-interface Props { note: PageNote; mate: Mate; company: Company; shared: CompanyState; words: TogetherWords; away: boolean }
+interface Props { note: PageNote; mate: Mate; company: Pick<Company, "book" | "putNote" | "dropNote">; shared: Pick<CompanyState, "opened" | "landed" | "mates" | "notes">; words: TogetherWords; away: boolean }
 
 /** A friend's note. It lies folded, with their name on it, until the reader has read to its line. Then it opens by itself and is written out in their hand. */
 export function FriendNote({ note, mate, company, shared, words: t, away }: Props) {

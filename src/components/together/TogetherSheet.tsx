@@ -26,7 +26,7 @@ export function LanguageOfNotes({ page, words: t }: { page: Lang; words: Togethe
 }
 
 /** One question and one button. The same wherever somebody is asked for their name. */
-export function FirstName({ action, busy: doing, words: t, onName }: { action: string; busy: string; words: TogetherWords; onName: (name: string) => Promise<string | null> }) {
+export function FirstName({ action, busy: doing, words: t, onName, focus = true }: { action: string; busy: string; words: TogetherWords; onName: (name: string) => Promise<string | null>; /** Only where the question is all there is. On a page the keyboard would jump up. */ focus?: boolean }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export function FirstName({ action, busy: doing, words: t, onName }: { action: s
   };
   return (
     <form className={s.name} onSubmit={(e) => void go(e)}>
-      <input value={name} maxLength={MAX_NAME} autoComplete="given-name" autoCapitalize="words" spellCheck={false} aria-label={t.first} placeholder={t.first} autoFocus onChange={(e) => { setName(e.target.value); setProblem(null); }} />
+      <input value={name} maxLength={MAX_NAME} autoComplete="given-name" autoCapitalize="words" spellCheck={false} aria-label={t.first} placeholder={t.first} autoFocus={focus} onChange={(e) => { setName(e.target.value); setProblem(null); }} />
       <button type="submit" className="press" disabled={busy || !name.trim()}>{busy ? doing : action}</button>
       {problem && <p role="status">{problem}</p>}
     </form>

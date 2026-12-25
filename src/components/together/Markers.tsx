@@ -12,7 +12,7 @@ import { Dots } from "./Writing";
 /** Below this there is only room for the lantern. */
 const NAME_NEEDS = 54;
 /** How far it may lie over the fold between the two pages. */
-const OVER_FOLD = 16;
+const OVER_FOLD = 24;
 
 /** A small paper marker at the edge of the page, beside the line each friend is at. It moves with them and never moves the page. */
 export function Markers({ text, mates, page, words: t }: { text: RefObject<HTMLElement | null>; mates: Mate[]; page: (sentence: string) => string; words: TogetherWords }) {

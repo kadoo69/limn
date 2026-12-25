@@ -10,7 +10,7 @@ import type { ReaderState } from "@/lib/client/readerState";
 import { holds } from "@/lib/client/stickies";
 import { asStored, typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
-import { runsOf, sentenceAt, swipe, type Drawn } from "@/lib/client/ahead";
+import { sentenceAt, swipe, type Drawn } from "@/lib/client/ahead";
 import { MAX_QUOTE as MOST_MARKED } from "@/lib/together/types";
 import type { Company, CompanyState } from "./together/company";
 import { exampleIdea } from "./together/exampleFriend";
@@ -18,6 +18,7 @@ import { FriendNote } from "./together/FriendNote";
 import { pickedIn, useStrokes } from "./together/highlights";
 import { Markers } from "./together/Markers";
 import { Offer, offerIsAway, putOfferAway } from "./together/Offer";
+import { Painted } from "./together/Painted";
 import { PassageBar } from "./together/PassageBar";
 import { useReached, useWhere } from "./together/useReached";
 import { togetherWords } from "./together/words";
@@ -261,22 +262,6 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     letGo();
   };
 
-  /** The words of a sentence, cut where a highlight begins or ends. Printed quotes keep their count, so the cuts still fit. */
-  const painted = (s: string, key: string, sentences: string[], i: number) => {
-    const printed = typeset(s);
-    const marks = lying.get(key);
-    if (!marks) return printed;
-    return runsOf(s.length, sentences.slice(0, i).join("").length, marks).map(({ start, end, marks: here, first: begins, last: stops }) => {
-      const words = printed.slice(start, end);
-      if (here.length === 0) return words;
-      return (
-        <mark
-          key={start} data-highlights={here.map((h) => h.id).join(" ")} data-who={here[0].tint % 4} data-also={here[1] ? here[1].tint % 4 : undefined} data-begins={begins} data-stops={stops}
-          title={here.map((h) => (h.name === null ? tt.yours : tt.whose(h.name))).join(", ")}
-        >{words}</mark>
-      );
-    });
-  };
   const cell = ({ key, sentences }: Cell) =>
     sentences.map((s, i) => {
       const id = `${key}/${i}`;
@@ -288,7 +273,7 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
       return (
         <Fragment key={id}>
           {met?.said && <span className="margin-said" data-against={met.against} lang={t.lang}>{t.youSaidLine(met.said)}</span>}
-          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={isChosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}>{painted(s, key, sentences, i)}</span>
+          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={isChosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}><Painted sentence={s} from={from} marks={lying.get(key)} words={tt} /></span>
         </Fragment>
       );
     });
