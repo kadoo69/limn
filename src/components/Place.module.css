@@ -1,5 +1,8 @@
 /* The place the book is about, all round it. Everything here is a still picture. Only opacity and transform ever change, and the browser itself follows the scroll. */
 .place { position: fixed; inset: 0 0 auto; z-index: 0; height: 100lvh; overflow: hidden; pointer-events: none; --deep: 0; --up: 0; contain: strict; }
+/* The sky is there before anything is drawn on it. */
+:global([data-phase="contents"]) .place { background: linear-gradient(#f2dfcc, #f8e4d0 34%, #fef3e4 62%); }
+:global([data-lamp="on"] [data-phase="contents"]) .place { background: linear-gradient(#38271d, #5a3f2d 34%, #97633f 62%); }
 .set, .group, .sky { position: absolute; inset: 0; }
 .group canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .group { will-change: transform; transform-origin: 26% 34%; transition: transform var(--rest) var(--settle); }
@@ -49,6 +52,7 @@
   /* Goes as the strip of paper comes in behind the bar, over the same few steps (globals.css, strip). */
   .veil { animation: lift linear both; animation-timeline: scroll(root); animation-range: 30px 110px; }
   @media (max-width: 1040px) { .veil { animation-range: 26svh 40svh; } }
+  :global([data-phase="contents"]) .veil { animation-range: calc(var(--door) - 150px) calc(var(--door) - 76px); }
   .light2 { animation-name: evening; }
   .sun { animation-name: across; }
   .climb { animation-name: climb; }
