@@ -1,0 +1,27 @@
+/* Cut from the same paper as the place behind the book. Only where there is room for it beside the page. */
+.lamp { position: fixed; right: 0; top: calc(var(--bar) + 26px); z-index: 0; display: none; width: 190px; height: 230px; pointer-events: none; }
+.lamp svg { display: block; overflow: visible; }
+.lamp :is(path, ellipse, circle) { pointer-events: auto; cursor: pointer; }
+.arm { filter: drop-shadow(-3px 6px 4px rgb(var(--shade) / 0.3)); }
+.arm path { fill: none; stroke: #6b3b29; stroke-width: 6; }
+.arm circle { fill: #54291c; }
+.shade { fill: #a4492c; filter: drop-shadow(-4px 9px 7px rgb(var(--shade) / 0.36)); }
+.lit { fill: #b95a3a; }
+.cap { fill: #6b3b29; }
+.inner { fill: #6d2f1d; }
+.bulb { fill: #f3dcc0; }
+.lamp:hover .shade { fill: #ae5033; }
+.lamp:hover .lit { fill: #c46443; }
+.lamp:focus-visible { outline-offset: -8px; }
+:global(:root[data-lamp="on"]) .arm path { stroke: #4b2b1f; }
+:global(:root[data-lamp="on"]) .cap { fill: #4b2b1f; }
+:global(:root[data-lamp="on"]) .arm circle { fill: #3a2018; }
+:global(:root[data-lamp="on"]) .shade { fill: #a84c2b; }
+:global(:root[data-lamp="on"]) .lit { fill: #c9663d; }
+:global(:root[data-lamp="on"]) .inner { fill: #ffd9a0; }
+:global(:root[data-lamp="on"]) .bulb { fill: #fff1d6; }
+@media (min-width: 1240px) {
+  .lamp { display: block; }
+  :global([data-text-size="2"]) .lamp { display: none; }
+}
+@media (min-width: 1600px) { :global([data-text-size="2"]) .lamp { display: block; } }

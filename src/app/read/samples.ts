@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { ExampleAnswer } from "@/lib/client/chapter";
+import type { HardWord } from "@/lib/client/hardWords";
 import type { Recording } from "@/lib/client/reader";
 import type { BookGraph } from "@/lib/types";
 
@@ -30,6 +31,12 @@ export async function sampleExamples(bookId: string): Promise<ExampleAnswer[]> {
   "use cache";
   const all = (await readJson("samples", "examples.json")) as Record<string, ExampleAnswer[]> | null;
   return (all?.[bookId] ?? []).map(({ label, text }) => ({ label, text }));
+}
+
+/** The hard words of one sample, with what they mean where they stand. */
+export async function sampleWords(bookId: string): Promise<HardWord[]> {
+  "use cache";
+  return ((await readJson("words", `${bookId}.json`)) as HardWord[] | null) ?? [];
 }
 
 /** The stairs and suggested objects of one sample. Each stair carries the line of the book that makes it. */

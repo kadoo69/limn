@@ -42,6 +42,7 @@ const en = {
   changeNote: (text: string) => `Your note: ${text}. Change it`,
   openNote: (text: string, page: string) => `${text}. Open it on ${page}`,
   readNext: "Read the next part",
+  turnPage: "Turn the page",
   lampOn: "Read by lamplight",
   lampOff: "Back to daylight",
   settings: "Settings",
@@ -298,6 +299,7 @@ const hi: Words = {
 
   length: (minutes, ideas) => `क़रीब ${minutes} मिनट, ${ideas} विचार`,
   readNext: "अगला भाग पढ़ें",
+  turnPage: "पन्ना पलटें",
   lampOn: "दीये की रोशनी में पढ़ें",
   lampOff: "दिन की रोशनी में लौटें",
   settings: "सेटिंग",

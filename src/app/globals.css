@@ -101,7 +101,7 @@
 :root[data-lamp="on"]:has(.reader, [data-lamplit]) {
   color-scheme: dark;
   --paper: #1f1814; --tone: #29201b; --sheet: #2b221c;
-  --ink: #ebdfd0; --ink-soft: #b9a898; --unread: #ad9d8e;
+  --ink: #ebdfd0; --ink-soft: #b9a898; --unread: #c6b6a6;
   --hair: rgb(235 223 208 / 0.11); --line: rgb(235 223 208 / 0.32);
   --level-0: #2b221c; --level-1: #392b23; --level-2: #4d372c; --level-3: #684435; --level-4: #854a32; --level-5: #a5583a;
   --wash: #d9b79c; --soak: #f0dcc8; --shade: 6 3 1;
@@ -362,6 +362,9 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .page-table tbody tr + tr > * { border-top: 1px solid var(--hair); }
 .page-table thead th { font: 500 15px/1.35 var(--ui); color: var(--ink-soft); border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .page-table tbody th { font-weight: 600; }
+/* A hard word: the faintest of dots, for somebody who is looking for it. */
+dfn { font-style: inherit; text-decoration: underline dotted color-mix(in srgb, var(--ink) 25%, transparent) 1.5px; text-underline-offset: 0.26em; cursor: help; }
+@media (hover: hover) { dfn:hover { text-decoration-color: var(--pen); } }
 /* Four readers, four colours, the same as their lanterns in the palace. The name goes with the colour everywhere, and so does the shape of the lantern. */
 :root { --who-0: #b8370f; --who-1: #7a3f28; --who-2: #a85a1f; --who-3: #8d4452; --flag: #fff6ea; --hl-0: #ffbf9f; --hl-1: #dcc5b0; --hl-2: #fde0a8; --hl-3: #eec0c6; --pool-0: #ffa37a; --pool-1: #ccb096; --pool-2: #f8cd80; --pool-3: #e2a3ac; }
 :root[data-lamp="on"] { --who-0: #ff8d5f; --who-1: #e3bd9f; --who-2: #ffc07a; --who-3: #f0a4ae; --flag: #22150e; --hl-0: #8f3d1c; --hl-1: #6b5341; --hl-2: #7d5a20; --hl-3: #7c3a47; --pool-0: #a34a26; --pool-1: #7b614d; --pool-2: #906a2b; --pool-3: #8f4854; }
@@ -477,10 +480,10 @@ mark[data-wet] { background: none; }
 .know-try button { display: inline; min-height: 0; font: italic 400 18px/1.5 var(--book); color: var(--ink); background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; transition: color 200ms; }
 .know-try button:hover { color: var(--pen); }
 
-/* The pool of light. One big still picture that only slides, so it costs nothing to move. */
-.lamplight { display: none; position: fixed; inset: 0; z-index: 29; overflow: hidden; pointer-events: none; }
-.lamplight > div { position: absolute; left: -130vw; top: -130vh; width: 260vw; height: 260vh; will-change: transform; background: radial-gradient(ellipse 34vw 40vh at center, rgb(255 178 116 / 0.09), transparent), radial-gradient(ellipse max(62vw, 520px) 66vh at center, transparent 46%, rgb(12 7 4 / 0.2)); }
-[data-lamp="on"] .lamplight { display: block; animation: light-up 900ms var(--soft); }
+/* The light of the lamp: warm beside it, softer across the page, dusk at the far corner. On a phone it falls in from outside, from the same side. */
+.lamplight { --x: 104%; --y: 40px; display: none; position: fixed; inset: 0; z-index: 29; pointer-events: none; background: radial-gradient(circle max(86vw, 760px) at var(--x) var(--y), rgb(255 186 112 / 0.2), rgb(255 172 104 / 0.13) 26%, rgb(255 160 96 / 0.05) 58%, transparent 82%), radial-gradient(circle 150vmax at var(--x) var(--y), transparent 34%, rgb(10 5 3 / 0.3) 86%); }
+@media (min-width: 1240px) { .lamplight { --x: calc(100% - 127px); --y: calc(var(--bar) + 142px); } }
+[data-lamp="on"] .lamplight { display: block; animation: light-up 500ms var(--soft); }
 [data-lamp="on"] .pen-over { mix-blend-mode: screen; }
 [data-lamp="on"] .leaf { box-shadow: 0 0 0 1px rgb(235 223 208 / 0.05), 0 12px 22px -14px #000; }
 /* While the light changes, the new room is drawn over the old one, in a growing circle. */
@@ -1097,7 +1100,9 @@ li[data-up="false"] .change-level { color: var(--pen); }
   /* The widths here are the ones src/lib/client/place/frame.ts draws the place for. */
   .open-book { --facing: clamp(300px, 24vw, 400px); position: relative; display: grid; grid-template-columns: var(--facing) minmax(0, 1fr); width: round(down, min(100%, calc(var(--read) * 29.6 + 2 * var(--side) + var(--facing) + 28px)), 2px); margin: 14px auto 0; padding: 7px 14px 13px; }
   /* The book is as wide as its print asks for, so a line holds as many words in large letters. frame.ts counts on it. */
-  [data-phase="reading"] .desk { display: block; max-width: none; padding-bottom: 74px; }
+  [data-phase="reading"] .desk { display: block; max-width: none; padding-bottom: 74px; pointer-events: none; }
+  /* Beside the book the lamp behind it can be pressed. */
+  [data-phase="reading"] .desk > :not(.depth, .lamplight) { pointer-events: auto; }
   /* The boards. Only their edge is there, because the book is cut open on the place behind it. */
   .open-book::before { content: ""; position: absolute; inset: 0; border: solid var(--cloth); border-width: 7px 14px 13px; border-radius: 9px; box-shadow: 0 0 0 1px var(--cloth-deep), 0 2px 5px rgb(var(--shade) / 0.3), 0 30px 60px -22px rgb(var(--shade) / 0.62), 0 0 50px -8px rgb(var(--shade) / 0.3); pointer-events: none; }
   /* The leaves under the open ones, seen at their edges. */
@@ -1134,7 +1139,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .dive-stops:has(li:nth-child(7)) span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dive-stops:has(li:nth-child(9)) { display: none; }
 
-  [data-lamp="on"] .open-book::before { border-color: color-mix(in srgb, var(--cloth) 30%, #150d09); box-shadow: 0 0 0 1px #0d0704, 0 2px 5px rgb(0 0 0 / 0.5), 0 30px 70px -20px #000, 0 0 60px -8px rgb(0 0 0 / 0.5); }
+  [data-lamp="on"] .open-book::before { border-color: color-mix(in srgb, var(--cloth) 30%, #150d09); box-shadow: 0 0 0 1px #0d0704, 0 2px 5px rgb(0 0 0 / 0.5), -34px 40px 60px -16px rgb(0 0 0 / 0.85); }
   [data-lamp="on"] .open-book::after { opacity: 0.5; }
 }
 /* Leaves at the window, on the stage. They are never on a page somebody is reading. */

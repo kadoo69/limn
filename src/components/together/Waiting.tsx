@@ -6,13 +6,17 @@ import { Cover } from "./FriendNote";
 import s from "./together.module.css";
 import type { TogetherWords } from "./words";
 
-/** A friend's folded note, looking out from the part that comes next. */
-export function Waiting({ next, shared, words: t, onOpen }: { next: Part; shared: CompanyState; words: TogetherWords; onOpen: () => void }) {
-  const inside = next.blocks.flatMap((b) => b.rows.flat().flatMap((c) => c.sentences.map((_, i) => `${c.key}/${i}`)));
+/** The first folded note in a part, and whose it is. */
+export function firstWaiting(part: Part, shared: CompanyState) {
+  const inside = part.blocks.flatMap((b) => b.rows.flat().flatMap((c) => c.sentences.map((_, i) => `${c.key}/${i}`)));
   const [first] = shared.mates
     .flatMap((mate) => mate.notes.filter((n) => !shared.opened.includes(n.id) && inside.includes(n.at)).map((note) => ({ mate, note })))
     .sort((a, b) => inside.indexOf(a.note.at) - inside.indexOf(b.note.at));
-  if (!first) return null;
+  return first ?? null;
+}
+
+/** A friend's folded note, looking out from the part that comes next. */
+export function Waiting({ first, words: t, onOpen }: { first: NonNullable<ReturnType<typeof firstWaiting>>; words: TogetherWords; onOpen: () => void }) {
   const { mate, note } = first;
   return (
     <button type="button" className={`${notes.slip} ${s.waiting}`} data-tint={TINTS[note.tint] ?? TINTS[0]} onClick={onOpen}>
