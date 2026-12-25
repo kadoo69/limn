@@ -2,12 +2,12 @@
 
 One person, one book, one path. Every screen is live, and each one leads to the next.
 
-**The five seconds.** Nobody explains anything at the start. Home plays the whole idea by itself: a belief is written by hand, a window lights in the city, and Seneca disagrees in his own words, with the page number. A judge who opens the link alone sees the same thing.
+**The five seconds.** Nobody explains anything at the start. Type **Life is too short.** on Home and press **See who answers**. The belief stands there in handwriting, a window lights in the city, and Seneca disagrees in his own words, with the page number.
 
 | Time | On screen | Words to say |
 |---|---|---|
-| **0:00 to 0:05** | Home, untouched. "Life is too short to do everything I want." is written. A window lights. Seneca: "Life is long enough, if you know how to use it." | Nothing until his line is there. Then: "I said that. Seneca disagreed." |
-| **0:05 to 0:14** | Press **Say it** and say a belief aloud: "Some people are just born talented." Adam Smith's window lights, and he answers. | "Tell it what you believe, and a real author answers. His exact words, on the page they are on." |
+| **0:00 to 0:05** | Home. Type **Life is too short.** and press **See who answers**. A window lights. Seneca: "Life is long enough, if you know how to use it." | Nothing until his line is there. Then: "I said that. Seneca disagreed." |
+| **0:05 to 0:14** | Press **Speak** and say a belief aloud: "Some people are just born talented." Adam Smith's window lights, and he answers. | "Tell it what you believe, and a real author answers. His exact words, on the page they are on." |
 | **0:14 to 0:20** | Go back to Seneca and press **Read on from here**. The book opens at the line. | "Now you want to know why. So you read." |
 | **0:20 to 0:40** | Two windows side by side. A friend says a note in Hinglish and it is stuck to the page. In the other window it waits, folded, further down the page. The reader gets there, it unfolds, in the reader's own language. Both highlight a line in their own colour. | "And you don't read alone. My friend's note waits further on. The only way to open it is to read to it. She said it in Hindi. I read it in Tamil." |
 | **0:40 to 0:52** | End of the part, **Keep one idea**, one sentence in your own words. The view goes out to the city and the window lights. | "Keep one idea, and it lights a window. This city is everything you remember." |
@@ -30,4 +30,4 @@ One person, one book, one path. Every screen is live, and each one leads to the 
 
 - **What if no book has an answer?** The shelf stays silent and says so.
 - **My own book?** Add a PDF. It becomes a book with its own building in the city.
-- **A story instead?** Step into Idgah, Kabuliwala or the Mad Tea-Party as one of the people in it.
+- **A story instead?** Open one of the five stories on the shelf to read without tests, or step into Idgah, The Cabuliwallah, or A Mad Tea-Party as one of the people in it.

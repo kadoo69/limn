@@ -16,6 +16,10 @@ Limn is a reading app for real books in English and Indian languages, built on S
 4. **A chapter marks itself.** Say what you already know about a chapter (`POST /api/know`). The server returns `known`, `against`, or `new` for every idea, along with your own words verbatim. Known passages go quiet, new ones stand out, and clashes are underlined.
 5. **What you remember becomes a city.** At `/palace`, each book you read stands up out of the page as a quarter of a paper city, and each window lights up when you keep an idea in your own words. The light fades when it is time to look again. Friends can read in the same palace, without scores or winners.
 
+The shelf holds 18 public-domain books: 13 essays and chapters for ideas, plus 5 stories that are only read and never tested (*White Nights*, *Pride and Prejudice*, *Frankenstein*, *The Picture of Dorian Gray*, and chapter 1 of *The Great Gatsby*; `kind: "story"` in `data/samples`, `src/components/story`). Stories offer **Where we were** and **Who is who** (and **The story so far** while reading) using only parts and characters the reader has already reached, so nothing ahead is given away.
+
+Reading together works across both shelf books and your own uploaded books. Notes left for a friend wait folded on the pages ahead and unfold when the reader reaches them, in the reader's chosen language; a friend's current place is shown only when asked for under **Together**. Pressing **Show me around** (`src/components/tour`) dims the page, lights one control at a time with a lamp, and shows one sentence explaining what it does.
+
 Limn also supports **Read to me** (Bulbul reading aloud; `POST /api/speak` allows higher limits for line-by-line reading) and one optional question at the end: **"Still think so?"**
 
 The older "close the book and be quizzed" flow is still in the codebase as an optional step (`POST /api/turn`, `POST /api/ask`, `POST /api/follow`, `POST /api/explain`).
@@ -24,7 +28,7 @@ The older "close the book and be quizzed" flow is still in the codebase as an op
 
 | Sarvam product | Model | What it does in Limn | Where |
 |---|---|---|---|
-| Document AI | `sarvam-vision-v1` | Reads uploaded PDFs, images, and DOCX files (up to 20 pages per job), keeping headings, lists, tables, and reading order. | `src/lib/sarvam/documentAi.ts` (`POST /api/ingest/start`, `GET /api/ingest/status`) |
+| Document AI | `sarvam-vision-v1` | Reads uploaded PDFs and images (PNG, JPEG, TIFF, up to 20 pages per job), keeping headings, lists, tables, and reading order. | `src/lib/sarvam/documentAi.ts` (`POST /api/ingest/start`, `GET /api/ingest/status`) |
 | Sarvam 105B | `sarvam-105b`, `sarvam-105b-conversations` | Turns a chapter into topics, points, and questions with strict JSON schema. Writes short pen scripts and direct passage explanations. | `src/lib/sarvam/llm.ts` (`POST /api/compile`, `POST /api/ask`, `POST /api/explain`) |
 | Saaras | `saaras:v4` | Hears your voice in 11 Indian languages plus Hinglish (`hi-IN` in `codemix` mode), with up to 50 keyterms and an auto-detect retry on empty output. | `src/lib/sarvam/saaras.ts` (`POST /api/transcribe`) |
 | Sarvam Prism | `sarvam-prism` | Matches your belief to the shelf (`POST /api/answer`), marks a whole chapter against what you already know (`POST /api/know`), scores optional recall turns and tracks live speech (`POST /api/turn`, `POST /api/follow`), checks if a passage question asks for a quiz (`POST /api/explain`), and separates voice commands from answers (`POST /api/act`). | `src/lib/sarvam/match.ts`, `src/lib/sarvam/prism.ts`, `src/lib/sarvam/act.ts` |
@@ -75,6 +79,10 @@ For local development, run `npm run dev`.
 
 Without a key, `GET /api/health` returns `{ "live": false }`. Sample chapters and the three acted stories still work, and live endpoints return 503 `NO_KEY` (except `POST /api/ask` and `POST /api/explain`, which return checked fallbacks).
 
+### Own PDFs
+
+For uploaded PDFs, running heads, footers, and page numbers are stripped, inline footnote marks are removed (keeping unit exponents), and footnotes and captions are moved to the end of their page so they never split the body text. The PDF text layer also detects multi-column layouts, reads columns in order, and rejoins paragraphs and hyphenated words across column and page breaks (`src/lib/flow.ts`, `src/lib/client/pdf/evidence.ts`).
+
 ### Checks and scripts
 
 ```bash
@@ -87,13 +95,25 @@ npm run record           # runs scripts/record-replay.ts
 npm run compile-sample   # runs scripts/compile-sample.ts
 ```
 
+## Put it on Vercel
+
+1. Import the repository into Vercel.
+2. Set `SARVAM_API_KEY` in the project environment variables.
+3. Connect a free Upstash Redis store from the Storage tab. The app reads `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN` (`src/lib/server/redis.ts`).
+4. Redeploy.
+
+Without the Redis store, everything works except reading together (local file sharing is disabled on Vercel).
+
 ## Your data and limits
 
-- Chapters and session progress stay in the browser. There are no accounts. A palace shared with friends is the one thing kept on the server, as a file, with only what its readers chose to share.
+- There are no accounts. Uploaded chapters, page pictures (in IndexedDB), unfinished drafts, session progress, highlights made alone, personal notes made before sharing (unless you choose to bring them), which friends' notes you have unfolded, and each person's secret key stay in the browser (`src/lib/client/storage.ts`, `src/lib/client/togetherKept.ts`).
+- A **Read together** link holds up to 4 readers and shares only what they choose to mark: first name, colour, highlights, notes, palace rooms and lamps, and (while reading live) the current line when a friend asks. Each person's secret travels only in the `x-citadel-secret` header, and the server stores only its SHA-256 hash.
+- When you share your own uploaded book, only its pages, layout blocks, topics, and points are sent (no file name or reader data, capped at 400 KB), and every passage is re-checked against its page on the server (`src/lib/server/citadel/people.ts`). A shared uploaded book is kept until the last person leaves, or at most 30 days after it was last opened or changed. Links nobody enters are removed after 1 hour. Sample-book links stay until the last person leaves. At most 2,000 shared palaces are kept (8 MB max each).
+- On one computer, shared links are stored as JSON files in `LIMN_CITADEL_DIR` or `.data/citadels` (`<id>.json`, plus `<id>.book.json` for a shared uploaded book). When Upstash Redis is configured, shared links and live updates use Redis over its REST API (`src/lib/server/citadel/store.ts`, `src/lib/server/redis.ts`).
 - The Sarvam API key stays on the server.
 - Sarvam Document AI keeps uploaded files for 45 days, by its [published default](https://docs.sarvam.ai/doc-ai/resources/data-retention).
-- Limits enforced in `src/lib/server/validate.ts`: 60 pages and 180,000 characters per chapter, 20 pages per Document AI parse job, 4 MB per uploaded document or audio file, 600 characters for `POST /api/answer`, 2,000 characters for transcripts and `POST /api/know`, 2,500 characters for speech, 1,000 characters for translation.
-- Rate limits in `src/lib/server/rateLimit.ts` are counted in memory per running copy, per IP (with a shared cap of 25x per bucket across everyone): per 10 minutes, `turn` 40, `ask` 40, `follow` 120, `act` 120, `explain` 40, `speak` 150, `answer` 40, `know` 30, `transcribe` 150, `translate` 60, `ingestStatus` 300; per hour, `ingestStart` 18, `compile` 12.
+- Limits enforced in `src/lib/server/validate.ts`, `src/lib/citadel/types.ts`, and `src/lib/together/types.ts`: 60 pages and 180,000 characters per chapter, 20 pages per Document AI parse job, 4 MB per uploaded document or audio file, 600 characters for `POST /api/answer`, 2,000 characters for transcripts and `POST /api/know`, 2,500 characters for speech, 1,000 characters for translation, 240 characters per note, 400 KB per shared uploaded book, and up to 300 highlights and 100 notes per person in a shared link.
+- Rate limits in `src/lib/server/rateLimit.ts` apply per IP with a shared cap of 25x per bucket across everyone. The buckets that spend Sarvam credits or create shared palaces (`turn`, `ask`, `follow`, `act`, `explain`, `speak`, `answer`, `know`, `transcribe`, `translate`, `note`, `ingestStart`, `compile`, `furnish`, `citadelMake`) are counted in Redis when configured, falling back to in-memory counts if Redis times out or fails; the remaining buckets are counted in memory per running copy. Limits: per 10 seconds, `togetherPlace` 100; per 10 minutes, `turn` 40, `ask` 40, `follow` 120, `act` 120, `explain` 40, `speak` 150, `answer` 40, `know` 12, `transcribe` 150, `translate` 60, `note` 80, `ingestStatus` 300, `citadelRead` 200, `citadelWrite` 120, `togetherLive` 60, `togetherMarks` 300; per hour, `ingestStart` 18, `compile` 12, `furnish` 16, `words` 60, `citadelMake` 10, `citadelJoin` 30.
 
 ## Credits
 
@@ -114,6 +134,14 @@ Paragraphs are selected by script and never reworded. Each file in `data/samples
 - **Henry David Thoreau**, *Walden* (1854): [Project Gutenberg #205](https://www.gutenberg.org/ebooks/205)
 - **William James**, *The Principles of Psychology* (1890): [Project Gutenberg #57628](https://www.gutenberg.org/ebooks/57628)
 - **Mary Wollstonecraft**, *A Vindication of the Rights of Woman* (1792): [Project Gutenberg #3420](https://www.gutenberg.org/ebooks/3420)
+
+The five stories in `data/samples` (`kind: "story"`):
+
+- **Fyodor Dostoevsky**, *White Nights* (1848), "The First Night", Constance Garnett's translation (New York, Macmillan, 1918): [Project Gutenberg #36034](https://www.gutenberg.org/ebooks/36034)
+- **Jane Austen**, *Pride and Prejudice* (1813), first three chapters, 1813 first edition (London, T. Egerton) edited by R. W. Chapman: [Project Gutenberg #42671](https://www.gutenberg.org/ebooks/42671)
+- **Mary Shelley**, *Frankenstein* (1831), stretch from Chapter IV to the end of Chapter V, 1831 edition (London, H. Colburn and R. Bentley): [Project Gutenberg #42324](https://www.gutenberg.org/ebooks/42324)
+- **Oscar Wilde**, *The Picture of Dorian Gray* (1891), Chapter II from where the sitting begins to its end, 1891 first edition in book form (London, Ward, Lock and Co.): [Wikisource](https://en.wikisource.org/wiki/The_Picture_of_Dorian_Gray_(1891)/Chapter_2)
+- **F. Scott Fitzgerald**, *The Great Gatsby* (1925), Chapter 1, 1925 first edition (New York, Charles Scribner's Sons): [Wikisource](https://en.wikisource.org/wiki/The_Great_Gatsby_(1925)/Chapter_1)
 
 The three scenes in `data/scenes`:
 

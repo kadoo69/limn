@@ -14,7 +14,10 @@ import { ChecksPanel } from "./ChecksPanel";
 import { ClosedBook } from "./ClosedBook";
 import { ListeningFor } from "./ListeningFor";
 
-const ConceptMap = dynamic(() => import("./ConceptMap").then((m) => m.ConceptMap), { ssr: false });
+const ConceptMap = dynamic(() => import("./ConceptMap").then((m) => m.ConceptMap), {
+  ssr: false,
+  loading: () => <div className="map" aria-hidden="true" style={{ minHeight: 240 }} />,
+});
 import { OpenPage } from "./OpenPage";
 import { Question } from "./Question";
 import { TopicDone } from "./TopicDone";

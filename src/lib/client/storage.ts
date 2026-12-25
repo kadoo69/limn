@@ -182,13 +182,32 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Draft<T> { id: string; at: number; value: T }
 
+let draftsSwept = false;
+
 function drafts(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("deepread", 1);
     request.onupgradeneeded = () => request.result.createObjectStore(DRAFTS, { keyPath: "id" });
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     request.onerror = () => reject(request.error);
   });
+}
+
+/** Walks drafts one at a time and deletes entries older than a day without loading them all into memory. */
+function sweepOldDrafts(store: IDBObjectStore, now = Date.now()) {
+  const cutoff = now - DAY_MS;
+  const cursorReq = store.openCursor();
+  cursorReq.onsuccess = () => {
+    const cursor = cursorReq.result;
+    if (!cursor) return;
+    const entry = cursor.value as Partial<Draft<unknown>> | undefined;
+    if (typeof entry?.at === "number" && entry.at < cutoff) cursor.delete();
+    cursor.continue();
+  };
 }
 
 let draftQueue: Promise<unknown> = Promise.resolve();
@@ -199,11 +218,22 @@ function inOrder<R>(work: () => Promise<R>): Promise<R> {
   return next;
 }
 
-function runDrafts<R>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => R): Promise<R | null> {
+function runDrafts<R>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => R, sweep = false): Promise<R | null> {
   return inOrder(async () => {
     try {
       const db = await drafts();
       try {
+        const needsSweep = !draftsSwept;
+        if (needsSweep) draftsSwept = true;
+        if (needsSweep && !sweep) {
+          await new Promise<void>((resolve) => {
+            const tx = db.transaction(DRAFTS, "readwrite");
+            sweepOldDrafts(tx.objectStore(DRAFTS));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+            tx.onabort = () => resolve();
+          });
+        }
         return await new Promise<R>((resolve, reject) => {
           const tx = db.transaction(DRAFTS, mode);
           const read = work(tx.objectStore(DRAFTS));
@@ -296,13 +326,9 @@ export async function dropDraft(id: string) {
   await runDrafts("readwrite", (store) => {
     store.delete(id);
     store.delete(IDBKeyRange.bound(`${id}:`, `${id}:\uffff`));
-    const all = store.getAll() as IDBRequest<Draft<unknown>[]>;
-    all.onsuccess = () => {
-      const cutoff = Date.now() - DAY_MS;
-      for (const old of all.result ?? []) if (old.at < cutoff) store.delete(old.id);
-    };
+    sweepOldDrafts(store);
     return () => undefined;
-  });
+  }, true);
 }
 
 // ---- Kept page pictures for own books, stored in their own IndexedDB database so old tabs never block.

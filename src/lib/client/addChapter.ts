@@ -128,7 +128,25 @@ export const pageRange = (from: number, to: number) => (from === to ? `page ${fr
 
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 const isPhoto = (f: File) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|tiff?)$/i.test(f.name);
+const isHeic = (f: File) => /image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
 const isText = (f: File) => f.type.startsWith("text/") || /\.(txt|md)$/i.test(f.name);
+
+const PHOTO_QUALITIES = [0.82, 0.7, 0.58, 0.45] as const;
+const PHOTO_SCALES = [1, 0.8, 0.65, 0.5] as const;
+
+export function unreadPhotoMessage(unread: File[]): string {
+  const names = unread.map((f) => `“${f.name}”`).join(", ");
+  const one = unread.length === 1;
+  const heic = unread.filter(isHeic);
+  if (heic.length === unread.length) {
+    return `This browser cannot decode ${one ? "the HEIC photo" : "the HEIC photos"} ${names}, so save ${one ? "it" : "them"} as JPEG and add ${one ? "it" : "them"} again.`;
+  }
+  if (heic.length > 0) {
+    const heicNames = heic.map((f) => `“${f.name}”`).join(", ");
+    return `This browser cannot open ${names}, so save ${one ? "it" : "them"} as JPEG (including ${heic.length === 1 ? "the HEIC photo" : "the HEIC photos"} ${heicNames}) and add ${one ? "it" : "them"} again.`;
+  }
+  return `This browser cannot open ${names}. Save ${one ? "it" : "them"} as JPEG and add ${one ? "it" : "them"} again.`;
+}
 
 /** Failures that would meet every other part too, so asking again only wastes the reader's time. */
 const HOPELESS = /^(NO_KEY|BAD_KEY|AUTH_ERROR|OUT_OF_CREDIT|SEAT_BUDGET_EXHAUSTED|RATE_LIMIT(ED)?|CANCELLED)$/;
@@ -246,7 +264,7 @@ class AddDesk {
     this.set({ stage: "opening", opening: files.length === 1 ? files[0].name : `${files.length} photos`, problem: null });
     const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     const photos: Photo[] = [];
-    const unread: string[] = [];
+    const unread: File[] = [];
     let trimmed = false;
     for (const file of sorted) {
       if (kept.length + photos.length >= MAX_PAGES) {
@@ -255,11 +273,11 @@ class AddDesk {
       }
       const blob = await shrinkPhoto(file);
       if (blob) photos.push({ id: crypto.randomUUID(), name: file.name, blob, url: URL.createObjectURL(blob) });
-      else unread.push(file.name);
+      else unread.push(file);
     }
     const all = [...kept, ...photos];
     const problem = unread.length > 0
-      ? `This browser cannot open ${unread.map((n) => `“${n}”`).join(", ")}. Save ${unread.length === 1 ? "it" : "them"} as JPEG and add ${unread.length === 1 ? "it" : "them"} again.`
+      ? unreadPhotoMessage(unread)
       : trimmed ? `Limn takes ${MAX_PAGES} pages at a time, so the first ${MAX_PAGES} photos were kept.` : null;
     if (all.length === 0) return this.set({ ...before, stage: before.source ? "choosing" : "empty", problem });
     if (kept.length === 0) {
@@ -943,20 +961,70 @@ function mapTrouble(error: unknown): Trouble {
   return { heading: "Not a book yet", words: `${why(error)} Your pages are read and kept, so trying again starts from there.`, fix: "map" };
 }
 
+/** Steps JPEG quality down and then scales down in a short loop until the photo fits within maxBytes. */
+export async function fitPhoto(
+  maxBytes: number,
+  drawScale: (scale: number) => boolean,
+  encode: (quality: number) => Promise<Blob | null>,
+): Promise<Blob | null> {
+  for (const scale of PHOTO_SCALES) {
+    if (!drawScale(scale)) continue;
+    for (const quality of PHOTO_QUALITIES) {
+      const blob = await encode(quality);
+      if (blob && blob.size <= maxBytes) return blob;
+    }
+  }
+  return null;
+}
+
 /** Phone photos are often far over the limit and much larger than reading needs. */
 async function shrinkPhoto(file: File): Promise<Blob | null> {
+  let image: ImageBitmap | null = null;
   try {
-    const image = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, PHOTO_SIDE / Math.max(image.width, image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
-    image.close();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
-    return blob && blob.size <= MOST_PHOTO_BYTES ? blob : null;
+    image = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const baseScale = Math.min(1, PHOTO_SIDE / Math.max(image.width, image.height));
+    const width = Math.max(1, Math.round(image.width * baseScale));
+    const height = Math.max(1, Math.round(image.height * baseScale));
+    const base = document.createElement("canvas");
+    base.width = width;
+    base.height = height;
+    try {
+      const ctx = base.getContext("2d");
+      if (!ctx) return null;
+      ctx.drawImage(image, 0, 0, width, height);
+      image.close();
+      image = null;
+
+      const small = document.createElement("canvas");
+      try {
+        let target = base;
+        return await fitPhoto(
+          MOST_PHOTO_BYTES,
+          (scale) => {
+            if (scale === 1) {
+              target = base;
+              return true;
+            }
+            small.width = Math.max(1, Math.round(width * scale));
+            small.height = Math.max(1, Math.round(height * scale));
+            const smallCtx = small.getContext("2d");
+            if (!smallCtx) return false;
+            smallCtx.drawImage(base, 0, 0, small.width, small.height);
+            target = small;
+            return true;
+          },
+          (quality) => new Promise<Blob | null>((resolve) => target.toBlob(resolve, "image/jpeg", quality)),
+        );
+      } finally {
+        small.width = 0;
+      }
+    } finally {
+      base.width = 0;
+    }
   } catch {
     return null;
+  } finally {
+    image?.close();
   }
 }
 
