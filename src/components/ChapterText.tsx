@@ -34,6 +34,7 @@ import { Meaning } from "./Meaning";
 import { PartEnd } from "./PartEnd";
 import { lineEnds } from "@/lib/client/lineEnds";
 import { usePassing } from "./usePassing";
+import { usePointing } from "./usePointing";
 
 const MAX_QUOTE = 600;
 
@@ -107,6 +108,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   const away = state.dive !== null || (state.skip !== null && !state.skip.over) || listening;
   const text = useRef<HTMLDivElement | null>(null);
   usePassing(text, book, blocks);
+  usePointing(text);
 
   // ---- Reading together
   const under = useRef<HTMLDivElement>(null);
