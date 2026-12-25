@@ -1,95 +1,97 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { PalaceBook } from "@/lib/citadel/book";
-import type { SceneRoom } from "@/lib/citadel/types";
+import type { Kindling } from "@/components/citadel/Palace";
+import { sceneOf } from "@/lib/citadel/rooms";
 import { citadelOf } from "@/lib/client/citadel";
-import { palaceOf } from "@/lib/client/palace";
-import { Grounds } from "./Grounds";
+import { readLast, watchLast } from "@/lib/client/lastRead";
+import { palaceOf, type PalaceEntry } from "@/lib/client/palace";
+import { Foot, Grounds } from "./Grounds";
 import { Inside } from "./Inside";
-import s from "./palace.module.css";
+import { nextStep, roomsIn } from "./next";
+import { NextStep } from "./NextStep";
 import { Together } from "./Together";
 import { tell } from "./words";
 import { unlit, viewsOf, withRoom } from "./views";
 import { bookPath, cityPath, goOut, type Way } from "./way";
 
-/** A room that was just filled. The view goes out to the city with its window still dark, and then the window lights. */
-interface Kindled { bookId: string; nodeId: string; fromPage: boolean; light: "out" | "dim" | "bright" }
+const FIRST = "seneca-shortness-of-life";
 
-/** When the flight out has begun, and when a city that was not there yet has stood up. */
-const IN_FLIGHT_MS = 620;
-const STOOD_UP_MS = 2_900;
-const CATCH_MS = 170;
+/** A room that was just filled. The view goes out to the city with its window still dark, a light runs up to it, and it is caught. */
+interface Kindled { bookId: string; nodeId: string; fromPage: boolean; caught: boolean }
 
 export function MyPalace({ shelf, way }: { shelf: PalaceBook[]; way: Way }) {
+  const router = useRouter();
   const [palace] = useState(() => palaceOf(shelf));
   const entries = useSyncExternalStore(palace.subscribe, palace.get, palace.getOnServer);
+  const last = useSyncExternalStore(watchLast, readLast, () => null)?.bookId ?? null;
   const [kindled, setKindled] = useState<Kindled | null>(null);
   const entry = entries.find((e) => e.book.plan.bookId === way.bookId);
   const lost = way.bookId !== null && !entry;
   useEffect(() => { if (lost) goOut(cityPath(false)); }, [lost]);
-  useKindling(kindled, way.bookId, setKindled);
+  // Whoever goes in to a book again has seen it.
+  if (kindled && way.bookId !== null && way.room === null) setKindled(null);
 
   const seen = useMemo(() => {
-    if (!kindled || kindled.light === "bright") return entries;
-    const held = (room: SceneRoom): SceneRoom => ({ ...room, lamps: room.lamps.map((l) => ({ ...l, lit: l.lit === "bright" ? kindled.light : l.lit })) });
-    return entries.map((e) => (e.book.plan.bookId === kindled.bookId ? { ...e, scene: withRoom(e.scene, kindled.nodeId, held) } : e));
+    if (!kindled || kindled.caught) return entries;
+    return entries.map((e) => (e.book.plan.bookId !== kindled.bookId ? e : { ...e, scene: withRoom(e.scene, kindled.nodeId, (room) => ({ ...room, lamps: room.lamps.map((l) => (l.tint === e.tint ? { ...l, lit: "out" as const } : l)) })) }));
   }, [entries, kindled]);
+  const beside = useMemo(() => {
+    const at = kindled && entries.find((e) => e.book.plan.bookId === kindled.bookId);
+    const room = at && roomsIn(at).find((r) => r.nodeId === kindled.nodeId);
+    return at ? { mine: { name: tell.you, tint: at.tint }, friends: at.with.filter((f) => room?.lamps.some((l) => l.tint === f.tint && l.lit !== "out")) } : null;
+  }, [entries, kindled]);
+  const lighting = useMemo((): Kindling | null => (kindled && beside ? { bookId: kindled.bookId, nodeId: kindled.nodeId, people: [beside.mine, ...beside.friends] } : null), [kindled, beside]);
+
+  // Whoever kept the idea with a key goes on with a key.
+  const caught = kindled?.caught === true;
+  useEffect(() => { if (caught && document.activeElement === document.body) document.querySelector<HTMLElement>("footer .press")?.focus({ preventScroll: true, focusVisible: false } as FocusOptions); }, [caught]);
 
   const open = entry ? way.bookId : null;
+  const next = useMemo(() => nextStep(entries, last), [entries, last]);
+  if (entries.length === 0) return <Beginning shelf={shelf} way={way} />;
+
+  const said = beside && [tell.caught, beside.friends.length > 0 && tell.beside(beside.friends.map((f) => f.name))].filter(Boolean).join(" ");
+  const foot = kindled && !kindled.caught ? null
+    : kindled?.fromPage ? <Foot does={<button type="button" className="press" onClick={() => history.back()}>{tell.readOn}</button>}>{said}</Foot>
+    : next && <NextStep begun={entries} next={next} last={last} said={kindled ? said : null} />;
   return (
     <>
-      <Grounds books={seen} open={open} example={false}>
+      <Grounds books={seen} open={open} way={way} next={kindled ? null : next} kindled={lighting} onKindled={() => setKindled((now) => now && { ...now, caught: true })} foot={foot}>
         {(straight) => entry && (
-          <MyBook key={way.bookId} book={entry.book} way={way} straight={straight} onKept={(nodeId) => {
-            setKindled({ bookId: entry.book.plan.bookId, nodeId, fromPage: way.fromPage, light: "out" });
-            goOut(cityPath(false));
+          <MyBook key={way.bookId} entry={entry} way={way} straight={straight} last={last} onKept={(nodeId) => {
+            router.prefetch(`/read/${entry.book.plan.bookId}`);
+            setKindled({ bookId: entry.book.plan.bookId, nodeId, fromPage: way.fromPage, caught: false });
+            // The city is told first and the room is cleared away in the next frame, so neither holds up the light.
+            (document.activeElement as HTMLElement | null)?.blur();
+            requestAnimationFrame(() => goOut(cityPath(false)));
           }} />
         )}
       </Grounds>
       {open === null && <h1 className="unseen">{tell.palace}</h1>}
-      {entries.length === 0 && <Beginning />}
-      {open === null && kindled && <p className="unseen" role="status">{kindled.light === "bright" ? tell.lit : ""}</p>}
-      {open === null && kindled?.fromPage && kindled.light === "bright" && <nav className={s.back}><button type="button" className="link onward" onClick={() => history.back()}>{tell.backToPage}</button></nav>}
     </>
   );
 }
 
-/** Lights the window once the city can be seen. The lamp itself is already kept, so nothing is lost if the reader goes on at once. */
-function useKindling(kindled: Kindled | null, bookId: string | null, set: (next: Kindled | null) => void) {
-  useEffect(() => {
-    if (!kindled || kindled.light === "bright") return;
-    if (kindled.light === "dim") {
-      const caught = setTimeout(() => set({ ...kindled, light: "bright" }), CATCH_MS);
-      return () => clearTimeout(caught);
-    }
-    if (bookId !== null) return;
-    // The city says when it is there. The flat one, for a browser without WebGL, always is.
-    const stands = () => document.querySelector("[data-ready='true'], [data-road]") !== null;
-    const wait = stands() ? IN_FLIGHT_MS : STOOD_UP_MS;
-    let since: number | null = null;
-    const look = setInterval(() => {
-      if (!stands()) return;
-      since ??= performance.now();
-      if (performance.now() - since >= wait) set({ ...kindled, light: "dim" });
-    }, 60);
-    return () => clearInterval(look);
-  }, [kindled, bookId, set]);
-}
-
-function MyBook({ book, way, straight, onKept }: { book: PalaceBook; way: Way; straight: boolean; onKept: (nodeId: string) => void }) {
+function MyBook({ entry, way, straight, last, onKept }: { entry: PalaceEntry; way: Way; straight: boolean; last: string | null; onKept: (nodeId: string) => void }) {
+  const { book } = entry;
   const { bookId } = book.plan;
   const [store] = useState(() => citadelOf(book.plan));
   const state = useSyncExternalStore(store.subscribe, store.get, store.getOnServer);
-  const { rooms, friends, shared, trouble, waiting, safe } = state;
+  const { rooms, friends, shared, trouble, waiting, safe, walk } = state;
   const scene = useMemo(() => unlit(state.scene), [state.scene]);
   const views = useMemo(() => viewsOf(book, scene, rooms, friends, shared?.tint), [book, scene, rooms, friends, shared]);
-  const notice = !safe ? tell.unsafe : trouble === "gone" ? tell.gone : trouble === "offline" && waiting ? tell.offline
-    : !scene.towers.some((t) => t.rooms.some((r) => r.open)) ? tell.allShut : Object.keys(rooms).length === 0 ? tell.openRooms : null;
+  const walked = useMemo(() => walk.flatMap((step) => views.find((v) => v.nodeId === step.nodeId) ?? []), [walk, views]);
+  const now = useMemo(() => [{ ...entry, scene: state.scene, tint: shared?.tint ?? 0, due: walk.filter((step) => step.due).length }], [entry, state.scene, shared, walk]);
+  const next = useMemo(() => nextStep(now, last), [now, last]);
+  const notice = !safe ? tell.unsafe : trouble === "gone" ? tell.gone : trouble === "offline" && waiting ? tell.offline : null;
   return (
     <Inside
-      book={book} scene={scene} rooms={views} way={way} straight={straight} notice={notice}
+      book={book} scene={scene} rooms={views} walked={walked} way={way} straight={straight} notice={notice}
+      foot={next && <NextStep begun={now} next={next} last={last} here />} next={next?.does === "light" ? next.nodeId : null}
       onAnswer={store.recall}
       onKeep={(nodeId, room) => {
         const first = !Object.hasOwn(rooms, nodeId);
@@ -98,20 +100,24 @@ function MyBook({ book, way, straight, onKept }: { book: PalaceBook; way: Way; s
         if (problem === null && first) { store.recall(nodeId, true); onKept(nodeId); }
         return problem;
       }}
-      friends={{ label: friends.length ? tell.withNames(friends.map((f) => f.name)) : tell.withFriends, view: <Together book={book} store={store} state={state} onBack={() => goOut(bookPath(false, bookId))} /> }}
+      friends={{ people: friends.map(({ name, tint }) => ({ name, tint })), view: <Together book={book} store={store} state={state} onBack={() => goOut(bookPath(false, bookId))} /> }}
     />
   );
 }
 
-/** Nothing has been read yet. The book lies open, and there is ground to build on. */
-function Beginning() {
+/** Nothing has been read yet. The whole city is there and sleeps, and one window waits for the first idea. */
+function Beginning({ shelf, way }: { shelf: PalaceBook[]; way: Way }) {
+  const router = useRouter();
+  const books = useMemo(() => shelf.map((book) => ({ book, scene: sceneOf(book.plan, { passed: [], rooms: {}, lamps: {} }, 0, [], 0) })), [shelf]);
+  const begin = (bookId: string) => router.push(`/read/${encodeURIComponent(bookId)}?start`);
+  const first = books.find(({ book }) => book.plan.bookId === FIRST);
   return (
-    <div className={s.beginning}>
-      <p>{tell.beginning}</p>
-      <div className={s.ways}>
-        <Link className="press" href="/read/seneca-shortness-of-life?start">{tell.begin}</Link>
-        <Link className="link" href={cityPath(true)}>{tell.seeOne}</Link>
-      </div>
-    </div>
+    <>
+      <Grounds
+        books={books} open={null} way={way} onBegin={begin} next={first && { bookId: FIRST, nodeId: first.scene.towers[0].rooms[0].nodeId }}
+        foot={<Foot does={<Link className="press" href={`/read/${FIRST}?start`}>{tell.begin}</Link>} quiet={<Link className="link" href={cityPath(true)}>{tell.seeOne}</Link>}>{tell.beginning}</Foot>}
+      />
+      <h1 className="unseen">{tell.palace}</h1>
+    </>
   );
 }

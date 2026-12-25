@@ -1,4 +1,4 @@
-import type { LiveEvent } from "@/lib/together/types";
+import type { LiveEvent, MarksChange } from "@/lib/together/types";
 
 const BASE_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 10_000;
@@ -9,11 +9,37 @@ export function reconnectDelayMs(attempt: number): number {
   return Math.min(MAX_BACKOFF_MS, Math.round(base * (0.85 + Math.random() * 0.3)));
 }
 
+function isMarksChange(value: unknown): value is MarksChange {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (typeof record.put === "object" && record.put !== null) {
+    const put = record.put as Record<string, unknown>;
+    return (
+      (typeof put.highlight === "object" && put.highlight !== null) ||
+      (typeof put.note === "object" && put.note !== null)
+    );
+  }
+  if (typeof record.drop === "object" && record.drop !== null) {
+    const drop = record.drop as Record<string, unknown>;
+    return typeof drop.highlight === "string" || typeof drop.note === "string";
+  }
+  return false;
+}
+
 function isLiveEvent(value: unknown): value is LiveEvent {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
   if (record.type === "page") {
     return typeof record.view === "object" && record.view !== null;
+  }
+  if (record.type === "marks") {
+    return (
+      typeof record.key === "string" &&
+      typeof record.rev === "number" &&
+      Number.isInteger(record.rev) &&
+      record.rev >= 0 &&
+      isMarksChange(record.change)
+    );
   }
   if (record.type === "place") {
     return typeof record.key === "string" && (record.place === null || typeof record.place === "object");

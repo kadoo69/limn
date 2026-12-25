@@ -8,7 +8,7 @@ import b from "./Building.module.css";
 import c from "./Citadel.module.css";
 import { hills } from "./hills";
 import { COVER, PAGE, placeOf } from "./layout";
-import type { PalaceBook, PalaceProps as Props } from "./Palace";
+import { countOf, type PalaceBook, type PalaceProps as Props } from "./Palace";
 import s from "./FlatPalace.module.css";
 import { say } from "./words";
 
@@ -17,9 +17,11 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 const SLIP = 6;
 /** As many buildings as a wide screen shows at the start of the road. */
 const FIRST = 3;
+/** The way back out, and a breath. */
+const KINDLE_MS = 1_350;
 
 /** The same books drawn flat, for a browser that cannot show them in depth: one long landscape with a building for each. */
-export function FlatPalace({ books, open, onOpen, children }: Props) {
+export function FlatPalace({ books, open, onOpen, kindled = null, onKindled, asleep = false, children }: Props) {
   const world = useRef<HTMLDivElement>(null);
   const road = useRef<HTMLDivElement>(null);
   const [arrived, setArrived] = useState<string | null>(null);
@@ -27,6 +29,15 @@ export function FlatPalace({ books, open, onOpen, children }: Props) {
   const [all, setAll] = useState(false);
   useEffect(() => startTransition(() => setAll(true)), []);
   const doors = () => [...(road.current?.querySelectorAll<HTMLButtonElement>("[data-book]") ?? [])];
+  // Nothing can run up this road, so the window lights once the view is back outside.
+  const caught = useRef(onKindled);
+  useEffect(() => { caught.current = onKindled; });
+  const lit = open === null && kindled ? `${kindled.bookId}/${kindled.nodeId}` : null;
+  useEffect(() => {
+    if (lit === null) return;
+    const timer = setTimeout(() => caught.current?.(), still() ? 0 : KINDLE_MS);
+    return () => clearTimeout(timer);
+  }, [lit]);
   useApproach(world, open, setArrived);
   useWheel(road);
 
@@ -58,8 +69,8 @@ export function FlatPalace({ books, open, onOpen, children }: Props) {
           <div className={s.land}>
             <svg className={s.ground} viewBox="0 0 9000 100" preserveAspectRatio="none" aria-hidden="true"><path d={hills(9000, 100, 14, 9, [9, 17, 31])} /></svg>
             <ol className={s.plots}>
-              {books.map((book, i) => <Plot key={book.citadel.bookId} book={book} drawn={all || i < FIRST} here={open === book.citadel.bookId} gone={arrived === book.citadel.bookId} onOpen={onOpen} />)}
-              {books.length > 0 && <li className={`${s.plot} ${s.free}`}><p><span className={s.title}>{say.openGround}</span><span className={s.author}>{say.openGroundHow}</span></p></li>}
+              {books.map((book, i) => <Plot key={book.citadel.bookId} book={book} drawn={all || i < FIRST} here={open === book.citadel.bookId} gone={arrived === book.citadel.bookId} onOpen={onOpen} asleep={asleep} />)}
+              {books.length > 0 && !asleep && <li className={`${s.plot} ${s.free}`}><p><span className={s.title}>{say.openGround}</span><span className={s.author}>{say.openGroundHow}</span></p></li>}
             </ol>
           </div>
         </div>
@@ -72,7 +83,9 @@ export function FlatPalace({ books, open, onOpen, children }: Props) {
 }
 
 /** One book's own piece of ground, with a still picture of its building. */
-const Plot = memo(function Plot({ book: { citadel, title, author }, drawn, here, gone, onOpen }: { book: PalaceBook; drawn: boolean; here: boolean; gone: boolean; onOpen: Props["onOpen"] }) {
+const Plot = memo(function Plot({ book, drawn, here, gone, asleep, onOpen }: { book: PalaceBook; drawn: boolean; here: boolean; gone: boolean; asleep: boolean; onOpen: Props["onOpen"] }) {
+  const { citadel, title, author } = book;
+  const [lit, all] = countOf(book);
   const place = placeOf(citadel);
   const high = place.ground + PAGE + COVER + 24;
   return (
@@ -83,6 +96,7 @@ const Plot = memo(function Plot({ book: { citadel, title, author }, drawn, here,
         </svg>
         <span className={s.title} lang={langOfText(title, "en-IN")}>{title}</span>
         <span className={s.author}>{author}</span>
+        <span className={s.author}>{asleep ? say.ideas(all) : say.lit(lit, all)}</span>
       </button>
     </li>
   );

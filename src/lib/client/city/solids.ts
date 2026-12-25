@@ -21,6 +21,8 @@ export class Model {
   private uv: number[] = [];
   private col: number[] = [];
   readonly panes: Pane[] = [];
+  /** Where smoke can rise. */
+  readonly vents: THREE.Vector3[] = [];
   private to = new THREE.Matrix4();
   private seed = 5;
 
@@ -205,6 +207,8 @@ export class Model {
     const s = this.to.getMaxScaleOnAxis();
     this.panes.push({ x: p.x, y: p.y, z: p.z, w: w * s, h: h * s, room });
   }
+
+  vent(x: number, y: number, z: number) { this.vents.push(new THREE.Vector3(x, y, z).applyMatrix4(this.to)); }
 
   geometry(foot = 0, reach = 9): THREE.BufferGeometry {
     const made = new THREE.BufferGeometry();

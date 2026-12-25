@@ -21,8 +21,18 @@ function sheet(m: Model, row: Row, grow: number, seed: number, y0: number, y1: n
 
 const HILL: Paper[][] = [["umber", "rust", "clay"], ["rust", "clay", "straw"], ["rust", "clay", "straw"], ["clay", "straw", "sand"]];
 
-/** Where a small light stands on the way up, counted from the ground of its row. */
-export interface Step { row: number; x: number; y: number; z: number }
+/** Where a small light stands on the way up, counted from the ground of its row. The way over the page before the hill is row -1. post: how large its lantern is. A step without one is only lit. */
+export interface Step { row: number; x: number; y: number; z: number; post?: number }
+
+/** A paper lantern on a post, one of those that show the way up the road. */
+function lantern(m: Model, lit: Step[], row: number, x: number, y: number, z: number, high: number, size: number) {
+  m.box(x - 0.2 * size, x + 0.2 * size, y, y + high, z - 0.2 * size, z + 0.2 * size, "umber");
+  const [foot, half] = [y + high, 0.62 * size];
+  m.box(x - half - 0.12 * size, x + half + 0.12 * size, foot - 0.2 * size, foot + 0.12 * size, z - half - 0.12 * size, z + half + 0.12 * size, "umber");
+  m.box(x - half, x + half, foot, foot + 1.55 * size, z - half, z + half, "straw");
+  m.turned(x, z, [[half * 1.75, foot + 1.5 * size], [half * 0.5, foot + 2.3 * size], [0, foot + 2.7 * size]], 4, "umber");
+  lit.push({ row, x, y: foot + 0.78 * size, z: z + half + 0.04, post: size });
+}
 
 /** The ground of one row, with the way up from the row below. */
 export function ground(plan: Plan, i: number, lit: Step[] = []): THREE.BufferGeometry {
@@ -49,6 +59,7 @@ export function ground(plan: Plan, i: number, lit: Step[] = []): THREE.BufferGeo
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
     const z = front + run - ((run + front - inner) * (k + 0.2)) / 4;
     m.box(x + s * 4.1 - 0.7, x + s * 4.1 + 0.7, base, base + (row.rise * (k + 1)) / 4 + 1.1, z - (run + front - inner) / 4, z, "sand");
+    if (k === 3 || (i && k === 1)) lantern(m, lit, i, x + s * 4.1, base + (row.rise * (k + 1)) / 4 + 1.1, z - 1, 0.7, i ? 0.92 : 0.8);
   }
   for (let k = 0; k < (i ? 5 : 2); k++) { const t = (k + 0.5) / (i ? 5 : 2); lit.push({ row: i, x, y: base + row.rise * t + 0.5, z: front + run - (run + front - inner) * t + 0.9 }); }
 
@@ -68,10 +79,10 @@ export function ground(plan: Plan, i: number, lit: Step[] = []): THREE.BufferGeo
 export const frontOf = (plan: Plan) => frontAt(plan.rows[0], plan.rows[0].half * 0.5, 1.5) + 3;
 
 /** Hills far away, cut from one sheet. Their colour thins out to nothing at the foot. */
-export function range(top: number): THREE.BufferGeometry {
+export function range(top: number, turn = 0): THREE.BufferGeometry {
   const n = 160;
   const [pos, col]: number[][] = [[], []];
-  const high = (t: number) => top * (0.34 + 0.1 * Math.sin(t * 9 + 0.6) + 0.05 * Math.sin(t * 23 + 2) + 0.02 * Math.sin(t * 61) + 0.14 * Math.abs(t - 0.5));
+  const high = (t: number) => top * (0.34 + 0.1 * Math.sin(t * 9 + 0.6 + turn) + 0.05 * Math.sin(t * 23 + 2 + turn * 2) + 0.02 * Math.sin(t * 61) + 0.14 * Math.abs(t - 0.5));
   for (let i = 0; i < n; i++) {
     const [a, b] = [i / n, (i + 1) / n];
     const [x0, x1] = [(a - 0.5) * 760, (b - 0.5) * 760];
@@ -126,7 +137,7 @@ function greens(m: Model, plan: Plan, i: number) {
 }
 
 /** What stands on the page before the hill: the gate, the ribbon down to the edge of the book, and the dark trees nearest the eye. */
-export function foreground(plan: Plan): THREE.BufferGeometry {
+export function foreground(plan: Plan, lit: Step[] = []): THREE.BufferGeometry {
   const m = new Model();
   const row = plan.rows[0];
   const x = row.stair;
@@ -149,6 +160,10 @@ export function foreground(plan: Plan): THREE.BufferGeometry {
   }, 0, gate);
   // The ribbon runs out of the gate, over the edge of the page, and ends in two points.
   street(m, [[x, front + 0.6], [x, z + 4], [x, edge - 3], [x, edge + 0.3]], 0.16, 1.7);
+  // Lanterns on both sides show the way in from the edge of the page.
+  const [start, end] = [edge - 3.2, z + 4.6 * gate];
+  const pairs = start - end > 9 ? 2 : 1;
+  for (let k = 0; k < pairs; k++) for (const s of [-1, 1]) lantern(m, lit, -1, x + s * 3.5, 0, start + ((end - start) * (pairs > 1 ? k : 0.4)), 2.7 * g, 1.15 * g);
   // It ends on the cover, however large the city is shown.
   const [e, w, low] = [edge + 0.34, 1.7, -8.2 / Math.sqrt(plan.size)];
   m.quad([x - w, low, e], [x, low + 1.5, e], [x, 0.16, e], [x - w, 0.16, e], "red", 0.92);
