@@ -1100,7 +1100,9 @@ li[data-up="false"] .change-level { color: var(--pen); }
   /* The widths here are the ones src/lib/client/place/frame.ts draws the place for. */
   .open-book { --facing: clamp(300px, 24vw, 400px); position: relative; display: grid; grid-template-columns: var(--facing) minmax(0, 1fr); width: round(down, min(100%, calc(var(--read) * 29.6 + 2 * var(--side) + var(--facing) + 28px)), 2px); margin: 14px auto 0; padding: 7px 14px 13px; }
   /* The book is as wide as its print asks for, so a line holds as many words in large letters. frame.ts counts on it. */
-  [data-phase="reading"] .desk { display: block; max-width: none; padding-bottom: 74px; }
+  [data-phase="reading"] .desk { display: block; max-width: none; padding-bottom: 74px; pointer-events: none; }
+  /* Beside the book the lamp behind it can be pressed. */
+  [data-phase="reading"] .desk > :not(.depth, .lamplight) { pointer-events: auto; }
   /* The boards. Only their edge is there, because the book is cut open on the place behind it. */
   .open-book::before { content: ""; position: absolute; inset: 0; border: solid var(--cloth); border-width: 7px 14px 13px; border-radius: 9px; box-shadow: 0 0 0 1px var(--cloth-deep), 0 2px 5px rgb(var(--shade) / 0.3), 0 30px 60px -22px rgb(var(--shade) / 0.62), 0 0 50px -8px rgb(var(--shade) / 0.3); pointer-events: none; }
   /* The leaves under the open ones, seen at their edges. */

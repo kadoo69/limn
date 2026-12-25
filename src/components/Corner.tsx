@@ -39,7 +39,7 @@ export function Corner({ label, friend, onTurn }: { label: string; /** Whose fol
     const sight = new IntersectionObserver(([{ isIntersecting }]) => {
       if (isIntersecting && !seen) animate(by, REST, springs.page);
       seen = isIntersecting;
-    }, { threshold: 1 });
+    }, { threshold: 0.7 });
     sight.observe(el);
     const listening = new AbortController();
     window.addEventListener("keydown", (e) => {
