@@ -9,7 +9,7 @@ const WINDOWS: [number, number][] = [[1440, 900], [1920, 1080], [1024, 768], [39
 describe("the place around the book", () => {
   it("draws every part of every book in every window without a broken number", () => {
     for (const book of SCENES) for (const [w, h] of WINDOWS) for (let at = 0; at < 6; at++) {
-      const { sheets, moving, sun } = sceneOf(book, frameOf(w, h, 19), momentOf(at));
+      const { sheets, moving, sun } = sceneOf(book, frameOf(w, h, 684), momentOf(at));
       expect(sheets.length).toBeGreaterThan(5);
       expect(sun.way.flat().every(Number.isFinite)).toBe(true);
       for (const { d } of [...sheets, ...moving].flatMap((one) => one.shapes)) expect(d, `${book} part ${at + 1}`).not.toMatch(/NaN|undefined|Infinity|e-/);
@@ -17,19 +17,19 @@ describe("the place around the book", () => {
   });
 
   it("puts something new in every later part, and not the same thing twice in a row", () => {
-    const drawn = (book: string, at: number) => sceneOf(book, frameOf(1440, 900, 19), { ...momentOf(0), at }).sheets.length;
+    const drawn = (book: string, at: number) => sceneOf(book, frameOf(1440, 900, 887), { ...momentOf(0), at }).sheets.length;
     for (const book of SCENES) for (const at of [1, 2]) expect(drawn(book, at), `${book} part ${at + 1}`).toBeGreaterThan(drawn(book, 0));
   });
 
   it("looks the same on every visit", () => {
-    const once = () => JSON.stringify(sceneOf("thoreau-walden", frameOf(1440, 900, 19), momentOf(1)));
+    const once = () => JSON.stringify(sceneOf("thoreau-walden", frameOf(1440, 900, 887), momentOf(1)));
     expect(once()).toBe(once());
   });
 
   it("stands in the middle of the opening in the left page", () => {
-    // Measured in the browser at the three sizes of print.
-    for (const [w, h, read, middle] of [[1440, 900, 19, 361], [1100, 800, 19, 213], [1280, 720, 19, 288], [390, 844, 18.5, 195]]) {
-      const f = frameOf(w, h, read);
+    // Measured in the browser: the width of the page with the words, and the middle of the opening.
+    for (const [w, h, page, middle] of [[1920, 1080, 1150, 385], [1440, 900, 887, 276], [1240, 860, 684, 278], [1100, 860, 684, 208], [390, 844, 628, 195]]) {
+      const f = frameOf(w, h, page);
       expect(Math.abs(f.ox + HEART.x * f.u - middle)).toBeLessThan(2);
     }
   });

@@ -25,25 +25,22 @@ export const HEART = { x: 172, y: 180 };
 /** From this width the book lies open at two pages. The stylesheet says the same. */
 export const TWO_PAGES = 1041;
 
-const clamp = (low: number, v: number, high: number) => Math.max(low, Math.min(v, high));
-
-/** The scene is drawn around the window that is cut in the left page, or on a narrow screen around the opening above the page. read: the size of the print. */
-export function frameOf(w: number, h: number, read: number, dpr = 1): Frame {
+/** The scene is drawn around the window that is cut in the left page, or on a narrow screen around the opening above the page. page: how wide the page with the words is, --page-width in globals.css. */
+export function frameOf(w: number, h: number, page: number, dpr = 1): Frame {
   let u: number, x: number, y: number, book: number;
   if (w >= TWO_PAGES) {
-    // These are the widths in globals.css: the edge, the side of the text, the left page and the boards.
-    const edge = Math.max(clamp(28, w * 0.0445, 64), w / 2 - 676);
-    const facing = clamp(300, w * 0.24, 400);
-    book = Math.min(w - 2 * edge, read * 29.6 + 2 * clamp(40, w * 0.055, 78) + facing + 28);
+    // These are the widths in globals.css: a strip on both sides, the boards, and the left page, which takes what is left.
+    book = Math.min(w * 0.922, page + h * 0.78 + 28);
+    const facing = Math.max(300, book - 28 - page);
     x = (w - book) / 2 + 14 + facing / 2;
     y = h * 0.36;
-    u = (facing - 30) / 330;
+    u = Math.min((facing - 24) / 330, h / 530);
   } else {
     const opening = h * 0.44;
     x = w / 2;
     y = opening * 0.52;
     u = Math.min(w / 344, opening / 310);
-    book = Math.min(w, read * 29.6 + 2 * clamp(40, w * 0.055, 78));
+    book = Math.min(w, page);
   }
   const [ox, oy] = [x - HEART.x * u, y - HEART.y * u];
   return { w, h, dpr, u, ox, oy, l: -ox / u, r: (w - ox) / u, t: -oy / u, b: (h - oy) / u, bl: ((w - book) / 2 - ox) / u, br: ((w + book) / 2 - ox) / u, wide: w > 900 };

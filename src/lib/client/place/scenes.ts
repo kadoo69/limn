@@ -51,6 +51,11 @@ class View {
     return d;
   }
 
+  /** How far from the edge of the window something stands. Beside a book that fills the window it is at the very edge, so it does not look in at the opening. */
+  beside(far: number, half = 22): number {
+    return Math.min(far, Math.max(0, this.f.bl - this.f.l - half));
+  }
+
   /** Tall things in the two margins, highest at the edge of the window. On a phone, one small one at each side of the opening. */
   sides(seed: number, cut: (x: number, foot: number, h: number, side: 1 | -1, random: () => number) => string, { foot = 560, tall = 470, step = 74, out = 0 } = {}): string {
     const random = this.random(seed);
@@ -62,7 +67,9 @@ class View {
         continue;
       }
       const room = side < 0 ? bl - l : r - br;
-      for (let at = 22 + out + random() * 22; at < room - 34 + out; at += step * (0.8 + random() * 0.4)) {
+      // There is always room for one.
+      const last = Math.max(room - 34 + out, 1);
+      for (let at = this.beside(22 + out + random() * 22); at < last; at += step * (0.8 + random() * 0.4)) {
         const h = tall * (1 - 0.42 * (at / room)) * (0.9 + random() * 0.2);
         d += cut(side < 0 ? l + at : r - at, foot + at * 0.12, h, side, random);
       }
@@ -158,7 +165,7 @@ const hourglass: Draw = (v) => {
   const { l, r } = v.f;
   const spans = Array.from({ length: Math.ceil((r - l) / 34) + 2 }, (_, i) => l - 20 + i * 34);
   const water = under(l - 60, r + 60, () => 150, 240) + spans.map((x) => arch(x, 160, 22, 90)).join("");
-  const [shafts, hollows] = v.f.wide ? [column(v.f.l + 62, 566, 430), column(v.f.r - 66, 566, 430)].reduce<[string, string]>((a, c) => [a[0] + c[0], a[1] + c[1]], ["", ""]) : ["", ""];
+  const [shafts, hollows] = v.f.wide ? [column(v.f.l + v.beside(62), 566, 430), column(v.f.r - v.beside(66), 566, 430)].reduce<[string, string]>((a, c) => [a[0] + c[0], a[1] + c[1]], ["", ""]) : ["", ""];
   const rail = v.f.wide ? 452 : 316;
   return {
     sheets: [
@@ -323,8 +330,8 @@ const cage: Draw = (v) => {
   const { l, r, t, wide } = v.f;
   const arches = Array.from({ length: Math.ceil((r - l) / 340) + 2 }, (_, i) => 38 + (Math.floor(l / 340) - 0 + i) * 340);
   const lawn = v.hill(222, 9, 110, 2);
-  const [left, leftFolds] = curtain(l - 6, t - 40, v.floor, wide ? Math.min(210, v.f.bl - l + 40) : 70, -1);
-  const [right, rightFolds] = curtain(r + 6, t - 40, v.floor, wide ? Math.min(210, r - v.f.br + 40) : 70, 1);
+  const [left, leftFolds] = curtain(l - 6, t - 40, v.floor, wide ? Math.min(210, v.f.bl - l + 14) : 70, -1);
+  const [right, rightFolds] = curtain(r + 6, t - 40, v.floor, wide ? Math.min(210, r - v.f.br + 14) : 70, 1);
   return {
     sheets: [
       ...v.sky(40, true),
@@ -453,7 +460,7 @@ const press: Draw = (v) => {
 /** Bacon: the ship going out between the pillars that were once the end of the world. */
 const pillars: Draw = (v) => {
   const wave = (y: number, swell: number, seed: number) => v.hill(y, swell, 26, seed);
-  const sides = v.f.wide ? [column(v.f.l + 74, 610, 560), column(v.f.r - 78, 610, 560)] : [];
+  const sides = v.f.wide ? [column(v.f.l + v.beside(74, 38), 610, 560), column(v.f.r - v.beside(78, 38), 610, 560)] : [];
   const crest = (y: number, seed: number) => v.along(120, seed, (x, random) => { const w = 34 + random() * 50; return `M${x} ${y + random() * 14}q${w / 2} -4 ${w} 0q${-w / 2} 3 ${-w} 0Z`; });
   return {
     sheets: [

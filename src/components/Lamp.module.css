@@ -1,5 +1,5 @@
-/* Cut from the same paper as the place behind the book. Only where there is room for it beside the page. */
-.lamp { position: fixed; right: 0; top: calc(var(--bar) + 26px); z-index: 0; display: none; width: 190px; height: 230px; pointer-events: none; }
+/* Cut from the same paper as the place. It leans in over the outer edge of the book, never as far as the words. */
+.lamp { position: fixed; right: 0; top: calc(var(--bar) + 26px); z-index: 31; display: none; width: 190px; height: 230px; scale: 0.66; transform-origin: 100% 0; pointer-events: none; }
 .lamp svg { display: block; overflow: visible; }
 .lamp :is(path, ellipse, circle) { pointer-events: auto; cursor: pointer; }
 .arm { filter: drop-shadow(-3px 6px 4px rgb(var(--shade) / 0.3)); }
@@ -20,8 +20,5 @@
 .lamp[data-lit-lamp="true"] .lit { fill: #c9663d; }
 .lamp[data-lit-lamp="true"] .inner { fill: #ffd9a0; }
 .lamp[data-lit-lamp="true"] .bulb { fill: #fff1d6; }
-@media (min-width: 1240px) {
-  .lamp { display: block; }
-  :global([data-text-size="2"]) .lamp { display: none; }
-}
-@media (min-width: 1600px) { :global([data-text-size="2"]) .lamp { display: block; } }
+@media (min-width: 1041px) { .lamp { display: block; } }
+@media (min-width: 1700px) { .lamp { scale: 0.86; } }

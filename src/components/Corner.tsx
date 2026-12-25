@@ -76,10 +76,12 @@ export function Corner({ label, friend, onTurn }: { label: string; /** Whose fol
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const how = { passive: true, signal: listening.signal };
     let [cameAt, wheelAt, pushed, counts] = [-Infinity, -Infinity, 0, false];
+    let lies = window.scrollY;
     let finger: number | null = null;
     let back = 0;
     const atEnd = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    const rested = () => atEnd() && performance.now() - cameAt > LIES_MS;
+    // The browser may already have moved the page for this very push, and says so only afterwards.
+    const rested = () => atEnd() && window.scrollY === lies && performance.now() - cameAt > LIES_MS;
     const push = (far: number) => {
       if (!calm) {
         by.stop();
@@ -88,7 +90,7 @@ export function Corner({ label, friend, onTurn }: { label: string; /** Whose fol
       clearTimeout(back);
       back = window.setTimeout(() => void animate(by, REST, springs.small), 260);
     };
-    window.addEventListener("scroll", () => (cameAt = performance.now()), how);
+    window.addEventListener("scroll", () => [cameAt, lies] = [performance.now(), window.scrollY], how);
     window.addEventListener("wheel", (e) => {
       const now = performance.now();
       if (now - wheelAt > PUSH_MS) [pushed, counts] = [0, rested() && !elsewhere(e.target)];
