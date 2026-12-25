@@ -16,7 +16,9 @@ const AT_NIGHT = process.argv[2] === "night";
 const raw = process.argv[AT_NIGHT ? 3 : 2] ?? join(tmpdir(), "home-city");
 mkdirSync(raw, { recursive: true });
 
-const [WIDE, HIGH, SHARP] = AT_NIGHT ? [1900, 760, 2] : [1440, 1000, 2];
+const [WIDE, HIGH, SHARP] = AT_NIGHT ? [1900, 760, 3] : [1440, 1000, 3];
+/** The widest one is for screens with two or more dots to a pixel. */
+const WIDTHS = [1000, 1800, 2600];
 /** How far the evening has come: 0 is day, 1 is night. The windows are brighter than the sky says, or nobody would see that they are lit. */
 const DUSK = AT_NIGHT ? { sky: 1, windows: 1, lamps: 1, rows: [1, 4, 8] } : { sky: 0.6, windows: 0.96, lamps: 0.85 };
 /** Somebody is at home here and there. The house of the book that answers first is dark, so that its window can be seen to light. */
@@ -103,7 +105,10 @@ const { outputFiles } = await build({
       const text = readFileSync(path, "utf8");
       const own = "let night = setup.night ? 1 : 0;";
       if (!text.includes(own)) throw new Error("city.ts sets the night another way now. Look for " + own);
-      return { contents: text.replace(own, "let night = Number(setup.night);"), loader: "ts" };
+      // The page never asks for more than two dots to a pixel. This picture does.
+      const dots = "Math.min(devicePixelRatio, 2)";
+      if (!text.includes(dots)) throw new Error("city.ts sets its sharpness another way now. Look for " + dots);
+      return { contents: text.replace(own, "let night = Number(setup.night);").replaceAll(dots, "devicePixelRatio"), loader: "ts" };
     });
   } }],
 });
@@ -124,51 +129,49 @@ try {
 
 const png = Object.fromEntries(["dusk", "lit", "clouds"].map((k) => [k, Buffer.from(drawn[k].split(",")[1], "base64")]));
 for (const [k, data] of Object.entries(png)) writeFileSync(join(raw, k + ".png"), data);
+const share = (v) => Math.round(v * 1e4) / 1e4;
+/** A little more contrast and a clear edge, or the picture looks soft over the smooth sky. */
+const crisp = (picture, wide) => picture.resize(wide, null, { kernel: "lanczos3" }).linear([1.07, 1.07, 1.07, 1], [-11, -11, -11, 0]).sharpen({ sigma: 0.8, m1: 0.5, m2: 1.4 });
+const kept = async (name, picture) => { const out = await picture.toFile(ART + name + ".webp"); console.log(name, out.width, out.height, Math.round(out.size / 1024) + " KB"); };
+/** All pictures of one city are cut to the same edges, so that one lies exactly on the other. */
+async function edges() {
+  const { info } = await sharp(png.dusk).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
+  return { left: -info.trimOffsetLeft, top: -info.trimOffsetTop, width: info.width, height: info.height };
+}
 if (AT_NIGHT) await night();
 else await dusk();
 
-/** The long city, dark and with every window lit, cut to the same edges. The carpet that lies before its gate is a picture of its own, because it comes out only when the reader has come down. */
-async function night() {
-  // In pixels of the raw picture. Look at them again when the gate has moved.
-  const carpet = { left: 1884, top: 1094, width: 32, height: 232 };
-  const foot = 1232;
-  const { info } = await sharp(png.dusk).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
-  const box = { left: -info.trimOffsetLeft, top: -info.trimOffsetTop, width: info.width, height: foot + info.trimOffsetTop };
-  const hole = { input: { create: { width: carpet.width, height: HIGH * SHARP - carpet.top, channels: 4, background: "#000" } }, left: carpet.left, top: carpet.top, blend: "dest-out" };
-  for (const [k, name] of [["dusk", "night"], ["lit", "night-lit"]]) {
-    const whole = await sharp(png[k]).composite([hole]).png().toBuffer();
-    for (const wide of [1000, 1800]) {
-      const out = await sharp(whole).extract(box).resize(wide).webp({ quality: 70, alphaQuality: 80, effort: 6 }).toFile(ART + name + "-" + wide + ".webp");
-      console.log(name, out.width, out.height, Math.round(out.size / 1024) + " KB");
-    }
-  }
-  await sharp(png.dusk).extract(carpet).webp({ quality: 82, effort: 6 }).toFile(ART + "night-carpet.webp");
-  const share = (v) => Math.round(v * 1e4) / 1e4;
-  const at = ({ x, y }) => [share((x * SHARP - box.left) / box.width), share((y * SHARP - box.top) / box.height)];
-  const windows = Object.fromEntries(books.map(({ bookId, ids }, i) => [bookId, Object.fromEntries(drawn.windows[i].map((one, k) => [ids[k], at(one)]))]));
-  const laid = [share((carpet.left - box.left) / box.width), share((carpet.top - box.top) / box.height), share(carpet.width / box.width), share(carpet.height / box.height)];
-  writeFileSync(ART + "night.json", JSON.stringify({ carpet: laid, lamps: drawn.lamps.map(at), windows }) + "\n");
+async function dusk() {
+  const box = await edges();
+  for (const k of ["dusk", "lit"]) for (const wide of WIDTHS) await kept("city-" + k + "-" + wide, crisp(sharp(png[k]).extract(box), wide).webp({ quality: wide > 1800 ? 76 : 82, alphaQuality: 88, effort: 6 }));
+  // The clouds are paper in the last sun, a little lighter than over the palace. Hero.module.css cuts the four of them out of this one picture.
+  await kept("clouds", sharp(png.clouds).trim({ threshold: 1 }).resize(1400).recomb([[1.36, 0, 0], [0, 1.33, 0], [0, 0, 1.12]]).webp({ quality: 74, effort: 6 }));
+  const across = (x) => share((x * SHARP - box.left) / box.width);
+  const down = (y) => share((y * SHARP - box.top) / box.height);
+  const places = Object.fromEntries(books.map(({ bookId, ids }, i) => {
+    const [b, windows] = [drawn.boxes[i], drawn.windows[i]];
+    if (windows.length !== ids.length) throw new Error(bookId + " has " + windows.length + " windows for " + ids.length + " ideas.");
+    return [bookId, { box: [across(b.left), down(b.top), share((b.width * SHARP) / box.width), share((b.height * SHARP) / box.height)], windows: Object.fromEntries(windows.map((one, k) => [ids[k], [across(one.x), down(one.y)]])) }];
+  }));
+  writeFileSync(ART + "city.json", JSON.stringify(places) + "\n");
+  console.log(places[DARK]);
 }
 
-async function dusk() {
-// All of them are cut to the same edges, so that one lies exactly on the other.
-const { info } = await sharp(png.dusk).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
-const box = { left: -info.trimOffsetLeft, top: -info.trimOffsetTop, width: info.width, height: info.height };
-for (const k of ["dusk", "lit"]) for (const wide of [1000, 1800]) {
-  const out = await sharp(png[k]).extract(box).resize(wide).webp({ quality: 80, alphaQuality: 88, effort: 6 }).toFile(ART + "city-" + k + "-" + wide + ".webp");
-  console.log(k, out.width, out.height, Math.round(out.size / 1024) + " KB");
-}
-// The clouds are paper in the last sun, a little lighter than over the palace. Hero.module.css cuts the four of them out of this one picture.
-const air = await sharp(png.clouds).trim({ threshold: 1 }).resize(1400).recomb([[1.36, 0, 0], [0, 1.33, 0], [0, 0, 1.12]]).webp({ quality: 74, effort: 6 }).toFile(ART + "clouds.webp");
-console.log("clouds", air.width, air.height, Math.round(air.size / 1024) + " KB");
-const share = (v) => Math.round(v * 1e4) / 1e4;
-const across = (x) => share((x * SHARP - box.left) / box.width);
-const down = (y) => share((y * SHARP - box.top) / box.height);
-const places = Object.fromEntries(books.map(({ bookId, ids }, i) => {
-  const [b, windows] = [drawn.boxes[i], drawn.windows[i]];
-  if (windows.length !== ids.length) throw new Error(bookId + " has " + windows.length + " windows for " + ids.length + " ideas.");
-  return [bookId, { box: [across(b.left), down(b.top), share((b.width * SHARP) / box.width), share((b.height * SHARP) / box.height)], windows: Object.fromEntries(windows.map((one, k) => [ids[k], [across(one.x), down(one.y)]])) }];
-}));
-writeFileSync(ART + "city.json", JSON.stringify(places) + "\n");
-console.log(places[DARK]);
+/** The long city by night: once dark, and once with nothing but its lit windows. The carpet before its gate is a picture of its own, because it comes out only when the reader has come down. */
+async function night() {
+  // In points of the drawing. Look at them again when the gate has moved.
+  const dots = (v) => Math.round(v * SHARP);
+  const carpet = { left: dots(942), top: dots(547), width: dots(16), height: dots(116) };
+  const box = await edges();
+  box.height = dots(616) - box.top;
+  const windows = drawn.windows.flat();
+  const only = Buffer.from(`<svg width="${WIDE * SHARP}" height="${HIGH * SHARP}"><filter id="f"><feGaussianBlur stdDeviation="${dots(1.2)}"/></filter><g filter="url(#f)">${windows.map(({ x, y }) => `<ellipse cx="${dots(x)}" cy="${dots(y)}" rx="${dots(6.5)}" ry="${dots(8)}"/>`).join("")}</g></svg>`);
+  const dark = await sharp(png.dusk).composite([{ input: { create: { width: carpet.width, height: HIGH * SHARP - carpet.top, channels: 4, background: "#000" } }, left: carpet.left, top: carpet.top, blend: "dest-out" }]).png().toBuffer();
+  const lit = await sharp(png.lit).composite([{ input: only, blend: "dest-in" }]).png().toBuffer();
+  for (const wide of WIDTHS) await kept("night-" + wide, crisp(sharp(dark).extract(box), wide).webp({ quality: 68, alphaQuality: 80, effort: 6 }));
+  for (const wide of [1000, 1800]) await kept("night-lit-" + wide, crisp(sharp(lit).extract(box), wide).webp({ quality: 66, alphaQuality: 60, effort: 6 }));
+  await kept("night-carpet", sharp(png.dusk).extract(carpet).linear([1.07, 1.07, 1.07, 1], [-11, -11, -11, 0]).webp({ quality: 82, effort: 6 }));
+  const at = ({ x, y }) => [share((x * SHARP - box.left) / box.width), share((y * SHARP - box.top) / box.height)];
+  const laid = [(carpet.left - box.left) / box.width, (carpet.top - box.top) / box.height, carpet.width / box.width, carpet.height / box.height].map(share);
+  writeFileSync(ART + "night.json", JSON.stringify({ carpet: laid, lamps: drawn.lamps.map(at), windows: Object.fromEntries(books.map(({ bookId, ids }, i) => [bookId, Object.fromEntries(drawn.windows[i].map((one, k) => [ids[k], at(one)]))])) }) + "\n");
 }

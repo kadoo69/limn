@@ -13,10 +13,10 @@
 .sky i { aspect-ratio: 1.3825; transform: translate(calc(var(--px) * -14px), calc(var(--py) * -6px)); transition: transform 900ms var(--soft); }
 /* Each is cut out of the one picture of all four. */
 .sky b { position: absolute; background: var(--clouds) no-repeat; opacity: 0.7; }
-.sky b:nth-child(1) { left: 58%; top: 5%; width: 17%; aspect-ratio: 226 / 68; background-size: 619.5% auto; background-position: 85.95% 38.96%; --far: 0.1; --pace: 74s; }
-.sky b:nth-child(2) { left: 24%; top: 13%; width: 14%; aspect-ratio: 209 / 64; background-size: 669.9% auto; background-position: 19.56% 100%; --far: -0.08; --pace: 88s; }
-.sky b:nth-child(3) { left: 81%; top: 19%; width: 10%; aspect-ratio: 139 / 43; background-size: 1007% auto; background-position: 100% 98%; --far: 0.06; --pace: 97s; }
-.sky b:nth-child(4) { left: 14%; top: 4%; width: 9%; aspect-ratio: 148 / 45; background-size: 946% auto; background-position: 0 0; --far: 0.05; --pace: 81s; }
+.sky b:nth-child(1) { left: 58%; top: 5%; width: 17%; aspect-ratio: 226 / 68; background-size: 619.5% auto; background-position: 85.95% 38.96%; --far: 0.1; --pace: 27s; }
+.sky b:nth-child(2) { left: 24%; top: 13%; width: 14%; aspect-ratio: 209 / 64; background-size: 669.9% auto; background-position: 19.56% 100%; --far: -0.08; --pace: 31s; }
+.sky b:nth-child(3) { left: 81%; top: 19%; width: 10%; aspect-ratio: 139 / 43; background-size: 1007% auto; background-position: 100% 98%; --far: 0.06; --pace: 29s; }
+.sky b:nth-child(4) { left: 14%; top: 4%; width: 9%; aspect-ratio: 148 / 45; background-size: 946% auto; background-position: 0 0; --far: 0.05; --pace: 25s; }
 .city::before { content: ""; position: absolute; left: 2%; right: 2%; bottom: -3%; height: 16%; background: radial-gradient(closest-side, rgb(74 34 14 / 0.55), transparent); }
 
 /* What the city is for. It stands over the middle of the spire. */
@@ -98,7 +98,7 @@
 @keyframes drift { from { transform: translateX(calc(var(--wide) * var(--far) / -2)); } to { transform: translateX(calc(var(--wide) * var(--far) / 2)); } }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  /* So slow that one sees they have moved, not that they move. They are on their way already when the page opens. */
+  /* Slow, but plainly on their way. They are on their way already when the page opens. */
   .sky b { animation: drift var(--pace) calc(var(--pace) * -0.38) ease-in-out infinite alternate; animation-play-state: var(--drift, running); }
   .hero[data-away] { --drift: paused; --evening: paused; }
   /* While the example plays, one window lights, and nothing else in the city stirs. */
