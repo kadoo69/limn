@@ -36,7 +36,7 @@ export function Together({ book }: { book: BookGraph }) {
       <div className={s.words}>
         <h2 id="together-title">Read with a friend.</h2>
         <p>Their notes wait for you on the pages ahead, and open when you get there.</p>
-        <p>You each have a highlighter and your own notes, live on the same page. They can write in Hinglish while you read in Tamil.</p>
+        <p>You each have a highlighter and your own notes on the same page. They can write in Hinglish while you read in Tamil.</p>
         <Link className="press" href="/together">Read together</Link>
       </div>
       <div className={s.scene}>

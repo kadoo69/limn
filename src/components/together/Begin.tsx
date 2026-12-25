@@ -78,7 +78,7 @@ function Send({ book }: { book: Choice }) {
   const open = <Link className={copied || mates.length > 0 ? "press" : "link"} href={href}>Open the book</Link>;
   return (
     <div className={s.send}>
-      <p role="status">{copied ? "Send it to your friend, and go in. They will find you on the page." : t.sendTitle + "."}</p>
+      <p role="status">{copied ? "Send it to your friend, and go in. You each read at your own pace." : t.sendTitle + "."}</p>
       <div className={u.name}>
         <input readOnly value={link} aria-label={t.link} onFocus={(e) => e.target.select()} />
         <button type="button" className={copied || mates.length > 0 ? s.quiet : "press"} onClick={() => void copyText(link).then((ok) => ok && setCopied(true))}>{copied ? t.copied : t.copy}</button>

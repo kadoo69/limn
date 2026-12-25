@@ -32,7 +32,6 @@ export function PartEnd({ book, reader, state, part, shared, words, onInvite }: 
   const ideas = part?.topic.nodeIds ?? NOBODY;
   const room = useSyncExternalStore(useCallback((tell: () => void) => watchPassed(tell), []), () => roomToFill(book.id, ideas), () => null);
   const keep = room && `${roomPath(false, book.id, room)}&from`;
-  const kept = shared.mates.length > 0 && !shared.example ? words.keepShared : t.keepOneNote;
   const stayed = <Way name={t.sayWhatStayed} does={t.sayWhatStayedNote} onPress={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())} />;
   const friend = shared.phase === "alone" && <Way name={words.withFriend} does={words.withFriendNote} onPress={onInvite} />;
   return (
@@ -52,7 +51,7 @@ export function PartEnd({ book, reader, state, part, shared, words, onInvite }: 
               {waiting && <Waiting first={waiting} words={words} onOpen={() => reader.read(next.topic.id)} />}
             </div>
             <ul className="end-ways">
-              {keep && <Way name={t.keepOne} does={kept} href={keep} />}
+              {keep && <Way name={t.keepOne} does={t.keepOneNote} href={keep} />}
               {stayed}
               {friend}
             </ul>
@@ -62,7 +61,7 @@ export function PartEnd({ book, reader, state, part, shared, words, onInvite }: 
           <>
             <StillThink book={book} reader={reader} state={state} />
             {keep
-              ? <div className="end-keep"><Link className="press" href={keep}>{t.keepOne}</Link><p className="quiet">{kept}</p></div>
+              ? <div className="end-keep"><Link className="press" href={keep}>{t.keepOne}</Link><p className="quiet">{t.keepOneNote}</p></div>
               : <div className="end-keep"><button type="button" className="press" onClick={reader.contents}>{t.contents}</button><p className="quiet">{t.contentsNote}</p></div>}
             <ul className="end-ways">
               {stayed}

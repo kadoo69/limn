@@ -6,10 +6,10 @@ const STAYED_MS = 650;
 const AFTER_MS = 1_500;
 
 /**
- * Tells when the reader has read as far as a line. waiting: what is held back, and the sentence each belongs to. atOnce: it does not
- * take its turn. Without a margin a note lies under its paragraph, so there it is the note itself that has to be reached.
+ * Tells when the reader has read as far as a line. waiting: what is held back, and the sentence each belongs to.
+ * Without a margin a note lies under its paragraph, so there it is the note itself that has to be reached.
  */
-export function useReached(text: RefObject<HTMLElement | null>, waiting: { id: string; at: string; atOnce?: boolean }[], reach: (id: string) => void, on: boolean) {
+export function useReached(text: RefObject<HTMLElement | null>, waiting: { id: string; at: string }[], reach: (id: string) => void, on: boolean) {
   const now = useRef({ waiting, reach });
   useEffect(() => {
     now.current = { waiting, reach };
@@ -27,20 +27,16 @@ export function useReached(text: RefObject<HTMLElement | null>, waiting: { id: s
         if (!isIntersecting || boundingClientRect.bottom > (rootBounds?.bottom ?? Infinity) + 1) continue;
         const { sentence, note } = (target as HTMLElement).dataset;
         const between = root.dataset.notes === "between";
-        const own = now.current.waiting.filter((w) => (sentence ? w.at === sentence && (w.atOnce || !between) : w.id === note && between));
+        const own = now.current.waiting.filter((w) => (between ? w.id === note : w.at === sentence));
         if (own.length === 0) continue;
         timers.set(target, window.setTimeout(() => {
-          for (const { id, atOnce } of own) {
-            if (atOnce) {
-              now.current.reach(id);
-              continue;
-            }
+          for (const { id } of own) {
             // This outlives the watch, which starts again when the first of them opens.
             const wait = Math.max(0, free.current - performance.now());
             free.current = performance.now() + wait + AFTER_MS;
             window.setTimeout(() => now.current.reach(id), wait);
           }
-        }, own.every((w) => w.atOnce) ? 120 : STAYED_MS));
+        }, STAYED_MS));
       }
     }, { rootMargin: "-40px 0px -34% 0px", threshold: [0, 0.25, 0.5, 0.75, 0.9, 1] });
     for (const { id, at } of now.current.waiting) for (const el of root.querySelectorAll(`[data-sentence="${at}"], [data-note="${id}"]`)) watch.observe(el);

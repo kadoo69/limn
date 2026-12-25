@@ -1,50 +1,40 @@
 import { cellsOf, spotsOf, type Spot } from "@/lib/client/ahead";
 import { partsOf, type Part } from "@/lib/client/sittings";
 import type { Together, TogetherState } from "@/lib/client/together";
-import type { Highlight, Mate, PageNote, Place } from "@/lib/together/types";
+import type { Highlight, Mate, PageNote } from "@/lib/together/types";
 import type { BookGraph } from "@/lib/types";
-import { exampleIdea, exampleMates, exampleWalk } from "./exampleFriend";
+import { exampleMates, hasExample } from "./exampleFriend";
 import { storeOf } from "./store";
 
 export interface CompanyState extends TogetherState {
   /** The friends are only an example, and nothing leaves this browser. */
   example: boolean;
-  /** Friends' highlights the reader has come to on this visit. The others are held back. */
-  reached: string[];
-  /** Notes that came while the reader was here. One on a line they have already passed is said in the bar. */
+  /** Friends' notes and highlights that came while the reader was here. */
   landed: string[];
-  /** Highlights that friends made while the reader was here. */
-  drawn: string[];
 }
 
 const EXAMPLE = "limn:example:";
-/** An example friend stays at a line about this long. */
-const STAYS_MS = 11_000;
 
 /** Who is reading this book with the reader: nobody, real friends, or the example ones. The page asks here and does not mind which. */
 export class Company {
   private readonly real: Together;
   private readonly listeners = new Set<() => void>();
-  private readonly hereListeners = new Set<() => void>();
   readonly parts: Part[];
   readonly cells: Map<string, string[]>;
   readonly spots: Map<string, Spot>;
   private friend: { mates: Mate[]; notes: PageNote[]; opened: string[] } | null = null;
-  private walking = 0;
-  private reached: string[] = [];
   private landed: string[] = [];
-  private drawn: string[] = [];
   private readonly empty: CompanyState;
   private state: CompanyState;
-  /** The sentence the reader is at. It changes often, so only what shows it listens to it. */
-  private here: string | null = null;
+  /** The sentence the reader is at. It changes often, so nothing listens to it: it is looked at when somebody asks. */
+  here: string | null = null;
 
   constructor(readonly book: BookGraph) {
     this.parts = partsOf(book);
     this.cells = cellsOf(this.parts);
     this.spots = spotsOf(this.parts);
     this.real = storeOf(book);
-    this.empty = { ...this.real.getOnServer(), example: false, reached: [], landed: [], drawn: [] };
+    this.empty = { ...this.real.getOnServer(), example: false, landed: [] };
     this.state = this.empty;
   }
 
@@ -55,12 +45,6 @@ export class Company {
   get = () => this.state;
   getOnServer = () => this.empty;
 
-  subscribeHere = (changed: () => void) => {
-    this.hereListeners.add(changed);
-    return () => void this.hereListeners.delete(changed);
-  };
-  getHere = () => this.here;
-
   /** Opens the connection, and brings the example friends back after a reload. */
   open = () => {
     const unheard = this.real.subscribe(this.changed);
@@ -70,7 +54,6 @@ export class Company {
     return () => {
       unheard();
       close();
-      clearInterval(this.walking);
     };
   };
 
@@ -82,46 +65,31 @@ export class Company {
       ? { ...real, phase: "live", id: null, bookId: null, me: { key: "me", name: "", tint: 0 }, notes: friend.notes, mates: friend.mates, opened: friend.opened }
       : real;
     if (before.phase === "live" && shown.phase === "live" && before.id === shown.id && before.example === (friend !== null) && before.mates.length > 0) {
-      const had = new Set(before.mates.flatMap((m) => m.notes.map((n) => n.id)));
-      this.landed = [...this.landed, ...shown.mates.flatMap((m) => m.notes.flatMap((n) => (had.has(n.id) ? [] : [n.id])))];
-      const lay = new Set(before.mates.flatMap((m) => m.highlights.map((h) => h.id)));
-      this.drawn = [...this.drawn, ...shown.mates.flatMap((m) => m.highlights.flatMap((h) => (lay.has(h.id) ? [] : [h.id])))];
+      const marksOf = (mates: Mate[]) => mates.flatMap((m) => [...m.notes, ...m.highlights].map(({ id }) => id));
+      const had = new Set(marksOf(before.mates));
+      this.landed = [...this.landed, ...marksOf(shown.mates).filter((id) => !had.has(id) && !this.landed.includes(id))];
     }
-    this.state = { ...shown, example: friend !== null, reached: this.reached, landed: this.landed, drawn: this.drawn };
+    this.state = { ...shown, example: friend !== null, landed: this.landed };
     this.listeners.forEach((tell) => tell());
   };
 
   // ---- The example friends
 
   get hasExample(): boolean {
-    return exampleIdea(this.book.id) !== null;
+    return hasExample(this.book.id);
   }
 
   meetExample = () => {
     if (this.friend || !this.hasExample || (this.state.phase !== "alone" && this.state.phase !== "gone")) return;
     sessionStorage.setItem(EXAMPLE + this.book.id, "on");
-    const walks = exampleWalk(this.book.id);
-    let step = 0;
-    const stand = () => exampleMates(this.book.id, this.cells).map((mate, i) => {
-      const at = walks[i][Math.min(step, walks[i].length - 1)];
-      return at ? { ...mate, place: { part: this.spots.get(at)?.part ?? null, at, writing: null } } : mate;
-    });
-    this.friend = { mates: stand(), notes: [], opened: [] };
-    clearInterval(this.walking);
-    this.walking = window.setInterval(() => {
-      if (!this.friend || document.hidden || step >= Math.max(...walks.map((w) => w.length)) - 1) return;
-      step++;
-      this.friend = { ...this.friend, mates: stand() };
-      this.changed();
-    }, STAYS_MS);
+    this.friend = { mates: exampleMates(this.book.id, this.cells), notes: [], opened: [] };
     this.changed();
   };
 
   leaveExample = () => {
     sessionStorage.removeItem(EXAMPLE + this.book.id);
-    clearInterval(this.walking);
     this.friend = null;
-    this.reached = this.landed = this.drawn = [];
+    this.landed = [];
     this.changed();
   };
 
@@ -169,19 +137,9 @@ export class Company {
     if (this.state.notes.some((n) => n.id === id)) this.dropNote(id);
   };
 
-  /** The reader has come to a friend's highlight, so it is drawn. */
-  reach = (id: string) => {
-    if (this.reached.includes(id)) return;
-    this.reached = [...this.reached, id];
-    this.changed();
-  };
-
-  at = (place: Place) => {
-    if (place.at !== null && place.at !== this.here) {
-      this.here = place.at;
-      this.hereListeners.forEach((tell) => tell());
-    }
-    // Also while alone, so that a friend who comes in finds the reader at once.
-    if (!this.friend) this.real.at(place);
+  /** at: null while the reader is not on a page. Told also while alone, so that a friend who comes in and asks can be answered. */
+  at = (part: string | null, at: string | null) => {
+    this.here = at ?? this.here;
+    if (!this.friend) this.real.at({ part, at, writing: null });
   };
 }

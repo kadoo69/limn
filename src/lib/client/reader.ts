@@ -111,7 +111,7 @@ export class Reader {
   private movedAt = -Infinity;
   private gliding: { stop: () => void } | null = null;
   private slowTimer = 0;
-  /** Where the reader was when they asked to skip, so they can go back. */
+  /** Where the reader was when they asked to skip or went to see a friend, so they can go back. */
   /** The book was opened at the line where the reader stopped. */
   cameBack = false;
   private leftAt: { part: string | null; y: number } | null = null;
@@ -652,8 +652,16 @@ export class Reader {
     this.dispatch({ type: "skip", skip: null });
   };
 
-  /** Back to where the reader was before the skip. */
-  skipBack = () => {
+  /** Goes to the line a friend is at. True when there is a line of the reader's own to go back to. */
+  visit = (at: string): boolean => {
+    const { phase, part } = this.state;
+    this.leftAt = phase === "reading" ? { part, y: window.scrollY } : null;
+    this.goTo(at);
+    return this.leftAt !== null;
+  };
+
+  /** Back to where the reader was before the skip or the visit. */
+  goBack = () => {
     const from = this.leftAt;
     this.stopSkip();
     if (!from) return;

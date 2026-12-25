@@ -1,5 +1,7 @@
 const list = (names: string[], and: string) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${and} ${names.at(-1)}`);
 
+type Way = "same" | "on" | "earlier" | null;
+
 const en = {
   lang: "en",
   readTogether: "Read together",
@@ -25,20 +27,23 @@ const en = {
   // A friend's link.
   opening: "Opening the link", invited: (names: string[], title: string) => (names.length ? `${list(names, "and")} ${names.length > 1 ? "are" : "is"} reading ${title}. Come in?` : `${title}, read together. Come in?`),
   comeIn: "Come in", coming: "Coming in", readAlone: "Read it alone",
-  // Friends on the page.
-  goTo: (name: string) => `Go to ${name}`, reading: (name: string, page: string) => `${name} is reading here, ${page}`, writing: (name: string) => `${name} is writing`,
-  ahead: (n: number, name: string | null, page: string) => `${n === 1 ? "1 note" : `${n} notes`} from ${name ?? "your friends"} ahead, ${n === 1 ? "" : "the next "}on ${page}`,
-  noneAhead: "You have opened every note so far",
-  passed: (name: string, page: string) => `New note from ${name} on ${page}`,
+  // Where friends are, told only when the reader asks.
+  together: "Together", seeWhere: "Together. See where your friends are",
+  readingAt: (page: number, way: Way) => `Reading page ${page}${way === null ? "" : way === "same" ? ", the same as you" : way === "on" ? ", further on than you" : ", earlier than you"}`,
+  noPage: "Here, but not on a page just now", notHere: "Not here just now",
+  goThere: "Go there", goThereTo: (name: string) => `Go there, to ${name}`, backToLine: "Back to your line",
+  missed: (name: string, page: number) => `New note from ${name} on page ${page}`, openIt: "Open it",
+  // Friends' notes on the page.
+  ahead: (n: number, name: string | null, page: number) => `${n === 1 ? "1 note" : `${n} notes`} from ${name ?? "your friends"} ahead, ${n === 1 ? "" : "the next "}on page ${page}`,
   leftYou: (name: string) => `${name} left you a note`, opensHere: "Opens at this line",
   inNext: (name: string) => `${name} left you a note in the next part`,
-  opensThere: "Opens when you get there", keepShared: "It lights your window, beside your friends’ windows.",
+  opensThere: "Opens when you get there",
   noteBy: (name: string) => `A note from ${name}`, answers: (name: string, to: string) => `${name} answers ${to}`, answersYou: (name: string) => `${name} answers you`,
   answer: "Answer", answerHint: "One line back", send: "Send", takeBack: "Take back", waits: (name: string) => `Your answer waits, folded, for ${name}.`,
   from: (lang: string) => `From ${lang}`, ownWords: (name: string) => `See ${name}’s own words`, backTo: (lang: string) => `Back to ${lang}`, seen: "Friends see this",
   // The example.
   withFriend: "Read it with a friend", withFriendNote: "You see each other’s highlights and notes.",
-  offer: "Reading is better with somebody.", tryIt: "Try it with an example friend", invite: "Invite a friend", putAway: "Put this away",
+  tryIt: "Try it with an example friend", invite: "Invite a friend",
   exampleTitle: "Mira and Leo are example friends", exampleHow: "They show how it feels. Nothing you do here leaves this device.", exampleEnd: "End the example", example: "Example",
 };
 export type TogetherWords = typeof en;
@@ -66,18 +71,20 @@ const hi: TogetherWords = {
   away: "कनेक्शन टूट गया। लौटते ही आपके निशान भेज दिए जाएँगे।",
   opening: "लिंक खुल रहा है", invited: (names, title) => (names.length ? `${list(names, "और")} ${title} पढ़ रहे हैं। आप भी आएँ?` : `${title}, साथ में। आप भी आएँ?`),
   comeIn: "अंदर आएँ", coming: "आ रहे हैं", readAlone: "अकेले पढ़ें",
-  goTo: (name) => `${name} के पास जाएँ`, reading: (name, page) => `${name} यहाँ पढ़ रहे हैं, ${page}`, writing: (name) => `${name} लिख रहे हैं`,
-  ahead: (n, name, page) => `आगे ${name ?? "दोस्तों"} की ${n} ${n === 1 ? "पर्ची" : "पर्चियाँ"}, ${n === 1 ? "" : "अगली "}${page} पर`,
-  noneAhead: "अब तक की सब पर्चियाँ आप खोल चुके हैं",
-  passed: (name, page) => `${page} पर ${name} की नई पर्ची`,
+  together: "साथ-साथ", seeWhere: "साथ-साथ। देखें कि दोस्त कहाँ हैं",
+  readingAt: (page, way) => `पृष्ठ ${page} पर${way === null ? "" : way === "same" ? ", जहाँ आप भी हैं" : way === "on" ? ", आपसे आगे" : ", आपसे पहले"}`,
+  noPage: "यहीं हैं, पर अभी किसी पन्ने पर नहीं", notHere: "अभी यहाँ नहीं हैं",
+  goThere: "वहाँ जाएँ", goThereTo: (name) => `वहाँ जाएँ, ${name} के पास`, backToLine: "अपनी पंक्ति पर लौटें",
+  missed: (name, page) => `पृष्ठ ${page} पर ${name} की नई पर्ची`, openIt: "खोलें",
+  ahead: (n, name, page) => `आगे ${name ?? "दोस्तों"} की ${n} ${n === 1 ? "पर्ची" : "पर्चियाँ"}, ${n === 1 ? "" : "अगली "}पृष्ठ ${page} पर`,
   leftYou: (name) => `${name} ने आपके लिए पर्ची छोड़ी है`, opensHere: "इस पंक्ति पर खुलेगी",
   inNext: (name) => `${name} ने अगले भाग में आपके लिए पर्ची छोड़ी है`,
-  opensThere: "वहाँ पहुँचने पर खुलेगी", keepShared: "इससे आपकी खिड़की जलती है, दोस्तों की खिड़कियों के पास।",
+  opensThere: "वहाँ पहुँचने पर खुलेगी",
   noteBy: (name) => `${name} की पर्ची`, answers: (name, to) => `${to} को ${name} का जवाब`, answersYou: (name) => `आपको ${name} का जवाब`,
   answer: "जवाब दें", answerHint: "एक पंक्ति में", send: "भेजें", takeBack: "वापस लें", waits: (name) => `आपका जवाब मुड़ा हुआ ${name} का इंतज़ार करेगा।`,
   from: (lang) => `${lang} से`, ownWords: (name) => `${name} के अपने शब्द`, backTo: (lang) => `${lang} में देखें`, seen: "दोस्त इसे देखते हैं",
   withFriend: "दोस्त के साथ पढ़ें", withFriendNote: "आप एक-दूसरे के हाइलाइट और पर्चियाँ देखते हैं।",
-  offer: "किसी के साथ पढ़ना और अच्छा है।", tryIt: "उदाहरण वाले दोस्त के साथ देखें", invite: "दोस्त को बुलाएँ", putAway: "इसे हटाएँ",
+  tryIt: "उदाहरण वाले दोस्त के साथ देखें", invite: "दोस्त को बुलाएँ",
   exampleTitle: "मीरा और लियो उदाहरण के दोस्त हैं", exampleHow: "वे दिखाते हैं कि यह कैसा लगता है। यहाँ का कुछ भी इस डिवाइस से बाहर नहीं जाता।", exampleEnd: "उदाहरण ख़त्म करें", example: "उदाहरण",
 };
 export const togetherWords = (lang: string): TogetherWords => (lang === "hi" ? hi : en);

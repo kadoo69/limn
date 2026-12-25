@@ -48,7 +48,7 @@ export interface Together {
   dropNote(id: string): void;
   /** The reader has read as far as this note of a friend, and it unfolds. */
   openNote(id: string): void;
-  /** Where the reader is. It may be called on every scroll, and is sent only a few times a second. */
+  /** Where the reader is. It may be called on every scroll. It is sent only once they have come to rest there, for a friend who may ask. */
   at(place: Place): void;
 }
 
@@ -59,7 +59,9 @@ export type { LiveEvent };
 export { checkHighlights };
 
 const AWAY_AFTER_MS = 3_000;
-const PLACE_INTERVAL_MS = 350;
+/** A place is sent when the reader has rested there this long, and never two closer together than this. */
+const PLACE_RESTS_MS = 700;
+const PLACE_APART_MS = 4_000;
 const MARK_TIMEOUT_MS = 12_000;
 const PLACE_TIMEOUT_MS = 5_000;
 const WAITING_TIMEOUT_MS = 5_000;
@@ -140,7 +142,6 @@ function build(plan: Plan): Together {
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
 
   let latestPlace: Place | null = null;
-  let pendingPlace: Place | null = null;
   let lastSentPlace: Place | null = null;
   let lastPlaceSentAt = -Infinity;
   let placeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -254,24 +255,13 @@ function build(plan: Plan): Together {
       });
   }
 
-  function sendOrSchedulePlace(place: Place): void {
-    if (!shared || !streamOpen || phase === "gone" || isHidden() || !hasPresentMate()) return;
-    const now = Date.now();
-    const elapsed = now - lastPlaceSentAt;
-    if (placeTimer === undefined && elapsed >= PLACE_INTERVAL_MS) {
-      pendingPlace = null;
-      sendPlaceNow(place);
-      return;
-    }
-    pendingPlace = place;
-    if (placeTimer !== undefined) return;
-    const wait = Math.max(0, PLACE_INTERVAL_MS - elapsed);
+  function schedulePlace(): void {
+    clearPlaceTimer();
+    if (!latestPlace || !shared || !streamOpen || phase === "gone" || isHidden() || !hasPresentMate()) return;
     placeTimer = setTimeout(() => {
       placeTimer = undefined;
-      const next = pendingPlace;
-      pendingPlace = null;
-      if (next) sendPlaceNow(next);
-    }, wait);
+      if (latestPlace) sendPlaceNow(latestPlace);
+    }, Math.max(PLACE_RESTS_MS, lastPlaceSentAt + PLACE_APART_MS - Date.now()));
   }
 
   function scheduleFlushRetry(): void {
@@ -363,9 +353,16 @@ function build(plan: Plan): Together {
     }
   }
 
+  /** The first friend to come is told where the reader is, and so is everybody after a new connection, because the server forgets it with the old one. */
+  function tellNewcomer(): void {
+    if (!hasPresentMate()) {
+      clearPlaceTimer();
+      lastSentPlace = null;
+    } else if (lastSentPlace === null && placeTimer === undefined) schedulePlace();
+  }
+
   function applyPageView(citadelId: string, view: PageView): void {
     if (view.rev < lastRev) return;
-    const hadOther = hasPresentMate();
     lastRev = view.rev;
     myKey = view.me.key;
     serverMe = { highlights: view.me.highlights, notes: view.me.notes };
@@ -373,13 +370,7 @@ function build(plan: Plan): Together {
     mates = view.mates;
     saveTogetherKept(citadelId, { me: persistedMe(), key: myKey, queue });
     invalidate();
-    if (!hasPresentMate()) {
-      clearPlaceTimer();
-      pendingPlace = null;
-      lastSentPlace = null;
-    } else if (!hadOther && latestPlace) {
-      sendOrSchedulePlace(latestPlace);
-    }
+    tellNewcomer();
   }
 
   async function resyncMarks(citadelId: string, targetRev: number): Promise<void> {
@@ -454,16 +445,9 @@ function build(plan: Plan): Together {
 
     const index = mates.findIndex((m) => m.key === event.key);
     if (index < 0) return;
-    const hadOther = hasPresentMate();
     mates = mates.map((m, i) => (i === index ? { ...m, place: event.place } : m));
     invalidate();
-    if (!hasPresentMate()) {
-      clearPlaceTimer();
-      pendingPlace = null;
-      lastSentPlace = null;
-    } else if (!hadOther && event.place !== null && latestPlace) {
-      sendOrSchedulePlace(latestPlace);
-    }
+    tellNewcomer();
   }
 
   function scheduleReconnect(immediate: boolean): void {
@@ -561,6 +545,7 @@ function build(plan: Plan): Together {
     streamController = controller;
     streamOpen = false;
     streamGotEvent = false;
+    lastSentPlace = null;
     startAwayTimer();
     void runStream(gen, link, controller);
   }
@@ -582,7 +567,6 @@ function build(plan: Plan): Together {
     backoffAttempt = 0;
     flushAttempt = 0;
     lastSentPlace = null;
-    pendingPlace = null;
   }
 
   function clearSharedRuntime(): void {
@@ -602,7 +586,6 @@ function build(plan: Plan): Together {
     backoffAttempt = 0;
     flushAttempt = 0;
     lastSentPlace = null;
-    pendingPlace = null;
   }
 
   function syncFromCitadel(notify = true): void {
@@ -646,15 +629,12 @@ function build(plan: Plan): Together {
   function onVisibility(): void {
     if (isHidden()) {
       clearPlaceTimer();
-      pendingPlace = null;
       return;
     }
     if (openCount > 0 && shared && phase !== "gone" && !streamOpen) {
       backoffAttempt = 0;
       connectStream();
-    } else if (latestPlace) {
-      sendOrSchedulePlace(latestPlace);
-    }
+    } else schedulePlace();
   }
 
   function onOnline(): void {
@@ -850,7 +830,7 @@ function build(plan: Plan): Together {
 
     at(place) {
       latestPlace = { part: place.part, at: place.at, writing: place.writing };
-      sendOrSchedulePlace(latestPlace);
+      schedulePlace();
     },
   };
 }

@@ -11,7 +11,6 @@ import notes from "../notes/Notes.module.css";
 import { keepCaret, takeHold } from "../notes/carry";
 import { Grip } from "../notes/Grip";
 import { Peel } from "../notes/Peel";
-import { useSettle } from "../notes/useSettle";
 import type { Company, CompanyState } from "./company";
 import { useMyLanguage, useSaid } from "./myLanguage";
 import s from "./together.module.css";
@@ -28,14 +27,12 @@ const nameOf = (lang: Lang, page: string) => new Intl.DisplayNames([page], { typ
 
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-interface Props { note: PageNote; mate: Mate; company: Pick<Company, "book" | "putNote" | "dropNote">; shared: Pick<CompanyState, "opened" | "landed" | "mates" | "notes">; words: TogetherWords; away: boolean; /** The reader can put it somewhere else, for themselves only. */ movable?: Pick<Words, "moveNote" | "putNoteBack"> }
+interface Props { note: PageNote; mate: Mate; company: Pick<Company, "book" | "putNote" | "dropNote">; shared: Pick<CompanyState, "opened" | "mates" | "notes">; words: TogetherWords; away: boolean; /** The reader can put it somewhere else, for themselves only. */ movable?: Pick<Words, "moveNote" | "putNoteBack"> }
 
 /** A friend's note. It lies folded, with their name on it, until the reader has read to its line. Then it opens by itself and is written out in their hand. */
 export function FriendNote({ note, mate, company, shared, words: t, away, movable }: Props) {
   const opened = shared.opened.includes(note.id);
   const sheet = useRef<HTMLDivElement>(null);
-  const cast = useRef<HTMLElement>(null);
-  useSettle(sheet, cast, !shared.landed.includes(note.id));
 
   const [height, setHeight] = useState(0);
   /** Between two paragraphs it lies closed like a letter, as large as it will be, so the text never moves and no gap is left under it. */
@@ -123,7 +120,7 @@ export function FriendNote({ note, mate, company, shared, words: t, away, movabl
       onPointerDown={movable ? takeHold : undefined} onMouseDown={movable ? keepCaret : undefined}
     >
       <div className={notes.hang}>
-        <i className={notes.cast} ref={cast} />
+        <i className={notes.cast} />
         <div
           className={`${notes.sheet} ${s.sheet}`} ref={sheet} data-sheet data-shown={opened && !opening && !turning} inert={!opened} aria-hidden={!opened}
           style={{ "--fold-1": `${cuts[1]}px`, "--fold-2": `${cuts[2]}px` } as CSSProperties}

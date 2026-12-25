@@ -10,18 +10,18 @@ import type { ReaderState } from "@/lib/client/readerState";
 import { holds } from "@/lib/client/stickies";
 import { asStored } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
-import { sentenceAt, swipe, type Drawn } from "@/lib/client/ahead";
+import { swipe, type Drawn } from "@/lib/client/ahead";
 import { MAX_QUOTE as MOST_MARKED } from "@/lib/together/types";
 import type { Company, CompanyState } from "./together/company";
 import { FriendNote } from "./together/FriendNote";
 import { pickedIn, useStrokes } from "./together/highlights";
-import { Markers } from "./together/Markers";
 import { useMyLanguage } from "./together/myLanguage";
 import { Painted } from "./together/Painted";
 import { PassageBar } from "./together/PassageBar";
+import { Tucked } from "./together/Tucked";
 import { useReached, useWhere } from "./together/useReached";
+import { useStill, type Left } from "./together/useStill";
 import { togetherWords } from "./together/words";
-import { Writing } from "./together/Writing";
 import { MyNote } from "./notes/MyNote";
 import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
@@ -111,50 +111,34 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   // ---- Reading together
   const under = useRef<HTMLDivElement>(null);
   const mine = useMemo(() => shared.highlights.map((h): Drawn => ({ ...h, tint: shared.me?.tint ?? 0, name: null })), [shared.highlights, shared.me]);
-  const theirs = useMemo(() => shared.mates.flatMap((m) => m.highlights.map((h): Drawn => ({ ...h, tint: m.tint, name: m.name }))), [shared.mates]);
+  const theirs = useMemo(() => shared.mates.flatMap((m) => m.highlights.map((h): Drawn => ({ ...h, tint: m.tint, name: m.name, fresh: shared.landed.includes(h.id) }))), [shared.mates, shared.landed]);
   const lying = useMemo(() => {
     const out = new Map<string, Drawn[]>();
-    for (const h of [...mine, ...theirs.filter((one) => shared.reached.includes(one.id))]) out.set(h.cell, [...(out.get(h.cell) ?? []), h]);
+    for (const h of [...mine, ...theirs]) out.set(h.cell, [...(out.get(h.cell) ?? []), h]);
     return out;
-  }, [mine, theirs, shared.reached]);
-  useStrokes(text, under, [...lying.values()].flat().map((h) => h.id));
-  const inPart = useMemo(() => new Set(order), [order]);
-  const left = useMemo(
-    () => shared.mates.flatMap((mate) => mate.notes.filter((n) => inPart.has(n.at)).map((note) => ({ note, mate })))
-      .sort((a, b) => order.indexOf(a.note.at) - order.indexOf(b.note.at) || Number(a.note.to !== null) - Number(b.note.to !== null)),
-    [shared.mates, inPart, order],
-  );
-  const waiting = [
-    ...theirs.filter((h) => !shared.reached.includes(h.id)).map((h) => ({ id: h.id, at: `${h.cell}/${sentenceAt(company.cells.get(h.cell) ?? [], h.start)}`, atOnce: true })),
-    ...left.filter(({ note }) => !shared.opened.includes(note.id)).map(({ note }) => ({ id: note.id, at: note.at })),
-  ];
-  useReached(text, waiting, (id) => (theirs.some((h) => h.id === id) ? company.reach(id) : company.openNote(id)), whole && !away);
-  // What a friend marks on the lines that can be seen now is drawn while they make it.
-  const { drawn, reached } = shared;
-  useEffect(() => {
-    for (const h of theirs) {
-      if (!drawn.includes(h.id) || reached.includes(h.id)) continue;
-      const line = text.current?.querySelector(`[data-sentence="${h.cell}/${sentenceAt(company.cells.get(h.cell) ?? [], h.start)}"]`)?.getClientRects()[0];
-      if (line && line.top < window.innerHeight) company.reach(h.id);
-    }
-  }, [company, theirs, drawn, reached]);
-  const writing = pad?.at ?? null;
+  }, [mine, theirs]);
+  // Only the reader's own pen is seen to draw. What friends mark is simply there.
+  useStrokes(text, under, mine.map((h) => h.id));
+  const nth = useMemo(() => new Map(order.map((id, i) => [id, i])), [order]);
+  const left = useMemo(() => shared.mates.flatMap((mate) => mate.notes.filter((n) => nth.has(n.at)).map((note): Left => ({ note, mate }))), [shared.mates, nth]);
+  const { lying: laid, tucked } = useStill(text, left, (at) => nth.get(at) ?? 0, { together: shared.phase === "live" || shared.phase === "away", arrived: shared.landed, asked: shared.opened });
+  useReached(text, laid.filter(({ note }) => !shared.opened.includes(note.id)).map(({ note }) => ({ id: note.id, at: note.at })), company.openNote, whole && !away);
   const whereAt = useRef<string | null>(null);
   useWhere(text, state.part ?? "", (sentence) => {
     whereAt.current = sentence;
-    company.at({ part: state.part, at: sentence, writing });
+    company.at(state.part, sentence);
   });
   // Until a line has come to the middle of the window, the reader is at the first one.
   const opens = order[0] ?? null;
   useEffect(() => {
-    if (!whereAt.current || !inPart.has(whereAt.current)) whereAt.current = opens;
-    company.at({ part: state.part, at: whereAt.current, writing });
-  }, [company, state.part, writing, opens, inPart]);
+    if (!whereAt.current || !nth.has(whereAt.current)) whereAt.current = opens;
+    company.at(state.part, whereAt.current);
+  }, [company, state.part, opens, nth]);
   const placeText = useCallback((el: HTMLDivElement | null) => {
     text.current = el;
     reader.placeChapter(el);
   }, [reader]);
-  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), ...shared.mates.map((m) => m.place?.writing)].join(), whole);
+  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...laid.map(({ note }) => note.id)].join(), whole);
 
   const [picked, setPicked] = useState<Picked | null>(null);
   /** Chooses the words of a range. at: where the hand is, or null for the keyboard. */
@@ -258,7 +242,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   const chosen = picked && state.note?.quote === picked.quote ? picked : null;
   const meet = (list: Drawn[]) => (chosen ? list.filter((h) => chosen.marks.some((m) => m.cell === h.cell && m.start < h.end && m.end > h.start)) : []);
   const own = meet(mine);
-  const [friendly] = meet(theirs.filter((h) => shared.reached.includes(h.id)));
+  const [friendly] = meet(theirs);
   const marked = chosen !== null && chosen.marks.every((m) => own.some((h) => h.cell === m.cell && h.start <= m.start && h.end >= m.end));
   /** Draws a highlight, or takes it off. Swiping over the end of one makes it longer. */
   const markIt = () => {
@@ -296,9 +280,9 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
     const open = note && block.rows.flat().find((c) => c.key === note.paragraph);
     return (
       <>
-        {shared.mates.filter((m) => m.place?.writing && holds(block, m.place.writing)).map((m) => <Writing key={m.key} mate={m} at={m.place?.writing ?? ""} words={tt} away={away} />)}
         {written.filter((n) => holds(block, n.at)).map((n) => <MyNote key={n.id} sticky={n} pad={pad?.id === n.id ? pad : null} reader={reader} state={state} away={away} seen={shared.notes.some((one) => one.id === n.id) ? tt.seen : null} />)}
-        {left.filter(({ note: n }) => holds(block, n.at)).map(({ note: n, mate }) => <FriendNote key={n.id} note={n} mate={mate} company={company} shared={shared} words={tt} away={away} movable={t} />)}
+        {laid.filter(({ note: n }) => holds(block, n.at)).map(({ note: n, mate }) => <FriendNote key={n.id} note={n} mate={mate} company={company} shared={shared} words={tt} away={away} movable={t} />)}
+        {tucked.filter(({ note: n }) => holds(block, n.at)).map((one, i) => <Tucked key={one.note.id} left={one} nth={i} words={tt} onOpen={company.openNote} />)}
         {open && chosen?.asked && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={open.sentences.join("")} />}
       </>
     );
@@ -336,7 +320,6 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
           </section>
         ))}
       </div>
-      {shared.mates.length > 0 && <Markers text={text} mates={shared.mates.filter((m) => inPart.has(m.place?.writing ?? m.place?.at ?? ""))} page={(s) => t.page(company.spots.get(s)?.page ?? 1)} words={tt} />}
       {meant && shownMeaning && <Meaning x={meant.x} y={meant.y} term={meant.word.term} says={shownMeaning.says} termLang={book.language} lang={shownMeaning.lang} onShut={forget} />}
       {chosen && !chosen.asked && (
         <PassageBar
