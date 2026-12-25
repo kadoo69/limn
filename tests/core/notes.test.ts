@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { GUESSES, guessIn } from "@/lib/client/guesses";
 import { nodeById } from "@/lib/client/levels";
 import { partsOf } from "@/lib/client/sittings";
+import { checkPlaces, restsAt } from "@/lib/client/notePlaces";
 import { checkGuesses, checkStickies, MOST, opening, placeOfSticky, pushApart, sentenceOfQuote } from "@/lib/client/stickies";
 import type { BookGraph } from "@/lib/types";
 const books = readdirSync("data/samples").filter((f) => f !== "examples.json").map((f) => JSON.parse(readFileSync(`data/samples/${f}`, "utf8")) as BookGraph);
@@ -68,6 +69,15 @@ describe("the reader's notes", () => {
 });
 
 describe("the margin", () => {
+  it("keeps a moved note at its line on another screen, and gives it its own place back where it does not fit", () => {
+    const kept = checkPlaces(JSON.parse(JSON.stringify({ yo: { x: 0.5, y: -0.1 }, far: { x: 9, y: 0 }, odd: { x: "1", y: 0 }, none: null })));
+    expect(kept).toEqual({ yo: { x: 0.5, y: -0.1 } });
+    expect(checkPlaces("broken")).toEqual({});
+    expect(restsAt(kept.yo, { left: 500, top: 0, width: 900 }, 1_000, 200, 1512)).toEqual({ left: 950, top: 910 });
+    expect(restsAt(kept.yo, { left: 0, top: 0, width: 390 }, 1_000, 200, 390)).toEqual({ left: 182, top: 961 });
+    expect(restsAt({ x: -0.6, y: 0 }, { left: 0, top: 0, width: 390 }, 1_000, 200, 390)).toBeNull();
+  });
+
   it("pushes the lower of two notes down, past what does not move", () => {
     expect(pushApart([{ top: 0, height: 100 }, { top: 50, height: 100 }, { top: 400, height: 50 }], [], 18)).toEqual([0, 118, 400]);
     expect(pushApart([{ top: 90, height: 40 }, { top: 0, height: 60 }], [{ top: 70, height: 50 }], 18)).toEqual([216, 138]);

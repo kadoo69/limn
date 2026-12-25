@@ -297,7 +297,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
       <>
         {shared.mates.filter((m) => m.place?.writing && holds(block, m.place.writing)).map((m) => <Writing key={m.key} mate={m} at={m.place?.writing ?? ""} words={tt} away={away} />)}
         {written.filter((n) => holds(block, n.at)).map((n) => <MyNote key={n.id} sticky={n} pad={pad?.id === n.id ? pad : null} reader={reader} state={state} away={away} seen={shared.notes.some((one) => one.id === n.id) ? tt.seen : null} />)}
-        {left.filter(({ note: n }) => holds(block, n.at)).map(({ note: n, mate }) => <FriendNote key={n.id} note={n} mate={mate} company={company} shared={shared} words={tt} away={away} />)}
+        {left.filter(({ note: n }) => holds(block, n.at)).map(({ note: n, mate }) => <FriendNote key={n.id} note={n} mate={mate} company={company} shared={shared} words={tt} away={away} movable={t} />)}
         {open && chosen?.asked && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={open.sentences.join("")} />}
       </>
     );

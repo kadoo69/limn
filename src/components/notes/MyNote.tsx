@@ -9,8 +9,11 @@ import { springs } from "@/lib/client/springs";
 import { MOST, opening, TINTS, type Pad, type Sticky } from "@/lib/client/stickies";
 import { hand } from "../home/hand";
 import { MicIcon } from "../icons";
+import { keepCaret, takeHold } from "./carry";
+import { Grip } from "./Grip";
 import { BinIcon } from "./icons";
 import s from "./Notes.module.css";
+import { withKeys } from "./hands";
 import { pressDown } from "./useSettle";
 
 interface Props { sticky: Sticky; pad: Pad | null; reader: Reader; state: ReaderState; away: boolean; /** Said on the note when friends can read it. */ seen: string | null }
@@ -44,23 +47,28 @@ export function MyNote({ sticky, pad, reader, state, away, seen }: Props) {
   useEffect(() => {
     if (held.current && !writing) {
       if (sheet.current) pressDown(sheet.current, cast.current);
-      if (document.activeElement === document.body) written.current?.focus({ preventScroll: true });
+      if (document.activeElement === document.body) {
+        // A ring around the paper is for somebody who moves with the keys.
+        written.current?.toggleAttribute("data-calm", !withKeys());
+        written.current?.focus({ preventScroll: true });
+      }
     }
     held.current = writing;
   }, [writing]);
 
   return (
-    <aside className={`${s.slip} ${hand}`} data-slip data-kind="own" data-tint={TINTS[tint]} data-at={sticky.at} data-keep-pen data-writing={writing} data-away={away} inert={away} aria-label={t.yourNote} lang={t.lang}>
+    <aside className={`${s.slip} ${hand}`} data-slip={sticky.id} data-kind="own" data-tint={TINTS[tint]} data-at={sticky.at} data-keep-pen data-writing={writing} data-away={away} inert={away} aria-label={t.yourNote} lang={t.lang} onPointerDown={takeHold} onMouseDown={keepCaret}>
       <div className={s.hang}>
         <i className={s.cast} ref={cast} />
-        <div className={s.sheet} ref={sheet}>
+        <div className={s.sheet} ref={sheet} data-sheet>
           <i className={s.shadow} />
           {pad ? <Writing sheet={sheet} pad={pad} reader={reader} state={state} /> : (
-            <button type="button" ref={written} className={s.written} aria-label={t.changeNote(text)} onClick={() => reader.changeSticky(sticky.id)}>
+            <button type="button" ref={written} className={s.written} data-lifts aria-label={t.changeNote(text)} onBlur={(e) => e.currentTarget.removeAttribute("data-calm")} onClick={() => reader.changeSticky(sticky.id)}>
               <span className={s.hand} lang={langOfText(text, reader.book.language)}>{opening(text, CLOSED)}</span>
               {seen && <small className={s.seen}>{seen}</small>}
             </button>
           )}
+          <Grip words={t} />
         </div>
       </div>
     </aside>

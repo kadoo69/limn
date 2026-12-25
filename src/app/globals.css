@@ -419,6 +419,7 @@ mark[data-wet] { background: none; }
 /* One line that asks to be passed over. */
 .read-again { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin-top: 22px; font-size: 15px; color: var(--ink-soft); outline: none; }
 p.read-again { min-height: 44px; }
+@media (max-width: 900px) { .read-again > p { width: 100%; margin-bottom: -6px; } }
 .read-again .link { font-size: 15px; font-weight: 400; color: var(--ink); }
 .facing .read-again { margin-top: 10px; transition: opacity 900ms var(--soft); }
 .reader[data-quiet="true"] .facing:not(:hover) .read-again:not(:focus-within) { opacity: 0; transition-delay: 6s; }
