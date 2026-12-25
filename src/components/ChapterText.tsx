@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { guessIn, writerOf } from "@/lib/client/guesses";
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
@@ -32,6 +32,7 @@ import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
 import { Meaning } from "./Meaning";
 import { PartEnd } from "./PartEnd";
+import { setsOff } from "@/lib/client/bookFlight";
 import { lineEnds } from "@/lib/client/lineEnds";
 import { PageWays } from "./ReadingBar";
 import { usePassing } from "./usePassing";
@@ -67,6 +68,14 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   const order = useMemo(() => blocks.flatMap((b) => b.rows.flat().flatMap((c) => c.sentences.map((_, i) => `${c.key}/${i}`))), [blocks]);
   // One sentence at a time takes the Tab stop; arrows move between them.
   const [stop, setStop] = useState(order[0] ?? "");
+
+  // Out of a shut book the paper and its words come first. What is laid on them follows while the cover is still on its way.
+  const [whole, setWhole] = useState(() => typeof document === "undefined" || !setsOff());
+  useEffect(() => {
+    if (whole) return;
+    const next = requestAnimationFrame(() => startTransition(() => setWhole(true)));
+    return () => cancelAnimationFrame(next);
+  }, [whole]);
 
   const quote = state.note?.quote;
   useEffect(() => reader.focusOnChoice(), [reader, quote]);
@@ -156,7 +165,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   // Asked once, beside the line the example begins at.
   const [offered, setOffered] = useState(() => typeof window !== "undefined" && !offerIsAway());
   const idea = nodeById(book, exampleIdea(book.id));
-  const offerAt = offered && shared.phase === "alone" && idea ? [...lineEnds(book, blocks)].find(([, ids]) => ids.includes(idea.id))?.[0] : undefined;
+  const offerAt = whole && offered && shared.phase === "alone" && idea ? [...lineEnds(book, blocks)].find(([, ids]) => ids.includes(idea.id))?.[0] : undefined;
   const answerOffer = (then?: () => void) => {
     putOfferAway();
     setOffered(false);
@@ -166,7 +175,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
     text.current = el;
     reader.placeChapter(el);
   }, [reader]);
-  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), offerAt, ...shared.mates.map((m) => m.place?.writing)].join());
+  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), offerAt, ...shared.mates.map((m) => m.place?.writing)].join(), whole);
 
   const [picked, setPicked] = useState<Picked | null>(null);
   /** Chooses the words of a range. at: where the hand is, or null for the keyboard. */
@@ -200,7 +209,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   };
 
   // ---- Hard words
-  const hardIn = useMemo(() => placeWords(company.parts, hard), [company, hard]);
+  const hardIn = useMemo(() => placeWords(company.parts, whole ? hard : []), [company, hard, whole]);
   const inHindi = useMyLanguage(book.language) === "hi-IN";
   const [meant, setMeant] = useState<{ word: HardWord; x: number; y: number } | null>(null);
   const forget = useCallback(() => setMeant(null), []);
@@ -302,6 +311,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
       );
     });
   const noteAfter = (block: LaidBlock) => {
+    if (!whole) return null;
     const { note } = state;
     const open = note && block.rows.flat().find((c) => c.key === note.paragraph);
     return (
@@ -315,7 +325,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   };
 
   const guessBefore = (block: LaidBlock) =>
-    guess?.block === block.key && <GuessNote key={guess.nodeId} guess={guess} who={writerOf(book)} reader={reader} state={state} away={away} />;
+    whole && guess?.block === block.key && <GuessNote key={guess.nodeId} guess={guess} who={writerOf(book)} reader={reader} state={state} away={away} />;
 
   // On a narrow screen there is no margin, so what the reader said stands above the paragraph.
   const noteBefore = (block: LaidBlock) => {
@@ -325,7 +335,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   };
 
   // Before its paragraph, so that on a narrow screen it is seen with the line and not after it.
-  const offer = (block: LaidBlock) => offerAt && holds(block, offerAt) && (
+  const offer = (block: LaidBlock) => whole && offerAt && holds(block, offerAt) && (
     <Offer at={offerAt} words={tt} away={away} onExample={() => answerOffer(company.meetExample)} onInvite={() => answerOffer(onInvite)} onAway={() => answerOffer()} />
   );
 
@@ -366,7 +376,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
         />
       )}
       </div>
-      <PartEnd book={book} reader={reader} state={state} part={part} shared={shared} words={tt} />
+      {whole && <PartEnd book={book} reader={reader} state={state} part={part} shared={shared} words={tt} />}
     </article>
   );
 }

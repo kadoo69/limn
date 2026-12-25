@@ -87,6 +87,9 @@ export class Reader {
 
   private state: ReaderState;
   private readonly listeners = new Set<() => void>();
+  /** The state the screen still shows while the book sets off, and what waits until the page is there. */
+  private behind: ReaderState | null = null;
+  private drawn: (() => void)[] = [];
   private readonly voice = new VoicePlayer();
   private capture: VoiceCapture | null = null;
   private calls = new AbortController();
@@ -125,6 +128,9 @@ export class Reader {
 
   getState = () => this.state;
 
+  /** What the screen shows. While a shut book sets off it stays two frames behind, so the press is answered before the page is drawn. */
+  getShown = () => this.behind ?? this.state;
+
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
@@ -133,7 +139,19 @@ export class Reader {
   dispatch = (action: ReaderAction) => {
     if (action.type === "note") this.asking.abort();
     this.state = reduce(this.state, action);
+    if (!this.behind) this.listeners.forEach((l) => l());
+  };
+
+  private show = () => {
+    this.behind = null;
     this.listeners.forEach((l) => l());
+    const { drawn } = this;
+    this.drawn = [];
+    // React draws it in this same frame, and then the page begins at its first line.
+    void Promise.resolve().then(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      drawn.forEach((then) => then());
+    });
   };
 
   /** Next keeps hidden routes mounted, so everything that makes noise or listens stops here. */
@@ -212,10 +230,13 @@ export class Reader {
   read = (topicId: string | null) => {
     this.voice.unlock();
     this.leave();
-    void (isShut() ? openFrom(this.cloth) : turnOver());
+    const setsOff = !this.behind && isShut();
+    if (setsOff) this.behind = this.state;
+    else if (!this.behind) void turnOver();
     this.dispatch({ type: "open-book", part: topicId, bySitting: topicId !== null });
     if (topicId) keepPlace(this.book.id, topicId);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (setsOff) void openFrom(this.cloth, this.show);
+    else if (!this.behind) window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   /** Opens the book at a page, in the part that page belongs to. */
@@ -280,6 +301,7 @@ export class Reader {
 
   /** React draws the page first, and the flight of the book lets go of the scroll. */
   private onceDrawn(then: () => void) {
+    if (this.behind) return void this.drawn.push(() => this.onceDrawn(then));
     const { signal } = this.calls;
     requestAnimationFrame(() => requestAnimationFrame(() => !signal.aborted && then()));
   }
@@ -371,7 +393,7 @@ export class Reader {
   /** Opens the book at the page of one idea. */
   openAt = (nodeId: string, tone: "ink" | "red" = "ink") => {
     this.read((partOfNode(this.book, this.parts, nodeId)?.topic ?? topicOfNode(this.book, nodeId))?.id ?? null);
-    this.showOnPage(nodeId, tone);
+    this.onceDrawn(() => this.showOnPage(nodeId, tone));
   };
 
   /** Bulbul reads the open part. The page follows, and only the words being said keep their full ink. */
@@ -1298,7 +1320,9 @@ export class Reader {
 
   /** Light answers a voice at once and lets go of it slowly. */
   private glow(level: number) {
-    const rising = level > this.volume.get();
+    const now = this.volume.get();
+    if (level === now && !this.volume.isAnimating()) return;
+    const rising = level > now;
     animate(this.volume, level, { type: "spring", visualDuration: rising ? 0.06 : 0.38, bounce: 0 });
   }
 

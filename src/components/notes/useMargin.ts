@@ -28,7 +28,6 @@ function hang(root: HTMLElement) {
   // Where the text rests. While the book is being opened, its box on the screen is somewhere on the way.
   let right = root.offsetWidth;
   for (let el: Element | null = root; el instanceof HTMLElement; el = el.offsetParent) right += el.offsetLeft;
-  const scale = root.getBoundingClientRect().height / root.offsetHeight || 1;
   const width = Math.floor(Math.min(WIDE, across - right - FROM_WORDS - FROM_EDGE) / 2) * 2;
   const beside = across > 1040 && width >= NARROW;
   root.dataset.notes = beside ? "beside" : "between";
@@ -42,27 +41,32 @@ function hang(root: HTMLElement) {
     }
     return;
   }
-  const start = root.getBoundingClientRect().top;
-  const down = (box: DOMRect | undefined) => (box ? (box.top - start) / scale : 0);
+  // Counted in the page itself, so a page that is still turning on the screen gives the same places as one that lies still.
+  const down = (el: Element | null | undefined) => {
+    let top = 0;
+    for (let at: Element | null | undefined = el; at instanceof HTMLElement && at !== root; at = at.offsetParent) top += at.offsetTop;
+    return top;
+  };
   const line = parseFloat(getComputedStyle(root).lineHeight);
   const places = notes.map((note) => {
     const sentence = root.querySelector(`[data-sentence="${note.dataset.at}"]`);
-    const at = down(sentence?.getClientRects()[0] ?? note.parentElement?.getBoundingClientRect());
-    const block = down(sentence?.closest("[data-block]")?.getBoundingClientRect());
+    const at = down(sentence ?? note.parentElement);
+    const block = down(sentence?.closest("[data-block]"));
     const lines = note.dataset.ahead === undefined ? 0 : Math.min(AHEAD, Math.floor(Math.max(0, at - block) / line));
     return { top: at - lines * line, height: note.offsetHeight };
   });
   // What the reader said stands in the same margin on a wide window, and it does not move.
-  const taken = [...root.querySelectorAll(".margin-said")].map((said) => said.getBoundingClientRect()).filter((b) => b.height > 0).map((b) => ({ top: down(b), height: b.height / scale }));
+  const taken = [...root.querySelectorAll<HTMLElement>(".margin-said")].filter((said) => said.offsetHeight > 0).map((said) => ({ top: down(said), height: said.offsetHeight }));
   // The book's guess has to be met before its line, so it keeps its place and the reader's own notes make room.
   const guess = notes.findIndex((note) => note.dataset.kind === "guess");
   const others = places.filter((_, i) => i !== guess);
   const [first] = guess < 0 ? [] : pushApart([places[guess]], taken, APART);
   const rest = pushApart(others, guess < 0 ? taken : [...taken, { top: first, height: places[guess].height }], APART);
   const tops = notes.map((_, i) => (i === guess ? first : rest[guess >= 0 && i > guess ? i - 1 : i]));
+  // Everything is read before anything is moved.
+  const from = notes.map((note) => down(note.parentElement));
   notes.forEach((note, i) => {
-    const from = down(note.parentElement?.getBoundingClientRect());
-    const want = Math.round(places[i].top - from);
+    const want = Math.round(places[i].top - from[i]);
     const push = Math.round(tops[i] - places[i].top);
     // A note follows its own line at once. It only slides when another note makes room or takes it.
     const moved = wanted.get(note) !== want;
@@ -74,11 +78,11 @@ function hang(root: HTMLElement) {
   });
 }
 
-/** key: changes when notes come or go. */
-export function useMargin(root: RefObject<HTMLElement | null>, key: string) {
+/** key: changes when notes come or go. ready: false while the page still lies there without them. */
+export function useMargin(root: RefObject<HTMLElement | null>, key: string, ready = true) {
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || !ready) return;
     const again = () => hang(el);
     again();
     const sizes = new ResizeObserver(again);
@@ -94,5 +98,5 @@ export function useMargin(root: RefObject<HTMLElement | null>, key: string) {
       sizes.disconnect();
       window.removeEventListener("resize", again);
     };
-  }, [root, key]);
+  }, [root, key, ready]);
 }
