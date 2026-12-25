@@ -2,16 +2,21 @@ import * as THREE from "three";
 import { bindBookSteps } from "../stage/book";
 import type { TintName } from "../stage/cut";
 import { paperGrain, softSpot, type Palette } from "../stage/paper";
-import { arrange, type Plan } from "./arrange";
+import { birds, runner, smoke } from "./air";
+import { arrange, frontAt, type Plan } from "./arrange";
 import { districtOf, partsOf } from "./districts";
 import { cloud, star } from "./kit";
 import { foreground, frontOf, ground, range, type Step } from "./land";
 import { buildInside, type Inside, type InsideSpec, type Near } from "./inside";
 import { clamp, daylight, glide, inks, mix, MOOD, moon, slices, smooth, stand, STARS, windows, type Keep } from "./look";
-import { Model } from "./solids";
+import { Model, type Pane } from "./solids";
 
-/** What one window shows: nothing yet, a low lamp, or a bright one. */
-export interface CityBook { bookId: string; rooms: number[]; light: number[] }
+/** light: what each window shows, in the order of the book: 0 for nothing yet, up to 1 for a bright lamp. friends: the lamps of other people, each hung beside a window in its owner's colour. */
+export interface CityBook { bookId: string; rooms: number[]; light: number[]; friends?: { room: number; colour: string; tint: number }[] }
+/** middle and foot: the middle of the ground before a house, where its name stands. */
+export interface Place extends Box { foot: number; middle: number }
+/** One window, by its book and its place in the book. */
+export interface Window { book: number; room: number }
 export interface Box { left: number; top: number; width: number; height: number }
 export interface City {
   /** The book opens, the city stands up, and the windows light. Settles at once when things should keep still. */
@@ -19,8 +24,12 @@ export interface City {
   /** For a reader whose address led to a book: they are in it from the start. It stands up by itself, and the city waits behind its gate. */
   startIn(index: number): void;
   lamp(on: boolean): void;
-  /** Lamps have been lit or have gone out. light: one list for each book, in the order they were given. */
-  relight(light: number[][]): void;
+  /** Lamps have been lit or have gone out. The books come in the order they were given. */
+  relight(books: CityBook[]): void;
+  /** The window to go to next. It holds an ember. */
+  mean(next: Window | null): void;
+  /** A light runs up the road to one window and catches there, and the whole city answers. The eye stays near that house for a moment, and then goes out. Settles when the window has caught. */
+  kindle(next: Window): Promise<void>;
   /** Goes to one book, or back to the whole city. Resolves when it has arrived. */
   visit(index: number | null): Promise<void>;
   /** Stands one book up from close by, on the same screen. It is seen through the gate of its quarter, and then the gate is passed. */
@@ -34,10 +43,12 @@ export interface Setup {
   /** Up to two whole sentences to print on the open pages, one on each. */
   print: string[];
   night: boolean; quiet: boolean;
-  /** Space kept free at the foot of the screen for the words, in pixels. */
-  foot: number;
-  /** Where every book can be pressed, whenever that has changed. */
-  onPlace(boxes: Box[]): void;
+  /** Space kept free at the head and at the foot of the screen for the words, in pixels. */
+  head: number; foot: number;
+  /** Where every book can be pressed when the city is at rest, whenever that has changed. panes: where every window is, as x and y in turn. */
+  onPlace(boxes: Place[], panes: Float32Array): void;
+  /** How far the ground before each book has moved from there, in pixels, as x and y in turn. Told with every picture. */
+  onMove(by: Float32Array): void;
   signal: AbortSignal;
 }
 
@@ -49,6 +60,22 @@ const BOOK = 1.05;
 const RISE = { from: 0.62, each: 0.72, spread: 0.75 };
 const LIGHT = { from: 1.55, spread: 0.8 };
 export const OPENING = 2.5;
+/** The city opens a little faster than it was drawn. */
+const PACE = 1.18;
+/** After the last thing that happened the air goes on moving this long, in seconds, and then comes to rest by itself. */
+const BREATH = { hold: 6, fade: 2 };
+/** The light runs up the road, catches, and is answered. From when the gate has closed, in seconds. */
+const RUN = 1.35;
+const HOLD = 2.1;
+/** One lantern for each person, in the shape it has beside their name: round, pointed, square and flared. */
+const LANTERNS: [number, number][][] = [
+  Array.from({ length: 10 }, (_, i): [number, number] => [0.86 * Math.sin((i / 5) * Math.PI), 0.98 * Math.cos((i / 5) * Math.PI)]),
+  [[0, 1.12], [0.9, 0], [0, -1.12], [-0.9, 0]],
+  [[-0.7, 0.98], [0.7, 0.98], [0.7, -0.9], [-0.7, -0.9]],
+  [[-0.36, 0.98], [0.36, 0.98], [0.95, -0.9], [-0.95, -0.9]],
+];
+/** How near to the house the eye stays while its window lights. */
+const CLOSE = 0.52;
 
 const BOOK_PAPERS: Partial<Record<TintName, string>> = { sheet: "#fdf3e2", l1: "#f8e6d0", l2: "#ecd0b0", l3: "#c08a63", l4: "#6d3420", l5: "#33190f" };
 
@@ -207,19 +234,25 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       whole.add(mesh);
       await pause();
     }
-    const before = solid(foreground(plan));
+    const before = solid(foreground(plan, steps));
     whole.add(before);
     await pause();
 
     // The way up is lit step by step, a little ahead of the houses beside it.
-    plan.rows.forEach((_, i) => {
+    steps.sort((a, b) => a.row - b.row || b.z - a.z);
+    for (let i = -1; i < plan.rows.length; i++) {
       const own = steps.filter((s) => s.row === i);
-      const lights = windows(own.map((s) => ({ ...s, w: 2.6, h: 2.4, room: steps.indexOf(s) })), steps.map(() => 0.34), -9, (k) => (k / steps.length) * LIGHT.spread * 0.92 - 0.06);
+      if (!own.length) continue;
+      const lights = windows(own.map((s) => ({ ...s, w: s.post ? 0.95 * s.post : 2.6, h: s.post ? 1.25 * s.post : 2.4, room: steps.indexOf(s), spill: s.post ? 0 : undefined })), steps.map((s) => (s.post ? 0.9 : 0.3)), -9, (k) => (k / steps.length) * LIGHT.spread * 0.92 - 0.06, (k) => -100 - k);
       const mesh = new THREE.Mesh(keep(lights.halo.geometry), haloInk);
       mesh.renderOrder = 4;
+      // Only the lanterns have a pane. A lit step is only light on the paper.
+      const flames = windows(own.filter((s) => s.post).map((s) => ({ ...s, w: 0.95 * s.post!, h: 1.25 * s.post!, room: steps.indexOf(s) })), steps.map(() => 0.9), -9, () => 0, (k) => -100 - k);
       keep(lights.pane.geometry);
-      grounds[i].add(mesh);
-    });
+      keep(flames.halo.geometry);
+      (i < 0 ? before : grounds[i]).add(mesh, new THREE.Mesh(keep(flames.pane.geometry), paneInk));
+      await pause();
+    }
 
     // The windows light from the gate up to the highest tower.
     const order = plan.slots.toSorted((a, b) => a.row - b.row || a.x - b.x);
@@ -227,7 +260,8 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const firsts = new Map<number, number>();
     let count = 0;
     for (const slot of order) { firsts.set(slot.index, count); count += books[slot.index].light.length; }
-    const stands: { slot: (typeof order)[number]; group: THREE.Group; high: number; lights: ReturnType<typeof windows> }[] = [];
+    const stands: { slot: (typeof order)[number]; group: THREE.Group; high: number; lights: ReturnType<typeof windows>; first: number; panes: Pane[] }[] = [];
+    const vents: { at: THREE.Vector3; house: number }[] = [];
     for (const slot of order) {
       const one = books[slot.index];
       const model = new Model();
@@ -238,13 +272,15 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       group.matrixAutoUpdate = false;
       const body = solid(model.geometry());
       body.geometry.computeBoundingBox();
-      const lights = windows(model.panes, one.light, slot.index, (room) => ((firsts.get(slot.index)! + room) / total) * LIGHT.spread);
+      const lights = windows(model.panes, one.light, slot.index, (room) => ((firsts.get(slot.index)! + room) / total) * LIGHT.spread, (room) => firsts.get(slot.index)! + room);
       const pane = new THREE.Mesh(keep(lights.pane.geometry), paneInk);
       const halo = new THREE.Mesh(keep(lights.halo.geometry), haloInk);
       halo.renderOrder = 5;
       group.add(body, pane, halo);
       whole.add(group);
-      stands.push({ slot, group, high: body.geometry.boundingBox!.max.y, lights });
+      stands.push({ slot, group, high: body.geometry.boundingBox!.max.y, lights, first: firsts.get(slot.index)!, panes: model.panes.toSorted((a, b) => a.room - b.room) });
+      // Two chimneys to a house are enough.
+      for (const at of model.vents.toSorted((a, b) => b.y - a.y).slice(0, 2)) vents.push({ at: at.add(new THREE.Vector3(slot.x, plan.rows[slot.row].y, slot.z)), house: slot.index });
       await pause();
     }
     const top = Math.max(26, ...stands.map((s) => plan.rows[s.slot.row].y + s.high));
@@ -253,17 +289,23 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const { sky, light: lightMoon } = moon(keep, grain, wide);
     const behind = plan.rows.at(-1)!.z - 24;
     whole.add(sky);
+    // The air round the moon is lit by it.
+    const shineInk = keep(new THREE.MeshBasicMaterial({ map: spot, color: "#b5602f", transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    const shine = new THREE.Mesh(keep(new THREE.PlaneGeometry(wide * 7.4, wide * 6)), shineInk);
+    shine.position.z = -3;
+    shine.renderOrder = -4;
+    sky.add(shine);
     // How far out the clouds and the stars go, counted from the middle. A small city still has a wide sky.
     const span = Math.max(plan.rows[0].half, wide * 1.7);
     // Paper clouds lie round the hill, some behind it and some before it.
     const clouds = new THREE.Group();
     const small = Math.min(1, 1.05 / size);
     const cloudInk = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: grain, fog: false }));
-    for (const [share, up, z, long, flip] of tall ? [] : [[-0.78, 0.5, -44, 58, 1], [-1.34, 0.72, -48, 40, -1], [0.98, 0.6, -46, 62, -1], [1.42, 0.38, -48, 38, 1]] as const) {
+    for (const [share, up, z, long, flip] of tall ? [] : [[-0.8, 0.58, -44, 54, 1], [-1.38, 0.84, -48, 38, -1], [1.02, 0.72, -46, 58, -1], [1.5, 0.58, -48, 36, 1]] as const) {
       const m = new Model();
       cloud(m, long * small, flip);
       const mesh = new THREE.Mesh(keep(m.geometry(-1e4)), cloudInk);
-      mesh.position.set(share * span, up * top, z + behind + 55);
+      mesh.position.set(share * span, up * top + 9 * small, z + behind + 55);
       clouds.add(mesh);
     }
     whole.add(clouds);
@@ -272,8 +314,38 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const far = new THREE.Mesh(keep(range(top)), farInk);
     // It lies just before the moon, so that no ring cuts it off, and is drawn as small as if it were far behind.
     far.position.z = behind + 7;
-    far.renderOrder = -2;
+    far.renderOrder = -3;
     whole.add(far);
+    // A nearer and darker range before it, and the haze that lies between the hills and the city.
+    const midInk = keep(farInk.clone());
+    const mid = new THREE.Mesh(keep(range(top * 0.62, 2.4)), midInk);
+    mid.position.z = behind + 9;
+    mid.renderOrder = -2;
+    whole.add(mid);
+    const haze = [new THREE.Color("#fdebd2"), new THREE.Color("#a35c36")];
+    const mists = [{ x: 0, y: top * 0.1, z: behind + 14, w: span * 5.4, h: top * 0.72, thick: 0.5 }, ...plan.rows.slice(1).map((row, i) => ({ x: (i % 2 ? 1 : -1) * row.half * 0.24, y: row.y - row.rise * 0.42, z: row.z + 15.5, w: row.half * 3.1, h: 17, thick: 0.3 }))].map(({ x, y, z, w: wide, h: high, thick }, i) => {
+      const ink = keep(new THREE.MeshBasicMaterial({ map: spot, color: haze[1], transparent: true, opacity: 0, depthWrite: false, fog: false }));
+      const mesh = new THREE.Mesh(keep(new THREE.PlaneGeometry(wide, high)), ink);
+      mesh.position.set(x, y, z);
+      mesh.renderOrder = i ? 3 : -1;
+      whole.add(mesh);
+      return { mesh, ink, thick, x };
+    });
+    const flock = birds(keep, uniforms, tall ? 5 : 7, new THREE.Vector3(0, top * 0.98, plan.rows.at(-1)!.z + 6), new THREE.Vector3(Math.min(wide * 1.5, span * 0.9), 5, 30), 1.6 * small);
+    const chimneys = smoke(keep, uniforms, spot, vents);
+    const spark = runner(keep, spot);
+    scene.add(spark.points, spark.light);
+    whole.add(flock.mesh, chimneys.points);
+    // The lamps of friends hang beside the windows, each in its owner's colour.
+    const mates = new THREE.Group();
+    const mateInk = keep(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
+    const mateGlow = keep(new THREE.PointsMaterial({ map: spot, vertexColors: true, size: 9 * size, transparent: true, opacity: 0.75, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+    const lanterns = new THREE.Mesh(new THREE.BufferGeometry(), mateInk);
+    const glows = new THREE.Points(new THREE.BufferGeometry(), mateGlow);
+    glows.renderOrder = 7;
+    mates.add(lanterns, glows);
+    whole.add(mates);
+    owned.push({ dispose: () => { lanterns.geometry.dispose(); glows.geometry.dispose(); } });
     // Stars cut from paper, and pinholes with the light behind them.
     let seed = 11;
     const roll = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -298,12 +370,49 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     key.target.position.set(0, plan.top * 0.4, 0);
     rim.position.set(60, 190, -240);
     const lamps = plan.rows.slice(0, 7).map((row, i) => {
-      const own = plan.slots.filter((s) => s.row === i).flatMap((s) => books[s.index].light);
       const lamp = new THREE.PointLight("#ffbf90", 0, 120 * size, 1);
-      lamp.position.set(row.stair * 0.4 * size, (row.y + 7) * size, (row.z + 30) * size);
+      lamp.position.set(row.stair * 0.4 * size, (row.y + 7) * size, (row.z + 26) * size);
       scene.add(lamp);
-      return { lamp, share: own.reduce((a, b) => a + b, 0) / Math.max(1, own.length), row: i };
+      return { lamp, now: 0, goal: 0, row: i };
     });
+    /** Puts the light where the lamps burn now, and the smoke over their roofs. */
+    let hung = "";
+    const tend = (all: CityBook[]) => {
+      for (const one of lamps) {
+        const lit = stands.filter((s) => s.slot.row === one.row).flatMap((s) => s.panes.flatMap((p) => { const light = all[s.slot.index]?.light[p.room] ?? 0; return light > 0 ? [{ x: s.slot.x + p.x, y: p.y, light }] : []; }));
+        const sum = lit.reduce((n, l) => n + l.light, 0);
+        // The first lamp in a street changes it more than the tenth.
+        one.goal = sum ? Math.min(1.15, 0.34 + 0.13 * Math.sqrt(sum) + sum * 0.02) : 0;
+        if (sum) one.lamp.position.set((lit.reduce((n, l) => n + l.x * l.light, 0) / sum) * size, (plan.rows[one.row].y + lit.reduce((n, l) => n + l.y * l.light, 0) / sum - 1) * size, (plan.rows[one.row].z + 22) * size);
+      }
+      chimneys.from((house) => (all[house]?.light ?? []).some((l) => l > 0.5));
+      const key = JSON.stringify(all.map((b) => b.friends));
+      if (key === hung) return;
+      hung = key;
+      const [pos, col, dot, tone]: number[][] = [[], [], [], []];
+      for (const { slot, panes } of stands) {
+        const beside = new Map<number, number>();
+        for (const { room, colour, tint } of all[slot.index]?.friends ?? []) {
+          const pane = panes.find((p) => p.room === room);
+          if (!pane) continue;
+          const nth = beside.get(room) ?? 0;
+          beside.set(room, nth + 1);
+          const [x, y, z] = [slot.x + pane.x + (nth % 2 ? -1 : 1) * (pane.w / 2 + 0.95), plan.rows[slot.row].y + pane.y - 0.5 + (nth > 1 ? 1.8 : 0), slot.z + pane.z + 1.5];
+          const c = new THREE.Color(colour);
+          const line = LANTERNS[tint % LANTERNS.length];
+          line.forEach((from, k) => { for (const [a, b, white] of [[0, -0.15, 0.7], [...from, 0], [...line[(k + 1) % line.length], 0]]) { pos.push(x + a, y + b, z); col.push(mix(c.r, 1, white), mix(c.g, 0.94, white), mix(c.b, 0.8, white)); } });
+          for (const [a, b] of [[-0.34, 1.02], [0.34, 1.02], [0.34, 1.32], [-0.34, 1.02], [0.34, 1.32], [-0.34, 1.32]]) { pos.push(x + a, y + b, z); col.push(0.05, 0.015, 0.008); }
+          dot.push(x, y, z + 0.4);
+          tone.push(c.r, c.g * 0.72, c.b * 0.5);
+        }
+      }
+      for (const [thing, at, ink] of [[lanterns, pos, col], [glows, dot, tone]] as const) {
+        thing.geometry.dispose();
+        thing.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at, 3)).setAttribute("color", new THREE.Float32BufferAttribute(ink, 3));
+        thing.visible = at.length > 0;
+      }
+    };
+    tend(books);
 
     // ---- Everything that changes.
     let clock = quiet ? 1e3 : -1;
@@ -312,7 +421,13 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     let near = 0;
     let flight: { from: number; to: number; at: number; done: () => void } | null = null;
     let target: (typeof stands)[number] | null = null;
+    /** The reader is on the way out, or stands before one house without going in. */
+    let leaving = false;
     let touch = -1;
+    // The air: how long it still moves, and how far it has come.
+    let breath = 0;
+    let air = 0;
+    let kindling: { id: number; line: THREE.CatmullRomCurve3; end: number; at: number; caught: boolean; out: boolean; done: () => void } | null = null;
     // The book the reader goes into. door: how far its gate has been passed, from 0 to 1.
     let inside: Inside | null = null;
     let wanted: string | null = null;
@@ -342,7 +457,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       const foot = plan.rows[0];
       const side = tall ? foot.half * size : plan.half + 4;
       const points = [[-side, tall ? 0 : -9, tall ? foot.z * size : plan.deep], [side, tall ? 0 : -9, tall ? foot.z * size : plan.deep], [0, -12, plan.deep + 1], [0, (top + 9) * size, (plan.rows.at(-1)!.z - 24) * size]];
-      const air = { top: 0.045 * h, side: tall ? 6 : 0.035 * w, foot: setup.foot };
+      const air = { top: Math.max(0.045 * h, setup.head), side: tall ? 6 : 0.035 * w, foot: setup.foot };
       for (let i = 0; i < 24; i++) {
         aim(centre.set(0, rest.y, 0), rest.distance, 0, PITCH);
         let [l, r, t, b] = [1, -1, -1, 1];
@@ -357,12 +472,20 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       // The far hills keep the outline they would have a long way back.
       const eye = { y: (rest.y + Math.sin(PITCH) * rest.distance) / size, z: (Math.cos(PITCH) * rest.distance) / size };
       const share = (eye.z - far.position.z) / (eye.z - behind + 90);
-      far.scale.setScalar(share);
-      far.position.y = eye.y * (1 - share);
+      for (const hills of [far, mid]) { hills.scale.setScalar(share); hills.position.y = eye.y * (1 - share); }
     };
+    /** The middle of the wall of ground under a house, where its name stands. */
+    const names = books.map((_, i) => {
+      const { x, row } = plan.slots.find((s) => s.index === i)!;
+      const own = plan.rows[row];
+      return new THREE.Vector3(x, own.y - (row ? own.rise * 0.3 : 1.2), frontAt(own, x) + (row ? 4 : 1.5)).multiplyScalar(size);
+    });
+    const homes = new Float32Array(books.length * 2);
+    const moved = new Float32Array(books.length * 2);
     const place = () => {
       aim(centre.set(0, rest.y, 0), rest.distance, 0, PITCH);
-      const boxes: Box[] = books.map(() => ({ left: 0, top: 0, width: 0, height: 0 }));
+      names.forEach((name, i) => { v.copy(name).project(camera); homes[i * 2] = ((v.x + 1) / 2) * w; homes[i * 2 + 1] = ((1 - v.y) / 2) * h; });
+      const boxes = books.map((_, i) => ({ left: 0, top: 0, width: 0, height: 0, middle: homes[i * 2], foot: homes[i * 2 + 1] }));
       for (const { slot, high } of stands) {
         const row = plan.rows[slot.row];
         let [l, r, t, b] = [1e9, -1e9, 1e9, -1e9];
@@ -371,9 +494,10 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
           const [px, py] = [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h];
           l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py);
         }
-        boxes[slot.index] = { left: l, top: t, width: Math.max(44, r - l), height: Math.max(44, b - t) };
+        Object.assign(boxes[slot.index], { left: l, top: t, width: Math.max(44, r - l), height: Math.max(44, b - t) });
       }
-      setup.onPlace(boxes);
+      const panes = stands.flatMap(({ slot, panes: own }) => own.flatMap((p) => { v.set(slot.x + p.x, plan.rows[slot.row].y + p.y, slot.z + p.z).multiplyScalar(size).project(camera); return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h]; }));
+      setup.onPlace(boxes, new Float32Array(panes));
     };
 
     const m4 = new THREE.Matrix4();
@@ -412,19 +536,28 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const frame = (dt: number): boolean => {
       let moving = false;
       if (clock >= 0 && clock < 900) {
-        clock += dt;
+        clock += dt * PACE;
         pose(Math.min(clock, OPENING + 0.2));
         gl.shadowMap.needsUpdate = true;
-        if (clock > OPENING + 0.2) { clock = 1e3; canvas.dataset.settled = "true"; place(); } else moving = true;
+        if (clock > OPENING + 0.2) { clock = 1e3; canvas.dataset.settled = "true"; } else moving = true;
       }
       if (Math.abs(nightGoal - night) > 0.002) { night += (nightGoal - night) * Math.min(1, dt * 5); moving = true; } else night = nightGoal;
-      const goal = target && near > 0.42 && flight?.to !== 0 && inside && !inside.chores.length ? 1 : flight?.to === 0 || near === 0 ? 0 : door;
+      if (kindling && door < 0.3 && clock > 900) { kindle(dt); moving = true; }
+      if (breath > 0) {
+        breath = Math.max(0, breath - dt);
+        const by = dt * smooth(breath / BREATH.fade);
+        air += by;
+        flock.step(by * (1 + 5 * uniforms.uWaveUp.value), night, near);
+        moving = true;
+      } else flock.step(0, night, near);
+      uniforms.uAir.value = air;
+      const goal = !leaving && target && near > 0.42 && inside && !inside.chores.length ? 1 : leaving || near === 0 ? 0 : door;
       if (straight && goal === 1) { straight = false; door = 1; inside!.rise(); moving = true; }
       if (door !== goal) { door = quiet ? goal : clamp(door + (goal > door ? dt / 1.35 : -dt / 1.1), 0, 1); moving = true; }
       if (door === 1 && inside!.stands()) { settled.forEach((f) => f()); settled = []; }
       if (door === 0 && unneeded && inside) { inside.dispose(); inside = null; unneeded = false; }
       // On the way out the city is not left waiting behind the gate, and is not seen to move before it can be seen.
-      if (flight && (flight.to === 1 || door < 0.75)) {
+      if (flight && (!leaving || door < 0.75)) {
         flight.at += dt;
         const t = clamp(flight.at / 1.25, 0, 1);
         near = mix(flight.from, flight.to, glide(t));
@@ -461,30 +594,73 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       fog.near = reach - 30 * size;
       fog.far = reach + mix(230, 190, night) * size * mix(1, 0.6, near);
       uniforms.uTouch.value = touch;
+      for (const { mesh, ink, thick, x } of mists) {
+        ink.color.lerpColors(haze[0], haze[1], night);
+        ink.opacity = thick * opened * mix(0.7, 1, night);
+        mesh.position.x = x + Math.sin(air * 0.16 + x) * 7;
+      }
+      shineInk.opacity = night * opened * 0.62;
+      mates.visible = clock > LIGHT.from + LIGHT.spread;
+      mateGlow.opacity = night * 0.75;
       printed.children.forEach((sheet) => { ((sheet as THREE.Mesh).material as THREE.Material).opacity = printInk.opacity; });
-      for (const { lamp, share, row } of lamps) lamp.intensity = night * on * share * [16, 24, 30, 34, 36, 36, 36][row] * size;
+      for (const one of lamps) {
+        if (Math.abs(one.goal - one.now) > 0.004) { one.now += (one.goal - one.now) * (quiet ? 1 : Math.min(1, dt * 3)); moving = true; } else one.now = one.goal;
+        one.lamp.intensity = night * on * one.now * [20, 24, 28, 30, 32, 32, 32][one.row] * size;
+      }
       starInk.opacity = night * opened * 0.85;
       paperStarInk.opacity = night * opened;
       stars.visible = paperStars.visible = starInk.opacity > 0.01;
       farInk.color.lerpColors(MOOD.far[0], MOOD.far[1], night);
-      farInk.opacity = opened;
+      midInk.color.lerpColors(MOOD.mid[0], MOOD.mid[1], night);
+      farInk.opacity = midInk.opacity = opened;
       lightMoon(night);
+      if (door < 1) {
+        names.forEach((name, i) => { v.copy(name).project(camera); moved[i * 2] = ((v.x + 1) / 2) * w - homes[i * 2]; moved[i * 2 + 1] = ((1 - v.y) / 2) * h - homes[i * 2 + 1]; });
+        setup.onMove(moved);
+      }
       return moving;
     };
+    /** One step of the light that runs up to a window. */
+    function kindle(dt: number) {
+      const one = kindling!;
+      one.at += dt;
+      const t = one.at / RUN;
+      const come = t < 1 ? t * t * (2.2 - 1.2 * t) : 1;
+      const after = Math.max(0, one.at - RUN);
+      uniforms.uRun.value = come * one.end;
+      uniforms.uRunUp.value = smooth(one.at / 0.25) * (1 - smooth(after / 0.7));
+      spark.put(one.line, come, t < 1 ? smooth(one.at / 0.2) : 1.05 * Math.exp(-after * 2.4), size);
+      if (t >= 1) {
+        if (!one.caught) { one.caught = true; one.done(); }
+        uniforms.uFlareId.value = one.id;
+        uniforms.uFlare.value = smooth(after / 0.12) * Math.exp(-Math.max(0, after - 0.3) * 1.5);
+        const at = one.line.points.at(-1)!;
+        uniforms.uWave.value.set(at.x, at.y, at.z, after * 125);
+        uniforms.uWaveUp.value = smooth(after / 0.15) * (1 - smooth((after - 0.5) / 1.7));
+      }
+      if (after > HOLD && !one.out) { one.out = true; if (leaving) flight = { from: near, to: 0, at: 0, done: flight?.done ?? (() => {}) }; }
+      breath = BREATH.hold;
+      if (after > 3.2) { kindling = null; spark.put(one.line, 1, 0, size); uniforms.uFlare.value = uniforms.uWaveUp.value = uniforms.uRunUp.value = 0; }
+    }
 
     let request = 0;
     let last = 0;
     let slow = 0;
+    /** Smoke and sparks are as large as the picture is. */
+    const measure = () => {
+      if (gl.getPixelRatio() !== ratio) gl.setPixelRatio(ratio);
+      gl.setSize(w, h, false);
+      for (const dots of [chimneys, spark]) dots.size(h * ratio);
+    };
     const resize = () => {
       const now = canvas.getBoundingClientRect();
       if (!now.width) return;
       [w, h] = [now.width, now.height];
-      if (gl.getPixelRatio() !== ratio) gl.setPixelRatio(ratio);
-      gl.setSize(w, h, false);
+      measure();
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       fit();
-      if (clock > 900) place();
+      if (clock >= 0) place();
     };
     const arch = keep(gateway(grain));
     /** Puts the gate before the quarter, as far open as it is now. */
@@ -511,7 +687,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       last = now;
       // A machine that cannot keep up gets fewer pixels, never fewer frames.
       slow = gap > 0.024 && gap < 0.2 ? slow + 1 : Math.max(0, slow - 0.5);
-      if (slow > 30 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); slow = 0; if (gl.getPixelRatio() !== ratio) gl.setPixelRatio(ratio); gl.setSize(w, h, false); }
+      if (slow > 30 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); slow = 0; measure(); }
       const dt = clamp(gap, 0, 0.034);
       const chore = inside?.chores.shift();
       chore?.();
@@ -522,11 +698,13 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       canvas.dataset.still = String(!request);
     };
     const wake = () => { if (!request && !gone && !document.hidden) { last = performance.now(); request = requestAnimationFrame(loop); } };
+    /** Something happened, so the air moves for a while. */
+    const stir = () => { if (!quiet) breath = BREATH.hold; wake(); };
     const point = (e: PointerEvent) => {
       if (e.pointerType === "touch" || quiet) return;
       lean.x = (e.clientX / innerWidth) * 2 - 1;
       lean.y = (e.clientY / innerHeight) * 2 - 1;
-      wake();
+      stir();
     };
     const watch = new ResizeObserver(() => { resize(); wake(); });
     stop = () => {
@@ -535,6 +713,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       removeEventListener("pointermove", point);
       document.removeEventListener("visibilitychange", wake);
       flight?.done();
+      kindling?.done();
       inside?.dispose();
     };
 
@@ -544,7 +723,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     frame(0);
     for (const texture of [grain, spot, ...book.textures]) { gl.initTexture(texture); await pause(); }
     gl.shadowMap.autoUpdate = false;
-    const parts = [...grounds, before, ...stands.map((s) => s.group), sky, under];
+    const parts = [...grounds, before, ...stands.map((s) => s.group), sky, under, flock.mesh, chimneys.points, spark.points];
     for (const part of [grounds[0], ...stands.slice(0, 1).map((s) => s.group), ...whole.children, under]) { gl.compile(part, camera, scene); await pause(); }
     await gl.compileAsync(scene, camera);
     await pause(true);
@@ -556,6 +735,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     await pause(true);
     for (const part of parts) part.visible = false;
     for (const part of parts) { part.visible = true; gl.render(scene, camera); await pause(true); }
+    spark.points.visible = false;
     gl.shadowMap.needsUpdate = true;
     pose(quiet ? 1e3 : 0);
     frame(0);
@@ -565,10 +745,9 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     watch.observe(canvas);
     addEventListener("pointermove", point, { passive: true });
     document.addEventListener("visibilitychange", wake);
-    if (quiet) place();
 
     return {
-      open() { if (clock < 0) clock = 0; wake(); },
+      open() { if (clock < 0) clock = 0; place(); stir(); },
       startIn(index) {
         target = stands.find((s) => s.slot.index === index) ?? stands[0];
         [clock, settle, near] = [1e3, 1, 1];
@@ -583,11 +762,30 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
         wake();
       },
       lamp(on) { nightGoal = on ? 1 : 0; if (quiet) night = nightGoal; wake(); },
-      relight(light) { for (const s of stands) for (const lit of [s.lights.pane, s.lights.halo]) lit.relight(light[s.slot.index] ?? []); wake(); },
+      relight(all) { for (const s of stands) for (const lit of [s.lights.pane, s.lights.halo]) lit.relight(all[s.slot.index]?.light ?? []); tend(all); wake(); },
       touch(index) { touch = index ?? -1; wake(); },
+      mean(next) { const s = next && stands.find((one) => one.slot.index === next.book); uniforms.uMeant.value = s ? s.first + next.room : -1; wake(); },
+      kindle({ book, room }) {
+        const s = stands.find((one) => one.slot.index === book);
+        const pane = s?.panes.find((p) => p.room === room);
+        if (!s || !pane || quiet) return Promise.resolve();
+        kindling?.done();
+        const row = plan.rows[s.slot.row];
+        const way = steps.filter((one) => one.row <= s.slot.row && !(one.post && one.x > plan.rows[Math.max(0, one.row - 1)].stair)).map((one) => new THREE.Vector3(one.post ? plan.rows[Math.max(0, one.row - 1)].stair : one.x, (one.row < 0 ? 0 : plan.rows[one.row].y) + (one.post ? 1 : one.y), one.z));
+        const last = way.at(-1) ?? new THREE.Vector3(0, 0, plan.deep / size);
+        const [x, y] = [s.slot.x + pane.x, row.y + pane.y];
+        const line = new THREE.CatmullRomCurve3([...way, new THREE.Vector3(mix(last.x, x, 0.6), row.y + 1.6, s.slot.z + 13), new THREE.Vector3(x, mix(row.y, y, 0.55), s.slot.z + pane.z + 5), new THREE.Vector3(x, y, s.slot.z + pane.z + 1.6)].map((p) => p.multiplyScalar(size)), false, "centripetal");
+        target = s;
+        // Somebody who comes out of the book stays near its house. Somebody who sees the city goes nearer to it.
+        leaving = true;
+        flight = { from: near, to: CLOSE, at: 0, done: flight?.done ?? (() => {}) };
+        stir();
+        return new Promise<void>((done) => { kindling = { id: s.first + room, line, end: steps.filter((one) => one.row <= s.slot.row).length, at: 0, caught: false, out: false, done }; });
+      },
       visit(index) {
         const next = stands.find((s) => s.slot.index === index) ?? null;
-        if (next) target = next;
+        if (next) { target = next; if (kindling) { kindling.done(); kindling.at = 99; } }
+        leaving = !next;
         const to = next ? 1 : 0;
         if (!next) straight = false;
         flight?.done();

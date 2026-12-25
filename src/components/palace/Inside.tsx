@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Citadel } from "@/components/citadel/Citadel";
 import { OBJECTS } from "@/components/citadel/objects";
+import { LanternMark } from "@/components/citadel/lanterns";
 import { Room, type RoomView } from "@/components/citadel/Room";
 import { Walk } from "@/components/citadel/Walk";
 import { say } from "@/components/citadel/words";
@@ -13,30 +14,38 @@ import { at } from "@/lib/citadel/rooms";
 import type { Room as Kept, SceneCitadel } from "@/lib/citadel/types";
 import { langOfText } from "@/lib/client/levels";
 import { Furnish } from "./Furnish";
+import { Foot } from "./Grounds";
 import s from "./palace.module.css";
 import { withRoom } from "./views";
-import { bookPath, cityPath, goIn, goOut, roomPath, type Way } from "./way";
+import { bookPath, cityPath, goBack, goIn, goOut, roomPath, type Way as Where } from "./way";
 import { tell } from "./words";
 
 interface Props {
   book: PalaceBook;
   scene: SceneCitadel;
   rooms: RoomView[];
-  way: Way;
+  /** The rooms one walk passes, in order. */
+  walked: RoomView[];
+  way: Where;
   straight: boolean;
   notice?: string | null;
   onAnswer: (nodeId: string, had: boolean) => void;
   /** Answers with what is wrong, in words for the reader. Without it nothing here can be changed. */
   onKeep?: (nodeId: string, room: Kept) => string | null;
-  friends?: { label: string; view: ReactNode };
+  friends?: { people: { name: string; tint: number }[]; view: ReactNode };
+  /** The next step in this book, and the window it leads to. */
+  foot?: ReactNode;
+  next?: string | null;
 }
 
 /** One book of the palace: the whole place, a room in it, the walk through it, or the friends in it. */
-export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, onKeep, friends }: Props) {
+export function Inside({ book, scene, rooms, walked, way, straight, notice, onAnswer, onKeep, friends, foot: step, next }: Props) {
   const router = useRouter();
   const { bookId } = book.plan;
   const home = bookPath(way.example, bookId);
   const [turned, setTurned] = useState<string | null>(null);
+  /** A dark window was pressed, so the line at the foot says when it opens. */
+  const [shut, setShut] = useState<string | null>(null);
   const [changing, setChanging] = useState<string | null>(null);
   /** What was begun in a room and not kept yet, so that stepping back loses no words. */
   const [begun, setBegun] = useState<Record<string, Kept>>({});
@@ -44,7 +53,6 @@ export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, on
   const foot = useRef<HTMLDivElement>(null);
   const last = useRef<string | null>(null);
 
-  const walked = rooms.filter((r) => r.mine);
   const walking = way.view === "walk" && walked.length > 0;
   const withFriends = way.view === "friends" && friends !== undefined;
   const open = new Set(scene.towers.flatMap((t) => t.rooms.filter((r) => r.open).map((r) => r.nodeId)));
@@ -53,18 +61,21 @@ export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, on
   const filling = room !== undefined && (!room.mine || changing === chosen);
   const over = turned === chosen && chosen !== null && !filling;
 
-  const stepBack = () => { setTurned(null); setChanging(null); goOut(home); };
+  /** Back is always the place the reader came from. */
+  const stepBack = () => { setTurned(null); setChanging(null); if (way.fromPage) history.back(); else goBack(home); };
   const toPage = (nodeId: string) => router.push(`/read/${bookId}?at=${encodeURIComponent(nodeId)}`);
 
+  const stepBackNow = useRef(stepBack);
+  useEffect(() => { stepBackNow.current = stepBack; });
   useEffect(() => {
     if (walking) return; // The walk minds its own keys.
     const leave = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing || root.current?.closest("[inert]")) return;
-      if (chosen || withFriends) { setTurned(null); setChanging(null); goOut(home); } else goOut(cityPath(way.example));
+      if (chosen || withFriends) stepBackNow.current(); else goOut(cityPath(way.example));
     };
     window.addEventListener("keydown", leave);
     return () => window.removeEventListener("keydown", leave);
-  }, [walking, chosen, withFriends, home, way.example]);
+  }, [walking, chosen, withFriends, way.example]);
 
   // The next thing to do is under the finger, and stepping back leads to the window the reader came from.
   useEffect(() => {
@@ -79,6 +90,7 @@ export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, on
     return <div ref={root} className={s.inside}><Walk citadel={scene} rooms={walked} onAnswer={onAnswer} onPage={toPage} onLeave={() => goOut(home)} bare /></div>;
   }
 
+  const dark = shut === null || !onKeep ? undefined : rooms.find((r) => r.nodeId === shut && !open.has(r.nodeId));
   const draft: Kept | null = room && filling
     ? at(begun, room.nodeId) ?? { object: room.mine?.object ?? at(book.ideas, room.nodeId)?.object ?? OBJECTS[rooms.indexOf(room) % OBJECTS.length].id, words: room.mine?.words ?? "" }
     : null;
@@ -88,15 +100,27 @@ export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, on
     <div ref={root} className={s.inside}>
       {!room && !withFriends && (
         <>
-          <nav className={s.left}><button type="button" className="link" onClick={() => goOut(cityPath(way.example))}>{say.all}</button></nav>
+          <div className={s.left}>
+            <nav><button type="button" className={`link ${s.backward}`} onClick={() => goOut(cityPath(way.example))}>{say.all}</button></nav>
+            <h1 lang={langOfText(book.title, "en-IN")}>{book.title}</h1>
+            {book.author && <p>{book.author}</p>}
+            {notice && <p className={s.notice} role="status">{notice}</p>}
+          </div>
           <nav className={s.right}>
-            <Link className="link" href={`/read/${bookId}`}>{tell.readOn}</Link>
-            {friends && <button type="button" className="link" onClick={() => goIn(`${home}?friends`)}>{friends.label}</button>}
-            {walked.length > 0 && <button type="button" className="link" onClick={() => goIn(`${home}?walk`)}>{tell.walk}</button>}
+            {walked.length > 0 && <Way does={tell.walk} how={tell.walkHow} onGo={() => goIn(`${home}?walk`)} />}
+            {friends && (
+              <Way does={tell.readTogether} how={friends.people.length ? tell.withNames(friends.people.map((f) => f.name)) : tell.togetherHow} onGo={() => goIn(`${home}?friends`)}>
+                {friends.people.length > 0 && friends.people.map(({ name, tint }) => <span key={tint}><LanternMark tint={tint} />{name}</span>)}
+              </Way>
+            )}
+            <Way does={tell.readOn} how={tell.readOnHow(rooms.find((r) => !open.has(r.nodeId))?.page ?? null)} href={`/read/${bookId}`} />
           </nav>
         </>
       )}
-      <Citadel citadel={shown} chosen={chosen} taken={over} hush={withFriends} onRoom={(nodeId) => goIn(roomPath(way.example, bookId, nodeId))} bare>
+      <Citadel citadel={shown} chosen={chosen} taken={over} hush={withFriends} bare next={shut ? null : next} onShut={setShut}
+        promise={(nodeId) => { const it = rooms.find((r) => r.nodeId === nodeId); return !open.has(nodeId) ? tell.opensAt(it?.page ?? null) : it?.mine || !onKeep ? tell.look : tell.light; }}
+        onRoom={(nodeId) => goIn(roomPath(way.example, bookId, nodeId))}
+      >
         {room && (
           <Room
             key={room.nodeId} bookId={bookId} room={filling ? { ...room, mine: null } : room} turned={over} onTurn={() => setTurned(chosen)} onPage={toPage}
@@ -104,8 +128,8 @@ export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, on
               <div ref={foot} className={s.ways}>
                 {!filling && <button type="button" className="press" onClick={() => setTurned(over ? null : chosen)}>{over ? say.turnBack : say.turnOver}</button>}
                 {over && onKeep && <button type="button" className="link" onClick={() => setChanging(chosen)}>{tell.change}</button>}
-                {filling && <button type="button" className="link" onClick={() => toPage(room.nodeId)}>{say.page(room.page)}</button>}
-                <button type="button" className="link" onClick={stepBack}>{say.stepBack}</button>
+                {filling && !way.fromPage && <button type="button" className="link" onClick={() => toPage(room.nodeId)}>{say.page(room.page)}</button>}
+                <button type="button" className="link" onClick={stepBack}>{way.fromPage ? tell.backToPage : say.stepBack}</button>
               </div>
             )}
           >
@@ -123,8 +147,20 @@ export function Inside({ book, scene, rooms, way, straight, notice, onAnswer, on
         )}
         {withFriends && friends.view}
       </Citadel>
-      {!room && !withFriends && <h1 className={s.title} lang={langOfText(book.title, "en-IN")}>{book.title}{book.author && <i>{book.author}</i>}</h1>}
-      {!room && !withFriends && notice && <p className={s.notice} role="status">{notice}</p>}
+      {!room && !withFriends && (dark
+        ? <Foot does={<button type="button" className="press" onClick={() => toPage(dark.nodeId)}>{tell.readPage(dark.page)}</button>}><i lang={langOfText(dark.title, "en-IN")}>{dark.title}</i>. {tell.opensAt(dark.page)}</Foot>
+        : step)}
+    </div>
+  );
+}
+
+/** One thing that can be done here, and half a line about it. */
+function Way({ does, how, onGo, href, children }: { does: string; how: string; onGo?: () => void; href?: string; children?: ReactNode }) {
+  return (
+    <div>
+      {href ? <Link className="link" href={href}>{does}</Link> : <button type="button" className="link" onClick={onGo}>{does}</button>}
+      {children && <p className={s.people}>{children}</p>}
+      <p>{how}</p>
     </div>
   );
 }

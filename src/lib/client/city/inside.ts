@@ -334,14 +334,14 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
   owned.push({ dispose: () => fittings.geometry.dispose() });
   await pause();
 
-  // The same sky as over the city.
+  // The same sky as over the city. On a wide screen its two upper corners are kept clear, because words stand there.
   const radius = tall ? 40 : clamp(high * 0.46, 30, 44);
   const { sky, light: lightMoon } = moon(keep, grain, radius * 1.8);
   const [, moonY] = back(0, high * 0.8, -74);
   whole.add(sky);
   const clouds = new THREE.Group();
   const cloudInk = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: grain, fog: false }));
-  for (const [x, y, z, long, flip] of [[-0.66, 0.7, -62, 0.44, 1], [-0.84, 1.04, -66, 0.23, -1], [0.7, 0.86, -62, 0.46, -1], [0.85, 0.56, -66, 0.22, 1]] as const) {
+  for (const [x, y, z, long, flip] of [[-0.88, 0.55, -62, 0.4, 1], [-0.54, 0.99, -66, 0.18, -1], [0.88, 0.53, -62, 0.42, -1], [0.55, 0.92, -66, 0.18, 1]] as const) {
     const m = new Model();
     cloud(m, long * Math.min(sight, 105), flip);
     const mesh = new THREE.Mesh(keep(m.geometry(-1e4)), cloudInk);
@@ -349,9 +349,10 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
     mesh.position.set(px, py, z);
     clouds.add(mesh);
   }
-  if (!tall) whole.add(clouds);
+  // On a narrower screen the words need the whole sky beside the towers.
+  if (!tall && sight / high > 1.55) whole.add(clouds);
   const cut = new Model();
-  for (const [x, y, r] of STARS) { const [px, py] = back(x * sight * (tall ? 0.5 : 0.44), (tall ? 0.7 + y * 0.62 : 0.36 + y * 0.8) * high, -70); if (Math.hypot(px, py - moonY) > radius * 1.95 && x !== 1.92) cut.card([star(px, py, r * 1.25, x * 9)], 0, "cream", undefined, 0.4); }
+  for (const [x, y, r] of STARS) { const [px, py] = back(x * sight * (tall ? 0.5 : 0.44), (tall ? 0.7 + y * 0.62 : 0.36 + y * 0.8) * high, -70); if (Math.hypot(px, py - moonY) > radius * 1.95 && (tall || Math.abs(x) < 1.4)) cut.card([star(px, py, r * 1.25, x * 9)], 0, "cream", undefined, 0.4); }
   const starInk = keep(new THREE.MeshBasicMaterial({ color: "#c79a72", transparent: true, opacity: 0, fog: false }));
   const stars = new THREE.Mesh(keep(cut.geometry(-1e4)), starInk);
   stars.position.z = -76;

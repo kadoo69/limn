@@ -1,12 +1,12 @@
 import type { PalaceBook } from "@/lib/citadel/book";
-import { sceneOf } from "@/lib/citadel/rooms";
+import { sceneOf, walkOf } from "@/lib/citadel/rooms";
 import type { SceneCitadel } from "@/lib/citadel/types";
 import { changeCount, readKept, watchKept } from "./citadelKept";
 import { ownPalaceBook } from "./furnish";
 import { readBook, readShelf } from "./storage";
 
-/** One building. with: the first names of the friends in it, none for a reader alone. */
-export interface PalaceEntry { book: PalaceBook; scene: SceneCitadel; with: string[] }
+/** One building. with: the friends in it, none for a reader alone. tint: the reader's own lamp. due: how many ideas are to be recalled now. */
+export interface PalaceEntry { book: PalaceBook; scene: SceneCitadel; with: { name: string; tint: number }[]; tint: number; due: number }
 
 export interface Palace {
   subscribe(listener: () => void): () => void;
@@ -45,7 +45,7 @@ export function palaceOf(shelf: PalaceBook[]): Palace {
       if (passed.length === 0 && Object.keys(rooms).length === 0 && !shared) return [];
       for (const { due } of Object.values(lamps)) if (due > now) until = Math.min(until, due);
       const friends = shared?.friends ?? [];
-      return [{ book, scene: sceneOf(plan, kept, shared?.tint ?? 0, friends, now), with: friends.map((f) => f.name) }];
+      return [{ book, scene: sceneOf(plan, kept, shared?.tint ?? 0, friends, now), with: friends.map(({ name, tint }) => ({ name, tint })), tint: shared?.tint ?? 0, due: walkOf(plan, kept, now).filter((step) => step.due).length }];
     });
     return { count: changeCount(), until, entries };
   }

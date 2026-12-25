@@ -11,6 +11,8 @@ export interface Way {
   view: "walk" | "friends" | null;
   /** The reader came straight from the page they were reading. */
   fromPage: boolean;
+  /** Only the picture, with no words on it, and the windows that are lit in it. For taking a photograph of the example. */
+  picture: string[] | null;
 }
 
 const ROOT = "/palace";
@@ -22,6 +24,7 @@ function read(path: string, query: URLSearchParams): Way {
   return {
     example, link, bookId: link === null ? (parts[example ? 1 : 0] ?? null) : null, room: query.get("room"),
     view: query.has("walk") ? "walk" : query.has("friends") ? "friends" : null, fromPage: query.has("from"),
+    picture: query.has("picture") ? (query.get("lit") ?? "").split(",").filter(Boolean) : null,
   };
 }
 
@@ -43,6 +46,12 @@ interface Step { limnFrom?: string }
 
 /** Goes further in. Next follows an address that is changed this way at once, without asking the server. */
 export const goIn = (to: string) => history.pushState({ limnFrom: location.pathname + location.search } satisfies Step, "", to);
+
+/** Back to where the reader was, whichever place that is. If the address led straight here, it is the place around this one. */
+export function goBack(around: string) {
+  if ((history.state as Step | null)?.limnFrom !== undefined) history.back();
+  else history.replaceState({}, "", around);
+}
 
 /** Goes out again. If the reader came in from there it is the same step back, so the way behind them never grows. */
 export function goOut(to: string) {

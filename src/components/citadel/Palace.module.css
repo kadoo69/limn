@@ -6,18 +6,37 @@
 :global(:root[data-lamp="on"]) .palace { --ink: #f3dfc6; --ink-soft: #c09c80; background: radial-gradient(56% 62% at 50% 36%, #4a2717, #2e180f 48%, #180c07 100%); }
 .city { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms linear; }
 .palace[data-ready="true"] .city { opacity: 1; }
-.doors { position: absolute; inset: 0; isolation: isolate; }
-.door { position: absolute; border-radius: 14px; }
-.door:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.words { position: absolute; left: 24px; right: 24px; bottom: 22px; height: 32px; margin: 0; pointer-events: none; opacity: 0; transition: opacity 600ms var(--soft); text-align: center; font: 300 23px/32px var(--book); letter-spacing: -0.012em; }
-.words[data-on="true"] { opacity: 1; }
-.words span { position: absolute; inset: -14px 0 0; padding-top: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity 80ms linear; }
-/* One line is gone before the next one comes, so they are never read through each other. */
-.words span[data-on="true"] { opacity: 1; transition: opacity 260ms var(--soft) 80ms; }
-.words .name { animation: arrive 260ms var(--soft) 80ms backwards; }
-.words i { margin-left: 0.7em; font-style: italic; font-size: 0.78em; letter-spacing: 0; color: var(--ink-soft); }
+.doors { position: absolute; inset: 0; z-index: 1; isolation: isolate; }
+.door { position: absolute; }
+.door:focus-visible { outline: none; }
+/* Every house carries its name on a slip of paper, pinned to the ground before it. */
+.tag, .card { position: absolute; left: var(--x); top: var(--y); width: max-content; color: #3a2417; background: #f3dfc3; box-shadow: 0 1px 0 #fff3e0 inset, 0 1px 1px rgb(20 8 3 / 0.5), 0 5px 9px -3px rgb(20 8 3 / 0.6); opacity: 0; transition: opacity 420ms var(--soft); }
+.tag { padding: 5px 10px 3px; translate: -50% -50%; border-radius: 1px; font: 500 13.5px/1.12 var(--book); text-align: center; white-space: nowrap; }
+.tag > span { display: block; }
+.palace .tag[data-under="true"] { opacity: 0; transition-duration: 120ms; }
+.tag:lang(hi) { font-size: 13px; line-height: 1.4; }
+.palace[data-names="true"] .tag, .card { opacity: 1; }
+/* The one under the hand comes forward, and says who wrote it, how much of it is lit and what pressing it does. */
+.card { display: grid; justify-items: center; gap: 1px; max-width: 280px; padding: 11px 18px 12px; translate: -50% calc(-100% + 18px); border-radius: 2px; text-align: center; animation: forward 260ms var(--soft); }
+.card b { font: 400 20px/1.14 var(--book); letter-spacing: -0.012em; text-wrap: balance; }
+.card:lang(hi) b { line-height: 1.4; }
+.card i { font: italic 400 15px/1.3 var(--book); color: #7a5138; }
+.card > span { display: flex; align-items: center; gap: 12px; margin-top: 7px; font: 400 14px/20px var(--ui); color: #6b4631; white-space: nowrap; }
+.card em { font-style: normal; font-weight: 600; color: #b1360f; }
+.card em::after { content: " \2192"; }
+.card .people { gap: 16px; font-weight: 500; font-size: 15px; color: #3a2417; }
+.people > span { display: flex; align-items: center; gap: 6px; }
+.card :global(svg) { stroke: #3a2417; stroke-width: 1; }
+.door:focus-visible .card { outline: 2px solid var(--light); outline-offset: 3px; }
+/* Before there is a name to see, or while one window lights, the others are not in the way. */
+.palace:not([data-names="true"]) .card { opacity: 0; }
+.palace:not([data-names="true"]) .door[data-held="true"] .card { opacity: 1; translate: -50% -18px; animation: forward 500ms var(--soft) 900ms backwards; }
+@keyframes forward { from { opacity: 0; transform: translateY(10px) scale(0.94); } }
+/* While the eye is close, the ground before the house darkens, so that the words at the foot can be read. */
+.palace::after { content: ""; position: absolute; inset: auto 0 0; height: 210px; pointer-events: none; background: linear-gradient(transparent, rgb(26 13 7 / 0.55) 40%, rgb(24 12 7 / 0.94) 74%); opacity: 0; transition: opacity 700ms var(--soft); }
+.palace[data-held="true"]::after { opacity: 1; }
 /* The page of one book lies over the picture of it, and is seen once the reader has come through the gate. */
 .near { position: absolute; inset: 0; z-index: 2; transition: opacity 500ms var(--soft); }
 .palace[data-near="false"] .near { opacity: 0; transition-duration: 160ms; }
-@keyframes arrive { from { opacity: 0; } }
-@media (max-width: 600px) { .words { font-size: 18px; } }
+@media (max-width: 600px) { .tag { padding: 4px 6px 2px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .card, .palace .door[data-held="true"] .card { animation: none; } }

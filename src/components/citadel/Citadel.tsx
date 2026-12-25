@@ -27,6 +27,12 @@ interface Props {
   hush?: boolean;
   /** Set when it already stood in a wider picture: it does not rise again, and has no sky of its own. */
   bare?: boolean;
+  /** The window to go to next. It holds an ember. */
+  next?: string | null;
+  /** What pressing a window does, in a few words. Without it the window says nothing. */
+  promise?: (nodeId: string) => string;
+  /** A window whose line has not been read was pressed. */
+  onShut?: (nodeId: string) => void;
   children?: ReactNode;
 }
 
@@ -39,20 +45,22 @@ const glow = ({ towers }: SceneCitadel) => {
 const within = (tower: SceneTower, nodeId: string | null) => (tower.rooms.some((r) => r.nodeId === nodeId) ? nodeId : null);
 const part = (v: number, of: number) => `${(v / of) * 100}%`;
 
-const GLOW = { bright: 1, dim: 0.4, out: 0, empty: 0, shut: 0 };
+/** A window that can be filled is not quite dark, and the one to go to next is a little brighter. */
+const GLOW = { bright: 1, dim: 0.4, out: 0, empty: 0.09, shut: 0 };
+const NEXT = 0.5;
 /** Before one window, those above and below it burn low, so that they do not shine through the words. */
 const ASIDE = 0.1;
-const lookOf = (room: SceneRoom): RoomLook => { const light = lightOf(room); return { light: GLOW[light], look: light === "shut" ? "shut" : room.object ? "thing" : "bare" }; };
+const lookOf = (room: SceneRoom, next: string | null): RoomLook => { const light = lightOf(room); return { light: room.nodeId === next ? Math.max(NEXT, GLOW[light]) : GLOW[light], look: light === "shut" ? "shut" : room.object ? "thing" : "bare" }; };
 const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The same place in depth, behind the buttons. Null until the reader stands in it, and "flat" where it can only be drawn. */
-function useDepth(citadel: SceneCitadel, chosen: string | null, holder: RefObject<HTMLDivElement | null>) {
+function useDepth(citadel: SceneCitadel, chosen: string | null, next: string | null, holder: RefObject<HTMLDivElement | null>) {
   const world = useContext(World);
   const [near, setNear] = useState<Near | null>(null);
   const [there, setThere] = useState(false);
   const [failed, setFailed] = useState(false);
   const lamp = useSyncExternalStore(lampStore.subscribe, lampStore.get, lampStore.getOnServer);
-  const spec: InsideSpec = { key: JSON.stringify([citadel.bookId, citadel.towers.map((t) => t.rooms.map((r) => r.nodeId)), citadel.joins]), bookId: citadel.bookId, place: placeOf(citadel), rooms: citadel.towers.flatMap((t) => { const at = within(t, chosen); return t.rooms.map((r) => { const own = lookOf(r); return at && r.nodeId !== at ? { ...own, light: Math.min(own.light, ASIDE) } : own; }); }) };
+  const spec: InsideSpec = { key: JSON.stringify([citadel.bookId, citadel.towers.map((t) => t.rooms.map((r) => r.nodeId)), citadel.joins]), bookId: citadel.bookId, place: placeOf(citadel), rooms: citadel.towers.flatMap((t) => { const at = within(t, chosen); return t.rooms.map((r) => { const own = lookOf(r, next); return at && r.nodeId !== at ? { ...own, light: Math.min(own.light, ASIDE) } : own; }); }) };
   const latest = useRef({ spec, lamp });
   useEffect(() => { latest.current = { spec, lamp }; });
   const shot = useRef<[Stage, Shot] | null>(null);
@@ -99,7 +107,7 @@ function stretches(citadel: SceneCitadel): SceneCitadel[] {
 }
 
 /** One book as a place. Its parts are towers and its ideas are windows, standing up out of the open book. */
-export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = false, hush = false, bare = false, children }: Props) {
+export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = false, hush = false, bare = false, next = null, promise, onShut, children }: Props) {
   const camera = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -112,7 +120,7 @@ export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = 
   const { bookId, towers } = citadel;
   const place = placeOf(citadel);
   const holder = useRef<HTMLDivElement>(null);
-  const { near, there, flat, look, own } = useDepth(citadel, chosen, holder);
+  const { near, there, flat, look, own } = useDepth(citadel, chosen, next, holder);
   const people = peopleOf(citadel);
   const { w, h, ground } = place;
   useCamera(camera, view, w, chosen ? windowOf(citadel, place, chosen) : gate ? { x: w / 2, y: ground - 70 } : null, gate && !chosen, look);
@@ -128,7 +136,8 @@ export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = 
     if (e.pointerType === "mouse" && !chosen && !gate) lean(0.5 - e.clientX / window.innerWidth);
   };
   const box = `0 0 ${w} ${h}`;
-  const seen = over ? citadel.towers.flatMap((t) => t.rooms).find((r) => r.nodeId === over)?.title : null;
+  /** The window under the hand, and where its slip of paper stands. */
+  const seen = over && promise && !hush && !chosen && !gate ? place.towers.flatMap((at) => towers[at.index].rooms.map((room, floor) => ({ room, x: at.x, y: at.sills[floor] - WINDOW.h - 14 }))).find(({ room }) => room.nodeId === over) : undefined;
 
   return (
     <section className={`${s.stage} ${b.tones}`} data-lamplit data-bare={bare} data-deep={!flat} data-there={there} data-chosen={chosen !== null} aria-label={say.citadel(citadel.towers)} onPointerMove={move} onPointerLeave={() => lean(0)}>
@@ -155,9 +164,9 @@ export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = 
               const tower = citadel.towers[at.index];
               return tower.rooms.map((room, floor) => (
                 <button
-                  key={room.nodeId} type="button" data-room={room.nodeId} className={s.door} lang={langOfText(room.title, "en-IN")} aria-disabled={!room.open} aria-label={say.room(room, tower.title, floor)}
+                  key={room.nodeId} type="button" data-room={room.nodeId} className={s.door} lang={langOfText(room.title, "en-IN")} aria-disabled={!room.open && !onShut} aria-label={say.room(room, tower.title, floor, langOfText(tower.title, "en-IN").startsWith("hi") ? "hi" : "en")}
                   style={{ left: part(at.x - WINDOW.w / 2 - 8, w), top: part(at.sills[floor] - WINDOW.h - 10, h), width: part(WINDOW.w + 16, w), height: part(STOREY - 12, h) }}
-                  onClick={() => { lean(0); if (room.open) onRoom(room.nodeId); }} onPointerEnter={() => setOver(room.nodeId)} onPointerLeave={() => setOver(null)} onFocus={() => setOver(room.nodeId)} onBlur={() => setOver(null)}
+                  onClick={() => { lean(0); if (room.open) onRoom(room.nodeId); else onShut?.(room.nodeId); }} onPointerEnter={() => setOver(room.nodeId)} onPointerLeave={() => setOver(null)} onFocus={() => setOver(room.nodeId)} onBlur={() => setOver(null)}
                 />
               ));
             })}
@@ -167,6 +176,11 @@ export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = 
               {place.towers.map((at) => <li key={at.index} lang={langOfText(citadel.towers[at.index].title, "en-IN")} style={{ left: part(at.x, w), width: part(place.towers.length > 3 ? 222 : 244, w) }}>{citadel.towers[at.index].title}</li>)}
             </ol>
           )}
+          {seen && (
+            <p className={s.card} aria-hidden="true" style={{ "--x": part(seen.x, w), top: part(seen.y, h) } as CSSProperties}>
+              <b lang={langOfText(seen.room.title, "en-IN")}>{seen.room.title}</b><span data-open={seen.room.open}>{promise!(seen.room.nodeId)}</span>
+            </p>
+          )}
         </div>
       </div>
       {all.length > 1 && !hush && !chosen && !gate && (
@@ -175,7 +189,6 @@ export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = 
           <button type="button" className="link" disabled={stretch >= all.length - 1} onClick={() => setStretch(stretch + 1)}>{say.later}</button>
         </nav>
       )}
-      {!hush && !chosen && !gate && <p className={s.seen} data-on={Boolean(seen)} aria-hidden="true">{seen}</p>}
       {children}
     </section>
   );
