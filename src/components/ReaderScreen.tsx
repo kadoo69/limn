@@ -54,7 +54,7 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
   useEffect(() => reader.mount(), [reader]);
   const { phase, session, words } = state;
   const open = phase === "recall" && (state.passageId !== null || state.openPage !== null);
-  const quiet = useQuiet((phase === "reading" && !state.note && state.aloud !== "paused") || state.busy === "listening", phase === "reading");
+  const { quiet, called } = useQuiet((phase === "reading" && !state.note && !asked && state.aloud !== "paused") || state.busy === "listening", phase === "reading");
   // Somebody who came by a friend's link starts where that friend is reading, or else at the beginning.
   const [arriving, setArriving] = useState(false);
   const cameIn = (joined: boolean) => {
@@ -141,7 +141,7 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
             </div>
             <div className="depth" aria-hidden="true" />
             <LampLight />
-            <ReadingBar reader={reader} state={state} />
+            <ReadingBar reader={reader} state={state} called={called && !asked && !state.pad} />
           </>
         )}
         {phase === "recall" && <AskScreen book={book} reader={reader} state={state} examples={examples} />}

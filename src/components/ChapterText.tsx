@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { guessIn, writerOf } from "@/lib/client/guesses";
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
@@ -14,18 +13,15 @@ import type { BookGraph } from "@/lib/types";
 import { sentenceAt, swipe, type Drawn } from "@/lib/client/ahead";
 import { MAX_QUOTE as MOST_MARKED } from "@/lib/together/types";
 import type { Company, CompanyState } from "./together/company";
-import { exampleIdea } from "./together/exampleFriend";
 import { FriendNote } from "./together/FriendNote";
 import { pickedIn, useStrokes } from "./together/highlights";
 import { Markers } from "./together/Markers";
-import { Offer, offerIsAway, putOfferAway } from "./together/Offer";
 import { useMyLanguage } from "./together/myLanguage";
 import { Painted } from "./together/Painted";
 import { PassageBar } from "./together/PassageBar";
 import { useReached, useWhere } from "./together/useReached";
 import { togetherWords } from "./together/words";
 import { Writing } from "./together/Writing";
-import { GuessNote } from "./notes/GuessNote";
 import { MyNote } from "./notes/MyNote";
 import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
@@ -33,8 +29,6 @@ import { PassageNote } from "./PassageNote";
 import { Meaning } from "./Meaning";
 import { PartEnd } from "./PartEnd";
 import { setsOff } from "@/lib/client/bookFlight";
-import { lineEnds } from "@/lib/client/lineEnds";
-import { PageWays } from "./ReadingBar";
 import { usePassing } from "./usePassing";
 import { usePointing } from "./usePointing";
 
@@ -106,12 +100,6 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   }, [book, blocks, state.belief, state.known]);
   const listening = state.aloud === "reading" || state.aloud === "waiting";
 
-  // Someone who has already said what they think about an idea is not asked to guess at it.
-  const guess = useMemo(() => {
-    const one = part && guessIn(book, part);
-    const spoken = one && (state.belief?.line.nodeId === one.nodeId || state.known?.marks.some((m) => m.nodeId === one.nodeId));
-    return spoken ? null : one;
-  }, [book, part, state.belief, state.known]);
   const { pad, stickies } = state;
   const written = pad?.fresh ? [...stickies, pad] : stickies;
   // While the book is being read to someone, or dived into, the notes step back.
@@ -162,20 +150,11 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
     if (!whereAt.current || !inPart.has(whereAt.current)) whereAt.current = opens;
     company.at({ part: state.part, at: whereAt.current, writing });
   }, [company, state.part, writing, opens, inPart]);
-  // Asked once, beside the line the example begins at.
-  const [offered, setOffered] = useState(() => typeof window !== "undefined" && !offerIsAway());
-  const idea = nodeById(book, exampleIdea(book.id));
-  const offerAt = whole && offered && shared.phase === "alone" && idea ? [...lineEnds(book, blocks)].find(([, ids]) => ids.includes(idea.id))?.[0] : undefined;
-  const answerOffer = (then?: () => void) => {
-    putOfferAway();
-    setOffered(false);
-    then?.();
-  };
   const placeText = useCallback((el: HTMLDivElement | null) => {
     text.current = el;
     reader.placeChapter(el);
   }, [reader]);
-  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), offerAt, ...shared.mates.map((m) => m.place?.writing)].join(), whole);
+  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), ...shared.mates.map((m) => m.place?.writing)].join(), whole);
 
   const [picked, setPicked] = useState<Picked | null>(null);
   /** Chooses the words of a range. at: where the hand is, or null for the keyboard. */
@@ -324,20 +303,12 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
     );
   };
 
-  const guessBefore = (block: LaidBlock) =>
-    whole && guess?.block === block.key && <GuessNote key={guess.nodeId} guess={guess} who={writerOf(book)} reader={reader} state={state} away={away} />;
-
   // On a narrow screen there is no margin, so what the reader said stands above the paragraph.
   const noteBefore = (block: LaidBlock) => {
     if (marks?.get(block.key)?.mark === "known") return <p className="mark-note" data-mark="known" lang={t.lang}>{t.youKnowThis}</p>;
     const met = block.rows.flat().flatMap((c) => c.sentences.flatMap((_, i) => meetings.get(`${c.key}/${i}`) ?? [])).find((m) => m.said);
     return met?.said && <p className="mark-note" data-mark={met.against ? "against" : "with"} lang={t.lang}>{t.youSaidLine(met.said)}</p>;
   };
-
-  // Before its paragraph, so that on a narrow screen it is seen with the line and not after it.
-  const offer = (block: LaidBlock) => whole && offerAt && holds(block, offerAt) && (
-    <Offer at={offerAt} words={tt} away={away} onExample={() => answerOffer(company.meetExample)} onInvite={() => answerOffer(onInvite)} onAway={() => answerOffer()} />
-  );
 
   const first = blocks[0];
   // A large first letter, only where the part opens on a full paragraph of Latin print.
@@ -359,11 +330,8 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
               return () => void reader.pages.delete(page);
             }}
           >
-            {/* Before the page number, so the paragraph under it still opens with its large letter. */}
-            {guessBefore(own[0])}
             {(pages.length > 1 || page !== first?.page || part) && <p className="page-number" aria-hidden="true">{page}</p>}
-            {page !== first?.page && <PageWays reader={reader} state={state} />}
-            <PageBlocks blocks={own} cell={cell} before={(b) => <>{b !== own[0] && guessBefore(b)}{noteBefore(b)}{offer(b)}</>} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
+            <PageBlocks blocks={own} cell={cell} before={noteBefore} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
           </section>
         ))}
       </div>
@@ -376,7 +344,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
         />
       )}
       </div>
-      {whole && <PartEnd book={book} reader={reader} state={state} part={part} shared={shared} words={tt} />}
+      {whole && <PartEnd book={book} reader={reader} state={state} part={part} shared={shared} words={tt} onInvite={onInvite} />}
     </article>
   );
 }

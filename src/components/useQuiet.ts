@@ -10,9 +10,11 @@ const UPPER_EDGE = 84;
  * True while the reader is only reading or talking.
  * reading: the page is a book. Scrolling either way and a mouse over the words are part of reading, so the controls come back only at the upper edge,
  * with a tap, with the Tab key, or at the very top of the page. Otherwise any movement, key or tap brings them back.
+ * called: the reader has asked for the controls in the middle of the page.
  */
-export function useQuiet(on: boolean, reading = false): boolean {
+export function useQuiet(on: boolean, reading = false): { quiet: boolean; called: boolean } {
   const [quiet, setQuiet] = useState(false);
+  const [top, setTop] = useState(true);
   useEffect(() => {
     if (!on) return;
     let timer = 0;
@@ -24,6 +26,7 @@ export function useQuiet(on: boolean, reading = false): boolean {
     const rest = () => (!reading || window.scrollY > BEGUN) && set(true);
     const wake = () => {
       set(false);
+      setTop(window.scrollY <= BEGUN);
       clearTimeout(timer);
       timer = window.setTimeout(rest, REST_MS);
     };
@@ -45,5 +48,5 @@ export function useQuiet(on: boolean, reading = false): boolean {
       setQuiet(false);
     };
   }, [on, reading]);
-  return on && quiet;
+  return { quiet: on && quiet, called: !(on && quiet) && !top };
 }

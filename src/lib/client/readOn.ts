@@ -23,6 +23,12 @@ export function planSkip(ahead: { id: string; part: string | null }[], here: str
 const SHORT = 36;
 const LONG = 150;
 
+/** The idea most of the others rest on, or else the first one: in one sentence, what these pages are about. */
+export function gistOf(book: BookGraph, ideas: ConceptNode[]): ConceptNode | null {
+  const rests = (n: ConceptNode) => book.edges.filter((e) => e.from === n.id).length;
+  return ideas.reduce<ConceptNode | null>((most, n) => (most && rests(most) >= rests(n) ? most : n), null);
+}
+
 /** One line of a part, exactly as printed and short enough to pull a reader in. Null when the part has none. */
 export function pullOf(book: BookGraph, parts: Part[], part: Part): ConceptNode | null {
   const own = book.nodes.filter((n) => partOfNode(book, parts, n.id) === part && n.verbatimPassage.length >= SHORT && n.verbatimPassage.length <= LONG);

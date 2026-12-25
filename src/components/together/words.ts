@@ -36,6 +36,7 @@ const en = {
   answer: "Answer", answerHint: "One line back", send: "Send", takeBack: "Take back", waits: (name: string) => `Your answer waits, folded, for ${name}.`,
   from: (lang: string) => `From ${lang}`, ownWords: (name: string) => `See ${name}’s own words`, backTo: (lang: string) => `Back to ${lang}`, seen: "Friends see this",
   // The example.
+  withFriend: "Read it with a friend", withFriendNote: "You see each other’s highlights and notes.",
   offer: "Reading is better with somebody.", tryIt: "Try it with an example friend", invite: "Invite a friend", putAway: "Put this away",
   exampleTitle: "Mira and Leo are example friends", exampleHow: "They show how it feels. Nothing you do here leaves this device.", exampleEnd: "End the example", example: "Example",
 };
@@ -73,6 +74,7 @@ const hi: TogetherWords = {
   noteBy: (name) => `${name} की पर्ची`, answers: (name, to) => `${to} को ${name} का जवाब`, answersYou: (name) => `आपको ${name} का जवाब`,
   answer: "जवाब दें", answerHint: "एक पंक्ति में", send: "भेजें", takeBack: "वापस लें", waits: (name) => `आपका जवाब मुड़ा हुआ ${name} का इंतज़ार करेगा।`,
   from: (lang) => `${lang} से`, ownWords: (name) => `${name} के अपने शब्द`, backTo: (lang) => `${lang} में देखें`, seen: "दोस्त इसे देखते हैं",
+  withFriend: "दोस्त के साथ पढ़ें", withFriendNote: "आप एक-दूसरे के हाइलाइट और पर्चियाँ देखते हैं।",
   offer: "किसी के साथ पढ़ना और अच्छा है।", tryIt: "उदाहरण वाले दोस्त के साथ देखें", invite: "दोस्त को बुलाएँ", putAway: "इसे हटाएँ",
   exampleTitle: "मीरा और लियो उदाहरण के दोस्त हैं", exampleHow: "वे दिखाते हैं कि यह कैसा लगता है। यहाँ का कुछ भी इस डिवाइस से बाहर नहीं जाता।", exampleEnd: "उदाहरण ख़त्म करें", example: "उदाहरण",
 };
