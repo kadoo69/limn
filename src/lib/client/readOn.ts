@@ -88,7 +88,10 @@ export function lastTime(book: BookGraph, parts: Part[], kept: unknown): LastTim
   return { part, sentence, before, line, page };
 }
 
-/** The words of one sentence of the page, by the name the page gives it. on: that sentence and the rest of its paragraph. */
+/** How many sentences after the stopping place, and before it, are still near it. */
+const [AFTER, BEFORE] = [8, 5];
+
+/** The words of one sentence of the page, by the name the page gives it. near: that sentence, those after it and then those before it, in the same part. */
 export function lineAt(parts: Part[], sentence: string) {
   const blocks = parts.flatMap((p) => p.blocks);
   const cut = sentence.lastIndexOf("/");
@@ -96,7 +99,12 @@ export function lineAt(parts: Part[], sentence: string) {
   const at = blocks.findIndex((b) => b.rows.flat().some((c) => c.key === key));
   const sentences = blocks[at]?.rows.flat().find((c) => c.key === key)?.sentences ?? [];
   const line = sentences[nth]?.trim();
-  return line ? { blocks, at, nth, line, on: sentences.slice(nth), page: blocks[at].page } : null;
+  if (!line) return null;
+  const own = parts.find((p) => p.blocks.includes(blocks[at]))?.blocks ?? [];
+  const all = own.filter((b) => b.kind === "text" || b === blocks[at]).flatMap((b) => b.rows.flat().flatMap((c) => c.sentences.map((text, i) => ({ text, page: b.page, here: c.key === key && i === nth }))));
+  const here = all.findIndex((s) => s.here);
+  const near = [...all.slice(here, here + AFTER), ...all.slice(Math.max(0, here - BEFORE), here).reverse()];
+  return { blocks, at, nth, line, near, page: blocks[at].page };
 }
 
 /** The ideas printed before one sentence, in book order. */

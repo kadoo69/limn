@@ -14,21 +14,16 @@ test("the line comes back as it was kept", () => {
   expect(wayTo(LAST)).toBe("/read/seneca-shortness-of-life?on");
 });
 
-test("a sentence that is quoted in the book gets no second pair of quotation marks", () => {
-  keepLast({ ...LAST, line: "“We live a small part only of our lives.”" });
-  expect(readLast()?.line).toBe("We live a small part only of our lives.");
-  keepLast({ ...LAST, line: "“Yes,” he said, “and no.”" });
-  expect(readLast()?.line).toBe("“Yes,” he said, “and no.”");
-});
-
 const LONG = "When we consider how our houses are built and paid for, or not paid for, and their internal economy managed and sustained, I wonder that the floor does not give way under the visitor.";
 
-test("a quote on Home ends where a sentence or a clause ends", () => {
-  expect(quotable(["Life is long enough. ", "Next."])).toBe("Life is long enough.");
-  expect(quotable([`He rose at six; ${LONG}`, "Short."])).toBe("Short.");
-  expect(quotable([`He rose at six every day of his life; ${LONG}`])).toBe("He rose at six every day of his life");
-  expect(quotable([LONG, "The next one is short."])).toBe("The next one is short.");
-  expect(quotable([LONG])).toBe("When we consider how our houses are built and paid for, or not paid for …");
+test("a quote on Home is the nearest whole short sentence, and a clause only where there is none", () => {
+  const says = (...texts: string[]) => quotable(texts.map((text, i) => ({ text, page: i + 1 })));
+  expect(says("Life is long enough. ", "And so is this one.")).toEqual({ text: "Life is long enough.", page: 1 });
+  expect(says(`He rose at six every day of his life; ${LONG}`, "The next one is short.")).toEqual({ text: "The next one is short.", page: 2 });
+  expect(says(LONG, "Yes!", "\"I will not go, he said.", "This stands by itself.").text).toBe("This stands by itself.");
+  expect(says("“We live a small part only of our lives.”").text).toBe("We live a small part only of our lives.");
+  expect(says(LONG, `He rose at six every day of his life; ${LONG}`)).toEqual({ text: "He rose at six every day of his life …", page: 2 });
+  expect(says(LONG).text).toBe("When we consider how our houses are built and paid for, or not paid for …");
 });
 
 test("a line kept by an older copy, cut after any word, goes back to its last whole clause", () => {

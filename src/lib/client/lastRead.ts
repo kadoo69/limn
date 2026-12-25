@@ -15,16 +15,24 @@ const LONG = 150;
 export const shorten = (line: string) => (line.length > LONG ? `${line.slice(0, line.lastIndexOf(" ", LONG))} …` : line);
 /** Home shows no more of a line than this. */
 const MOST = 120;
-/** The first of these sentences that can be shown short and still end where it ends, or where a clause does. Only a long one with nothing better after it stops at a comma, and says so. */
-export function quotable(sentences: string[]): string {
-  for (const sentence of sentences) {
-    const line = sentence.trim();
-    const part = line.length <= MOST ? line : line.match(/^[\s\S]{24,118}(?=\s*(?:[;:—]|--))/)?.[0];
-    if (part) return part;
+/** A sentence of the book and the page it is printed on. */
+export interface Near { text: string; page: number }
+/** Long enough to mean something alone, and with both ends of whatever is quoted in it. */
+const whole = (line: string) =>
+  line.length <= MOST && line.split(/\s+/).length > 3 && /[.!?।॥]["'”’)\]]*$/.test(line) && !/^\p{Ll}/u.test(line)
+  && (line.match(/"/g)?.length ?? 0) % 2 === 0 && line.split("“").length === line.split("”").length;
+/** What Home shows of the sentences round the stopping place, the nearest first: a whole short one. Only where there is none, a clause of the first that has one, and then the line says that it goes on. */
+export function quotable(near: Near[]): Near {
+  const lines = near.map(({ text, page }) => ({ text: bare(text.trim()), page }));
+  const found = lines.find(({ text }) => whole(text));
+  if (found) return found;
+  for (const end of [/^[\s\S]{24,118}(?=\s*(?:[;:—]|--))/, /^[\s\S]{24,118}(?=,\s)/]) {
+    for (const { text, page } of lines) {
+      const clause = text.length > MOST && text.match(end)?.[0];
+      if (clause) return { text: `${clause} …`, page };
+    }
   }
-  const [first = ""] = sentences;
-  const part = first.trim().match(/^[\s\S]{24,118}(?=,\s)/)?.[0];
-  return part ? `${part} …` : first.trim();
+  return { text: shorten(lines[0]?.text ?? ""), page: lines[0]?.page ?? 1 };
 }
 /** Lines kept before this rule were cut after any word. They go back to their last whole clause. */
 const CUT = /^(?=[\s\S]{125})([\s\S]{24,118})[,;:—][\s\S]* …$/;
@@ -36,7 +44,7 @@ export const wayTo = (last: LastRead) => `/read/${encodeURIComponent(last.bookId
 
 export function keepLast(last: LastRead) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...last, line: quotable([bare(last.line)]) }));
+    localStorage.setItem(KEY, JSON.stringify(last));
   } catch {
     // Storage is blocked. Home then opens as it does for somebody new.
   }
