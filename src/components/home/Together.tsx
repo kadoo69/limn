@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { BookGraph } from "@/lib/types";
 import { typeset } from "@/lib/client/typeset";
 import { hand } from "./hand";
-import { Reached } from "./Reached";
+import { Page } from "./Page";
 import s from "./Together.module.css";
 
 /** One page of a real book. The words between these are cut out of it, so they stay the author's own. */
@@ -32,18 +32,18 @@ export function Together({ book }: { book: BookGraph }) {
   const paragraphs = piecesOf(book);
   if (!paragraphs) return null;
   return (
-    <div className={s.ground}><section id="together" className={`${s.together} ${hand}`} aria-labelledby="together-title">
+    <div className={s.ground} data-ribbon="together"><section id="together" className={`${s.together} ${hand}`} aria-labelledby="together-title">
       <div className={s.words}>
         <h2 id="together-title">Read with a friend.</h2>
         <p>Their notes wait for you on the pages ahead, and open when you get there.</p>
         <p>You each have a highlighter and your own notes, live on the same page. They can write in Hinglish while you read in Tamil.</p>
         <Link className="press" href="/together">Read together</Link>
       </div>
-      <Reached className={s.scene}>
-        <div className={s.page} aria-hidden="true">
+      <div className={s.scene}>
+        <Page className={s.page} stroke={s.stroke}>
           <p className={s.running}><cite>{book.title}</cite><span>1</span></p>
           {paragraphs.map((pieces, i) => (
-            <p key={i} className={s.text}>
+            <p key={i} className={s.text} data-text>
               {pieces.map(({ text, mark }, k) => {
                 // A phone has no room beside the page, so there the page ends at the note.
                 if (!mark) return k === pieces.length - 1 && i === paragraphs.length - 1 ? <span key={k} className={s.rest}>{typeset(text)}</span> : typeset(text);
@@ -57,8 +57,8 @@ export function Together({ book }: { book: BookGraph }) {
               })}
             </p>
           ))}
-        </div>
-      </Reached>
+        </Page>
+      </div>
     </section></div>
   );
 }

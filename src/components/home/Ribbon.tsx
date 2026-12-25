@@ -19,7 +19,7 @@ function lay(main: HTMLElement): Laid | null {
     const box = main.querySelector(selector)?.getBoundingClientRect();
     return box && { left: box.left, top: box.top - top, bottom: box.bottom - top, width: box.width, height: box.height };
   };
-  const [city, together, shelf, stories, add, end, night] = ["[data-ribbon=city]", "#together", "#shelf", "#stories", "#add", "#end", "[data-ribbon=night]"].map(boxOf);
+  const [city, together, shelf, stories, add, end, night] = ["[data-ribbon=city]", "[data-ribbon=together]", "#shelf", "#stories", "#add", "#end", "[data-ribbon=night]"].map(boxOf);
   const hero = main.firstElementChild?.getBoundingClientRect();
   if (!city?.width || !together || !shelf || !stories || !add || !end || !night || !hero) return null;
   const w = main.clientWidth;
