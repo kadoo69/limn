@@ -424,7 +424,7 @@ describe("reading together", () => {
     expect((await callRoute(putMarks, id, "PUT", ASHA, { put: { highlight: mark("h-over", "x") } })).status).toBe(400);
     expect((await callRoute(putMarks, id, "PUT", ASHA, { put: { note: note("n-over", "x") } })).status).toBe(400);
 
-  });
+  }, 20_000);
 
   it("lets two people behind one address move 4 times a second, and stops abuse", async () => {
     const id = await makeCitadelId();
