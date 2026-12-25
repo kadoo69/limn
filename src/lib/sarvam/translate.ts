@@ -8,7 +8,7 @@ const BROKEN_WORD = /[ा-ौ]{2}|्[ा-ौ]/;
 
 export interface TranslateInput {
   text: string;
-  from: Lang;
+  from?: Lang | "auto";
   to: Lang;
   retryDelayMs?: number;
   signal?: AbortSignal;
@@ -20,7 +20,7 @@ export interface TranslateResult {
 }
 
 export async function translateText(input: TranslateInput): Promise<TranslateResult> {
-  if (input.from === input.to) {
+  if (input.from && input.from !== "auto" && input.from === input.to) {
     return { text: input.text, trace: [] };
   }
 
@@ -45,7 +45,7 @@ async function ask(input: TranslateInput, mode: "formal" | "modern-colloquial"):
     (client) =>
       client.text.translate({
         input: input.text,
-        source_language_code: input.from,
+        source_language_code: input.from ?? "auto",
         target_language_code: input.to,
         model: SARVAM_MODELS.translate,
         mode,
