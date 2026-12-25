@@ -9,11 +9,11 @@ export function waitingWords({ count, names }: Pick<Waiting, "count" | "names">)
   return `${listed(names)} left you ${NUMBERS[count] ?? `${count} notes`} ahead.`;
 }
 
-/** Asks the part of the app that reads with friends, and only once somebody has a book open. Nothing waits while that part cannot say. */
+/** Asks the part of the app that reads with friends, which is loaded only for somebody who has a book open. */
 export async function whatWaits(bookId: string): Promise<string> {
   try {
-    const together: { waitingIn?: (bookId: string) => Promise<Waiting | null> } = await import("@/lib/client/together");
-    const waiting = await together.waitingIn?.(bookId);
+    const { waitingIn } = await import("@/lib/client/together");
+    const waiting = await waitingIn(bookId);
     return waiting ? waitingWords(waiting) : "";
   } catch {
     return "";

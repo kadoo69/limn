@@ -14,7 +14,6 @@ import { Asking, MAX_BELIEF, type AskState, type Reply } from "./asking";
 import { nameOf } from "./bindings";
 import { callOut } from "./called";
 import { CityPicture } from "./CityPicture";
-import { Desk } from "./Desk";
 import { excerpt } from "./excerpt";
 import { hand } from "./hand";
 import s from "./Hero.module.css";
@@ -104,9 +103,7 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
   return (
     <section ref={root} className={`${s.hero} ${hand}`} data-play={playing && !own ? "" : undefined} data-own={own} onPointerMove={lean} aria-label="Ask the shelf">
       <span className={s.sky} aria-hidden="true" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}><i /></span>
-      <CityPicture className={s.city} light={light}>
-        {own && reply && <Desk className={`${s.desk} ${CityPicture.leftOf(reply.line.bookId) ? s.deskRight : ""}`} writer={reply.line} />}
-      </CityPicture>
+      <CityPicture className={s.city} light={light} />
       <div className={s.words}>
         {children}
         <div ref={sheet} className={s.sheet}>

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Already the right sizes, and needed for the first paint. */
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import small from "./art/city-dusk-1000.webp";
 import large from "./art/city-dusk-1800.webp";
 import litSmall from "./art/city-lit-1000.webp";
@@ -25,7 +25,7 @@ const piece = (left: number, top: number, width: number, height: number) => ({
 export interface Light { bookId: string; nodeId?: string }
 
 /** The city of the books on the shelf at dusk, as a still picture. The house of the book that speaks lights up, its window first. */
-export function CityPicture({ className, light, children }: { className: string; light: Light | null; children?: ReactNode }) {
+export function CityPicture({ className, light }: { className: string; light: Light | null }) {
   const place = light && PLACES[light.bookId];
   const [left, top, width, height] = place?.box ?? [];
   const pane = place && light.nodeId ? place.windows[light.nodeId] : undefined;
@@ -48,9 +48,6 @@ export function CityPicture({ className, light, children }: { className: string;
           <i className={s.glow} style={{ left: percent(x), top: percent(y) }} />
         </div>
       )}
-      {children}
     </div>
   );
 }
-/** Whether a house stands in the left half, so that whoever comes forward stands beside it. */
-CityPicture.leftOf = (bookId: string) => { const [left, , width] = PLACES[bookId]?.box ?? [0, 0, 0]; return left + width / 2 < 0.5; };

@@ -45,7 +45,8 @@ export function Together({ book }: { book: BookGraph }) {
           {paragraphs.map((pieces, i) => (
             <p key={i} className={s.text}>
               {pieces.map(({ text, mark }, k) => {
-                if (!mark) return typeset(text);
+                // A phone has no room beside the page, so there the page ends at the note.
+                if (!mark) return k === pieces.length - 1 && i === paragraphs.length - 1 ? <span key={k} className={s.rest}>{typeset(text)}</span> : typeset(text);
                 return (
                   <span key={k}>
                     {mark === "note" && <Note />}
