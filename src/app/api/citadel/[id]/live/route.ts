@@ -3,9 +3,6 @@ import { handleRouteError } from "@/lib/server/http";
 import { assertRateLimit } from "@/lib/server/rateLimit";
 import { pageViewFor, personKey, togetherHub } from "@/lib/server/together/hub";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 const KEEP_ALIVE_MS = 15_000;
 const MAX_STREAM_MS = 240_000;
 const encoder = new TextEncoder();
