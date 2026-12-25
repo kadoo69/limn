@@ -962,4 +962,86 @@ describe("reading together", () => {
     const second = await ashaStream.next();
     expect(second).toEqual({ type: "marks", key: raviKey, rev: baseRev + 1, change: newerChange });
   });
+
+  it("keeps alone, sent, and queued highlights on citadel.leave() and stops mark retries while closed", async () => {
+    const browser = new Browser();
+    let failMarks = false;
+    const baseFetch = browser.fetch;
+    vi.stubGlobal("localStorage", browser.storage);
+    vi.stubGlobal("document", browser.page);
+    vi.stubGlobal("window", browser.win);
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = (init.method ?? "GET").toUpperCase();
+      if (failMarks && method === "PUT" && url.endsWith("/marks")) {
+        browser.requests.push({ method, url });
+        return new Response(JSON.stringify({ error: { message: "boom" } }), { status: 500 });
+      }
+      return baseFetch(input, init);
+    });
+    vi.resetModules();
+
+    const { togetherOf } = await import("@/lib/client/together");
+    const { citadelOf } = await import("@/lib/client/citadel");
+    const together = togetherOf(plan);
+
+    const hAlone = mark("h-alone", "Made alone");
+    const hSent = mark("h-sent", "Sent while shared");
+    const hQueued = mark("h-queued", "Queued while failing");
+    together.highlight(hAlone);
+
+    let close = together.open();
+    expect(await together.start("Asha")).toBeNull();
+    await vi.waitFor(() => expect(together.get().me?.key).toMatch(/^[0-9a-f]{16}$/));
+    const firstId = together.get().id!;
+
+    together.highlight(hSent);
+    together.putNote(note("n1", "Stays behind"));
+    await vi.waitFor(() => {
+      const kept = JSON.parse(browser.kept.get(`limn:together:${firstId}`) ?? "{}") as { queue?: unknown[] };
+      expect(browser.requests.filter((r) => r.method === "PUT" && r.url.endsWith("/marks"))).toHaveLength(2);
+      expect(kept.queue).toEqual([]);
+    });
+
+    // Queue a highlight while /marks returns 500, then close: retries must stop while no page is open.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    failMarks = true;
+    together.highlight(hQueued);
+    await vi.advanceTimersByTimeAsync(10);
+    const putsBeforeClose = browser.requests.filter((r) => r.method === "PUT" && r.url.endsWith("/marks")).length;
+    expect(putsBeforeClose).toBe(3);
+
+    close();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(browser.requests.filter((r) => r.method === "PUT" && r.url.endsWith("/marks")).length).toBe(putsBeforeClose);
+
+    // Leaving via citadel.leave() (the palace leave button) keeps alone, sent, and queued highlights.
+    vi.useRealTimers();
+    expect(await citadelOf(plan).leave()).toBeNull();
+    expect(together.get().phase).toBe("alone");
+    expect(together.get().highlights).toEqual([hAlone, hSent, hQueued]);
+    expect(together.get().notes).toEqual([]);
+    expect(browser.kept.has(`limn:together:${firstId}`)).toBe(false);
+
+    // Reopening a shared book flushes marks that were queued before the page closed.
+    close = together.open();
+    expect(await together.start("Asha")).toBeNull();
+    await vi.waitFor(() => expect(together.get().me?.key).toMatch(/^[0-9a-f]{16}$/));
+    const secondId = together.get().id!;
+    const hReopen = mark("h-reopen", "Flushed on reopen");
+    together.highlight(hReopen);
+    await vi.waitFor(() => {
+      expect(browser.requests.filter((r) => r.method === "PUT" && r.url.endsWith("/marks")).length).toBe(putsBeforeClose + 1);
+    });
+    close();
+
+    failMarks = false;
+    close = together.open();
+    track(close);
+    await vi.waitFor(() => {
+      const kept = JSON.parse(browser.kept.get(`limn:together:${secondId}`) ?? "{}") as { queue?: unknown[]; me?: { highlights?: Highlight[] } };
+      expect(kept.queue).toEqual([]);
+      expect(kept.me?.highlights).toEqual([hReopen]);
+    });
+  });
 });

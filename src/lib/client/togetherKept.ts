@@ -218,6 +218,24 @@ export function dropTogetherKept(citadelId: string): void {
   writeRaw(SHARED_KEY + citadelId, null);
 }
 
+export function combineHighlights(alone: Highlight[], sharedList: Highlight[]): Highlight[] {
+  if (sharedList.length === 0) return alone;
+  if (alone.length === 0) return sharedList;
+  const sharedIds = new Set(sharedList.map((h) => h.id));
+  return [...alone.filter((h) => !sharedIds.has(h.id)), ...sharedList];
+}
+
+/** Keeps confirmed and queued shared highlights in this browser before leaving a link. */
+export function keepTogetherHighlights(bookId: string, citadelId: string): void {
+  const kept = readTogetherKept(citadelId);
+  const sharedHighlights = kept.queue.reduce(applyMarksChange, kept.me).highlights;
+  if (sharedHighlights.length > 0) {
+    const alone = readAloneHighlights(bookId);
+    writeAloneHighlights(bookId, combineHighlights(alone, sharedHighlights));
+  }
+  dropTogetherKept(citadelId);
+}
+
 /** Reads only the shared link credentials for a book, without needing its Plan. */
 export function readSharedLink(bookId: string): { id: string; secret: string } | null {
   const parsed = parseRaw(CITADEL_KEY + bookId);

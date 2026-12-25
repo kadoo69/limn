@@ -1,4 +1,5 @@
 import { animate, motionValue } from "motion";
+import { resolveDirectAct } from "@/lib/act/intent";
 import { decodeState, encodeState } from "@/lib/export/markdown";
 import { findTopic, MAX_TOPIC_TURNS, nextTopic, openTopic, topicsOf } from "@/lib/graph/topics";
 import { authoredScript, withoutRepeat } from "@/lib/pen/script";
@@ -893,22 +894,29 @@ export class Reader {
       this.dispatch({ type: "draft", text: "" });
       return this.carryOut(COMMAND_ACTS[command] ?? null, command);
     }
+    const direct = source !== "example" ? resolveDirectAct(transcript, { book: this.book, topicId: session.topicId }) : null;
+    if (direct?.handled && direct.act) {
+      this.dispatch({ type: "draft", text: "" });
+      return this.carryOut(direct.act);
+    }
     const aboutId = session.currentNodeId;
     if (!this.state.live) return this.takeUnscored(transcript, source, aboutId);
 
     this.setBusy("weighing");
     const { signal } = this.calls;
+    const scoreAbort = new AbortController();
     try {
-      const ref = refOf(this.book);
-      const asked = source !== "example" && transcript.split(/\s+/).length <= ACT_WORDS;
+      const asked = source !== "example" && !direct?.handled && transcript.split(/\s+/).length <= ACT_WORDS;
       const about = { currentNodeId: this.idea(), topicId: session.topicId };
-      const wish = asked ? api.act({ ref, text: transcript, ...about }, signal).catch(() => null) : null;
-      const scoring = api.turn({ ref, session, transcript, source }, signal);
+      const wish = asked ? api.act({ ref: refOf(this.book), text: transcript, ...about }, signal).catch(() => null) : null;
+      const scoreSignal = asked ? AbortSignal.any([signal, scoreAbort.signal]) : signal;
+      const scoring = api.turn({ ref: refOf(this.book, session.topicId), session, transcript, source }, scoreSignal);
       // Both start together. A failed score only matters if the words turn out to be an answer.
       scoring.catch(() => {});
       const act = await wish;
       if (signal.aborted) return;
       if (act?.act) {
+        scoreAbort.abort();
         this.dispatch({ type: "trace", job: "understood", trace: act.trace });
         this.dispatch({ type: "draft", text: "" });
         this.setBusy("idle");
@@ -1128,7 +1136,9 @@ export class Reader {
     try {
       await capture.start();
     } catch (error) {
-      if (this.capture === capture) this.capture = null;
+      capture.cancel();
+      if (this.capture !== capture) return;
+      this.capture = null;
       this.setBusy("idle");
       this.say(this.t.mic[error instanceof MicError ? error.kind : "unsupported"]);
     }
@@ -1332,7 +1342,7 @@ export class Reader {
     const opening = session.currentAction === "diagnostic" && Boolean(session.topicId);
     if (this.state.live && !opening) {
       try {
-        return await api.ask({ ref: refOf(this.book), session, lang }, signal);
+        return await api.ask({ ref: refOf(this.book, session.topicId), session, lang }, signal);
       } catch (error) {
         // The prepared question takes over, so a failed call never leaves the reader without one.
         if (error instanceof ApiError && error.code === "NO_KEY") this.setLive(false);

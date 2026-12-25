@@ -32,11 +32,17 @@ class Take {
   private readonly startedAt = performance.now();
   private readonly chunks: Blob[] = [];
   private readonly recorder: MediaRecorder;
+  private finished: Promise<Blob> | null = null;
+  private errored = false;
 
-  constructor(stream: MediaStream, type: string | undefined) {
+  constructor(stream: MediaStream, type: string | undefined, onError?: () => void) {
     this.recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
     this.recorder.ondataavailable = (e) => {
       if (e.data.size > 0) this.chunks.push(e.data);
+    };
+    this.recorder.onerror = () => {
+      this.errored = true;
+      onError?.();
     };
     this.recorder.start();
   }
@@ -46,47 +52,88 @@ class Take {
   }
 
   finish(): Promise<Blob> {
-    return new Promise((resolve) => {
-      const done = () => resolve(new Blob(this.chunks, { type: this.recorder.mimeType || "audio/webm" }));
-      if (this.recorder.state === "inactive") return done();
+    if (this.finished) return this.finished;
+    this.finished = new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        resolve(new Blob(this.chunks, { type: this.recorder.mimeType || "audio/webm" }));
+      };
+      if (this.errored || this.recorder.state === "inactive") return done();
       this.recorder.onstop = done;
-      this.recorder.stop();
+      this.recorder.onerror = () => {
+        this.errored = true;
+        done();
+      };
+      try {
+        this.recorder.stop();
+      } catch {
+        done();
+      }
     });
+    return this.finished;
   }
 }
 
 export class VoiceCapture {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
-  private timer = 0;
+  private timer: ReturnType<typeof setInterval> | undefined;
   private piece: Take | null = null;
   private clip: Take | null = null;
   private clips: Promise<Blob>[] = [];
   private type: string | undefined;
   private ended = false;
+  private cancelled = false;
+  private readonly onTrackEnded = () => {
+    if (!this.ended) void this.stop("limit");
+  };
 
   /** endQuietMs: how long a silence ends the answer. Someone acting a line needs far less than someone thinking. */
   constructor(private readonly events: CaptureEvents, private readonly withPieces: boolean, private readonly endQuietMs = END_QUIET_MS) {}
 
   /** Must be called from a press: Safari only opens the microphone and the audio context there. */
   async start(): Promise<void> {
+    if (this.ended) return;
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) throw new MicError("unsupported");
     this.context = new AudioContext();
-    void this.context.resume();
+    void this.context.resume().catch(() => {});
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (error) {
-      void this.context.close();
+      this.release();
       const name = error instanceof DOMException ? error.name : "";
       throw new MicError(name === "NotFoundError" || name === "OverconstrainedError" ? "missing" : "refused");
     }
     if (this.ended) return this.release();
-    this.type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
-    this.clip = new Take(this.stream, this.type);
-    if (this.withPieces) this.piece = new Take(this.stream, this.type);
-    this.listen(this.stream, this.context);
+    try {
+      for (const track of this.stream.getTracks()) track.addEventListener?.("ended", this.onTrackEnded);
+      this.type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+      this.clip = new Take(this.stream, this.type, () => void this.stop("limit"));
+      if (this.withPieces) this.piece = this.startPiece(this.stream);
+      this.listen(this.stream, this.context);
+    } catch (error) {
+      // Any setup failure after getUserMedia must stop tracks and recorders right away.
+      this.cancel();
+      throw error;
+    }
+  }
+
+  private startPiece(stream: MediaStream): Take {
+    const take = new Take(stream, this.type, () => {
+      if (this.piece === take) this.piece = null;
+    });
+    return take;
+  }
+
+  private clearTimer() {
+    if (this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
   }
 
   private listen(stream: MediaStream, context: AudioContext) {
@@ -99,7 +146,7 @@ export class VoiceCapture {
     let quietSince = startedAt;
     let heard = false;
 
-    this.timer = window.setInterval(() => {
+    this.timer = setInterval(() => {
       analyser.getFloatTimeDomainData(samples);
       let sum = 0;
       for (const s of samples) sum += s * s;
@@ -122,15 +169,26 @@ export class VoiceCapture {
 
       if (this.piece && (this.piece.age >= PIECE_MAX_MS || (this.piece.age >= PIECE_MIN_MS && quiet >= CUT_QUIET_MS))) {
         const finished = this.piece;
-        this.piece = new Take(stream, this.type);
+        try {
+          this.piece = this.startPiece(stream);
+        } catch {
+          this.piece = null;
+          void finished.finish();
+          return void this.stop("limit");
+        }
         void finished.finish().then((audio) => {
           if (finished.heard && !this.ended) this.events.onPiece(audio);
         });
       }
       if (this.clip && (this.clip.age >= CLIP_MAX_MS || (this.clip.age >= CLIP_SOFT_MS && quiet >= CUT_QUIET_MS))) {
         const finished = this.clip;
-        this.clip = new Take(stream, this.type);
         this.clips.push(finished.finish());
+        try {
+          this.clip = new Take(stream, this.type, () => void this.stop("limit"));
+        } catch {
+          this.clip = null;
+          return void this.stop("limit");
+        }
       }
     }, TICK_MS);
   }
@@ -138,25 +196,42 @@ export class VoiceCapture {
   async stop(reason: StopReason = "button"): Promise<void> {
     if (this.ended) return;
     this.ended = true;
-    clearInterval(this.timer);
-    if (this.clip) this.clips.push(this.clip.finish());
-    void this.piece?.finish();
-    const clips = await Promise.all(this.clips);
-    this.release();
-    this.events.onStop(clips.filter((c) => c.size > 0), reason);
+    this.clearTimer();
+    const clip = this.clip;
+    const piece = this.piece;
+    this.clip = null;
+    this.piece = null;
+    if (clip) this.clips.push(clip.finish());
+    void piece?.finish();
+    try {
+      const clips = await Promise.all(this.clips);
+      if (this.cancelled) return;
+      this.release();
+      this.events.onStop(clips.filter((c) => c.size > 0), reason);
+    } finally {
+      this.release();
+    }
   }
 
   cancel() {
     this.ended = true;
-    clearInterval(this.timer);
-    void this.clip?.finish();
-    void this.piece?.finish();
+    this.cancelled = true;
+    this.clearTimer();
+    const clip = this.clip;
+    const piece = this.piece;
+    this.clip = null;
+    this.piece = null;
+    void clip?.finish();
+    void piece?.finish();
     this.release();
   }
 
   private release() {
-    this.stream?.getTracks().forEach((track) => track.stop());
-    if (this.context && this.context.state !== "closed") void this.context.close();
+    this.stream?.getTracks().forEach((track) => {
+      track.removeEventListener?.("ended", this.onTrackEnded);
+      track.stop();
+    });
+    if (this.context && this.context.state !== "closed") void this.context.close().catch(() => {});
     this.stream = null;
     this.context = null;
   }

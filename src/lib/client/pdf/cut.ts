@@ -35,8 +35,10 @@ class Knife {
   private worker = new Worker(new URL("./cut.worker.ts", import.meta.url), { type: "module" });
   private asks = new Map<number, { resolve: (file: ArrayBuffer | null) => void; reject: (error: Error) => void }>();
   private count = 0;
+  private closed = false;
+  private readonly onAbort = () => this.close();
 
-  constructor(signal: AbortSignal) {
+  constructor(private readonly signal: AbortSignal) {
     this.worker.addEventListener("message", ({ data }: MessageEvent<CutAnswer>) => {
       const ask = this.asks.get(data.id);
       this.asks.delete(data.id);
@@ -44,14 +46,27 @@ class Knife {
       else ask?.resolve(data.file);
     });
     this.worker.addEventListener("error", () => this.close());
-    signal.addEventListener("abort", () => this.close(), { once: true });
+    this.worker.addEventListener("messageerror", () => this.close());
+    if (signal.aborted) this.close();
+    else signal.addEventListener("abort", this.onAbort, { once: true });
+  }
+
+  get isClosed() {
+    return this.closed;
   }
 
   ask(ask: CutAsk, transfer: Transferable[] = []): Promise<ArrayBuffer | null> {
+    // A terminated worker ignores postMessage, so reject immediately instead of hanging forever.
+    if (this.closed) return Promise.reject(new Error("The cutting stopped"));
     const id = (this.count += 1);
     return new Promise((resolve, reject) => {
       this.asks.set(id, { resolve, reject });
-      this.worker.postMessage({ ...ask, id }, transfer);
+      try {
+        this.worker.postMessage({ ...ask, id }, transfer);
+      } catch (error) {
+        this.asks.delete(id);
+        reject(error instanceof Error ? error : new Error("The file could not be cut"));
+      }
     });
   }
 
@@ -62,6 +77,9 @@ class Knife {
   }
 
   close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.signal.removeEventListener("abort", this.onAbort);
     this.worker.terminate();
     for (const ask of this.asks.values()) ask.reject(new Error("The cutting stopped"));
     this.asks.clear();
@@ -110,10 +128,16 @@ export async function cutPages(file: File, book: OpenBook, pages: Page[], signal
   try {
     const whole = await file.arrayBuffer();
     const loaded = await knife.ask({ op: "load", file: whole }, [whole]).then(() => true, () => false);
+    if (knife.isClosed) throw new Error("The cutting stopped");
     const slices: Slice[] = [];
     for (const some of shareOut(pages)) {
       // Some slightly damaged files can be drawn but not cut. A photo of the page reads as well.
-      slices.push(...(loaded ? await cut(some).catch(() => asPhotos(some)) : await asPhotos(some)));
+      slices.push(...(loaded
+        ? await cut(some).catch((error) => {
+          if (knife.isClosed || signal.aborted) throw error;
+          return asPhotos(some);
+        })
+        : await asPhotos(some)));
     }
     return slices;
   } finally {

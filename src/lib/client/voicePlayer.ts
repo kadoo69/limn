@@ -19,10 +19,13 @@ export class VoicePlayer {
   muted = false;
   onTrace: (trace: ProductTrace[]) => void = () => {};
   private held = false;
+  private loaded = false;
   private audio: HTMLAudioElement | null = null;
   private clips = new Map<string, Promise<string | null>>();
   /** Lines recorded beforehand, by their address. */
   private recordings = new Map<string, Promise<string | null>>();
+  private recordingUrls = new Set<string>();
+  private recordingEpoch = 0;
   /** Clips asked for and not here yet. */
   private coming = new Map<string, AbortController>();
   private finish: (() => void) | null = null;
@@ -74,7 +77,21 @@ export class VoicePlayer {
   private fetched(src: string): Promise<string | null> {
     const known = this.recordings.get(src);
     if (known) return known;
-    const clip = fetch(src).then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : null)).catch(() => null);
+    const epoch = this.recordingEpoch;
+    const clip = fetch(src)
+      .then(async (r) => {
+        if (!r.ok) return null;
+        const blob = await r.blob();
+        if (epoch !== this.recordingEpoch) return null;
+        const url = URL.createObjectURL(blob);
+        this.recordingUrls.add(url);
+        return url;
+      })
+      .catch(() => null)
+      .then((url) => {
+        if (!url && this.recordings.get(src) === clip) this.recordings.delete(src);
+        return url;
+      });
     this.recordings.set(src, clip);
     return clip;
   }
@@ -139,7 +156,10 @@ export class VoicePlayer {
         if (over) return;
         over = true;
         // Another clip may already have taken over.
-        if (this.finish === stopped) this.finish = this.failed = null;
+        if (this.finish === stopped) {
+          this.finish = this.failed = null;
+          this.loaded = false;
+        }
         resolve(how);
       };
       const stopped = () => end("stopped");
@@ -152,6 +172,7 @@ export class VoicePlayer {
         audio.onended = () => end("ended");
         audio.onerror = () => end("failed");
         audio.src = source;
+        this.loaded = true;
         onStart();
         if (this.held) return;
         await audio.play().catch(() => {
@@ -169,11 +190,12 @@ export class VoicePlayer {
     this.held = held;
     if (!this.audio || !this.finish) return;
     if (held) this.audio.pause();
-    else if (this.audio.src !== SILENCE) this.audio.play().catch(() => !this.held && this.failed?.());
+    else if (this.loaded) this.audio.play().catch(() => !this.held && this.failed?.());
   }
 
   stop() {
     this.held = false;
+    this.loaded = false;
     if (this.audio) {
       this.audio.onended = null;
       this.audio.onerror = null;
@@ -181,5 +203,15 @@ export class VoicePlayer {
     }
     this.finish?.();
     this.finish = this.failed = null;
+  }
+
+  /** Releases object URLs created for pre-recorded clips when a scene leaves the screen. */
+  dispose() {
+    this.stop();
+    this.forgetComing();
+    this.recordingEpoch += 1;
+    this.recordings.clear();
+    for (const url of this.recordingUrls) URL.revokeObjectURL(url);
+    this.recordingUrls.clear();
   }
 }

@@ -6,7 +6,7 @@ import {
 import { citadelOf } from "./citadel";
 import { changeCount, readKept, watchKept, type Shared } from "./citadelKept";
 import {
-  applyMarksChange, checkHighlight, checkHighlights, dropTogetherKept, firstNoteAt,
+  applyMarksChange, checkHighlight, checkHighlights, combineHighlights, firstNoteAt,
   HIGHLIGHTS_KEY, OPENED_KEY, readAloneHighlights, readOpened, readSharedLink,
   readTogetherKept, saveTogetherKept, writeAloneHighlights, writeOpened,
 } from "./togetherKept";
@@ -89,13 +89,6 @@ function isHidden(): boolean {
   return typeof document !== "undefined" && document.visibilityState === "hidden";
 }
 
-function combineHighlights(alone: Highlight[], sharedList: Highlight[]): Highlight[] {
-  if (sharedList.length === 0) return alone;
-  if (alone.length === 0) return sharedList;
-  const sharedIds = new Set(sharedList.map((h) => h.id));
-  return [...alone.filter((h) => !sharedIds.has(h.id)), ...sharedList];
-}
-
 function build(plan: Plan): Together {
   const citadel = citadelOf(plan);
   const listeners = new Set<() => void>();
@@ -138,7 +131,9 @@ function build(plan: Plan): Together {
   let awayTimer: ReturnType<typeof setTimeout> | undefined;
 
   let flushing = false;
+  let flushGen = 0;
   let flushAttempt = 0;
+  let flushController: AbortController | null = null;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
 
   let latestPlace: Place | null = null;
@@ -205,8 +200,10 @@ function build(plan: Plan): Together {
   function stopStream(): void {
     streamGen += 1;
     resyncGen += 1;
+    flushGen += 1;
     resyncInFlight = false;
     resyncTargetRev = -1;
+    flushing = false;
     streamOpen = false;
     clearBackoffTimer();
     clearAwayTimer();
@@ -214,9 +211,12 @@ function build(plan: Plan): Together {
     clearFlushTimer();
     const controller = streamController;
     const reader = streamReader;
+    const flusher = flushController;
     streamController = null;
     streamReader = null;
+    flushController = null;
     controller?.abort();
+    flusher?.abort();
     reader?.cancel().catch(() => {});
   }
 
@@ -273,8 +273,8 @@ function build(plan: Plan): Together {
 
   function scheduleFlushRetry(): void {
     if (!shared || phase === "gone" || queue.length === 0) return;
-    // While the stream is down, reconnect will flush once the connection returns.
-    if (openCount > 0 && !streamOpen) return;
+    // Retries only run while a page is open with a live stream; reopening or reconnecting flushes the queue.
+    if (openCount === 0 || !streamOpen) return;
     clearFlushTimer();
     const delay = reconnectDelayMs(flushAttempt);
     flushAttempt += 1;
@@ -289,35 +289,39 @@ function build(plan: Plan): Together {
 
   async function flushQueue(): Promise<void> {
     if (flushing || !shared || phase === "gone") return;
-    if (openCount > 0 && !streamOpen) return;
+    if (openCount === 0 || !streamOpen) return;
     if (queue.length === 0) return;
 
     flushing = true;
     clearFlushTimer();
     const link = shared;
+    const gen = flushGen;
 
     try {
-      while (queue.length > 0 && shared?.id === link.id && !isGone()) {
-        if (openCount > 0 && !streamOpen) break;
+      while (gen === flushGen && queue.length > 0 && shared?.id === link.id && !isGone()) {
+        if (openCount === 0 || !streamOpen) break;
         const head = queue[0];
         if (!head) break;
+        const controller = new AbortController();
+        flushController = controller;
         let res: Response;
         try {
           res = await fetch(`/api/citadel/${encodeURIComponent(link.id)}/marks`, {
             method: "PUT",
             headers: { "content-type": "application/json", [SECRET_HEADER]: link.secret },
             body: JSON.stringify(head),
-            signal: AbortSignal.timeout(MARK_TIMEOUT_MS),
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(MARK_TIMEOUT_MS)]),
           });
         } catch {
-          scheduleFlushRetry();
+          if (gen === flushGen) scheduleFlushRetry();
           break;
         }
 
-        if (shared?.id !== link.id || isGone()) break;
+        if (gen !== flushGen || shared?.id !== link.id || isGone()) break;
 
         if (res.ok) {
           const body = (await res.json().catch(() => ({}))) as { rev?: number };
+          if (gen !== flushGen || shared?.id !== link.id || isGone()) break;
           if (typeof body.rev === "number") {
             if (body.rev > lastRev) {
               confirmedPending = [...confirmedPending, { rev: body.rev, change: head }].sort((a, b) => a.rev - b.rev);
@@ -349,7 +353,10 @@ function build(plan: Plan): Together {
         break;
       }
     } finally {
-      flushing = false;
+      if (gen === flushGen) {
+        flushing = false;
+        flushController = null;
+      }
     }
   }
 
@@ -578,6 +585,7 @@ function build(plan: Plan): Together {
   function clearSharedRuntime(): void {
     shared = null;
     myKey = null;
+    aloneHighlights = readAloneHighlights(plan.bookId);
     serverMe = { highlights: [], notes: [] };
     queue = [];
     mates = EMPTY_MATES;
@@ -595,6 +603,7 @@ function build(plan: Plan): Together {
   }
 
   function syncFromCitadel(notify = true): void {
+    seenKeptCount = changeCount();
     const next = readKept(plan).shared;
     const prevId = shared?.id ?? null;
     const nextId = next?.id ?? null;
@@ -649,7 +658,7 @@ function build(plan: Plan): Together {
     if (openCount > 0 && shared && phase !== "gone" && !streamOpen) {
       backoffAttempt = 0;
       connectStream();
-    } else if (shared && phase !== "gone" && queue.length > 0) {
+    } else if (openCount > 0 && streamOpen && shared && phase !== "gone" && queue.length > 0) {
       flushAttempt = 0;
       void flushQueue();
     }
@@ -691,12 +700,6 @@ function build(plan: Plan): Together {
     }
     writeAloneHighlights(plan.bookId, aloneHighlights);
     invalidate();
-  }
-
-  function keepHighlightsOnLeave(sharedHighlights: Highlight[]): void {
-    if (sharedHighlights.length === 0) return;
-    aloneHighlights = checkHighlights(combineHighlights(aloneHighlights, sharedHighlights));
-    writeAloneHighlights(plan.bookId, aloneHighlights);
   }
 
   function computeState(): TogetherState {
@@ -786,14 +789,8 @@ function build(plan: Plan): Together {
     join: (id, name) => enter(() => citadel.join(id, name)),
 
     async leave() {
-      const prevId = shared?.id ?? readKept(plan).shared?.id ?? null;
-      const prevHighlights = prevId ? effectiveShared().highlights : EMPTY_HIGHLIGHTS;
       const problem = await citadel.leave();
       if (problem) return problem;
-      if (prevId) {
-        keepHighlightsOnLeave(prevHighlights);
-        dropTogetherKept(prevId);
-      }
       stopStream();
       clearSharedRuntime();
       invalidate();

@@ -2,6 +2,7 @@ import { at } from "@/lib/citadel/rooms";
 import type { CitadelView, Lamps, Plan, Things } from "@/lib/citadel/types";
 import { calls, Refused } from "./citadelCalls";
 import { readKept, writeKept, type Kept } from "./citadelKept";
+import { keepTogetherHighlights } from "./togetherKept";
 
 /** offline: tried again soon. gone: the citadel is no longer there, or this reader is no longer in it. */
 export type Trouble = "offline" | "gone" | null;
@@ -35,7 +36,9 @@ export function settle(plan: Plan, view: CitadelView, secret: string) {
 
 /** Back to a citadel alone, with everything of the reader's own still in it. */
 export function goSolo(plan: Plan, back: Things) {
-  writeKept(plan, { ...together(readKept(plan), back), shared: null, unsent: false });
+  const kept = readKept(plan);
+  if (kept.shared) keepTogetherHighlights(plan.bookId, kept.shared.id);
+  writeKept(plan, { ...together(kept, back), shared: null, unsent: false });
 }
 
 export const isGone = (error: unknown) => error instanceof Refused && [401, 403, 404].includes(error.status);

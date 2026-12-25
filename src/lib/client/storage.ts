@@ -147,21 +147,33 @@ function drafts(): Promise<IDBDatabase> {
   });
 }
 
-async function withDrafts<R>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<R>): Promise<R | null> {
-  try {
-    const db = await drafts();
+let draftQueue: Promise<unknown> = Promise.resolve();
+
+function inOrder<R>(work: () => Promise<R>): Promise<R> {
+  const next = draftQueue.then(work, work);
+  draftQueue = next.catch(() => {});
+  return next;
+}
+
+function runDrafts<R>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => R): Promise<R | null> {
+  return inOrder(async () => {
     try {
-      return await new Promise<R>((resolve, reject) => {
-        const request = work(db.transaction(DRAFTS, mode).objectStore(DRAFTS));
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    } finally {
-      db.close();
+      const db = await drafts();
+      try {
+        return await new Promise<R>((resolve, reject) => {
+          const tx = db.transaction(DRAFTS, mode);
+          const read = work(tx.objectStore(DRAFTS));
+          tx.oncomplete = () => resolve(read());
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally {
+        db.close();
+      }
+    } catch {
+      return null; // Private windows can refuse IndexedDB. The work goes on, it just cannot survive a reload.
     }
-  } catch {
-    return null; // Private windows can refuse IndexedDB. The work goes on, it just cannot survive a reload.
-  }
+  });
 }
 
 /** Keeps unfinished work for this tab, so a reload does not lose pages that were already read. */
@@ -171,7 +183,32 @@ export async function keepDraft<T>(id: string, value: T, main = true) {
   } catch {
     return;
   }
-  await withDrafts("readwrite", (store) => store.put({ id, at: Date.now(), value } satisfies Draft<T>));
+  await runDrafts("readwrite", (store) => {
+    store.put({ id, at: Date.now(), value } satisfies Draft<T>);
+    return () => undefined;
+  });
+}
+
+/** Stores each cut part blob once under its own key so progress saves never rewrite megabytes of PDF data. */
+export async function keepDraftParts(id: string, parts: { id: string; file: Blob }[]) {
+  if (parts.length === 0) return;
+  try {
+    sessionStorage.getItem(TAB);
+  } catch {
+    return;
+  }
+  await runDrafts("readwrite", (store) => {
+    const at = Date.now();
+    for (const part of parts) store.put({ id: `${id}:part:${part.id}`, at, value: part.file } satisfies Draft<Blob>);
+    return () => undefined;
+  });
+}
+
+export async function dropDraftPart(id: string, partId: string) {
+  await runDrafts("readwrite", (store) => {
+    store.delete(`${id}:part:${partId}`);
+    return () => undefined;
+  });
 }
 
 /** This tab's unfinished work, with the pictures of its pages if they were saved in time. */
@@ -183,9 +220,26 @@ export async function readDraft<T, F>(): Promise<{ id: string; value: T; faces: 
     // Handled below: no id means no draft.
   }
   if (!id) return null;
-  const draft = (await withDrafts("readonly", (store) => store.get(id))) as Draft<T> | null | undefined;
-  const faces = (await withDrafts("readonly", (store) => store.get(`${id}:faces`))) as Draft<F> | null | undefined;
-  return draft ? { id, value: draft.value, faces: faces?.value ?? null } : null;
+  const foundId = id;
+  return runDrafts("readonly", (store) => {
+    const main = store.get(foundId) as IDBRequest<Draft<T> | undefined>;
+    const faces = store.get(`${foundId}:faces`) as IDBRequest<Draft<F> | undefined>;
+    return () => (main.result ? { id: foundId, value: main.result.value, faces: faces.result?.value ?? null } : null);
+  });
+}
+
+/** Reads stored part blobs for a draft. Empty for older drafts that kept blobs inline on each part. */
+export async function readDraftParts(id: string): Promise<Map<string, Blob>> {
+  const prefix = `${id}:part:`;
+  const found = await runDrafts("readonly", (store) => {
+    const req = store.getAll(IDBKeyRange.bound(prefix, `${prefix}\uffff`)) as IDBRequest<Draft<Blob>[]>;
+    return () => req.result ?? [];
+  });
+  const parts = new Map<string, Blob>();
+  for (const item of found ?? []) {
+    if (item.value instanceof Blob) parts.set(item.id.slice(prefix.length), item.value);
+  }
+  return parts;
 }
 
 /** Drops this tab's draft, and any left behind by tabs that were closed more than a day ago. */
@@ -195,7 +249,14 @@ export async function dropDraft(id: string) {
   } catch {
     // Nothing was kept.
   }
-  await withDrafts("readwrite", (store) => store.delete(IDBKeyRange.bound(id, `${id}:faces`)));
-  const all = ((await withDrafts("readonly", (store) => store.getAll())) ?? []) as Draft<unknown>[];
-  for (const old of all) if (Date.now() - old.at > DAY_MS) await withDrafts("readwrite", (store) => store.delete(old.id));
+  await runDrafts("readwrite", (store) => {
+    store.delete(id);
+    store.delete(IDBKeyRange.bound(`${id}:`, `${id}:\uffff`));
+    const all = store.getAll() as IDBRequest<Draft<unknown>[]>;
+    all.onsuccess = () => {
+      const cutoff = Date.now() - DAY_MS;
+      for (const old of all.result ?? []) if (old.at < cutoff) store.delete(old.id);
+    };
+    return () => undefined;
+  });
 }
