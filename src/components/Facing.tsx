@@ -9,6 +9,7 @@ import { CutEdge } from "./CutEdge";
 import { Dive } from "./Dive";
 import { DiveIcon, MoreIcon, PlayIcon } from "./icons";
 import { MoreWays } from "./MoreWays";
+import { ListenHere } from "./ReadingBar";
 import { SkipAhead } from "./SkipAhead";
 
 /** The page on the left. It is cut open on the place the book is about, and under the opening stand the part, its title and one thing to do. */
@@ -38,6 +39,7 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
             <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : book.author}</p>
             <h1 lang={book.language} data-repeated={repeated}>{part ? part.topic.title : book.title}</h1>
           </div>
+          {state.aloud && <ListenHere reader={reader} state={state} />}
           <div className="facing-ways">
             {!state.aloud && deep && <button type="button" className="facing-dive" onClick={() => void reader.dive()}><DiveIcon />{t.dive}</button>}
             {!state.aloud && !deep && state.live && <button type="button" className="facing-dive" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
