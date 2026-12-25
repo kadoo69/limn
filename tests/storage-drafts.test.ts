@@ -158,26 +158,10 @@ describe("draft storage cleanup", () => {
     expect(env.session.has("deepread:adding")).toBe(false);
   });
 
-  it("sweeps old drafts once on first database open and closes on versionchange", async () => {
-    const now = Date.now();
-    const env = setupFakeStorage([
-      { id: "old-orphan", at: now - 2 * DAY_MS, value: { old: true } },
-      { id: "recent", at: now, value: { ok: true } },
-    ]);
-
+  it("leaves an old draft alone until one is dropped, so somebody who comes back the next day finds it", async () => {
+    const env = setupFakeStorage([{ id: "yesterday", at: Date.now() - 2 * DAY_MS, value: { ok: true } }]);
     const { keepDraft } = await import("@/lib/client/storage");
-    await keepDraft("first", { step: 1 });
-    expect(env.rows.has("old-orphan")).toBe(false);
-    expect(env.rows.has("recent")).toBe(true);
-    expect(env.rows.has("first")).toBe(true);
-    expect(env.counts().cursorCalls).toBe(1);
-
-    await keepDraft("second", { step: 2 });
-    expect(env.counts().cursorCalls).toBe(1);
-
-    const db = env.opened[0];
-    const closesBefore = db.closeCalls;
-    db.onversionchange?.();
-    expect(db.closeCalls).toBe(closesBefore + 1);
+    await keepDraft("today", { step: 1 });
+    expect([...env.rows.keys()]).toEqual(["yesterday", "today"]);
   });
 });

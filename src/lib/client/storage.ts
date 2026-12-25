@@ -182,8 +182,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Draft<T> { id: string; at: number; value: T }
 
-let draftsSwept = false;
-
 function drafts(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("deepread", 1);
@@ -218,22 +216,11 @@ function inOrder<R>(work: () => Promise<R>): Promise<R> {
   return next;
 }
 
-function runDrafts<R>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => R, sweep = false): Promise<R | null> {
+function runDrafts<R>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => R): Promise<R | null> {
   return inOrder(async () => {
     try {
       const db = await drafts();
       try {
-        const needsSweep = !draftsSwept;
-        if (needsSweep) draftsSwept = true;
-        if (needsSweep && !sweep) {
-          await new Promise<void>((resolve) => {
-            const tx = db.transaction(DRAFTS, "readwrite");
-            sweepOldDrafts(tx.objectStore(DRAFTS));
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => resolve();
-            tx.onabort = () => resolve();
-          });
-        }
         return await new Promise<R>((resolve, reject) => {
           const tx = db.transaction(DRAFTS, mode);
           const read = work(tx.objectStore(DRAFTS));
@@ -328,7 +315,7 @@ export async function dropDraft(id: string) {
     store.delete(IDBKeyRange.bound(`${id}:`, `${id}:\uffff`));
     sweepOldDrafts(store);
     return () => undefined;
-  }, true);
+  });
 }
 
 // ---- Kept page pictures for own books, stored in their own IndexedDB database so old tabs never block.

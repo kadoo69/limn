@@ -80,6 +80,7 @@ function fakeIdb() {
                   return {};
                 },
                 get: (key: string) => ({ result: rows.get(key) }),
+                openCursor: () => ({ result: null }),
                 getAll: (query?: unknown) => {
                   const res = [...rows.entries()].filter(([k]) => matches(k, query)).map(([, v]) => v);
                   const getReq: { result: unknown; onsuccess?: () => void } = { result: res };
