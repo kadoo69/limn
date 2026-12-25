@@ -56,9 +56,9 @@ export function FriendNote({ note, mate, company, shared, words: t, away }: Prop
     if (opening) began.current = performance.now();
   }, [opening]);
 
-  const from = langOfText(note.text, company.book.language);
+  const looks = langOfText(note.text, company.book.language);
   const mine = useMyLanguage(company.book.language);
-  const said = useSaid(note, from, mine, opened);
+  const said = useSaid(note, looks, mine, opened);
   const [side, setSide] = useState<"own" | "mine">(opened ? "mine" : "own");
   const [turning, setTurning] = useState(false);
   const shown = said === null ? "own" : side;
@@ -87,10 +87,10 @@ export function FriendNote({ note, mate, company, shared, words: t, away }: Prop
   const face = (which: "own" | "mine", at: number | null) => (
     <div className={notes.friend}>
       <Who tint={mate.tint}>{title}</Who>
-      {which === "own" ? <Written text={note.text} lang={from} at={at} /> : <p className={s.print} lang={mine}>{said}</p>}
+      {which === "own" ? <Written text={note.text} lang={looks} at={at} /> : <p className={s.print} lang={mine}>{said?.text}</p>}
       {said !== null && (
         <button type="button" className={s.turn} onClick={turn}>
-          <small>{t.from(LANG_NAMES[from])}</small>
+          <small>{t.from(LANG_NAMES[said.from])}</small>
           <span>{which === "mine" ? t.ownWords(mate.name) : t.backTo(LANG_NAMES[mine])}</span>
         </button>
       )}
@@ -123,7 +123,7 @@ export function FriendNote({ note, mate, company, shared, words: t, away }: Prop
           onSend={(text) => company.putNote({ id: `a${Date.now().toString(36)}`, at: note.at, line: note.line, text, tint: 0, to: note.id })}
         />
       )}
-      <span className="unseen" role="status">{opened && since !== null && `${title}. ${said ?? note.text}`}</span>
+      <span className="unseen" role="status">{opened && since !== null && `${title}. ${said?.text ?? note.text}`}</span>
     </aside>
   );
 }

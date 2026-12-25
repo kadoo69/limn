@@ -4,6 +4,9 @@ import { LANG_NAMES } from "@/lib/client/levels";
 import type { Lang } from "@/lib/types";
 import { exampleSaid } from "./exampleFriend";
 
+/** One friend's note in another language. */
+const askNote = (body: { text: string; line: string; to: Lang }, signal: AbortSignal) => (api as typeof api & { note: (b: typeof body, s: AbortSignal) => Promise<Said> }).note(body, signal);
+
 const KEY = "limn:notes-in";
 const SAID = "limn:note-in:";
 const listeners = new Set<() => void>();
@@ -41,22 +44,40 @@ export function setMyLanguage(lang: Lang) {
   listeners.forEach((tell) => tell());
 }
 
-/** A friend's words in the reader's language. null while they are on their way, or when they cannot be had. Asked for only once the note is open. */
-export function useSaid(note: { id: string; text: string }, from: Lang, to: Lang, open: boolean): string | null {
+export interface Said { text: string; from: Lang }
+
+const known = (kept: string | null): Said | null => {
+  try {
+    const { text, from } = JSON.parse(kept ?? "null") as Said;
+    return text.trim() && from in LANG_NAMES ? { text, from } : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * A friend's words in the reader's language, and the language they were written in. null while they are on their way, when they
+ * cannot be had, and when the friend writes the reader's language already. Asked for only once the note is open.
+ */
+export function useSaid(note: { id: string; text: string; line: string }, looks: Lang, to: Lang, open: boolean): Said | null {
   const key = `${SAID}${to}:${note.id}:${note.text.length}`;
-  const [got, setGot] = useState<{ key: string; text: string } | null>(null);
-  const known = open && from !== to ? (exampleSaid(note.id, to) ?? (got?.key === key ? got.text : null)) : null;
+  // Latin letters can also be Hindi or Tamil, so only another script is sure to need nothing.
+  const same = looks === to && (note.id.startsWith("example-") || !/[a-z]/i.test(note.text));
+  const example = exampleSaid(note.id, to);
+  const [got, setGot] = useState<{ key: string; said: Said } | null>(null);
+  const said = !open || same ? null : example !== null ? { text: example, from: looks } : got?.key === key ? got.said : null;
+  const wanted = open && !same && example === null && said === null;
   useEffect(() => {
-    if (!open || from === to || known !== null) return;
+    if (!wanted) return;
     const calls = new AbortController();
-    const kept = read(key);
-    const coming = kept === null ? api.translate({ text: note.text, from, to }, calls.signal).then(({ text }) => text) : Promise.resolve(kept);
-    coming.then((text) => {
+    const kept = known(read(key));
+    const coming = kept ? Promise.resolve(kept) : askNote({ text: note.text, line: note.line, to }, calls.signal);
+    coming.then(({ text, from }) => {
       if (calls.signal.aborted || !text.trim()) return;
-      keep(key, text);
-      setGot({ key, text });
+      keep(key, JSON.stringify({ text, from }));
+      setGot({ key, said: { text, from } });
     }, () => {});
     return () => calls.abort();
-  }, [open, from, to, known, key, note.text]);
-  return known;
+  }, [wanted, to, key, note.text, note.line]);
+  return said && said.from !== to ? said : null;
 }
