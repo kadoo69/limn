@@ -87,11 +87,28 @@ function useDepth(citadel: SceneCitadel, chosen: string | null, holder: RefObjec
   return { near, there, flat, look, own: world === null };
 }
 
+/** As many towers as can stand side by side and still have windows wide enough for a thumb. */
+const ABREAST = 7;
+/** A long book is seen one stretch of its parts at a time, in the order of the book. */
+function stretches(citadel: SceneCitadel): SceneCitadel[] {
+  const { towers } = citadel;
+  if (towers.length <= ABREAST) return [citadel];
+  const count = Math.ceil(towers.length / (ABREAST - 1));
+  const from = (i: number) => Math.round((towers.length * i) / count);
+  return Array.from({ length: count }, (_, i) => ({ ...citadel, towers: towers.slice(from(i), from(i + 1)) }));
+}
+
 /** One book as a place. Its parts are towers and its ideas are windows, standing up out of the open book. */
-export function Citadel({ citadel, onRoom, chosen, gate = false, taken = false, hush = false, bare = false, children }: Props) {
+export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = false, hush = false, bare = false, children }: Props) {
   const camera = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<string | null>(null);
+  const all = useMemo(() => stretches(whole), [whole]);
+  // It opens where the reader has got to in the book.
+  const [stretch, setStretch] = useState(() => Math.max(0, all.findLastIndex((c) => c.towers.some((t) => t.rooms.some((r) => r.open)))));
+  const has = chosen === null ? -1 : all.findIndex((c) => c.towers.some((t) => within(t, chosen)));
+  if (has >= 0 && has !== stretch) setStretch(has);
+  const citadel = all[has >= 0 ? has : Math.min(stretch, all.length - 1)];
   const { bookId, towers } = citadel;
   const place = placeOf(citadel);
   const holder = useRef<HTMLDivElement>(null);
@@ -152,6 +169,12 @@ export function Citadel({ citadel, onRoom, chosen, gate = false, taken = false, 
           )}
         </div>
       </div>
+      {all.length > 1 && !hush && !chosen && !gate && (
+        <nav className={s.turns} aria-label={say.stretches}>
+          <button type="button" className="link" disabled={stretch === 0} onClick={() => setStretch(stretch - 1)}>{say.earlier}</button>
+          <button type="button" className="link" disabled={stretch >= all.length - 1} onClick={() => setStretch(stretch + 1)}>{say.later}</button>
+        </nav>
+      )}
       {!hush && !chosen && !gate && <p className={s.seen} data-on={Boolean(seen)} aria-hidden="true">{seen}</p>}
       {children}
     </section>
