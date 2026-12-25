@@ -32,14 +32,14 @@ window.bake = async (books, w, h, DUSK) => {
     document.body.append(canvas);
     let boxes = [];
     const stop = new AbortController();
-    const city = await createCity(canvas, { books: books.map((b) => ({ ...b, light: b[light] })), title: "", print: [], night, quiet: true, foot: 10, onPlace(b) { boxes = b; }, signal: stop.signal });
+    const city = await createCity(canvas, { books: books.map((b) => ({ ...b, light: b[light] })), title: "", print: [], night, quiet: true, head: 0, foot: 10, onPlace(b) { boxes = b; }, onMove() {}, signal: stop.signal });
     city.open();
     await new Promise((r) => setTimeout(r, 1500));
     const { gl, scene, camera } = seen;
     scene.background = null;
     // Everything in the sky stands outside the haze. The city keeps to itself here, and Home draws the sky.
     const sky = [];
-    scene.traverse((o) => { const m = o.material; if (m && !m.isShaderMaterial && m.fog === false) sky.push(o); });
+    scene.traverse((o) => { const m = o.material; if (m && !m.isShaderMaterial && m.fog === false || o.geometry?.getAttribute?.("aBird")) sky.push(o); });
     const clouds = sky.filter((o) => o.material.isMeshStandardMaterial);
     const show = (some) => scene.traverse((o) => { if (o.isMesh || o.isPoints) o.visible = some(o); });
     const snap = () => { gl.setClearColor(0, 0); gl.render(scene, camera); return canvas.toDataURL("image/png"); };
