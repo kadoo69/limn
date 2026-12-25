@@ -11,6 +11,8 @@ export interface TogetherState {
   highlights: Highlight[];
   notes: PageNote[];
   mates: Mate[];
+  /** Ids of friends' notes this reader has come to and opened. Kept in this browser. The page asks for it, because only the page knows how far they have read. */
+  opened: string[];
 }
 
 /** One book read with friends at the same time. Alone it keeps the reader's highlights in this browser, so the page uses it either way. */
@@ -30,8 +32,13 @@ export interface Together {
   unhighlight(id: string): void;
   putNote(note: PageNote): void;
   dropNote(id: string): void;
+  /** The reader has read as far as this note of a friend, and it unfolds. */
+  openNote(id: string): void;
   /** Where the reader is. It may be called on every scroll, and is sent only a few times a second. */
   at(place: Place): void;
 }
+
+/** What friends have left in a book since the reader last looked, for a page outside it. names: whose notes they are. at: the sentence of the first one. */
+export interface Waiting { bookId: string; count: number; names: string[]; at: string }
 
 export type { LiveEvent };

@@ -14,7 +14,7 @@ export interface Highlight {
 }
 
 /** A note on the page that friends can see. The same shape as a Sticky, so one paper draws both. */
-export interface PageNote { id: string; at: string; line: string; text: string; tint: number }
+export interface PageNote { id: string; at: string; line: string; text: string; tint: number; /** The friend's note this one answers, or null. */ to: string | null }
 
 /** What one person has put on the pages while reading together. What they wrote alone before is never in here. */
 export interface Marks { highlights: Highlight[]; notes: PageNote[] }
