@@ -19,6 +19,7 @@ export const RATE_LIMITS = {
   know: { limit: 30, windowMs: TEN_MINUTES_MS },
   transcribe: { limit: 150, windowMs: TEN_MINUTES_MS },
   translate: { limit: 60, windowMs: TEN_MINUTES_MS },
+  note: { limit: 80, windowMs: TEN_MINUTES_MS },
   ingestStart: { limit: 18, windowMs: ONE_HOUR_MS },
   ingestStatus: { limit: 300, windowMs: TEN_MINUTES_MS },
   compile: { limit: 12, windowMs: ONE_HOUR_MS },
