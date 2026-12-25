@@ -1,4 +1,4 @@
-import { districtOf, widthOf } from "./districts";
+import { districtOf, tallOf, widthOf } from "./districts";
 
 /** Where every book stands on the hill, worked out from the books alone. Row 0 is at the foot. */
 export interface Slot { index: number; row: number; x: number; y: number; z: number; wide: number }
@@ -29,7 +29,7 @@ const LANE = 11;
 const GAP = 2.4;
 
 export function arrange(books: { bookId: string; rooms: number[] }[], tall: boolean): Plan {
-  const order = books.map((book, index) => ({ index, wide: widthOf(book.bookId, book.rooms), tall: districtOf(book.bookId).tall, mast: districtOf(book.bookId).mast ?? 0 })).sort((a, b) => b.tall - a.tall || a.index - b.index);
+  const order = books.map((book, index) => ({ index, wide: widthOf(book.bookId, book.rooms), tall: tallOf(book.bookId, book.rooms), mast: districtOf(book.bookId).mast ?? 0 })).sort((a, b) => b.tall - a.tall || a.index - b.index);
   const counts = rowsOf(order.length, tall);
   const down: { items: typeof order; wide: number }[] = [];
   let at = 0;
@@ -74,7 +74,7 @@ export function arrange(books: { bookId: string; rooms: number[] }[], tall: bool
   for (const slot of slots) slot.z -= 8 * (slot.x / rows[slot.row].half) ** 2;
   const foot = rows[0]?.half ?? 40;
   const size = Math.min(2, (tall ? 52 : 97) / foot);
-  const crown = slots.filter((s) => s.row === rows.length - 1).map((s) => 24 + 38 * districtOf(books[s.index].bookId).tall);
+  const crown = slots.filter((s) => s.row === rows.length - 1).map((s) => 24 + 38 * tallOf(books[s.index].bookId, books[s.index].rooms));
   return { slots, rows, half: foot * size + (tall ? 9 : 17.7), deep: ((up.length * STEP) / 2) * size + 39, size, top: (y + Math.max(20, ...crown)) * size };
 }
 
