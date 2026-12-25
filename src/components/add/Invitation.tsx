@@ -27,7 +27,7 @@ export function Invitation({ state, over, live }: { state: AddState; over: boole
   return (
     <div className={s.invite}>
       <div className={s.inviteWords}>
-        <h3 className={s.lead}>{over ? <>Let go, <em>and it opens.</em></> : <>Lay your own <em>book here.</em></>}</h3>
+        <h2 id="add-title" className={s.lead}>{over ? <>Let go, <em>and it opens.</em></> : <>Add your <em>own book.</em></>}</h2>
         <p>A whole book, a few photos of pages, or text you paste.</p>
         <div className={s.actions}>
           <FileButton className={`press ${s.press}`} disabled={opening}>Choose a file</FileButton>

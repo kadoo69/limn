@@ -2,7 +2,7 @@
 
 import { motion, useSpring } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { still } from "./ink";
+import { still } from "./still";
 import { SHEETS } from "./sheets";
 import s from "./Stories.module.css";
 

@@ -17,11 +17,13 @@ async function openScenes(): Promise<string[]> {
   return files.filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
 }
 
-/** Three scenes with a part left open, each standing on its own hill beside the ribbon. */
-export async function Stories() {
+/** Three scenes with a part left open, standing side by side on a board. */
+export async function Stories({ niche }: { niche: string }) {
   const open = await openScenes();
   return (
-    <section id="stories" className={s.stories} aria-label="Stories">
+    <section id="stories" className={`${niche} ${s.stories}`} aria-labelledby="stories-title">
+      <h2 id="stories-title">Step into a story.</h2>
+      <p>Take a part. The others answer what you say.</p>
       <ul>
         {STORIES.map(({ id, scene, title, lang, from, say }) => {
           const card = (

@@ -5,7 +5,7 @@ import { cameFrom } from "@/lib/client/taken";
 import type { BookGraph } from "@/lib/types";
 import { twoLines } from "./Cover";
 import { bindingOf, thicknessOf } from "./home/bindings";
-import { still } from "./home/ink";
+import { still } from "./home/still";
 import { Volume } from "./Volume";
 import v from "./Volume.module.css";
 import weave from "./weave.webp";
