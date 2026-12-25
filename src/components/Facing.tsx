@@ -11,6 +11,7 @@ import { CutEdge } from "./CutEdge";
 import { Dive } from "./Dive";
 import { PlayIcon } from "./icons";
 import { MoreWays } from "./MoreWays";
+import { AsYouSaid } from "./ReadAgain";
 import { ListenHere } from "./ReadingBar";
 import { SkipAhead } from "./SkipAhead";
 
@@ -43,6 +44,7 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
             <h1 lang={book.language} data-repeated={repeated}>{part ? part.topic.title : book.title}</h1>
             {gist && <p className="facing-gist" lang={langOfText(gist.keyMechanism, book.language)}>{gist.keyMechanism}</p>}
           </div>
+          {reader.cameBack && <AsYouSaid words={t} />}
           {state.aloud && <ListenHere reader={reader} state={state} />}
           <div className="facing-ways">
             {!state.aloud && state.live && <button type="button" className="link facing-read" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}

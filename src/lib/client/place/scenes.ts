@@ -107,11 +107,13 @@ class View {
     return [...(clouds ? [{ near: 0.03, shapes: [{ ink: "cloud", d: clouds } as Shape] }] : []), ...(birds ? [{ near: 0.4, shapes: [{ ink: "rust", d: birds } as Shape] }] : [])];
   }
 
-  /** The sun comes up behind the thing in the middle, crosses behind the page, and goes down over the far land. */
+  /** The sun comes up behind the thing in the middle, crosses the sky over it, and goes down over the far land. */
   sun(r: number, rise: [number, number], horizon: number): Scene["sun"] {
-    const { l, r: right, wide } = this.f;
+    const { wide } = this.f;
     const x = this.m.flip ? 344 - rise[0] : rise[0];
-    return { r, way: [[x, rise[1]], [wide ? (x + right) / 2 : 172, rise[1] - 62], [wide ? l + (right - l) * 0.64 : 250, horizon - r * (wide ? 1.05 : 0.8)]] };
+    // With two pages it goes down on the other side of the thing in the middle, still in the opening, so a glance to the left says how late it is.
+    const end = wide && x > 172 ? 94 : 250;
+    return { r, way: [[x, rise[1]], [wide ? (x + end) / 2 : 172, rise[1] - 62], [end, horizon - r * 0.8]] };
   }
 }
 

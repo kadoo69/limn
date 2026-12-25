@@ -141,6 +141,7 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
             </div>
             <div className="depth" aria-hidden="true" />
             <LampLight />
+            <div className="falloff" aria-hidden="true" />
             <ReadingBar reader={reader} state={state} called={called && !asked && !state.pad} />
           </>
         )}
