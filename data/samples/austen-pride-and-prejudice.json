@@ -252,6 +252,23 @@
       }
     },
     {
+      "id": "two-dances-out",
+      "title": "Two dances sitting down",
+      "summary": "With too few gentlemen to go round, Elizabeth sits where she can hear Bingley press his friend to dance.",
+      "keyMechanism": "With too few gentlemen to go round, Elizabeth sits where she can hear Bingley press his friend to dance.",
+      "commonMisconception": "",
+      "verbatimPassage": "Elizabeth Bennet had been obliged, by the scarcity of gentlemen, to sit down for two dances",
+      "pageNumber": 7,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
       "id": "not-handsome-enough",
       "title": "Not handsome enough",
       "summary": "Sitting out two dances, Elizabeth hears exactly what Darcy thinks of her.",
@@ -349,8 +366,9 @@
       "title": "At the Assembly",
       "question": "What happens in this part?",
       "fromBook": false,
-      "page": 8,
+      "page": 7,
       "nodeIds": [
+        "two-dances-out",
         "not-handsome-enough",
         "she-laughs-it-off",
         "mothers-report"

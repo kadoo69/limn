@@ -80,6 +80,10 @@
     "mothers-report": {
       "object": "jug",
       "why": "It all pours out at once."
+    },
+    "two-dances-out": {
+      "object": "anchor",
+      "why": "She has to stay where she is."
     }
   }
 }
