@@ -32,7 +32,7 @@ export function Together({ book }: { book: BookGraph }) {
   const paragraphs = piecesOf(book);
   if (!paragraphs) return null;
   return (
-    <section id="together" className={`${s.together} ${hand}`} aria-labelledby="together-title">
+    <div className={s.ground}><section id="together" className={`${s.together} ${hand}`} aria-labelledby="together-title">
       <div className={s.words}>
         <h2 id="together-title">Read with a friend.</h2>
         <p>Their notes wait for you on the pages ahead, and open when you get there.</p>
@@ -59,7 +59,7 @@ export function Together({ book }: { book: BookGraph }) {
           ))}
         </div>
       </Reached>
-    </section>
+    </section></div>
   );
 }
 

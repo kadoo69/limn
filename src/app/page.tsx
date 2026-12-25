@@ -4,6 +4,7 @@ import { End } from "@/components/home/End";
 import { Footer } from "@/components/home/Close";
 import { Hero } from "@/components/home/Hero";
 import s from "@/components/home/Home.module.css";
+import { Ribbon } from "@/components/home/Ribbon";
 import { Stories } from "@/components/home/Stories";
 import { Together } from "@/components/home/Together";
 import { Shelf } from "@/components/Shelf";
@@ -40,18 +41,21 @@ export default async function Home() {
         <Together book={book} />
         <div className={s.case}>
           <div className={s.lip} aria-hidden="true" />
-          <section id="shelf" className={`${s.niche} ${s.shelf}`} aria-labelledby="shelf-title">
-            <h2 id="shelf-title">Take a book.</h2>
-            <p>{samples.length} real books. Read one, or argue with it.</p>
-            <Shelf books={samples} />
-          </section>
+          <div className={s.back}>
+            <section id="shelf" className={`${s.niche} ${s.shelf}`} aria-labelledby="shelf-title">
+              <h2 id="shelf-title">Take a book.</h2>
+              <p>{samples.length} real books. Read one, or argue with it.</p>
+              <Shelf books={samples} />
+            </section>
+          </div>
           <div className={s.rail} aria-hidden="true"><p>Press a book to open it.</p></div>
-          <Stories niche={s.niche} />
+          <div className={s.back}><Stories niche={s.niche} /></div>
           <div className={s.lip} aria-hidden="true" />
-          <section id="add" className={`${s.niche} ${s.own}`} aria-label="Add your own book"><AddChapter /></section>
+          <div className={s.back}><section id="add" className={`${s.niche} ${s.own}`} aria-label="Add your own book"><AddChapter /></section></div>
           <div className={s.plinth} aria-hidden="true" />
         </div>
         <End />
+        <Ribbon />
       </main>
       <Footer />
     </div>

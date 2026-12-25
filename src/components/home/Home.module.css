@@ -1,23 +1,26 @@
-/* Home is read from top to bottom: the city at dusk, a page shared with a friend, one bookcase, and the night. */
+/* Home is read from top to bottom: the city at dusk, a page shared with a friend, one bookcase, and the city by night. A ribbon runs through all of it. */
 .home { --k: max(100vw / 2000, min(100vw, 1600px) / 1440); --back: #dfbd95; --back-deep: #cfa478; --edge-of-wood: #c58f66; position: relative; overflow: clip; background: #1a0c07; }
-.home > main { position: relative; background: #f7e2c4; }
+.home > main { position: relative; isolation: isolate; background: #f7e2c4; }
+/* The ribbon lies over the first screen, over the backs of the shelves and over the sky, and under all that stands before them (2 and more). */
+.home > main > :first-child { isolation: isolate; }
 .home > header { position: absolute; inset: 0 0 auto; color: #2b1710; }
 
 /* One piece of furniture. Every board is the same wood, and the light falls off toward the back. */
 .case { position: relative; }
 .lip { position: relative; z-index: 2; height: 20px; background: linear-gradient(#f0d5b3 0 2px, #d9aa80 2px, var(--edge-of-wood)); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 14px 26px -4px rgb(var(--shade) / 0.42); }
-.niche { position: relative; padding-inline: var(--edge); background: linear-gradient(rgb(var(--shade) / 0.34), rgb(var(--shade) / 0.1) 60px, transparent 170px), linear-gradient(90deg, rgb(var(--shade) / 0.24), transparent 90px calc(100% - 90px), rgb(var(--shade) / 0.24)), linear-gradient(var(--back-deep), var(--back)); }
+.niche { position: relative; z-index: 2; padding-inline: var(--edge); }
+.back { background: linear-gradient(rgb(var(--shade) / 0.34), rgb(var(--shade) / 0.1) 60px, transparent 170px), linear-gradient(90deg, rgb(var(--shade) / 0.24), transparent 90px calc(100% - 90px), rgb(var(--shade) / 0.24)), linear-gradient(var(--back-deep), var(--back)); }
 .niche h2 { color: #2b1710; }
 .niche > h2 + p { margin-top: 8px; font-size: 17px; line-height: 1.45; color: #4d2f1f; }
 /* Not laid out until it is nearly reached, so the first screen does not wait for it. The margin is for the words on the board under the books. */
 .shelf { z-index: 3; padding-top: 40px; overflow: clip; overflow-clip-margin: 90px; content-visibility: auto; contain-intrinsic-height: auto 500px; }
 .shelf > h2 + p { margin-bottom: 26px; }
 /* The front of the board tells you which book is in your hand. */
-.rail { position: relative; z-index: 1; height: 76px; display: grid; place-items: center; background: linear-gradient(#f6e3c8 0 2px, #e2b98e 2px, #d8aa7c); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 16px 26px -4px rgb(var(--shade) / 0.42); }
+.rail { position: relative; z-index: 2; height: 76px; display: grid; place-items: center; background: linear-gradient(#f6e3c8 0 2px, #e2b98e 2px, #d8aa7c); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 16px 26px -4px rgb(var(--shade) / 0.42); }
 .rail p { font: italic 400 19px/1.4 var(--book); color: #5b3220; transition: opacity 260ms var(--soft); }
-.shelf:has(a:hover, a:focus-visible, [data-out="answer"]) + .rail p { opacity: 0; }
+.back:has(.shelf a:hover, .shelf a:focus-visible, .shelf [data-out="answer"]) + .rail p { opacity: 0; }
 /* What is below the first screen is laid out when it is nearly reached. The margin keeps the shadow of the book on the board under it. */
 .own { --ink-soft: #573c2b; padding-block: 44px 0; overflow: clip; overflow-clip-margin: 60px; content-visibility: auto; contain-intrinsic-height: auto 373px; }
-.plinth { height: 64px; background: linear-gradient(#e2b98e 0 2px, #d3a273 2px 26px, #b98058 26px 28px, rgb(var(--shade) / 0.34) 28px, transparent 74px), #4a1f10; }
+.plinth { height: 28px; background: linear-gradient(#e2b98e 0 2px, #d3a273 2px 25px, #a9693f 25px); }
 
-@media (max-width: 900px) { .shelf { contain-intrinsic-height: auto 531px; } .own { contain-intrinsic-height: auto 592px; } }
+@media (max-width: 900px) { .case { z-index: 2; } .shelf { contain-intrinsic-height: auto 531px; } .own { contain-intrinsic-height: auto 592px; } }

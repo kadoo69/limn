@@ -1,7 +1,31 @@
-.end { display: grid; justify-items: center; padding: 104px var(--edge) 96px; text-align: center; color: #fdeeda; background: linear-gradient(#4a1f10, #2a120a 62%, #1a0c07); }
-.end h2 { font-size: clamp(36px, 4.6vw, 68px) !important; line-height: 1.06 !important; }
-.end h2 em { display: block; color: #ffc98f; }
-.end p { max-width: 30em; margin-top: 22px; text-wrap: balance; font: 400 20px/1.5 var(--book); color: #ecd0b2; }
-.end :global(.press) { min-height: 50px; margin-top: 26px; padding-inline: 26px; color: #2b1710; background: #ffd9a6; }
-.end :global(.press):hover { background: #ffe9c9; }
-@media (max-width: 900px) { .end { padding-block: 72px 68px; } }
+/* Under the last board the evening goes on where the first screen left it, and turns into night on the way down. */
+.end {
+  --long: 104vw; --words: 104px;
+  position: relative; color: #fdeeda; background: linear-gradient(rgb(var(--shade) / 0.42), rgb(var(--shade) / 0.1) 34px, transparent 90px), linear-gradient(#b8713f, #9a5a33 70px, #74391e 170px, #4c2213 290px, #2e150c 440px, #1f0e08 620px, #1a0c07 760px);
+}
+.end[data-away] { --night: paused; }
+.sky { position: absolute; inset: 0; overflow: clip; }
+/* The moon has come up on the other side of the ribbon: rings of paper, like the sun before it. */
+.sky i { --r: 330px; position: absolute; left: calc(50% - min(44vw, 660px) - var(--r) + 74px); top: calc(250px - var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); border-radius: 50%; background: radial-gradient(closest-side, #f0c79a 0 17.4%, rgb(214 140 92 / 0.34) 17.8% 28%, rgb(214 140 92 / 0.15) 28.3% 52%, rgb(214 140 92 / 0.07) 52.3% 99.6%, transparent); }
+.sky b { position: absolute; left: calc(50% - min(44vw, 660px)); top: 262px; width: 196px; aspect-ratio: 209 / 52; margin-left: -8px; background: var(--clouds) no-repeat; background-size: 669.9% auto; background-position: 19.56% 100%; opacity: 0.86; filter: brightness(0.5) sepia(0.3); }
+.words { position: relative; z-index: 2; display: grid; justify-items: center; padding: var(--words) var(--edge) 0; text-align: center; }
+.words h2 { font-size: clamp(36px, 4.6vw, 68px) !important; line-height: 1.06 !important; }
+.words h2 em { display: block; color: #ffc98f; }
+.words p { max-width: 32em; margin-top: 18px; text-wrap: balance; font: 400 20px/1.5 var(--book); color: #f3dcc0; }
+.words :global(.press) { min-height: 50px; margin-top: 18px; padding-inline: 26px; color: #2b1710; background: #ffd9a6; }
+.words :global(.press):hover { background: #ffe9c9; }
+/* Its two ends reach over the edges of the window. */
+.city { position: relative; z-index: 2; left: 50%; width: var(--long); margin: 14px 0 0 calc(var(--long) / -2); }
+/* The town stands on dark ground that catches a little of its light. */
+.city::before { content: ""; position: absolute; z-index: -1; left: 6%; right: 6%; bottom: -7%; height: 26%; background: radial-gradient(closest-side, rgb(150 74 34 / 0.42), transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .sky b { animation: pass 150s -52s ease-in-out infinite alternate; animation-play-state: var(--night, running); }
+}
+@keyframes pass { from { transform: translateX(-130px); } to { transform: translateX(150px); } }
+@media (max-width: 900px) {
+  .end { --long: 184vw; --words: 92px; overflow-x: clip; }
+  .sky i { --r: 210px; left: calc(22px - var(--r) + 34px); top: calc(66px - var(--r)); }
+  .sky b { left: 8px; top: 66px; width: 110px; }
+  .words p { font-size: 18px; }
+  .city { margin-top: 22px; }
+}

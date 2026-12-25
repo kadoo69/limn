@@ -1,0 +1,10 @@
+/* Over the grounds of the page and under everything that lies on them. */
+.ribbon { position: absolute; inset: 0; z-index: 1; overflow: clip; pointer-events: none; }
+.ribbon > div { position: absolute; }
+/* The end that is cut like a swallow's tail lies at the corner of this box. Without an animation nothing is cut, and all of the ribbon is out. */
+.cut, .cut > div { position: absolute; left: 0; top: 0; }
+.cut svg { display: block; overflow: visible; }
+.far { fill: rgb(70 28 10 / 0.12); }
+.near { fill: rgb(70 28 10 / 0.18); }
+.sheen { fill: rgb(255 214 180 / 0.13); }
+.hem { fill: none; stroke: rgb(255 196 156 / 0.34); stroke-width: 0.8; stroke-dasharray: 2.2 1.3; }

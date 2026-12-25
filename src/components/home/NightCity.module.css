@@ -1,0 +1,22 @@
+/* Black paper, lamplight, and the windows of one reader. */
+.picture { display: block; width: 100%; height: auto; }
+.carpet { position: absolute; overflow: hidden; }
+.carpet img { display: block; width: 100%; height: 100%; }
+.lamps, .window, .candle, .ember { position: absolute; pointer-events: none; }
+.window { background-image: var(--lit); background-repeat: no-repeat; -webkit-mask: radial-gradient(closest-side, #000 34%, transparent); mask: radial-gradient(closest-side, #000 34%, transparent); }
+.candle, .ember { width: 5.2%; aspect-ratio: 1; margin: -2.6% 0 0 -2.6%; border-radius: 50%; }
+.candle { opacity: 0; background: radial-gradient(closest-side, rgb(255 228 170 / 0.7), rgb(255 186 104 / 0.3) 28%, rgb(255 160 76 / 0.1) 62%, transparent); }
+.ember { opacity: 0.5; background: radial-gradient(closest-side, rgb(255 170 96 / 0.75), rgb(240 127 53 / 0.3) 24%, transparent 74%); }
+.lamps { width: 5%; aspect-ratio: 2; margin: -1.25% 0 0 -2.5%; opacity: 0; background: radial-gradient(closest-side, rgb(255 206 134 / 0.6), rgb(255 170 88 / 0.2) 34%, transparent) 0 50% / 58% 100% no-repeat, radial-gradient(closest-side, rgb(255 206 134 / 0.6), rgb(255 170 88 / 0.2) 34%, transparent) 100% 50% / 58% 100% no-repeat; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Written out, because the minifier loses "infinite" in a short form without a name. */
+  .lamps, .candle, .ember { animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-play-state: var(--night, running); }
+  .lamps { animation-name: breathe; animation-duration: 8.6s; }
+  .lamps:nth-of-type(3n) { animation-duration: 7.9s; animation-delay: 2.3s; }
+  .lamps:nth-of-type(3n + 1) { animation-duration: 9s; animation-delay: 1.1s; }
+  .candle { animation-name: candle; }
+  .ember { animation-name: ember; animation-duration: 6.4s; }
+}
+@keyframes breathe { 50% { opacity: 0.75; } }
+@keyframes candle { 24% { opacity: 0.6; } 41% { opacity: 0.3; } 63% { opacity: 0.78; } 82% { opacity: 0.26; } }
+@keyframes ember { 50% { opacity: 0.85; } }

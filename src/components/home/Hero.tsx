@@ -130,7 +130,7 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
           <Ask asking={asking} state={state} field={field} first={first} onAnimationEnd={ended} />
         </div>
       </div>
-      <div className={s.city}>
+      <div className={s.city} data-ribbon="city">
         <p className={s.motto}><strong>Make your own memory palace</strong> <span><i>Every book is a house.</i> <i>Every idea you remember lights a window.</i></span></p>
         <CityPicture light={light} />
       </div>

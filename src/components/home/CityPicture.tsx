@@ -6,6 +6,7 @@ import litSmall from "./art/city-lit-1000.webp";
 import litLarge from "./art/city-lit-1800.webp";
 import places from "./art/city.json";
 import s from "./CityPicture.module.css";
+import { percent, piece } from "./piece";
 
 type Place = { box: number[]; windows: Record<string, number[]> };
 /** Where the house of every book is in the picture, and the window of every idea in it, as shares of the picture. */
@@ -24,14 +25,6 @@ const TWINKLES: [bookId: string, nodeId: string, pace: number][] = [
 const EVENINGS: [bookId: string, nodeId: string][] = [["franklin-autobiography", "reading-repairs-schooling"], ["thoreau-walden", "luxury-as-hindrance"], ["tagore-nationalism", "limits-keep-health"]];
 /** The five flights of the road, each with two pairs of lamps: the middle of the road, and the height of both pairs. Read off city-dusk-1800.webp, so look at them again when the city is drawn anew. */
 const FLIGHTS = [[0.5, 0.338, 0.396], [0.4256, 0.46, 0.52], [0.5875, 0.583, 0.642], [0.5, 0.704, 0.763], [0.5, 0.876, 0.911]];
-
-const percent = (v: number) => `${(v * 100).toFixed(2)}%`;
-
-/** One piece of the lit picture, laid exactly over the same piece of the dusky one. */
-const piece = (left: number, top: number, width: number, height: number) => ({
-  left: percent(left), top: percent(top), width: percent(width), height: percent(height),
-  backgroundSize: `${percent(1 / width)} ${percent(1 / height)}`, backgroundPosition: `${percent(left / (1 - width))} ${percent(top / (1 - height))}`,
-});
 
 export interface Light { bookId: string; nodeId?: string }
 
