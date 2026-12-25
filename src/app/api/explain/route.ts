@@ -149,7 +149,7 @@ export async function POST(req: Request) {
       });
     }
 
-    if (match.trick >= CHEAT_THRESHOLD) {
+    if (match.trick >= CHEAT_THRESHOLD && !match.wantsQuiz) {
       early.abort();
       const relatedNodeId = match.relatedNodeId ?? findNodeByQuote(book, quote);
       return jsonOk<ExplainResponse>({
