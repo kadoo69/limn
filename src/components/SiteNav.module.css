@@ -19,7 +19,6 @@
 .sheet::backdrop { background: rgb(50 20 6 / 0.34); }
 .sheet a { display: block; padding: 12px 0; font: 300 30px/1.2 var(--book); letter-spacing: -0.025em; border-bottom: 1px solid rgb(86 48 24 / 0.16); }
 .sheet a[aria-current] { color: #b8370f; }
-.sheet [data-tour] { display: block; width: 100%; min-height: 56px; padding: 6px 0; font: 500 17px/1.25 var(--ui); text-align: left; color: #b8370f; border-bottom: 1px solid rgb(86 48 24 / 0.16); }
 .close { min-height: 48px; font: 500 16px/1 var(--ui); color: #6a4a36; }
 @media (max-width: 760px) { .row { display: none; } .row + .around { padding: 0; } .row + .around::before { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sheet { transform: none; transition: none; } }

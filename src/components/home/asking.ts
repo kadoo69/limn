@@ -68,6 +68,8 @@ export interface AskState {
   text: string;
   /** What was last sent to the shelf, and what came back. Empty until the reader has said something. */
   said: string;
+  /** What was said came in by voice. */
+  spoken: boolean;
   replies: Reply[];
   /** No book speaks to it. */
   silent: boolean;
@@ -77,7 +79,7 @@ export interface AskState {
   lang: SpeechLang;
 }
 
-const EMPTY: AskState = { phase: "writing", text: "", said: "", replies: [], silent: false, notice: null, live: null, lang: "en-IN" };
+const EMPTY: AskState = { phase: "writing", text: "", said: "", spoken: false, replies: [], silent: false, notice: null, live: null, lang: "en-IN" };
 const { mic, noWords, silent } = wordsFor("en-IN");
 const NO_KEY = "The books cannot answer here, because this copy of Limn has no Sarvam key. You can still read every one of them.";
 
@@ -114,14 +116,14 @@ export class Asking {
   setLang = (lang: SpeechLang) => this.set({ lang });
 
   /** Sends what is in the field, or a belief that was pressed or spoken. The page shows it as said at once, while the shelf is being asked. */
-  send = async (given?: string) => {
+  send = async (given?: string, spoken = false) => {
     const text = (given ?? this.state.text).trim().slice(0, MAX_BELIEF);
     if (!text || this.state.phase === "sent" || this.state.phase === "listening") return;
     if (this.state.live === false) return this.set({ phase: "writing", text, notice: NO_KEY });
     this.halt();
     const { signal } = this.calls;
     const before = this.state;
-    this.set({ phase: "sent", text: "", said: text, notice: null, replies: [], silent: false });
+    this.set({ phase: "sent", text: "", said: text, spoken, notice: null, replies: [], silent: false });
     try {
       const own = ownLinesForHome();
       const { kind, line, others } = await api.answer({ text, ...(own.length > 0 ? { own } : {}) }, signal);
@@ -173,7 +175,7 @@ export class Asking {
       const text = said.map((s) => s.transcript.trim()).filter(Boolean).join(" ");
       this.set({ phase: "writing" });
       if (!text) return this.set({ notice: noWords });
-      await this.send(text);
+      await this.send(text, true);
     } catch (error) {
       if (!signal.aborted) this.set({ phase: "writing", notice: explainError(error) });
     }
