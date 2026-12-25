@@ -1,0 +1,105 @@
+{
+  "bookId": "fitzgerald-great-gatsby",
+  "joins": [
+    {
+      "from": "the-telegram",
+      "to": "a-fathers-pride",
+      "why": "The telegram brings the father into his son's house.",
+      "quote": "It was Gatsby’s father, a solemn old man, very helpless and dismayed"
+    },
+    {
+      "from": "nobody-is-in",
+      "to": "out-of-nothing",
+      "why": "Once Nick gets past the door, the story of the beginning comes out.",
+      "quote": "In a moment Meyer Wolfsheim stood solemnly in the doorway, holding out both hands."
+    },
+    {
+      "from": "the-photograph",
+      "to": "the-schedule",
+      "why": "From the picture of the house the father turns to the boy who meant to have it.",
+      "quote": "He seemed reluctant to put away the picture"
+    },
+    {
+      "from": "not-mixed-up",
+      "to": "nobody-came",
+      "why": "The oldest friend keeps away, and so does everyone else.",
+      "quote": "I saw that for some reason of his own he was determined not to come"
+    },
+    {
+      "from": "careless-people",
+      "to": "the-green-light",
+      "why": "After the careless ones, Nick thinks of the one who hoped.",
+      "quote": "And as I sat there brooding on the old, unknown world, I thought of Gatsby’s wonder"
+    }
+  ],
+  "objects": {
+    "the-telegram": {
+      "object": "bell",
+      "why": "Word arrives from far away."
+    },
+    "a-fathers-pride": {
+      "object": "ladder",
+      "why": "He sees how high his son climbed."
+    },
+    "a-pair-of-shoes": {
+      "object": "knot",
+      "why": "A small tie is all the man remembers."
+    },
+    "nobody-is-in": {
+      "object": "door",
+      "why": "It is shut against him."
+    },
+    "out-of-nothing": {
+      "object": "crown",
+      "why": "He boasts that he made the man."
+    },
+    "not-mixed-up": {
+      "object": "mask",
+      "why": "Feeling shows, and he hides behind caution."
+    },
+    "the-photograph": {
+      "object": "mirror",
+      "why": "A picture held up in place of the thing."
+    },
+    "the-schedule": {
+      "object": "hourglass",
+      "why": "Every hour of a day, written down."
+    },
+    "nobody-came": {
+      "object": "feather",
+      "why": "The house that was full is empty."
+    },
+    "at-the-grave": {
+      "object": "jug",
+      "why": "The rain pours down on everything."
+    },
+    "the-trains-home": {
+      "object": "compass",
+      "why": "They point him back to where he belongs."
+    },
+    "a-night-scene": {
+      "object": "spool",
+      "why": "His dreams wind it round and round."
+    },
+    "parting-from-jordan": {
+      "object": "bridge",
+      "why": "He leaves what joined them."
+    },
+    "tom-on-the-avenue": {
+      "object": "scales",
+      "why": "He weighs what Tom has done."
+    },
+    "careless-people": {
+      "object": "shell",
+      "why": "They draw back into what protects them."
+    },
+    "the-green-light": {
+      "object": "lantern",
+      "why": "One light across the water."
+    },
+    "beat-on": {
+      "object": "boat",
+      "why": "Boats against the current."
+    }
+  }
+}

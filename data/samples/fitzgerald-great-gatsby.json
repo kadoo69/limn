@@ -1,0 +1,678 @@
+{
+  "id": "fitzgerald-great-gatsby",
+  "title": "The Great Gatsby",
+  "chapter": "After the Summer",
+  "author": "F. Scott Fitzgerald",
+  "year": "1925",
+  "language": "en-IN",
+  "sourceNote": "The last chapter from the arrival of the father to the end of the book, in the text of the first edition (New York, Charles Scribner's Sons, 1925), copied by script from Wikisource, where it is proofread against a scan (https://en.wikisource.org/wiki/The_Great_Gatsby_(1925)/Chapter_9). Public domain: Fitzgerald died in 1940. The page numbers are Limn's own.",
+  "sourceType": "sample",
+  "mapAuthor": "Claude, checked against the text by code",
+  "kind": "story",
+  "people": [
+    {
+      "name": "Mr. Gatz",
+      "who": "Gatsby's father, who has come from a town in Minnesota.",
+      "page": 1,
+      "passage": "a telegram signed Henry C. Gatz"
+    },
+    {
+      "name": "Nick Carraway",
+      "who": "He tells the story, and is seeing to his neighbour's funeral.",
+      "page": 1,
+      "passage": "so I took him into the music room and made him sit down"
+    },
+    {
+      "name": "Gatsby",
+      "who": "Nick's neighbour, who has died and is not yet buried.",
+      "page": 1,
+      "passage": "It was Gatsby’s father"
+    },
+    {
+      "name": "Meyer Wolfshiem",
+      "who": "A man in New York whom Nick wants at the funeral.",
+      "page": 2,
+      "passage": "I went up to New York to see Meyer Wolfshiem"
+    },
+    {
+      "name": "The owl-eyed man",
+      "who": "A man Nick once found looking over Gatsby's books.",
+      "page": 5,
+      "passage": "It was the man with owl-eyed glasses"
+    },
+    {
+      "name": "Daisy",
+      "who": "Somebody Nick remembers by the grave, who has sent nothing.",
+      "page": 6,
+      "passage": "Daisy hadn’t sent a message or a flower"
+    },
+    {
+      "name": "Jordan Baker",
+      "who": "A woman Nick has been close to, and goes to see before he leaves.",
+      "page": 7,
+      "passage": "I saw Jordan Baker"
+    },
+    {
+      "name": "Tom Buchanan",
+      "who": "Daisy's husband, whom Nick comes upon on Fifth Avenue.",
+      "page": 8,
+      "passage": "One afternoon late in October I saw Tom Buchanan."
+    }
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "text": "I think it was on the third day that a telegram signed Henry C. Gatz arrived from a town in Minnesota. It said only that the sender was leaving immediately and to postpone the funeral until he came.\n\nIt was Gatsby’s father, a solemn old man, very helpless and dismayed, bundled up in a long cheap ulster against the warm September day. His eyes leaked continuously with excitement, and when I took the bag and umbrella from his hands he began to pull so incessantly at his sparse gray beard that I had difficulty in getting off his coat. He was on the point of collapse, so I took him into the music room and made him sit down while I sent for something to eat. But he wouldn’t eat, and the glass of milk spilled from his trembling hand.\n\n“I saw it in the Chicago newspaper,” he said. “It was all in the Chicago newspaper. I started right away.”\n\n“I didn’t know how to reach you.”\n\nHis eyes, seeing nothing, moved ceaselessly about the room.\n\n“It was a madman,” he said. “He must have been mad.”\n\n“Wouldn’t you like some coffee?” I urged him.\n\n“I don’t want anything. I’m all right now, Mr———”\n\n“Carraway.”\n\n“Well, I’m all right now. Where have they got Jimmy?”\n\nI took him into the drawing-room, where his son lay, and left him there. Some little boys had come up on the steps and were looking into the hall; when I told them who had arrived, they went reluctantly away.\n\nAfter a little while Mr. Gatz opened the door and came out, his mouth ajar, his face flushed slightly, his eyes leaking isolated and unpunctual tears. He had reached an age where death no longer has the quality of ghastly surprise, and when he looked around him now for the first time and saw the height and splendor of the hall and the great rooms opening out from it into other rooms, his grief began to be mixed with an awed pride. I helped him to a bedroom up-stairs; while he took off his coat and vest I told him that all arrangements had been deferred until he came.\n\n“I didn’t know what you’d want, Mr. Gatsby———”\n\n“Gatz is my name.”\n\n“—Mr. Gatz. I thought you might want to take the body West.”\n\nHe shook his head.\n\n“Jimmy always liked it better down East. He rose up to his position in the East. Were you a friend of my boy’s, Mr. ———?”\n\n“We were close friends.”\n\n“He had a big future before him, you know. He was only a young man, but he had a lot of brain power here.”"
+    },
+    {
+      "page": 2,
+      "text": "He touched his head impressively, and I nodded.\n\n“If he’d of lived, he’d of been a great man. A man like James J. Hill. He’d of helped build up the country.”\n\n“That’s true,” I said, uncomfortably.\n\nHe fumbled at the embroidered coverlet, trying to take it from the bed, and lay down stiffly—was instantly asleep.\n\nThat night an obviously frightened person called up, and demanded to know who I was before he would give his name.\n\n“This is Mr. Carraway,” I said.\n\n“Oh!” He sounded relieved. “This is Klipspringer.”\n\nI was relieved too, for that seemed to promise another friend at Gatsby’s grave. I didn’t want it to be in the papers and draw a sightseeing crowd, so I’d been calling up a few people myself. They were hard to find.\n\n“The funeral’s to-morrow,” I said. “Three o’clock, here at the house. I wish you’d tell anybody who’d be interested.”\n\n“Oh, I will,” he broke out hastily. “Of course I’m not likely to see anybody, but if I do.”\n\nHis tone made me suspicious.\n\n“Of course you’ll be there yourself.”\n\n“Well, I’ll certainly try. What I called up about is———”\n\n“Wait a minute,” I interrupted. “How about saying you’ll come?”\n\n“Well, the fact is—the truth of the matter is that I’m staying with some people up here in Greenwich, and they rather expect me to be with them tomorrow. In fact, there’s a sort of picnic or something. Of course I’ll do my very best to get away.”\n\nI ejaculated an unrestrained “Huh!” and he must have heard me, for he went on nervously:\n\n“What I called up about was a pair of shoes I left there. I wonder if it’d be too much trouble to have the butler send them on. You see, they’re tennis shoes, and I’m sort of helpless without them. My address is care of B. F.———”\n\nI didn’t hear the rest of the name, because I hung up the receiver.\n\nAfter that I felt a certain shame for Gatsby—one gentleman to whom I telephoned implied that he had got what he deserved. However, that was my fault, for he was one of those who used to sneer most bitterly at Gatsby on the courage of Gatsby’s liquor, and I should have known better than to call him.\n\nThe morning of the funeral I went up to New York to see Meyer Wolfshiem; I couldn’t seem to reach him any other way. The door that I pushed open, on the advice of an elevator boy, was marked “The Swastika Holding Company,” and at first there didn’t seem to be any one inside. But when I’d shouted “hello” several times in vain, an argument broke out behind a partition, and presently a lovely Jewess appeared at an interior door and scrutinized me with black hostile eyes."
+    },
+    {
+      "page": 3,
+      "text": "“Nobody’s in,” she said. “Mr. Wolfshiem’s gone to Chicago.”\n\nThe first part of this was obviously untrue, for some one had begun to whistle “The Rosary,” tunelessly, inside.\n\n“Please say that Mr. Carraway wants to see him.”\n\n“I can’t get him back from Chicago, can I?”\n\nAt this moment a voice, unmistakably Wolfshiem’s, called “Stella!” from the other side of the door.\n\n“Leave your name on the desk,” she said quickly. “I’ll give it to him when he gets back.”\n\n“But I know he’s there.”\n\nShe took a step toward me and began to slide her hands indignantly up and down her hips.\n\n“You young men think you can force your way in here any time,” she scolded. “We’re getting sick in tired of it. When I say he’s in Chicago, he’s in Chicago.”\n\nI mentioned Gatsby.\n\n“Oh-h!” She looked at me over again. “Will you just— What was your name?”\n\nShe vanished. In a moment Meyer Wolfsheim stood solemnly in the doorway, holding out both hands. He drew me into his office, remarking in a reverent voice that it was a sad time for all of us, and offered me a cigar.\n\n“My memory goes back to when first I met him,” he said. “A young major just out of the army and covered over with medals he got in the war. He was so hard up he had to keep on wearing his uniform because he couldn’t buy some regular clothes. First time I saw him was when he come into Winebrenner’s poolroom at Forty-third Street and asked for a job. He hadn’t eat anything for a couple of days. ‘Come on have some lunch with me,’ I sid. He ate more than four dollars’ worth of food in half an hour.”\n\n“Did you start him in business?” I inquired.\n\n“Start him! I made him.”\n\n“Oh.”\n\n“I raised him up out of nothing, right out of the gutter. I saw right away he was a fine-appearing, gentlemanly young man, and when he told me he was an Oggsford I knew I could use him good. I got him to join up in the American Legion and he used to stand high there. Right off he did some work for a client of mine up to Albany. We were so thick like that in everything”—he held up two bulbous fingers—“always together.”\n\nI wondered if this partnership had included the World’s Series transaction in 1919.\n\n“Now he’s dead,” I said after a moment. “You were his closest friend, so I know you’ll want to come to his funeral this afternoon.”"
+    },
+    {
+      "page": 4,
+      "text": "“I’d like to come.”\n\n“Well, come then.”\n\nThe hair in his nostrils quivered slightly, and as he shook his head his eyes filled with tears.\n\n“I can’t do it—I can’t get mixed up in it,” he said.\n\n“There’s nothing to get mixed up in. It’s all over now.”\n\n“When a man gets killed I never like to get mixed up in it in any way. I keep out. When I was a young man it was different—if a friend of mine died, no matter how, I stuck with them to the end. You may think that’s sentimental, but I mean it—to the bitter end.”\n\nI saw that for some reason of his own he was determined not to come, so I stood up.\n\n“Are you a college man?” he inquired suddenly.\n\nFor a moment I thought he was going to suggest a “gonnegtion,” but he only nodded and shook my hand.\n\n“Let us learn to show our friendship for a man when he is alive and not after he is dead,” he suggested. “After that my own rule is to let everything alone.”\n\nWhen I left his office the sky had turned dark and I got back to West Egg in a drizzle. After changing my clothes I went next door and found Mr. Gatz walking up and down excitedly in the hall. His pride in his son and in his son’s possessions was continually increasing and now he had something to show me.\n\n“Jimmy sent me this picture.” He took out his wallet with trembling fingers. “Look there.”\n\nIt was a photograph of the house, cracked in the corners and dirty with many hands. He pointed out every detail to me eagerly. “Look there!” and then sought admiration from my eyes. He had shown it so often that I think it was more real to him now than the house itself.\n\n“Jimmy sent it to me. I think it’s a very pretty picture. It shows up well.”\n\n“Very well. Had you seen him lately?”\n\n“He come out to see me two years ago and bought me the house I live in now. Of course we was broke up when he run off from home, but I see now there was a reason for it. He knew he had a big future in front of him. And ever since he made a success he was very generous with me.”\n\nHe seemed reluctant to put away the picture, held it for another minute, lingeringly, before my eyes. Then he returned the wallet and pulled from his pocket a ragged old copy of a book called “Hopalong Cassidy.”"
+    },
+    {
+      "page": 5,
+      "text": "“Look here, this is a book he had when he was a boy. It just shows you.”\n\nHe opened it at the back cover and turned it around for me to see. On the last fly-leaf was printed the word SCHEDULE, and the date September 12, 1906. And underneath:\n\nRise from bed | 6.00 | a. m.\nDumbbell exercise and wall-scaling | 6.15–6.30 | „\nStudy electricity, etc. | 7.15–8.15 | „\nWork | 8.30–4.30 | p. m.\nBaseball and sports | 4.30–5.00 | „\nPractice elocution, poise and how to attain it | 5.00–6.00 | „\nStudy needed inventions | 7.00–9.00 | „\n\nGENERAL RESOLVES\n\nNo wasting time at Shafters or [a name, indecipherable]\n\nNo more smokeing or chewing.\n\nBath every other day\n\nRead one improving book or magazine per week\n\nSave $5.00 [crossed out] $3.00 per week\n\nBe better to parents\n\n“I come across this book by accident,” said the old man. “It just shows you, don’t it?”\n\n“It just shows you.”\n\n“Jimmy was bound to get ahead. He always had some resolves like this or something. Do you notice what he’s got about improving his mind? He was always great for that. He told me I et like a hog once, and I beat him for it.”\n\nHe was reluctant to close the book, reading each item aloud and then looking eagerly at me. I think he rather expected me to copy down the list for my own use.\n\nA little before three the Lutheran minister arrived from Flushing, and I began to look involuntarily out the windows for other cars. So did Gatsby’s father. And as the time passed and the servants came in and stood waiting in the hall, his eyes began to blink anxiously, and he spoke of the rain in a worried, uncertain way. The minister glanced several times at his watch, so I took him aside and asked him to wait for half an hour. But it wasn’t any use. Nobody came.\n\nAbout five o’clock our procession of three cars reached the cemetery and stopped in a thick drizzle beside the gate—first a motor hearse, horribly black and wet, then Mr. Gatz and the minister and I in the limousine, and a little later four or five servants and the postman from West Egg, in Gatsby’s station wagon, all wet to the skin. As we started through the gate into the cemetery I heard a car stop and then the sound of some one splashing after us over the soggy ground. I looked around. It was the man with owl-eyed glasses whom I had found marvelling over Gatsby’s books in the library one night three months before.",
+      "blocks": [
+        {
+          "kind": "text",
+          "range": [
+            0,
+            72
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            74,
+            241
+          ]
+        },
+        {
+          "kind": "table",
+          "range": [
+            243,
+            526
+          ],
+          "rows": [
+            [
+              [
+                243,
+                256
+              ],
+              [
+                259,
+                263
+              ],
+              [
+                266,
+                271
+              ]
+            ],
+            [
+              [
+                272,
+                306
+              ],
+              [
+                309,
+                318
+              ],
+              [
+                321,
+                322
+              ]
+            ],
+            [
+              [
+                323,
+                346
+              ],
+              [
+                349,
+                358
+              ],
+              [
+                361,
+                362
+              ]
+            ],
+            [
+              [
+                363,
+                367
+              ],
+              [
+                370,
+                379
+              ],
+              [
+                382,
+                387
+              ]
+            ],
+            [
+              [
+                388,
+                407
+              ],
+              [
+                410,
+                419
+              ],
+              [
+                422,
+                423
+              ]
+            ],
+            [
+              [
+                424,
+                470
+              ],
+              [
+                473,
+                482
+              ],
+              [
+                485,
+                486
+              ]
+            ],
+            [
+              [
+                487,
+                510
+              ],
+              [
+                513,
+                522
+              ],
+              [
+                525,
+                526
+              ]
+            ]
+          ],
+          "headerRow": false
+        },
+        {
+          "kind": "heading",
+          "range": [
+            528,
+            544
+          ],
+          "level": 3
+        },
+        {
+          "kind": "text",
+          "range": [
+            546,
+            601
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            603,
+            631
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            633,
+            653
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            655,
+            699
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            701,
+            740
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            742,
+            762
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            764,
+            851
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            853,
+            873
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            875,
+            1098
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            1100,
+            1259
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            1261,
+            1730
+          ]
+        },
+        {
+          "kind": "text",
+          "range": [
+            1732,
+            2357
+          ]
+        }
+      ]
+    },
+    {
+      "page": 6,
+      "text": "I’d never seen him since then. I don’t know how he knew about the funeral, or even his name. The rain poured down his thick glasses, and he took them off and wiped them to see the protecting canvas unrolled from Gatsby’s grave.\n\nI tried to think about Gatsby then for a moment, but he was already too far away, and I could only remember, without resentment, that Daisy hadn’t sent a message or a flower. Dimly I heard some one murmur “Blessed are the dead that the rain falls on,” and then the owl-eyed man said “Amen to that,” in a brave voice.\n\nWe straggled down quickly through the rain to the cars. Owl-eyes spoke to me by the gate.\n\n“I couldn’t get to the house,” he remarked.\n\n“Neither could anybody else.”\n\n“Go on!” He started. “Why, my God! they used to go there by the hundreds.”\n\nHe took off his glasses and wiped them again, outside and in.\n\n“The poor son-of-a-bitch,” he said.\n\nOne of my most vivid memories is of coming back West from prep school and later from college at Christmas time. Those who went farther than Chicago would gather in the old dim Union Street station at six o’clock of a December evening, with a few Chicago friends, already caught up into their own holiday gayeties, to bid them a hasty good-by. I remember the fur coats of the girls returning from Miss This-or-That’s and the chatter of frozen breath and the hands waving overhead as we caught sight of old acquaintances, and the matchings of invitations: “Are you going to the Ordways’? the Herseys’? the Schultzes’?” and the long green tickets clasped tight in our gloved hands. And last the murky yellow cars of the Chicago, Milwaukee & St. Paul railroad looking cheerful as Christmas itself on the tracks beside the gate.\n\nWhen we pulled out into the winter night and the real snow, our snow, began to stretch out beside us and twinkle against the windows, and the dim lights of small Wisconsin stations moved by, a sharp wild brace came suddenly into the air. We drew in deep breaths of it as we walked back from dinner through the cold vestibules, unutterably aware of our identity with this country for one strange hour, before we melted indistinguishably into it again.\n\nThat’s my Middle West—not the wheat or the prairies or the lost Swede towns, but the thrilling returning trains of my youth, and the street lamps and sleigh bells in the frosty dark and the shadows of holly wreaths thrown by lighted windows on the snow. I am part of that, a little solemn with the feel of those long winters, a little complacent from growing up in the Carraway house in a city where dwellings are still called through decades by a family’s name. I see now that this has been a story of the West, after all—Tom and Gatsby, Daisy and Jordan and I, were all Westerners, and perhaps we possessed some deficiency in common which made us subtly unadaptable to Eastern life."
+    },
+    {
+      "page": 7,
+      "text": "Even when the East excited me most, even when I was most keenly aware of its superiority to the bored, sprawling, swollen towns beyond the Ohio, with their interminable inquisitions which spared only the children and the very old—even then it had always for me a quality of distortion. West Egg, especially, still figures in my more fantastic dreams. I see it as a night scene by El Greco: a hundred houses, at once conventional and grotesque, crouching under a sullen, overhanging sky and a lustreless moon. In the foreground four solemn men in dress suits are walking along the sidewalk with a stretcher on which lies a drunken woman in a white evening dress. Her hand, which dangles over the side, sparkles cold with jewels. Gravely the men turn in at a house—the wrong house. But no one knows the woman’s name, and no one cares.\n\nAfter Gatsby’s death the East was haunted for me like that, distorted beyond my eyes’ power of correction. So when the blue smoke of brittle leaves was in the air and the wind blew the wet laundry stiff on the line I decided to come back home.\n\nThere was one thing to be done before I left, an awkward, unpleasant thing that perhaps had better have been let alone. But I wanted to leave things in order and not just trust that obliging and indifferent sea to sweep my refuse away. I saw Jordan Baker and talked over and around what had happened to us together, and what had happened afterward to me, and she lay perfectly still, listening, in a big chair.\n\nShe was dressed to play golf, and I remember thinking she looked like a good illustration, her chin raised a little jauntily, her hair the color of an autumn leaf, her face the same brown tint as the fingerless glove on her knee. When I had finished she told me without comment that she was engaged to another man. I doubted that, though there were several she could have married at a nod of her head, but I pretended to be surprised. For just a minute I wondered if I wasn’t making a mistake, then I thought it all over again quickly and got up to say good-by.\n\n“Nevertheless you did throw me over,” said Jordan suddenly. “You threw me over on the telephone. I don’t give a damn about you now, but it was a new experience for me, and I felt a little dizzy for a while.”\n\nWe shook hands.\n\n“Oh, and do you remember”—she added—“a conversation we had once about driving a car?”"
+    },
+    {
+      "page": 8,
+      "text": "“Why—not exactly.”\n\n“You said a bad driver was only safe until she met another bad driver? Well, I met another bad driver, didn’t I? I mean it was careless of me to make such a wrong guess. I thought you were rather an honest, straightforward person. I thought it was your secret pride.”\n\n“I’m thirty,” I said. “I’m five years too old to lie to myself and call it honor.”\n\nShe didn’t answer. Angry, and half in love with her, and tremendously sorry, I turned away.\n\nOne afternoon late in October I saw Tom Buchanan. He was walking ahead of me along Fifth Avenue in his alert, aggressive way, his hands out a little from his body as if to fight off interference, his head moving sharply here and there, adapting itself to his restless eyes. Just as I slowed up to avoid overtaking him he stopped and began frowning into the windows of a jewelry store. Suddenly he saw me and walked back, holding out his hand.\n\n“What’s the matter, Nick? Do you object to shaking hands with me?”\n\n“Yes. You know what I think of you.”\n\n“You’re crazy, Nick,” he said quickly. “Crazy as hell. I don’t know what’s the matter with you.”\n\n“Tom,” I inquired, “what did you say to Wilson that afternoon?”\n\nHe stared at me without a word, and I knew I had guessed right about those missing hours. I started to turn away, but he took a step after me and grabbed my arm.\n\n“I told him the truth,” he said. “He came to the door while we were getting ready to leave, and when I sent down word that we weren’t in he tried to force his way up-stairs. He was crazy enough to kill me if I hadn’t told him who owned the car. His hand was on a revolver in his pocket every minute he was in the house—” He broke off defiantly. “What if I did tell him? That fellow had it coming to him. He threw dust into your eyes just like he did in Daisy’s, but he was a tough one. He ran over Myrtle like you’d run over a dog and never even stopped his car.”\n\nThere was nothing I could say, except the one unutterable fact that it wasn’t true.\n\n“And if you think I didn’t have my share of suffering—look here, when I went to give up that flat and saw that damn box of dog biscuits sitting there on the sideboard, I sat down and cried like a baby. By God it was awful—”"
+    },
+    {
+      "page": 9,
+      "text": "I couldn’t forgive him or like him, but I saw that what he had done was, to him, entirely justified. It was all very careless and confused. They were careless people, Tom and Daisy—they smashed up things and creatures and then retreated back into their money or their vast carelessness, or whatever it was that kept them together, and let other people clean up the mess they had made. . . .\n\nI shook hands with him; it seemed silly not to, for I felt suddenly as though I were talking to a child. Then he went into the jewelry store to buy a pearl necklace—or perhaps only a pair of cuff buttons—rid of my provincial squeamishness forever.\n\nGatsby’s house was still empty when I left—the grass on his lawn had grown as long as mine. One of the taxi drivers in the village never took a fare past the entrance gate without stopping for a minute and pointing inside; perhaps it was he who drove Daisy and Gatsby over to East Egg the night of the accident, and perhaps he had made a story about it all his own. I didn’t want to hear it and I avoided him when I got off the train.\n\nI spent my Saturday nights in New York because those gleaming, dazzling parties of his were with me so vividly that I could still hear the music and the laughter, faint and incessant, from his garden, and the cars going up and down his drive. One night I did hear a material car there, and saw its lights stop at his front steps. But I didn’t investigate. Probably it was some final guest who had been away at the ends of the earth and didn’t know that the party was over.\n\nOn the last night, with my trunk packed and my car sold to the grocer, I went over and looked at that huge incoherent failure of a house once more. On the white steps an obscene word, scrawled by some boy with a piece of brick, stood out clearly in the moonlight, and I erased it, drawing my shoe raspingly along the stone. Then I wandered down to the beach and sprawled out on the sand.\n\nMost of the big shore places were closed now and there were hardly any lights except the shadowy, moving glow of a ferryboat across the Sound. And as the moon rose higher the inessential houses began to melt away until gradually I became aware of the old island here that flowered once for Dutch sailors’ eyes—a fresh, green breast of the new world. Its vanished trees, the trees that had made way for Gatsby’s house, had once pandered in whispers to the last and greatest of all human dreams; for a transitory enchanted moment man must have held his breath in the presence of this continent, compelled into an esthetic contemplation he neither understood nor desired, face to face for the last time in history with something commensurate to his capacity for wonder.\n\nAnd as I sat there brooding on the old, unknown world, I thought of Gatsby’s wonder when he first picked out the green light at the end of Daisy’s dock. He had come a long way to this blue lawn, and his dream must have seemed so close that he could hardly fail to grasp it. He did not know that it was already behind him, somewhere back in that vast obscurity beyond the city, where the dark fields of the republic rolled on under the night.\n\nGatsby believed in the green light, the orgastic future that year by year recedes before us. It eluded us then, but that’s no matter—to-morrow we will run faster, stretch out our arms farther. . . . And one fine morning———\n\nSo we beat on, boats against the current, borne back ceaselessly into the past."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "the-telegram",
+      "title": "From Minnesota",
+      "summary": "A telegram says that somebody is coming, and that the funeral must wait for him.",
+      "keyMechanism": "A telegram says that somebody is coming, and that the funeral must wait for him.",
+      "commonMisconception": "",
+      "verbatimPassage": "I think it was on the third day that a telegram signed Henry C. Gatz arrived from a town in Minnesota.",
+      "pageNumber": 1,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "a-fathers-pride",
+      "title": "A father in the hall",
+      "summary": "Seeing the great rooms for the first time, the old man's grief is mixed with pride.",
+      "keyMechanism": "Seeing the great rooms for the first time, the old man's grief is mixed with pride.",
+      "commonMisconception": "",
+      "verbatimPassage": "when he looked around him now for the first time and saw the height and splendor of the hall",
+      "pageNumber": 1,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "a-pair-of-shoes",
+      "title": "A pair of shoes",
+      "summary": "A man who enjoyed the house will not come to the funeral, but wants his shoes sent on.",
+      "keyMechanism": "A man who enjoyed the house will not come to the funeral, but wants his shoes sent on.",
+      "commonMisconception": "",
+      "verbatimPassage": "What I called up about was a pair of shoes I left there.",
+      "pageNumber": 2,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "nobody-is-in",
+      "title": "Nobody in",
+      "summary": "At the office Nick is told that the man is away, though he can be heard inside.",
+      "keyMechanism": "At the office Nick is told that the man is away, though he can be heard inside.",
+      "commonMisconception": "",
+      "verbatimPassage": "“Nobody’s in,” she said. “Mr. Wolfshiem’s gone to Chicago.”",
+      "pageNumber": 3,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "out-of-nothing",
+      "title": "Out of nothing",
+      "summary": "Wolfshiem tells how he took up a hungry young soldier and made something of him.",
+      "keyMechanism": "Wolfshiem tells how he took up a hungry young soldier and made something of him.",
+      "commonMisconception": "",
+      "verbatimPassage": "“I raised him up out of nothing, right out of the gutter.",
+      "pageNumber": 3,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "not-mixed-up",
+      "title": "Keeping out of it",
+      "summary": "His eyes fill with tears, and still he will not come.",
+      "keyMechanism": "His eyes fill with tears, and still he will not come.",
+      "commonMisconception": "",
+      "verbatimPassage": "“I can’t do it—I can’t get mixed up in it,” he said.",
+      "pageNumber": 4,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "the-photograph",
+      "title": "The picture of the house",
+      "summary": "His father has shown the photograph so often that it is more real to him than the house.",
+      "keyMechanism": "His father has shown the photograph so often that it is more real to him than the house.",
+      "commonMisconception": "",
+      "verbatimPassage": "“Jimmy sent me this picture.” He took out his wallet with trembling fingers.",
+      "pageNumber": 4,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "the-schedule",
+      "title": "A boy's schedule",
+      "summary": "In the back of an old book is a boy's plan for every hour of his day.",
+      "keyMechanism": "In the back of an old book is a boy's plan for every hour of his day.",
+      "commonMisconception": "",
+      "verbatimPassage": "On the last fly-leaf was printed the word SCHEDULE, and the date September 12, 1906.",
+      "pageNumber": 5,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "nobody-came",
+      "title": "Waiting for cars",
+      "summary": "The minister waits half an hour for others, and none arrive.",
+      "keyMechanism": "The minister waits half an hour for others, and none arrive.",
+      "commonMisconception": "",
+      "verbatimPassage": "But it wasn’t any use. Nobody came.",
+      "pageNumber": 5,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "at-the-grave",
+      "title": "What the man said",
+      "summary": "A man who hardly knew Gatsby has come through the rain, and finds one thing to say.",
+      "keyMechanism": "A man who hardly knew Gatsby has come through the rain, and finds one thing to say.",
+      "commonMisconception": "",
+      "verbatimPassage": "“The poor son-of-a-bitch,” he said.",
+      "pageNumber": 6,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "the-trains-home",
+      "title": "Trains at Christmas",
+      "summary": "Nick remembers coming home through the snow from school, and knowing where he belonged.",
+      "keyMechanism": "Nick remembers coming home through the snow from school, and knowing where he belonged.",
+      "commonMisconception": "",
+      "verbatimPassage": "One of my most vivid memories is of coming back West from prep school and later from college at Christmas time.",
+      "pageNumber": 6,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "a-night-scene",
+      "title": "West Egg in dreams",
+      "summary": "The East has turned strange to him, and he sees it at night as a crooked painting.",
+      "keyMechanism": "The East has turned strange to him, and he sees it at night as a crooked painting.",
+      "commonMisconception": "",
+      "verbatimPassage": "I see it as a night scene by El Greco",
+      "pageNumber": 7,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "parting-from-jordan",
+      "title": "Good-by to Jordan",
+      "summary": "She tells him that he threw her over, and he says he is too old to lie to himself.",
+      "keyMechanism": "She tells him that he threw her over, and he says he is too old to lie to himself.",
+      "commonMisconception": "",
+      "verbatimPassage": "I’m five years too old to lie to myself and call it honor.",
+      "pageNumber": 8,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "tom-on-the-avenue",
+      "title": "On Fifth Avenue",
+      "summary": "Nick tries not to overtake Tom, and Tom turns and holds out his hand.",
+      "keyMechanism": "Nick tries not to overtake Tom, and Tom turns and holds out his hand.",
+      "commonMisconception": "",
+      "verbatimPassage": "One afternoon late in October I saw Tom Buchanan.",
+      "pageNumber": 8,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "careless-people",
+      "title": "Careless people",
+      "summary": "Nick sees that the harm Tom and Daisy did is left for others to clean up.",
+      "keyMechanism": "Nick sees that the harm Tom and Daisy did is left for others to clean up.",
+      "commonMisconception": "",
+      "verbatimPassage": "They were careless people, Tom and Daisy—they smashed up things and creatures and then retreated back into their money",
+      "pageNumber": 9,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "the-green-light",
+      "title": "The green light",
+      "summary": "Gatsby's hope was always ahead of him, and Nick sees that it is everybody's.",
+      "keyMechanism": "Gatsby's hope was always ahead of him, and Nick sees that it is everybody's.",
+      "commonMisconception": "",
+      "verbatimPassage": "Gatsby believed in the green light, the orgastic future that year by year recedes before us.",
+      "pageNumber": 9,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    },
+    {
+      "id": "beat-on",
+      "title": "Against the current",
+      "summary": "The book ends with all of us still rowing, and still carried back.",
+      "keyMechanism": "The book ends with all of us still rowing, and still carried back.",
+      "commonMisconception": "",
+      "verbatimPassage": "So we beat on, boats against the current, borne back ceaselessly into the past.",
+      "pageNumber": 9,
+      "grounded": true,
+      "depth": 0,
+      "questions": {
+        "open": "What happens here?",
+        "narrower": "What do you see in this moment?",
+        "devil": "What stays with you from it?",
+        "fresh": "Where does it take you?"
+      }
+    }
+  ],
+  "edges": [],
+  "topics": [
+    {
+      "id": "a-telegram",
+      "title": "A Telegram",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 1,
+      "nodeIds": [
+        "the-telegram",
+        "a-fathers-pride",
+        "a-pair-of-shoes"
+      ],
+      "recap": "Gatsby's father arrives from Minnesota, broken and proud at once. Nick tries to gather people for the funeral, and one man telephones only about a pair of shoes."
+    },
+    {
+      "id": "in-the-city",
+      "title": "In the City",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 3,
+      "nodeIds": [
+        "nobody-is-in",
+        "out-of-nothing",
+        "not-mixed-up"
+      ],
+      "recap": "Nick goes to New York to fetch Wolfshiem, who says that he made Gatsby's start but will not get mixed up in his death."
+    },
+    {
+      "id": "a-rainy-afternoon",
+      "title": "A Rainy Afternoon",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 4,
+      "nodeIds": [
+        "the-photograph",
+        "the-schedule",
+        "nobody-came",
+        "at-the-grave"
+      ],
+      "recap": "Mr. Gatz shows his son's old plan for making something of himself. Hardly anybody comes to the funeral, and in the rain a man with owl-eyed glasses turns up."
+    },
+    {
+      "id": "winters-in-the-west",
+      "title": "Winters in the West",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 6,
+      "nodeIds": [
+        "the-trains-home",
+        "a-night-scene",
+        "parting-from-jordan"
+      ],
+      "recap": "Nick thinks of the winter trains of his youth and decides to go back West. Before leaving he parts from Jordan, angry and still half in love."
+    },
+    {
+      "id": "the-last-night",
+      "title": "The Last Night",
+      "question": "What happens in this part?",
+      "fromBook": false,
+      "page": 8,
+      "nodeIds": [
+        "tom-on-the-avenue",
+        "careless-people",
+        "the-green-light",
+        "beat-on"
+      ],
+      "recap": "Nick meets Tom and learns that Tom told Wilson who owned the car. On his last night he sits on the beach and thinks of the green light and of Gatsby's dream."
+    }
+  ],
+  "droppedUngroundedCount": 0
+}
