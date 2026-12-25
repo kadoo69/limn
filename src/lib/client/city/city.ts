@@ -141,7 +141,9 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
   let gone = false;
   const pause = slices(signal, () => gone);
 
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  const box = canvas.getBoundingClientRect();
+  const small = window.matchMedia("(pointer: coarse)").matches || Math.min(box.width || window.innerWidth, box.height || window.innerHeight) < 600;
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: small ? "default" : "high-performance" });
   let stop = () => {};
   const dispose = () => {
     if (gone) return;
@@ -157,7 +159,6 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     gl.shadowMap.type = THREE.PCFShadowMap;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 2200);
-    const box = canvas.getBoundingClientRect();
     const tall = box.width / box.height < 0.8;
     const PITCH = pitchOf(tall);
     const plan: Plan = arrange(books, tall);
@@ -206,7 +207,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
       ink.fillText(line, 768, 66);
       const map = keep(new THREE.CanvasTexture(paint));
       map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 16;
+      map.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
       const wide = plan.half * 0.8;
       const sheet = new THREE.Mesh(keep(new THREE.PlaneGeometry(wide, (brink - shoreline) * 0.62).rotateX(-Math.PI / 2)), keep(new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 1, depthWrite: false })));
       sheet.position.set((i ? 1 : -1) * plan.half * 0.52, 0.12, shoreline + (brink - shoreline) * 0.54);
@@ -301,7 +302,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const clouds = new THREE.Group();
     const small = Math.min(1, 1.05 / size);
     const cloudInk = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: grain, fog: false }));
-    for (const [share, up, z, long, flip] of tall ? [] : [[-0.8, 0.58, -44, 54, 1], [-1.38, 0.84, -48, 38, -1], [1.02, 0.72, -46, 58, -1], [1.5, 0.58, -48, 36, 1]] as const) {
+    for (const [share, up, z, long, flip] of tall || small ? [] : [[-0.8, 0.58, -44, 54, 1], [-1.38, 0.84, -48, 38, -1], [1.02, 0.72, -46, 58, -1], [1.5, 0.58, -48, 36, 1]] as const) {
       const m = new Model();
       cloud(m, long * small, flip);
       const mesh = new THREE.Mesh(keep(m.geometry(-1e4)), cloudInk);
@@ -364,7 +365,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     // One soft key light, the light of the sky, a rim from behind, and lamplight that climbs the walls from every terrace.
     const lights = daylight(scene);
     const { key, rim, fog } = lights;
-    key.shadow.mapSize.setScalar(tall ? 2048 : 4096);
+    key.shadow.mapSize.setScalar(small ? 1024 : tall ? 2048 : 4096);
     const reach = Math.max(plan.half, plan.top * 0.8) + 20;
     Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach * 0.8, near: 40, far: 900 });
     key.position.set(-210, 300, 260);
@@ -443,7 +444,7 @@ export async function createCity(canvas: HTMLCanvasElement, setup: Setup): Promi
     const lean = { x: 0, y: 0, atX: 0, atY: 0 };
     let settle = 0;
     let [w, h] = [box.width, box.height];
-    let ratio = Math.min(devicePixelRatio, 2);
+    let ratio = Math.min(devicePixelRatio, small ? 1.5 : 2);
 
     const rest = { distance: 400, y: 50 };
     const centre = new THREE.Vector3();

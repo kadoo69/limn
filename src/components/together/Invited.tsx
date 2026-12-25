@@ -11,6 +11,7 @@ import type { TogetherWords } from "./words";
 /** Where a friend's link leads: the same book, and one question before it opens. */
 export function Invited({ id, company, words: t, onDone }: { id: string; company: Company; words: TogetherWords; onDone: (joined: boolean) => void }) {
   const [found, setFound] = useState<Invitation | string | null>(null);
+  const [fine] = useState(() => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
   const card = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let left = false;
@@ -33,7 +34,7 @@ export function Invited({ id, company, words: t, onDone }: { id: string; company
         {invitation && !wrong && (invitation.full ? <p>{t.full}</p> : (
           <>
             <p>{t.startHow}</p>
-            <FirstName action={t.comeIn} busy={t.coming} words={t} onName={async (name) => { const problem = await company.join(id, name); if (problem === null) onDone(true); return problem; }} />
+            <FirstName focus={fine} action={t.comeIn} busy={t.coming} words={t} onName={async (name) => { const problem = await company.join(id, name); if (problem === null) onDone(true); return problem; }} />
             <LanguageOfNotes page={company.book.language} words={t} />
           </>
         ))}

@@ -85,15 +85,64 @@ function Writing({ sheet, pad, reader, state }: { sheet: RefObject<HTMLDivElemen
     const el = field.current;
     el?.focus({ preventScroll: true });
     el?.setSelectionRange(el.value.length, el.value.length);
-    // On a phone the note can be under the fold when it opens.
-    const timer = window.setTimeout(() => el?.closest("[data-slip]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 80);
-    // A hand anywhere else, or on another page, leaves the note stuck with what is on it.
+    const keepVisible = () => {
+      const slip = el?.closest<HTMLElement>("[data-slip]");
+      if (!slip) return;
+      const vv = window.visualViewport;
+      if (!vv) return void slip.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const rect = slip.getBoundingClientRect();
+      const visibleBottom = vv.offsetTop + vv.height - 12;
+      const visibleTop = vv.offsetTop + 72;
+      if (rect.bottom > visibleBottom) window.scrollBy({ top: rect.bottom - visibleBottom, behavior: "smooth" });
+      else if (rect.top < visibleTop) window.scrollBy({ top: rect.top - visibleTop, behavior: "smooth" });
+    };
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+    // On a phone the note can be under the fold or behind the keyboard when it opens.
+    const timer = window.setTimeout(keepVisible, 80);
+    const vv = isCoarse ? window.visualViewport : null;
+    let vvTimer = 0;
+    const onVvResize = () => {
+      clearTimeout(vvTimer);
+      vvTimer = window.setTimeout(keepVisible, 60);
+    };
+    vv?.addEventListener("resize", onVvResize);
+    // A tap outside sticks the note; on touch screens ignore drags so scrolling does not close it.
+    let downAt: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && sheet.current?.contains(e.target)) { downAt = null; return; }
+      downAt = { x: e.clientX, y: e.clientY };
+    };
+    const onMove = (e: PointerEvent) => {
+      if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) downAt = null;
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!downAt) return;
+      downAt = null;
+      if (!(e.target instanceof Node && sheet.current?.contains(e.target))) reader.stick();
+    };
+    const onCancel = () => { downAt = null; };
     const outside = (e: PointerEvent) => !(e.target instanceof Node && sheet.current?.contains(e.target)) && reader.stick();
-    window.addEventListener("pointerdown", outside);
+    if (isCoarse) {
+      window.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+    } else {
+      window.addEventListener("pointerdown", outside);
+    }
     window.addEventListener("pagehide", reader.stick);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("pointerdown", outside);
+      clearTimeout(vvTimer);
+      vv?.removeEventListener("resize", onVvResize);
+      if (isCoarse) {
+        window.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onCancel);
+      } else {
+        window.removeEventListener("pointerdown", outside);
+      }
       window.removeEventListener("pagehide", reader.stick);
     };
   }, [reader, sheet]);

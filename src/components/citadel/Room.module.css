@@ -4,13 +4,13 @@
 
 /* The words are read against plain paper, and the place goes on behind it. */
 .where, .foot { position: absolute; left: 0; right: 0; display: grid; justify-items: center; padding-inline: 24px; text-align: center; }
-.where { top: 0; padding-block: 26px 74px; background: linear-gradient(to top, transparent, color-mix(in srgb, var(--paper) 46%, transparent) 26px, color-mix(in srgb, var(--paper) 90%, transparent) 62px, var(--paper) 92px); }
+.where { top: 0; padding-block: max(26px, env(safe-area-inset-top)) 74px; background: linear-gradient(to top, transparent, color-mix(in srgb, var(--paper) 46%, transparent) 26px, color-mix(in srgb, var(--paper) 90%, transparent) 62px, var(--paper) 92px); }
 .where p { font: 400 17px/24px var(--ui); color: var(--ink-soft); }
 .where h2:lang(hi) { margin-top: 12px; line-height: 1.2; }
 .where h2 { margin-top: 4px; font: 300 clamp(30px, 5cqh, 46px)/1.1 var(--book); letter-spacing: -0.025em; text-wrap: balance; }
 /* The author's own line, while the reader finds words for it. */
 .where blockquote { max-width: 40em; margin-top: 8px; font: 400 18px/1.42 var(--book); color: var(--ink-soft); text-wrap: balance; }
-.foot { bottom: 0; gap: 10px; padding-block: 74px 26px; background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 46%, transparent) 26px, color-mix(in srgb, var(--paper) 90%, transparent) 64px, var(--paper) 96px); }
+.foot { bottom: 0; gap: 10px; padding-block: 74px max(26px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 46%, transparent) 26px, color-mix(in srgb, var(--paper) 90%, transparent) 64px, var(--paper) 96px); }
 
 .room { --head: 62px; --feet: 96px; }
 .space { position: absolute; inset: 0; z-index: 1; pointer-events: none; perspective: 1800px; perspective-origin: 50% 44%; }

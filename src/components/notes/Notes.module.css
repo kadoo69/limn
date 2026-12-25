@@ -148,4 +148,8 @@
     var(--grain), var(--slip);
 }
 
+@media (pointer: coarse) {
+  .sheet > .grip { top: -18px; height: 44px; }
+  .sheet > .grip::after { top: 24px; }
+}
 @media (prefers-reduced-motion: reduce) { .yours li:hover { transform: none; } .hang { transition: none; } .slip[data-held] .hang { scale: none; rotate: none; } }

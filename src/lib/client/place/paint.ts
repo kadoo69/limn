@@ -21,10 +21,11 @@ export function fieldMatrix(f: Frame, m: Moment): [number, number, number, numbe
   return [k * turn, 0, 0, k, f.ox + (172 + m.dx) * f.u - 172 * k * turn, f.oy + (GROUND + m.dy) * f.u - GROUND * k];
 }
 
-function speckle(make: (w: number, h: number) => Canvas): Canvas {
+function speckle(make: (w: number, h: number) => Canvas): Canvas | null {
   const size = 192;
   const grain = make(size, size);
-  const c = grain.getContext("2d") as Context;
+  const c = grain.getContext("2d") as Context | null;
+  if (!c) return null;
   const image = c.createImageData(size, size);
   let seed = 7;
   for (let i = 0; i < image.data.length; i += 4) {
@@ -48,51 +49,69 @@ export function* paint(job: Job, make: (w: number, h: number) => Canvas): Genera
   const grain = speckle(make);
   const out = {} as Pictures<Canvas>;
   const order = [...sheets].sort((a, b) => a.near - b.near);
-  for (const group of GROUPS) {
-    const k = Math.min(f.dpr, SHARP[group]);
-    const [w, h] = [Math.max(1, Math.round(f.w * k)), Math.max(1, Math.round(f.h * k))];
-    const page = make(w, h);
-    const one = make(w, h);
-    // The graphics chip is ten times as quick, but it also moves the page. Whatever is drawn ahead while somebody reads is left to the processor.
-    const quietly = { willReadFrequently: !job.quick };
-    const [c, t] = [page.getContext("2d", quietly) as Context, one.getContext("2d", quietly) as Context];
-    out[group] = page;
-    for (const sheet of order) {
-      if (groupOf(sheet.near) !== group) continue;
-      cutSheet(t, sheet, f, moment, air, k, w, h);
-      // The light falls from the sun and fades down the sheet, so no paper is one flat colour.
-      t.globalCompositeOperation = "source-atop";
-      const [sx, sy] = [(f.ox + sunX * f.u) * k, (f.oy + sunY * f.u) * k];
-      const shine = t.createRadialGradient(sx, sy, 0, sx, sy, Math.max(w, h) * 0.62);
-      const lit = air.bright * (1 - sheet.near * 0.72);
-      for (const [at, share] of [[0, 1], [0.18, 0.62], [0.45, 0.22], [1, 0]]) shine.addColorStop(at, `rgba(${air.shine},${(lit * share).toFixed(3)})`);
-      t.fillStyle = shine;
-      t.fillRect(0, 0, w, h);
-      const fall = t.createLinearGradient(0, (f.oy + 100 * f.u) * k, 0, h);
-      fall.addColorStop(0, `rgba(${air.shadow},0)`);
-      fall.addColorStop(1, `rgba(${air.shadow},${(0.1 + sheet.near * 0.24).toFixed(3)})`);
-      t.fillStyle = fall;
-      t.fillRect(0, 0, w, h);
-      t.fillStyle = t.createPattern(grain, "repeat") as CanvasPattern;
-      t.fillRect(0, 0, w, h);
-      t.globalCompositeOperation = "source-over";
-      // Two shadows on whatever lies behind: a wide soft one, and a thin one that shows the edge was cut.
-      const deep = 0.16 + sheet.near * 0.24;
-      c.shadowColor = `rgba(${air.shadow},${deep.toFixed(3)})`;
-      c.shadowBlur = (5 + sheet.near * 26) * f.u * k;
-      c.shadowOffsetX = -(1 + sheet.near * 5) * f.u * k;
-      c.shadowOffsetY = (1 + sheet.near * 3) * f.u * k;
-      c.drawImage(one, 0, 0);
-      c.shadowColor = `rgba(${air.shadow},${(deep * 1.2).toFixed(3)})`;
-      c.shadowBlur = 1.6 * k;
-      c.shadowOffsetX = -0.4 * k;
-      c.shadowOffsetY = 0.5 * k;
-      c.drawImage(one, 0, 0);
-      c.shadowColor = "transparent";
-      yield;
+  // The graphics chip is ten times as quick, but it also moves the page. Whatever is drawn ahead while somebody reads is left to the processor.
+  const quietly = { willReadFrequently: !job.quick };
+  let one: Canvas | null = null;
+  let t: Context | null = null;
+  try {
+    for (const group of GROUPS) {
+      const k = Math.min(f.dpr, SHARP[group]);
+      const [w, h] = [Math.max(1, Math.round(f.w * k)), Math.max(1, Math.round(f.h * k))];
+      const page = make(w, h);
+      if (!one) {
+        one = make(w, h);
+        t = one.getContext("2d", quietly) as Context | null;
+      } else if (one.width !== w || one.height !== h) {
+        one.width = w;
+        one.height = h;
+      }
+      const c = page.getContext("2d", quietly) as Context | null;
+      if (!c || !t) throw new Error("2d context unavailable");
+      out[group] = page;
+      for (const sheet of order) {
+        if (groupOf(sheet.near) !== group) continue;
+        t.globalCompositeOperation = "source-over";
+        cutSheet(t, sheet, f, moment, air, k, w, h);
+        // The light falls from the sun and fades down the sheet, so no paper is one flat colour.
+        t.globalCompositeOperation = "source-atop";
+        const [sx, sy] = [(f.ox + sunX * f.u) * k, (f.oy + sunY * f.u) * k];
+        const shine = t.createRadialGradient(sx, sy, 0, sx, sy, Math.max(w, h) * 0.62);
+        const lit = air.bright * (1 - sheet.near * 0.72);
+        for (const [at, share] of [[0, 1], [0.18, 0.62], [0.45, 0.22], [1, 0]]) shine.addColorStop(at, `rgba(${air.shine},${(lit * share).toFixed(3)})`);
+        t.fillStyle = shine;
+        t.fillRect(0, 0, w, h);
+        const fall = t.createLinearGradient(0, (f.oy + 100 * f.u) * k, 0, h);
+        fall.addColorStop(0, `rgba(${air.shadow},0)`);
+        fall.addColorStop(1, `rgba(${air.shadow},${(0.1 + sheet.near * 0.24).toFixed(3)})`);
+        t.fillStyle = fall;
+        t.fillRect(0, 0, w, h);
+        const pattern = grain ? t.createPattern(grain, "repeat") : null;
+        if (pattern) {
+          t.fillStyle = pattern;
+          t.fillRect(0, 0, w, h);
+        }
+        t.globalCompositeOperation = "source-over";
+        // Two shadows on whatever lies behind: a wide soft one, and a thin one that shows the edge was cut.
+        const deep = 0.16 + sheet.near * 0.24;
+        c.shadowColor = `rgba(${air.shadow},${deep.toFixed(3)})`;
+        c.shadowBlur = (5 + sheet.near * 26) * f.u * k;
+        c.shadowOffsetX = -(1 + sheet.near * 5) * f.u * k;
+        c.shadowOffsetY = (1 + sheet.near * 3) * f.u * k;
+        c.drawImage(one, 0, 0);
+        c.shadowColor = `rgba(${air.shadow},${(deep * 1.2).toFixed(3)})`;
+        c.shadowBlur = 1.6 * k;
+        c.shadowOffsetX = -0.4 * k;
+        c.shadowOffsetY = 0.5 * k;
+        c.drawImage(one, 0, 0);
+        c.shadowColor = "transparent";
+        yield;
+      }
     }
+    return out;
+  } finally {
+    if (one) { one.width = 0; one.height = 0; }
+    if (grain) { grain.width = 0; grain.height = 0; }
   }
-  return out;
 }
 
 function cutSheet(t: Context, sheet: Sheet, f: Frame, moment: Moment, air: Air, k: number, w: number, h: number) {

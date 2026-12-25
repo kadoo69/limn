@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fdfcfa" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#fdfcfa" };
 
 // Runs before the first paint, so a palette chosen by address never flashes the default one.
 const PALETTE = `try{var p=new URLSearchParams(location.search).get("palette")||sessionStorage.getItem("palette");if(p==="b"||p==="c"||p==="a"){document.documentElement.dataset.palette=p;sessionStorage.setItem("palette",p)}if(localStorage.getItem("limn:lamp")==="on"||/^\\/palace(\\/|$)/.test(location.pathname))document.documentElement.dataset.lamp="on"}catch(e){}`;

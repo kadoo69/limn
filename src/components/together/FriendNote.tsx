@@ -168,6 +168,10 @@ interface AnswersProps { answers: PageNote[]; writing: boolean; onSend: (text: s
 /** One line back, on a strip under the note. */
 function Answers({ answers, writing, onSend, onDone, onTakeBack, name, words: t, lang }: AnswersProps) {
   const [text, setText] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (writing && window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.current?.focus({ preventScroll: true });
+  }, [writing]);
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (text.trim()) onSend(text.trim().slice(0, MOST));
@@ -184,7 +188,7 @@ function Answers({ answers, writing, onSend, onDone, onTakeBack, name, words: t,
       ))}
       {writing && (
         <form className={s.answer} onSubmit={send} onKeyDown={(e) => e.key === "Escape" && onDone()}>
-          <input className={notes.hand} value={text} maxLength={MOST} aria-label={t.answerHint} placeholder={t.answerHint} autoFocus onChange={(e) => setText(e.target.value)} />
+          <input ref={input} className={notes.hand} value={text} maxLength={MOST} aria-label={t.answerHint} placeholder={t.answerHint} onChange={(e) => setText(e.target.value)} />
           <button type="submit" disabled={!text.trim()}>{t.send}</button>
         </form>
       )}

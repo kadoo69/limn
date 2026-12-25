@@ -196,6 +196,9 @@ button.page[data-in="true"] .folio { transform: translateY(12px); }
   .sheet { height: 280px; font-size: 18px; padding: 24px 22px; }
   .own ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 22px; }
 }
+@media (max-width: 860px), (pointer: coarse) {
+  .field :is(input, select) { min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .leaves .landing { animation: none !important; }
 }

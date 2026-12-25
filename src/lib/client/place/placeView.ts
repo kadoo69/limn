@@ -1,14 +1,14 @@
 import s from "@/components/Place.module.css";
 import { lampStore } from "@/lib/client/lamp";
 import { Bakery, type Baked } from "./bake";
-import { frameOf, momentOf, type Frame } from "./frame";
+import { frameOf, momentOf, TWO_PAGES, type Frame } from "./frame";
 import { airOf, LIGHTS, toneOf, type Light } from "./light";
 import { fieldMatrix, GROUPS } from "./paint";
 import { sceneOf, type Moving, type Shape } from "./scenes";
 
 type State = "below" | "beside" | "here" | "past" | "gone";
 /** All the sheets of one moment. */
-interface Stand { at: number; el: HTMLElement; canvases: HTMLCanvasElement[][]; skies: HTMLElement[]; alive: boolean; lamp: boolean; first?: Promise<void> }
+interface Stand { at: number; el: HTMLElement; boxes: HTMLElement[]; canvases: (HTMLCanvasElement | null)[][]; skies: HTMLElement[]; alive: boolean; lamp: boolean; first?: Promise<void> }
 
 /** As long as the slowest sheet takes to come to rest, in Place.module.css. */
 const RESTS_MS = 1500;
@@ -26,6 +26,7 @@ export class PlaceView {
   private here: Stand | null = null;
   private next: Stand | null = null;
   private frame: Frame | null = null;
+  private pageWidth = 0;
   /** The same place in the other light, drawn as soon as a hand comes near the lamp. */
   private other: { of: Stand; lights: Map<Light, Baked> } | null = null;
   private open = false;
@@ -58,20 +59,20 @@ export class PlaceView {
     this.next = null;
     // Drawn long ago as a rule. If not, the old place stays until this one can take over.
     if (now.el.dataset.lit === undefined) await (was ? this.light(now, 0, true) : now.first);
-    if (!now.alive || this.here !== now) return;
+    if (!now.alive || this.here !== now || now.el.dataset.lit === undefined) return;
     void now.el.offsetWidth;
     now.el.dataset.state = "here";
     if (was) {
       was.el.dataset.state = "past";
       was.alive = false;
-      setTimeout(() => was.el.remove(), RESTS_MS);
+      setTimeout(() => this.clear(was), RESTS_MS);
     }
     // The later lights are not seen on the first lines, so they keep out of the way until everything has come to rest.
     const calm = this.order()[0] === 0;
     if (calm) await new Promise((rested) => setTimeout(rested, RESTS_MS));
     await this.light(now, 1, true, !calm);
     await this.light(now, 2, true, !calm);
-    if (this.here === now && at < this.last) this.prepare(at + 1);
+    if (this.here === now && at < this.last && this.frame?.wide) this.prepare(at + 1);
   }
 
   /** The page is about to jump to its first line. The place keeps the light it has until the new one has come. */
@@ -83,8 +84,8 @@ export class PlaceView {
     for (const { el, now } of moving) Object.assign(el.style, now);
     // Once the evening has covered everything there is no need to draw the day under it.
     for (const lights of this.here?.canvases ?? []) {
-      const covered = lights.findLastIndex((canvas) => canvas.style.opacity === "1");
-      lights.forEach((canvas, i) => i < covered && (canvas.style.display = "none"));
+      const covered = lights.findLastIndex((canvas) => canvas?.style.opacity === "1");
+      lights.forEach((canvas, i) => canvas && i < covered && (canvas.style.display = "none"));
     }
   };
 
@@ -105,7 +106,7 @@ export class PlaceView {
     this.here = null;
     here.alive = false;
     here.el.dataset.state = "gone";
-    setTimeout(() => here.el.remove(), RESTS_MS);
+    setTimeout(() => this.clear(here), RESTS_MS);
     this.drop(this.next);
     this.next = null;
   }
@@ -118,12 +119,13 @@ export class PlaceView {
   /** A hand is on its way to the lamp. */
   async lampSoon() {
     const { here } = this;
-    if (!here || this.other?.of === here) return;
+    if (!here || !this.frame?.wide || this.other?.of === here) return;
     const other = { of: here, lights: new Map<Light, Baked>() };
     this.other = other;
     for (const light of this.order()) {
       const baked = await this.bakery.bake(this.job(here, light, !here.lamp), () => this.other === other, true);
-      if (baked) other.lights.set(light, baked);
+      if (baked && this.other === other) other.lights.set(light, baked);
+      else baked?.forEach((picture) => picture.close());
     }
   }
 
@@ -134,16 +136,20 @@ export class PlaceView {
     this.drop(this.next);
     this.next = null;
     this.other = null;
+    const unused = new Set<Baked>(other?.lights.values());
     if (here && here.lamp !== lampStore.get()) {
       here.lamp = lampStore.get();
       this.dress(here);
       for (const light of this.order()) {
         const ready = other?.of === here ? other.lights.get(light) : undefined;
-        if (ready) this.lay(here, light, ready);
-        else void this.light(here, light, true);
+        if (ready) {
+          unused.delete(ready);
+          this.lay(here, light, ready);
+        } else void this.light(here, light, true);
       }
     }
-    if (waiting !== undefined) this.prepare(waiting);
+    for (const baked of unused) baked.forEach((picture) => picture.close());
+    if (waiting !== undefined && this.frame?.wide) this.prepare(waiting);
   }
 
   /** The window or the print has another size. */
@@ -157,12 +163,12 @@ export class PlaceView {
       const waiting = this.next?.at;
       this.drop(this.next);
       this.next = null;
-      this.other = null;
+      this.dropOther();
       if (this.here) {
         this.dress(this.here);
         for (const light of this.order().reverse()) void this.light(this.here, light, true);
       }
-      if (waiting !== undefined) this.prepare(waiting);
+      if (waiting !== undefined && now.wide) this.prepare(waiting);
     }, 220);
   };
 
@@ -170,7 +176,8 @@ export class PlaceView {
     clearTimeout(this.timer);
     this.drop(this.here);
     this.drop(this.next);
-    this.here = this.next = this.other = null;
+    this.dropOther();
+    this.here = this.next = null;
     this.bakery.close();
     this.root.replaceChildren();
   }
@@ -186,15 +193,48 @@ export class PlaceView {
     const reader = this.root.closest(".reader");
     const { width, height } = this.root.getBoundingClientRect();
     if (!reader || width === 0) return;
-    const now = frameOf(width, height, parseFloat(getComputedStyle(reader).getPropertyValue("--page-width")) || 718, Math.min(2, window.devicePixelRatio || 1));
+    const page = parseFloat(getComputedStyle(reader).getPropertyValue("--page-width")) || 718;
+    const maxDpr = width < TWO_PAGES ? 1.5 : 2;
+    const now = frameOf(width, height, page, Math.min(maxDpr, window.devicePixelRatio || 1));
+    const prev = this.frame;
+    // Ignore address-bar height changes on touch screens; rotation and text size still re-bake.
+    if (
+      prev &&
+      window.matchMedia("(pointer: coarse)").matches &&
+      Math.abs(now.w - prev.w) < 1 &&
+      now.dpr === prev.dpr &&
+      page === this.pageWidth &&
+      (now.w >= now.h) === (prev.w >= prev.h) &&
+      Math.abs(now.h - prev.h) < 160
+    ) return;
     // The same window keeps the same frame, because a picture on its way is thrown out when the frame is another one.
-    if (JSON.stringify(now) !== JSON.stringify(this.frame)) this.frame = now;
+    if (JSON.stringify(now) !== JSON.stringify(prev)) {
+      this.frame = now;
+      this.pageWidth = page;
+    }
+  }
+
+  private clear(stand: Stand) {
+    for (const lights of stand.canvases) {
+      for (const canvas of lights) {
+        if (!canvas) continue;
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
+    stand.el.remove();
   }
 
   private drop(stand: Stand | null) {
     if (!stand) return;
     stand.alive = false;
-    stand.el.remove();
+    this.clear(stand);
+  }
+
+  private dropOther() {
+    if (!this.other) return;
+    for (const baked of this.other.lights.values()) baked.forEach((picture) => picture.close());
+    this.other = null;
   }
 
   private job(stand: Stand, light: Light, lamp = stand.lamp, quick = true) {
@@ -206,14 +246,34 @@ export class PlaceView {
     const { frame } = this;
     const baked = await this.bakery.bake(this.job(stand, light, lamp, quick), () => stand.alive && stand.lamp === lamp && this.frame === frame, soon);
     if (baked && stand.alive && stand.lamp === lamp) this.lay(stand, light, baked);
+    else baked?.forEach((picture) => picture.close());
   }
 
   private lay(stand: Stand, light: Light, baked: Baked) {
     baked.forEach((picture, i) => {
-      const canvas = stand.canvases[i][light];
+      let canvas = stand.canvases[i][light];
+      if (!canvas) {
+        canvas = document.createElement("canvas");
+        canvas.className = s[`light${light}`];
+        if (light === 1 || light === 2) canvas.dataset.follows = "";
+        // Keep light0 below light1 below light2 so the crossfade order matches the scroll animation.
+        const after = stand.canvases[i].slice(light + 1).find((one) => one !== null) ?? stand.boxes[i].querySelector(`.${s.field}`);
+        stand.boxes[i].insertBefore(canvas, after);
+        stand.canvases[i][light] = canvas;
+      }
       canvas.width = picture.width;
       canvas.height = picture.height;
-      canvas.getContext("bitmaprenderer")?.transferFromImageBitmap(picture);
+      const bitmapCtx = canvas.getContext("bitmaprenderer");
+      if (bitmapCtx) {
+        bitmapCtx.transferFromImageBitmap(picture);
+      } else {
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(picture, 0, 0);
+        }
+        picture.close();
+      }
     });
     stand.el.dataset.lit = "";
   }
@@ -223,21 +283,17 @@ export class PlaceView {
     el.dataset.state = state;
     const skies = LIGHTS.map((light) => make(`${s.sky} ${s[`light${light}`]}`, el));
     make(s.disc, make(s.climb, make(s.sun, el)));
+    const boxes: HTMLElement[] = [];
     const canvases = GROUPS.map((group) => {
       const box = make(`${s.group} ${s[group]}`, el);
-      const lights = LIGHTS.map((light) => {
-        const canvas = document.createElement("canvas");
-        canvas.className = s[`light${light}`];
-        box.append(canvas);
-        return canvas;
-      });
+      boxes.push(box);
       make(s.field, box);
-      return lights;
+      return LIGHTS.map(() => null as HTMLCanvasElement | null);
     });
     // The top of the window is only air, whatever stands behind it, so the bar is easy to read until it stands on its own strip.
     skies.push(make(s.veil, el));
     for (const one of el.querySelectorAll<HTMLElement>(`.${s.veil}, .${s.light1}, .${s.light2}, .${s.sun}, .${s.climb}`)) one.dataset.follows = "";
-    const stand: Stand = { at, el, canvases, skies, alive: true, lamp: lampStore.get() };
+    const stand: Stand = { at, el, boxes, canvases, skies, alive: true, lamp: lampStore.get() };
     this.dress(stand);
     this.root.append(el);
     return stand;
