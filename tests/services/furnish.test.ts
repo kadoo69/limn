@@ -39,10 +39,11 @@ describe("the checks on what a palace is furnished with", () => {
   });
 
   it("never has more joins than a sample", () => {
-    const book = made([10, 10, 10]);
-    const every = book.nodes.flatMap((x, i) => book.nodes.slice(i + 1).map((y) => ({ from: x.id, to: y.id, quote: LINES[0] })));
-    expect(checkJoins(book, every)).toHaveLength(15);
-    expect(joinsFor({ ...book, edges: every.map(({ from, to }) => ({ from, to, relation: "requires" })) })).toHaveLength(15);
+    for (const book of [made([10, 10, 10]), made(Array<number>(36).fill(5))]) {
+      const next = book.nodes.slice(1).map((y, i) => ({ from: book.nodes[i].id, to: y.id, quote: LINES[0] }));
+      expect(checkJoins(book, next)).toHaveLength(15);
+      expect(joinsFor({ ...book, edges: next.map(({ from, to }) => ({ from, to, relation: "requires" })) })).toHaveLength(15);
+    }
   });
 
   it("finds an object for every idea by itself, always the same one, and never the same twice in a part", () => {

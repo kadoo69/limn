@@ -44,7 +44,7 @@ export interface Furnishing { joins: Join[]; objects: Record<string, string> }
 export const BATCH = 45;
 /** The most stairs any of the thirteen samples has. */
 const MOST = 15;
-const mostJoins = (ideas: number) => Math.min(ideas, MOST * Math.ceil(ideas / BATCH));
+const mostJoins = (ideas: number) => Math.min(ideas, MOST);
 
 const [SHORT, LONG] = [20, 400];
 
