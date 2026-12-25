@@ -1,7 +1,6 @@
-/** Things people really say, offered on Home. Each one goes to the shelf like anything typed. */
+/** Old sayings most people know. The first opens Home, and the others are offered to somebody who has not written anything yet. No author is named, because nobody knows who said them first. Each one goes to the shelf like anything typed. */
 export const SAYINGS = [
-  "Some people are just born talented.",
-  "Life is too short to do everything I want.",
-  "Yaar, news roz follow karna zaroori hai.",
-  "कहानियाँ बस समय काटने के लिए होती हैं।",
+  "Life is too short.",
+  "When in Rome, do as the Romans do.",
+  "काल करे सो आज कर, आज करे सो अब।",
 ];

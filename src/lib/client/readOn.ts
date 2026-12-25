@@ -88,14 +88,15 @@ export function lastTime(book: BookGraph, parts: Part[], kept: unknown): LastTim
   return { part, sentence, before, line, page };
 }
 
-/** The words of one sentence of the page, by the name the page gives it. */
+/** The words of one sentence of the page, by the name the page gives it. on: that sentence and the rest of its paragraph. */
 export function lineAt(parts: Part[], sentence: string) {
   const blocks = parts.flatMap((p) => p.blocks);
   const cut = sentence.lastIndexOf("/");
   const [key, nth] = [sentence.slice(0, cut), Number(sentence.slice(cut + 1))];
   const at = blocks.findIndex((b) => b.rows.flat().some((c) => c.key === key));
-  const line = blocks[at]?.rows.flat().find((c) => c.key === key)?.sentences[nth]?.trim();
-  return line ? { blocks, at, nth, line, page: blocks[at].page } : null;
+  const sentences = blocks[at]?.rows.flat().find((c) => c.key === key)?.sentences ?? [];
+  const line = sentences[nth]?.trim();
+  return line ? { blocks, at, nth, line, on: sentences.slice(nth), page: blocks[at].page } : null;
 }
 
 /** The ideas printed before one sentence, in book order. */

@@ -21,7 +21,7 @@ import { keepKnown, markBlocks, readKnown } from "./known";
 import { MapMotion } from "./mapMotion";
 import { keepPlace, keepSpeed, keepTextSize, readPlace, readSpeed, readTextSize, SPEEDS } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
-import { forgetLast, keepLast } from "./lastRead";
+import { forgetLast, keepLast, quotable } from "./lastRead";
 import { putNote } from "./notePlaces";
 import { keepStop, lastTime, lineAt, nodesOf, planSkip, readStop, startOf } from "./readOn";
 import { springs } from "./springs";
@@ -674,7 +674,7 @@ export class Reader {
     if (!sentence) return;
     keepStop(this.book.id, { part, sentence });
     const found = lineAt(this.parts, sentence);
-    if (found) this.keepLine(found.line, found.page, false);
+    if (found) this.keepLine(quotable(found.on), found.page, false);
   };
 
   /** Home shows this line to somebody who comes back. */
@@ -689,7 +689,7 @@ export class Reader {
     const stop = next && startOf(next);
     keepStop(this.book.id, stop);
     const found = stop && lineAt(this.parts, stop.sentence);
-    if (found) this.keepLine(found.line, found.page, true);
+    if (found) this.keepLine(quotable(found.on), found.page, true);
     else forgetLast(this.book.id);
   }
 

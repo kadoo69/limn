@@ -13,6 +13,21 @@ const LONG = 150;
 
 /** The author's words as they are, cut after a whole word when there are too many of them. */
 export const shorten = (line: string) => (line.length > LONG ? `${line.slice(0, line.lastIndexOf(" ", LONG))} …` : line);
+/** Home shows no more of a line than this. */
+const MOST = 120;
+/** The first of these sentences that can be shown short and still end where it ends, or where a clause does. Only a long one with nothing better after it stops at a comma, and says so. */
+export function quotable(sentences: string[]): string {
+  for (const sentence of sentences) {
+    const line = sentence.trim();
+    const part = line.length <= MOST ? line : line.match(/^[\s\S]{24,118}(?=\s*(?:[;:—]|--))/)?.[0];
+    if (part) return part;
+  }
+  const [first = ""] = sentences;
+  const part = first.trim().match(/^[\s\S]{24,118}(?=,\s)/)?.[0];
+  return part ? `${part} …` : first.trim();
+}
+/** Lines kept before this rule were cut after any word. They go back to their last whole clause. */
+const CUT = /^(?=[\s\S]{125})([\s\S]{24,118})[,;:—][\s\S]* …$/;
 /** Home sets the line in quotation marks. A sentence that stands in its own needs no second pair. */
 const bare = (line: string) => line.replace(/^[“"]([^“”"]+)[”"]$/, "$1");
 export const whereOf = (last: LastRead) => `${last.title}, page ${last.page}`;
@@ -21,7 +36,7 @@ export const wayTo = (last: LastRead) => `/read/${encodeURIComponent(last.bookId
 
 export function keepLast(last: LastRead) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...last, line: shorten(bare(last.line)) }));
+    localStorage.setItem(KEY, JSON.stringify({ ...last, line: quotable([bare(last.line)]) }));
   } catch {
     // Storage is blocked. Home then opens as it does for somebody new.
   }
@@ -40,7 +55,7 @@ function parse(raw: string | null): LastRead | null {
   try {
     const last = JSON.parse(raw ?? "null") as Partial<LastRead> | null;
     const words = last && [last.bookId, last.title, last.author, last.lang, last.line];
-    return words?.every((w) => typeof w === "string") && last?.line && Number.isInteger(last.page) ? (last as LastRead) : null;
+    return words?.every((w) => typeof w === "string") && last?.line && Number.isInteger(last.page) ? ({ ...last, line: last.line.replace(CUT, "$1 …") } as LastRead) : null;
   } catch {
     return null;
   }
@@ -73,4 +88,4 @@ export function watchLast(listener: () => void) {
  * The same thing for the moment before React runs, so somebody who comes back never sees the page meant for somebody new.
  * It only ever sets text and one address of this site.
  */
-export const LAST_FIRST = `(function(){try{var l=JSON.parse(localStorage.getItem("${KEY}"));if(!l||!l.line||!l.bookId||!l.title)return;if((l.bookId.indexOf("own-")===0||l.bookId.indexOf("shared-")===0)&&(localStorage.getItem("${SHELF}")||"").indexOf('"'+l.bookId+'"')<0)return;var d=document,q=function(n){return d.querySelector("[data-last="+n+"]")};q("label").textContent=l.next?"Next in your book":"You stopped here";q("line").textContent="“"+l.line+"”";q("line").lang=l.lang;q("where").textContent=l.title+", page "+l.page;q("go").setAttribute("href","/read/"+encodeURIComponent(l.bookId)+"?on");d.documentElement.setAttribute("data-back","")}catch(e){}})()`;
+export const LAST_FIRST = `(function(){try{var l=JSON.parse(localStorage.getItem("${KEY}"));if(!l||!l.line||!l.bookId||!l.title)return;if((l.bookId.indexOf("own-")===0||l.bookId.indexOf("shared-")===0)&&(localStorage.getItem("${SHELF}")||"").indexOf('"'+l.bookId+'"')<0)return;var d=document,q=function(n){return d.querySelector("[data-last="+n+"]")};q("label").textContent=l.next?"Next in your book":"You stopped here";q("line").textContent="“"+l.line.replace(/${CUT.source}/,"$1 …")+"”";q("line").lang=l.lang;q("where").textContent=l.title+", page "+l.page;q("go").setAttribute("href","/read/"+encodeURIComponent(l.bookId)+"?on");d.documentElement.setAttribute("data-back","")}catch(e){}})()`;
