@@ -39,7 +39,6 @@ const CUT = /^(?=[\s\S]{125})([\s\S]{24,118})[,;:—][\s\S]* …$/;
 /** Home sets the line in quotation marks. A sentence that stands in its own needs no second pair. */
 const bare = (line: string) => line.replace(/^[“"]([^“”"]+)[”"]$/, "$1");
 export const whereOf = (last: LastRead) => `${last.title}, page ${last.page}`;
-export const labelOf = (last: LastRead) => (last.next ? "Next in your book" : "You stopped here");
 export const wayTo = (last: LastRead) => `/read/${encodeURIComponent(last.bookId)}?on`;
 
 export function keepLast(last: LastRead) {
@@ -96,4 +95,4 @@ export function watchLast(listener: () => void) {
  * The same thing for the moment before React runs, so somebody who comes back never sees the page meant for somebody new.
  * It only ever sets text and one address of this site.
  */
-export const LAST_FIRST = `(function(){try{var l=JSON.parse(localStorage.getItem("${KEY}"));if(!l||!l.line||!l.bookId||!l.title)return;if((l.bookId.indexOf("own-")===0||l.bookId.indexOf("shared-")===0)&&(localStorage.getItem("${SHELF}")||"").indexOf('"'+l.bookId+'"')<0)return;var d=document,q=function(n){return d.querySelector("[data-last="+n+"]")};q("label").textContent=l.next?"Next in your book":"You stopped here";q("line").textContent="“"+l.line.replace(/${CUT.source}/,"$1 …")+"”";q("line").lang=l.lang;q("where").textContent=l.title+", page "+l.page;q("go").setAttribute("href","/read/"+encodeURIComponent(l.bookId)+"?on");d.documentElement.setAttribute("data-back","")}catch(e){}})()`;
+export const LAST_FIRST = `(function(){try{var l=JSON.parse(localStorage.getItem("${KEY}"));if(!l||!l.line||!l.bookId||!l.title)return;if((l.bookId.indexOf("own-")===0||l.bookId.indexOf("shared-")===0)&&(localStorage.getItem("${SHELF}")||"").indexOf('"'+l.bookId+'"')<0)return;var d=document,q=function(n){return d.querySelector("[data-last="+n+"]")};q("go").textContent="Carry on";q("line").textContent="“"+l.line.replace(/${CUT.source}/,"$1 …")+"”";q("line").lang=l.lang;q("where").textContent=l.title+", page "+l.page;q("go").setAttribute("href","/read/"+encodeURIComponent(l.bookId)+"?on");d.documentElement.setAttribute("data-back","")}catch(e){}})()`;

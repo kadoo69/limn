@@ -32,10 +32,10 @@ function lay(main: HTMLElement): Laid | null {
   let spots: Spot[];
   let [from, bend] = [city.top + city.height * CARPET.ends, city.top + city.height * CARPET.bends];
   if (phone) {
-    // The first screen lies over its beginning, so it comes out at the right, beside the headline. Then it runs down the margin, and passes behind the page and the whole bookcase.
+    // The first screen lies over its beginning, so it comes out at the right, beside the headline. Then it passes behind the bookcases, and between them it runs down the margin.
     from = bend = free - 28;
     const margin = w - 9;
-    spots = [[w * 0.86, from], [w * 0.9, together.top + 44], [margin, together.top + 128], [margin - 1, together.top + 330], [w * 0.62, together.bottom - 60], [w * 0.5, stories.top], [w * 0.5, end.top - 30], [w * 0.62, end.top + 26], [margin, end.top + 150], [margin - 2, end.top + (night.top - end.top) * 0.72], [w * 0.62, night.top + night.height * 0.66]];
+    spots = [[w * 0.86, from], [w * 0.6, shelf.top + 60], [w * 0.9, together.top + 44], [margin, together.top + 128], [margin - 1, together.top + 330], [w * 0.62, together.bottom - 60], [w * 0.5, stories.top], [w * 0.5, end.top - 30], [w * 0.62, end.top + 26], [margin, end.top + 150], [margin - 2, end.top + (night.top - end.top) * 0.72], [w * 0.62, night.top + night.height * 0.66]];
   } else {
     const gap = Math.min(48, Math.max(18, w * 0.03));
     const between = edge + ((inner + gap) * 2) / 3 - gap / 2;
@@ -43,8 +43,9 @@ function lay(main: HTMLElement): Laid | null {
     const beside = w / 2 + Math.min(inner / 2, 560) + 6;
     const words = w / 2 + Math.min(w * 0.312, 482) + 44;
     spots = [
-      [x0, from], [x0, together.top + 70], [x0 - 10, (together.top + together.bottom) / 2], [x0 + 60, together.bottom - 92],
-      [beside, shelf.top + 210], [beside - 4, shelf.bottom - 30],
+      [x0, from], [x0, shelf.top + 20], [beside, shelf.top + 250], [beside - 4, shelf.bottom - 20],
+      // Behind the page that two friends read.
+      [x0 + 30, together.top + 190], [x0 - 10, (together.top + together.bottom) / 2], [x0 - 30, together.bottom - 92],
       [between - 5, stories.top + 330], [between - 2, stories.bottom - 40],
       // Behind the book of blank pages it goes over to the right, so that it comes out beside the last headline and not above it.
       [fold, add.top + 170], [words - 4, end.top + 16],

@@ -13,14 +13,14 @@
 .niche h2 { color: #2b1710; }
 .niche > h2 + p { margin-top: 8px; font-size: 17px; line-height: 1.45; color: #4d2f1f; }
 /* Not laid out until it is nearly reached, so the first screen does not wait for it. The margin is for the words on the board under the books. */
-.shelf { z-index: 3; padding-top: 40px; overflow: clip; overflow-clip-margin: 90px; content-visibility: auto; contain-intrinsic-height: auto 500px; }
+.shelf { z-index: 3; padding-top: clamp(44px, 6vw, 84px); overflow: clip; overflow-clip-margin: 90px; content-visibility: auto; contain-intrinsic-height: auto 500px; }
 .shelf > h2 { margin-bottom: 30px; }
 /* The front of the board tells you which book is in your hand. */
 .rail { position: relative; z-index: 2; height: 76px; display: grid; place-items: center; background: linear-gradient(#f6e3c8 0 2px, #e2b98e 2px, #d8aa7c); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 16px 26px -4px rgb(var(--shade) / 0.42); }
 .rail p { font: italic 400 19px/1.4 var(--book); color: #5b3220; transition: opacity 260ms var(--soft); }
 .back:has(.shelf a:hover, .shelf a:focus-visible, .shelf [data-out="answer"]) + .rail p { opacity: 0; }
 /* What is below the first screen is laid out when it is nearly reached. The margin keeps the shadow of the book on the board under it. */
-.own { --ink-soft: #573c2b; padding-block: 44px 0; overflow: clip; overflow-clip-margin: 60px; content-visibility: auto; contain-intrinsic-height: auto 373px; }
+.own { --ink-soft: #573c2b; padding-block: clamp(44px, 6vw, 84px) 0; overflow: clip; overflow-clip-margin: 60px; content-visibility: auto; contain-intrinsic-height: auto 373px; }
 .plinth { height: 28px; background: linear-gradient(#e2b98e 0 2px, #d3a273 2px 25px, #a9693f 25px); }
 
 @media (max-width: 900px) { .case { z-index: 2; } .shelf { contain-intrinsic-height: auto 531px; } .own { contain-intrinsic-height: auto 592px; } }

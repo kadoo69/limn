@@ -8,6 +8,8 @@
 .house { --soft-edge: transparent, #000 9%, #000 91%, transparent; -webkit-mask: linear-gradient(90deg, var(--soft-edge)), linear-gradient(var(--soft-edge)); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, var(--soft-edge)), linear-gradient(var(--soft-edge)); mask-composite: intersect; }
 .glow { width: 8%; aspect-ratio: 1; margin: -4% 0 0 -4%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 232 176 / 0.8), rgb(255 206 122 / 0.34) 30%, transparent); }
 
+/* Every window, for a hand on the way into the palace. Hero.module.css lets it shine. */
+.all { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: var(--lit) 0 0 / 100% 100% no-repeat; transition: opacity 600ms var(--soft); }
 /* The evening. A light that breathes lies over the painted one, and is not there at all for somebody who wants no movement. */
 .evening > * { opacity: 0; }
 .twinkle { width: 4.4%; aspect-ratio: 1; margin: -2.2% 0 0 -2.2%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 236 184 / 0.85), rgb(255 204 122 / 0.42) 26%, rgb(255 176 88 / 0.14) 60%, transparent); }

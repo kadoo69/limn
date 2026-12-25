@@ -1,5 +1,5 @@
 /* Three spreads on one board, each with its words under it. */
-.stories { padding-block: 40px 34px; content-visibility: auto; contain-intrinsic-height: auto 580px; }
+.stories { padding-block: clamp(44px, 6vw, 84px) clamp(34px, 4vw, 56px); content-visibility: auto; contain-intrinsic-height: auto 580px; }
 .stories ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 48px); margin: -14px 0 0; }
 .stories li > * { display: block; border-radius: 8px; }
 .words { display: grid; justify-items: start; margin-top: 2px; }

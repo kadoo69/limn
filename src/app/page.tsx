@@ -11,35 +11,22 @@ import { Shelf } from "@/components/Shelf";
 import { SiteNav } from "@/components/SiteNav";
 import { Wordmark } from "@/components/Wordmark";
 import { BRAND } from "@/lib/brand";
-import { SAYINGS } from "@/lib/sayings";
-import type { BookGraph, BookLine } from "@/lib/types";
 import { listSamples } from "./read/samples";
 
-const about = "Tell it something you believe. A real author answers in their own words, with the page.";
+const about = "Open a real book here, and it talks with you as you read. Say what you believe, and an author answers in their own words.";
 export const metadata: Metadata = { title: { absolute: `${BRAND.name}: the first book that reads you` }, description: about };
 
-/** The first thing anybody reads here: a belief we put to the shelf, and the line it chose, as the server answers it. */
-const FIRST = { said: SAYINGS[0], kind: "against", bookId: "seneca-shortness-of-life", nodeId: "long-enough-if-used" } as const;
-
-function firstLine(samples: BookGraph[]): { book: BookGraph; line: BookLine } {
-  const book = samples.find((b) => b.id === FIRST.bookId);
-  const node = book?.nodes.find((n) => n.id === FIRST.nodeId);
-  if (!book || !node) throw new Error("Home opens on a line that is not on the shelf.");
-  return { book, line: { bookId: book.id, title: book.title, author: book.author ?? "", year: book.year ?? "", language: book.language, nodeId: node.id, idea: node.title, page: node.pageNumber ?? 1, passage: node.verbatimPassage } };
-}
+/** The page two friends read below is from this one. */
+const SHARED = "seneca-shortness-of-life";
 
 export default async function Home() {
   const samples = await listSamples();
-  const { book, line } = firstLine(samples);
+  const shared = samples.find((b) => b.id === SHARED);
   return (
     <div className={`home ${s.home}`}>
       <header className="bar"><Wordmark /><SiteNav /></header>
       <main>
-        <Hero first={{ said: FIRST.said, reply: { kind: FIRST.kind, line } }}>
-          <h1>The first book that <em>reads you.</em></h1>
-          <p>Say what you believe, and a real author answers.</p>
-        </Hero>
-        <Together book={book} />
+        <Hero><h1>The first book that <em>reads you.</em></h1></Hero>
         <div className={s.case}>
           <div className={s.lip} aria-hidden="true" />
           <div className={s.back}>
@@ -49,6 +36,10 @@ export default async function Home() {
             </section>
           </div>
           <div className={s.rail} aria-hidden="true"><p>Press a book to open it.</p></div>
+        </div>
+        {shared && <Together book={shared} />}
+        <div className={s.case}>
+          <div className={s.lip} aria-hidden="true" />
           <div className={s.back}><Stories niche={s.niche} /></div>
           <div className={s.lip} aria-hidden="true" />
           <div className={s.back}><section id="add" className={`${s.niche} ${s.own}`} aria-label="Add your own book"><AddChapter /></section></div>

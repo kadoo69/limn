@@ -25,14 +25,13 @@ export function End() {
     return () => { come.disconnect(); watch.disconnect(); };
   }, []);
   const kept = useSyncExternalStore(near ? watchKept : nothing, near ? lookAtKept : none, none);
-  const begun = kept.lit.length + kept.waiting > 0;
   return (
     <section ref={root} id="end" className={s.end} aria-labelledby="end-title" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}>
       <span className={s.sky} aria-hidden="true"><i /><b /></span>
       <div className={s.words}>
         <h2 id="end-title">Every other app reads you a book. <em>This one reads you back.</em></h2>
         <p>{cityWords(kept)}</p>
-        {begun ? <Link className="press" href="/palace" prefetch={false}>Your palace</Link> : <Link className="press" href="/read/seneca-shortness-of-life" prefetch={false}>Start with Seneca</Link>}
+        <Link className="press" href="/palace" prefetch={false}>See your palace</Link>
       </div>
       <NightCity className={s.city} kept={kept} near={near} />
     </section>

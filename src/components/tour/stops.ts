@@ -15,10 +15,9 @@ const look: Stop = { at: [at("look")], en: "Make the words larger here, or read 
 export const TOURS: Record<Spot, Tour> = {
   home: {
     stops: [
-      { at: [at("ask")], en: "Say something you believe. A real author answers you in their own words." },
-      { at: ['[data-last="go"]'], en: "Press this to go on from the line where you stopped." },
+      { at: [at("ask")], en: "Write something you think. An author agrees or argues, in their own words." },
+      { at: ['html[data-back] [data-last="go"]'], en: "Press this to go on from the line where you stopped." },
       { at: ['#shelf a[href^="/read/"]'], en: "Press any book to take it off the shelf and open it." },
-      { at: [at("places")], en: "Stories, your palace and this tour are always up here." },
       { at: [at("menu")], en: "Stories, your palace and this tour are always in this menu." },
     ],
     next: { spot: "book", path: "/read/seneca-shortness-of-life", en: "Look inside a book next" },

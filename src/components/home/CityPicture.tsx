@@ -25,10 +25,10 @@ const TWINKLES: [bookId: string, nodeId: string, pace: number][] = [
 ];
 /** Dark windows in which somebody lights a candle and puts it out again, all over the city: which one, how long one evening lasts in seconds, and how far into it the page begins. */
 const EVENINGS: [bookId: string, nodeId: string, pace: number, from: number][] = [
-  ["bacon-essays", "read-to-weigh", 17, 0.62], ["franklin-autobiography", "reading-repairs-schooling", 19, 0.12], ["tagore-nationalism", "limits-keep-health", 16, 0.81],
-  ["marcus-aurelius-meditations", "harm-is-opinion", 21, 0.35], ["premchand-sahitya-ka-uddeshya", "kamzori-prem", 18, 0.5], ["mill-on-liberty", "silencing-half", 15, 0.05],
-  ["adam-smith-division-of-labour", "self-interest", 20, 0.72], ["wollstonecraft-rights-of-woman", "one-rule-of-right", 17, 0.24], ["emerson-self-reliance", "foolish-consistency", 22, 0.9],
-  ["thoreau-walden", "luxury-as-hindrance", 16, 0.43], ["gandhi-hind-swaraj", "majority-can-be-wrong", 19, 0.57], ["gandhi-hind-swaraj", "cure-without-control", 23, 0.16],
+  ["bacon-essays", "read-to-weigh", 17, 0.62],
+  ["marcus-aurelius-meditations", "harm-is-opinion", 21, 0.35], ["mill-on-liberty", "silencing-half", 15, 0.05],
+  ["wollstonecraft-rights-of-woman", "one-rule-of-right", 17, 0.24],
+  ["thoreau-walden", "luxury-as-hindrance", 16, 0.43], ["gandhi-hind-swaraj", "cure-without-control", 23, 0.16],
 ];
 /** The six flights of the road, each with two pairs of lamps: the middle of the road, and the height of both pairs. Read off city-dusk-1800.webp, so look at them again when the city is drawn anew. */
 const FLIGHTS = [[0.5, 0.289, 0.343], [0.5596, 0.396, 0.447], [0.5, 0.502, 0.555], [0.5, 0.609, 0.663], [0.5, 0.716, 0.769], [0.5, 0.86, 0.909]];
@@ -59,7 +59,7 @@ const EVENING = (
 );
 
 /** The city of the books on the shelf at dusk, as a still picture in which a few lights breathe. The house of the book that speaks lights up, its window first. */
-export function CityPicture({ light }: { light: Light | null }) {
+export function CityPicture({ light, warm = false }: { light: Light | null; /** All its windows can be lit, by whoever is about to go in. */ warm?: boolean }) {
   const place = light && PLACES[light.bookId];
   const [left, top, width, height] = place?.box ?? [];
   const pane = place && light.nodeId ? place.windows[light.nodeId] : undefined;
@@ -75,6 +75,7 @@ export function CityPicture({ light }: { light: Light | null }) {
           <i className={s.glow} style={{ left: percent(x), top: percent(y) }} />
         </div>
       )}
+      {warm && <i className={s.all} data-all-lit="" />}
     </div>
   );
 }
