@@ -13,4 +13,4 @@ export const springs = {
 };
 
 /** A page lifted by a hand: slow to leave, quick over the top, soft as it lands. */
-export const TURN = { duration: 1.05, ease: [0.36, 0.04, 0.2, 1] } as const;
+export const TURN = { duration: 0.68, ease: [0.36, 0.04, 0.2, 1] } as const;

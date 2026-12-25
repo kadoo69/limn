@@ -52,7 +52,7 @@ export function turnLamp(from: Element) {
   change.ready.then(
     () => root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
-      { duration: 900, easing: "cubic-bezier(0.32, 0.02, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
+      { duration: 560, easing: "cubic-bezier(0.32, 0.02, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
     ),
     () => {},
   );

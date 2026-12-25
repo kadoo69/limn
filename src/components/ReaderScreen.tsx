@@ -10,7 +10,7 @@ import { AskScreen } from "./AskScreen";
 import { ChapterText } from "./ChapterText";
 import { Contents, TopicList } from "./Contents";
 import { clothOf } from "./Cover";
-import { LampLight } from "./LampLight";
+import { Lamp, LampLight } from "./LampLight";
 import { LiveInkCursor } from "./LiveInkCursor";
 import { ReaderHeader } from "./ReaderHeader";
 import { ReadingBar } from "./ReadingBar";
@@ -118,6 +118,7 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
     >
       {phase !== "reading" && phase !== "contents" && <div className="dawn" style={{ "--dawn": dawn } as CSSProperties} aria-hidden="true" />}
       <Place reader={reader} state={state} />
+      {phase === "reading" && <Lamp on={words.lampOn} off={words.lampOff} />}
       <ReaderHeader book={book} reader={reader} state={state}>
         {(phase === "reading" || phase === "contents") && <Readers company={company} shared={shared} reader={reader} state={state} asked={asked} onAsked={setAsked} />}
       </ReaderHeader>
@@ -133,7 +134,7 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
               <ChapterText book={book} reader={reader} state={state} company={company} shared={shared} hard={hard} onInvite={invite} />
             </div>
             <div className="depth" aria-hidden="true" />
-            <LampLight aloud={state.aloud === "reading"} />
+            <LampLight />
             <ReadingBar reader={reader} state={state} />
           </>
         )}
