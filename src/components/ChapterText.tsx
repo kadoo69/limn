@@ -5,6 +5,7 @@ import { guessIn, writerOf } from "@/lib/client/guesses";
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
+import { placeWords, type HardWord } from "@/lib/client/hardWords";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { holds } from "@/lib/client/stickies";
@@ -18,6 +19,7 @@ import { FriendNote } from "./together/FriendNote";
 import { pickedIn, useStrokes } from "./together/highlights";
 import { Markers } from "./together/Markers";
 import { Offer, offerIsAway, putOfferAway } from "./together/Offer";
+import { useMyLanguage } from "./together/myLanguage";
 import { Painted } from "./together/Painted";
 import { PassageBar } from "./together/PassageBar";
 import { useReached, useWhere } from "./together/useReached";
@@ -28,21 +30,22 @@ import { MyNote } from "./notes/MyNote";
 import { useMargin } from "./notes/useMargin";
 import { PageBlocks } from "./PageBlocks";
 import { PassageNote } from "./PassageNote";
+import { Meaning } from "./Meaning";
 import { PartEnd } from "./PartEnd";
 import { lineEnds } from "@/lib/client/lineEnds";
 import { usePassing } from "./usePassing";
 
 const MAX_QUOTE = 600;
 
-interface Props { book: BookGraph; reader: Reader; state: ReaderState; company: Company; shared: CompanyState; onInvite: () => void }
+interface Props { book: BookGraph; reader: Reader; state: ReaderState; company: Company; shared: CompanyState; hard: HardWord[]; onInvite: () => void }
 
 /** The words the reader has just chosen: what a highlight would cover, and where they are on the paper. */
-interface Picked { quote: string; marks: ReturnType<typeof swipe>; x: number; y: number; asked: boolean }
+interface Picked { quote: string; marks: ReturnType<typeof swipe>; x: number; y: number; asked: boolean; /** Chosen without a pointer, so a hard word in them cannot be pressed and is explained at once. */ told: boolean }
 
 const flat = (text: string) => asStored(text).replace(/\s+/g, " ").trim();
 
 /** The open book: one part at a time, or the whole chapter. */
-export function ChapterText({ book, reader, state, company, shared, onInvite }: Props) {
+export function ChapterText({ book, reader, state, company, shared, hard, onInvite }: Props) {
   const t = state.words;
   const tt = togetherWords(t.lang);
   const { parts } = reader;
@@ -175,7 +178,7 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     const off = (r: DOMRect) => (at ? Math.abs(r.top + r.height / 2 - at.y) : 0);
     const line = [...range.getClientRects()].filter((r) => r.width > 1).sort((a, b) => off(a) - off(b))[0];
     const quote = flat(marks[0].quote).slice(0, MAX_QUOTE);
-    setPicked({ quote, marks, x: (at?.x ?? (line?.left ?? 0) + (line?.width ?? 0) / 2) - paper.left, y: (line?.top ?? at?.y ?? 0) - paper.top, asked: false });
+    setPicked({ quote, marks, x: (at?.x ?? (line?.left ?? 0) + (line?.width ?? 0) / 2) - paper.left, y: (line?.top ?? at?.y ?? 0) - paper.top, asked: false, told: at === null });
     reader.dispatch({ type: "note", note: { paragraph: marks[0].cell, quote } });
   };
   const letGo = useCallback(() => reader.dispatch({ type: "note", note: null }), [reader]);
@@ -193,6 +196,22 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     return pieces.length > 0 ? across(pieces[0], pieces[pieces.length - 1]) : null;
   };
 
+  // ---- Hard words
+  const hardIn = useMemo(() => placeWords(company.parts, hard), [company, hard]);
+  const inHindi = useMyLanguage(book.language) === "hi-IN";
+  const [meant, setMeant] = useState<{ word: HardWord; x: number; y: number } | null>(null);
+  const forget = useCallback(() => setMeant(null), []);
+  const explain = (el: HTMLElement, x: number) => {
+    const word = hard.find((w) => w.term === el.dataset.word);
+    const paper = el.closest(".page-paper")?.getBoundingClientRect();
+    const boxes = [...el.getClientRects()];
+    // A phrase can run over the end of a line, so the slip hangs from the piece that was pressed.
+    const box = boxes.find((b) => x >= b.left && x <= b.right) ?? boxes[0];
+    if (!word || !paper || !box) return;
+    letGo();
+    setMeant({ word, x: box.left - paper.left, y: box.bottom - paper.top });
+  };
+
   const clicked = (e: MouseEvent) => {
     const selection = window.getSelection();
     const at = { x: e.clientX, y: e.clientY };
@@ -202,6 +221,8 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     setStop(sentence.dataset.sentence ?? stop);
     // While the book is being read out, a tap moves the voice there.
     if (listening) return void reader.readAloud(sentence.dataset.sentence);
+    const word = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-word]") : null;
+    if (word) return explain(word, e.clientX);
     pick(strokeAt(e.target) ?? across(sentence, sentence), at);
   };
   const pressed = (e: KeyboardEvent<HTMLElement>) => {
@@ -273,7 +294,7 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
       return (
         <Fragment key={id}>
           {met?.said && <span className="margin-said" data-against={met.against} lang={t.lang}>{t.youSaidLine(met.said)}</span>}
-          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={isChosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}><Painted sentence={s} from={from} marks={lying.get(key)} words={tt} /></span>
+          <span role="button" className="sentence" data-part data-sentence={id} data-chosen={isChosen} data-clash={met?.against && !met.drawn} tabIndex={id === stop ? 0 : -1}><Painted sentence={s} from={from} marks={lying.get(key)} hard={hardIn.get(key)} words={tt} /></span>
         </Fragment>
       );
     });
@@ -333,9 +354,10 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
         ))}
       </div>
       {shared.mates.length > 0 && <Markers text={text} mates={shared.mates.filter((m) => inPart.has(m.place?.writing ?? m.place?.at ?? ""))} page={(s) => t.page(company.spots.get(s)?.page ?? 1)} words={tt} />}
+      {meant && <Meaning x={meant.x} y={meant.y} term={meant.word.term} says={inHindi ? meant.word.hi : meant.word.en} termLang={book.language} lang={inHindi ? "hi" : "en"} onShut={forget} />}
       {chosen && !chosen.asked && (
         <PassageBar
-          spot={chosen} words={tt} marked={marked} whose={friendly ? tt.whose(friendly.name ?? "") : null}
+          spot={chosen} meanings={chosen.told ? chosen.marks.flatMap((m) => (hardIn.get(m.cell) ?? []).filter((h) => h.start < m.end && h.end > m.start)).map(({ word }) => ({ term: word.term, says: inHindi ? word.hi : word.en })) : []} words={tt} marked={marked} whose={friendly ? tt.whose(friendly.name ?? "") : null}
           onMark={markIt} onNote={reader.newSticky} onAsk={() => setPicked({ ...chosen, asked: true })} onShut={letGo}
         />
       )}

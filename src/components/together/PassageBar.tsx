@@ -12,6 +12,8 @@ interface Props {
   /** Whose highlight lies there already, if any. */
   whose: string | null;
   marked: boolean;
+  /** Hard words among them. */
+  meanings: { term: string; says: string }[];
   onMark: () => void;
   onNote: (from: { x: number; y: number }) => void;
   onAsk: () => void;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** What can be done with the words that were just chosen, right beside them. */
-export function PassageBar({ spot, words: t, whose, marked, onMark, onNote, onAsk, onShut }: Props) {
+export function PassageBar({ spot, words: t, whose, marked, meanings, onMark, onNote, onAsk, onShut }: Props) {
   const root = useRef<HTMLDivElement>(null);
   useShut(root, true, onShut);
   const { x, y } = spot;
@@ -32,10 +34,11 @@ export function PassageBar({ spot, words: t, whose, marked, onMark, onNote, onAs
     // Over the line, or under it when the bar at the top would cover it.
     const over = y - el.offsetHeight - 10;
     el.style.top = `${Math.round(over + paper.top > 84 ? over : y + 40)}px`;
-  }, [x, y, whose]);
+  }, [x, y, whose, meanings.length]);
   return (
     <div className={s.choose} ref={root} role="group" aria-label={t.choose} lang={t.lang} data-keep-pen>
       {whose && <p>{whose}</p>}
+      {meanings.map((m) => <p key={m.term}><b>{m.term}</b>: {m.says}</p>)}
       <div>
         <button type="button" data-does="highlight" onClick={onMark}>{marked ? t.takeOff : t.highlight}</button>
         <button type="button" data-does="note" onClick={(e) => { const { left, top } = e.currentTarget.getBoundingClientRect(); onNote({ x: left, y: top }); }}>{t.note}</button>

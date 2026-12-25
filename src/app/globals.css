@@ -362,6 +362,9 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 .page-table tbody tr + tr > * { border-top: 1px solid var(--hair); }
 .page-table thead th { font: 500 15px/1.35 var(--ui); color: var(--ink-soft); border-bottom: 1px solid var(--line); vertical-align: bottom; }
 .page-table tbody th { font-weight: 600; }
+/* A hard word: the faintest of dots, for somebody who is looking for it. */
+dfn { font-style: inherit; text-decoration: underline dotted color-mix(in srgb, var(--ink) 25%, transparent) 1.5px; text-underline-offset: 0.26em; cursor: help; }
+@media (hover: hover) { dfn:hover { text-decoration-color: var(--pen); } }
 /* Four readers, four colours, the same as their lanterns in the palace. The name goes with the colour everywhere, and so does the shape of the lantern. */
 :root { --who-0: #b8370f; --who-1: #7a3f28; --who-2: #a85a1f; --who-3: #8d4452; --flag: #fff6ea; --hl-0: #ffbf9f; --hl-1: #dcc5b0; --hl-2: #fde0a8; --hl-3: #eec0c6; --pool-0: #ffa37a; --pool-1: #ccb096; --pool-2: #f8cd80; --pool-3: #e2a3ac; }
 :root[data-lamp="on"] { --who-0: #ff8d5f; --who-1: #e3bd9f; --who-2: #ffc07a; --who-3: #f0a4ae; --flag: #22150e; --hl-0: #8f3d1c; --hl-1: #6b5341; --hl-2: #7d5a20; --hl-3: #7c3a47; --pool-0: #a34a26; --pool-1: #7b614d; --pool-2: #906a2b; --pool-3: #8f4854; }

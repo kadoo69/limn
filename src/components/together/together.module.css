@@ -135,7 +135,9 @@ form.answer input::placeholder { color: #75675a; opacity: 1; }
 
 /* Beside the words that were just chosen. */
 .choose { position: absolute; z-index: 6; border-radius: 10px; color: var(--paper); background: var(--ink); box-shadow: 0 2px 4px rgb(var(--shade) / 0.2), 0 16px 30px -10px rgb(var(--shade) / 0.6); animation: choose 180ms var(--soft); }
-.choose p { padding: 9px 16px 0; font: 400 14px/18px var(--ui); opacity: 0.74; }
+.choose { max-width: min(340px, calc(100vw - 24px)); }
+.choose p { padding: 9px 16px 0; font: 400 14px/18px var(--ui); opacity: 0.82; }
+.choose p b { font-weight: 500; }
 .choose > div { display: flex; padding: 0 4px; }
 .choose button { min-height: 46px; padding: 0 14px 1px; font: 500 16px/1 var(--ui); white-space: nowrap; transition: opacity 160ms; }
 .choose button:hover { opacity: 0.72; }

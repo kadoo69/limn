@@ -3,6 +3,7 @@
 import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { ExampleAnswer } from "@/lib/client/chapter";
 import { levelOf } from "@/lib/client/levels";
+import type { HardWord } from "@/lib/client/hardWords";
 import { Reader } from "@/lib/client/reader";
 import type { BookGraph } from "@/lib/types";
 import { AskScreen } from "./AskScreen";
@@ -22,9 +23,10 @@ import { Readers } from "./together/Readers";
 import { togetherWords } from "./together/words";
 import { useQuiet } from "./useQuiet";
 
+const NO_WORDS: HardWord[] = [];
 const NONE: ExampleAnswer[] = [];
 
-export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examples?: ExampleAnswer[] }) {
+export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book: BookGraph; examples?: ExampleAnswer[]; /** The hard words of this book, with their meanings. */ hard?: HardWord[] }) {
   const [reader] = useState(() => new Reader(book, false, clothOf(book.id).cloth));
   const state = useSyncExternalStore(reader.subscribe, reader.getState, reader.getState);
   // Whoever reads along. Its connection opens before the reader looks at the address, so an example can begin at its line.
@@ -128,7 +130,7 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
             <i className="bar-from" aria-hidden="true" />
             <div className="open-book">
               <Facing book={book} reader={reader} state={state} />
-              <ChapterText book={book} reader={reader} state={state} company={company} shared={shared} onInvite={invite} />
+              <ChapterText book={book} reader={reader} state={state} company={company} shared={shared} hard={hard} onInvite={invite} />
             </div>
             <div className="depth" aria-hidden="true" />
             <LampLight aloud={state.aloud === "reading"} />

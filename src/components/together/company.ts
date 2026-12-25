@@ -1,5 +1,5 @@
 import { cellsOf, spotsOf, type Spot } from "@/lib/client/ahead";
-import { partsOf } from "@/lib/client/sittings";
+import { partsOf, type Part } from "@/lib/client/sittings";
 import type { Together, TogetherState } from "@/lib/client/together";
 import type { Highlight, Mate, PageNote, Place } from "@/lib/together/types";
 import type { BookGraph } from "@/lib/types";
@@ -26,6 +26,7 @@ export class Company {
   private readonly real: Together;
   private readonly listeners = new Set<() => void>();
   private readonly hereListeners = new Set<() => void>();
+  readonly parts: Part[];
   readonly cells: Map<string, string[]>;
   readonly spots: Map<string, Spot>;
   private friend: { mates: Mate[]; notes: PageNote[]; opened: string[] } | null = null;
@@ -39,9 +40,9 @@ export class Company {
   private here: string | null = null;
 
   constructor(readonly book: BookGraph) {
-    const parts = partsOf(book);
-    this.cells = cellsOf(parts);
-    this.spots = spotsOf(parts);
+    this.parts = partsOf(book);
+    this.cells = cellsOf(this.parts);
+    this.spots = spotsOf(this.parts);
     this.real = storeOf(book);
     this.empty = { ...this.real.getOnServer(), example: false, reached: [], landed: [], drawn: [] };
     this.state = this.empty;
