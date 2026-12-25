@@ -4,9 +4,6 @@ import { LANG_NAMES } from "@/lib/client/levels";
 import type { Lang } from "@/lib/types";
 import { exampleSaid } from "./exampleFriend";
 
-/** One friend's note in another language. */
-const askNote = (body: { text: string; line: string; to: Lang }, signal: AbortSignal) => (api as typeof api & { note: (b: typeof body, s: AbortSignal) => Promise<Said> }).note(body, signal);
-
 const KEY = "limn:notes-in";
 const SAID = "limn:note-in:";
 const listeners = new Set<() => void>();
@@ -60,7 +57,7 @@ const known = (kept: string | null): Said | null => {
  * cannot be had, and when the friend writes the reader's language already. Asked for only once the note is open.
  */
 export function useSaid(note: { id: string; text: string; line: string }, looks: Lang, to: Lang, open: boolean): Said | null {
-  const key = `${SAID}${to}:${note.id}:${note.text.length}`;
+  const key = `${SAID}${to}:${note.text}`;
   // Latin letters can also be Hindi or Tamil, so only another script is sure to need nothing.
   const same = looks === to && (note.id.startsWith("example-") || !/[a-z]/i.test(note.text));
   const example = exampleSaid(note.id, to);
@@ -71,13 +68,14 @@ export function useSaid(note: { id: string; text: string; line: string }, looks:
     if (!wanted) return;
     const calls = new AbortController();
     const kept = known(read(key));
-    const coming = kept ? Promise.resolve(kept) : askNote({ text: note.text, line: note.line, to }, calls.signal);
-    coming.then(({ text, from }) => {
+    const coming = kept ? Promise.resolve(kept) : api.note({ text: note.text, line: note.line, to }, calls.signal);
+    coming.then(({ text, from: found }) => {
       if (calls.signal.aborted || !text.trim()) return;
+      const from = found ?? (text.trim() === note.text.trim() ? to : looks);
       keep(key, JSON.stringify({ text, from }));
       setGot({ key, said: { text, from } });
     }, () => {});
     return () => calls.abort();
-  }, [wanted, to, key, note.text, note.line]);
+  }, [wanted, to, looks, key, note.text, note.line]);
   return said && said.from !== to ? said : null;
 }

@@ -37,6 +37,11 @@ function Tab({ company, shared, reader, state }: { company: Company; shared: Com
   const folded = shared.mates.flatMap((m) => m.notes.filter((n) => !shared.opened.includes(n.id)).map((n) => ({ id: n.id, at: n.at, name: m.name })));
   const ahead = aheadOf(company.spots, folded, here);
   const present = shared.mates.filter((m) => m.place?.at);
+  const left = shared.mates.some((m) => m.notes.length > 0);
+  if (present.length === 0 && !left) return null;
+  // Something new on a page that has already been read would never be met again by reading on.
+  const nth = (at: string | null) => (at === null ? undefined : company.spots.get(at)?.nth) ?? 0;
+  const passed = folded.find((n) => shared.landed.includes(n.id) && nth(n.at) < nth(here));
   return (
     <div className={s.tab}>
       {present.map(({ key, name, tint, place }) => (
@@ -44,7 +49,8 @@ function Tab({ company, shared, reader, state }: { company: Company; shared: Com
           <Who tint={tint}>{place?.writing ? t.writing(name) : t.goTo(name)}</Who>
         </button>
       ))}
-      <p role="status">{ahead ? t.ahead(ahead.count, ahead.name, state.words.page(ahead.page)) : t.noneAhead}</p>
+      {passed && <button type="button" onClick={() => reader.goTo(passed.at)}>{t.passed(passed.name, state.words.page(company.spots.get(passed.at)?.page ?? 1))}</button>}
+      {left && !passed && <p role="status">{ahead ? t.ahead(ahead.count, ahead.name, state.words.page(ahead.page)) : folded.length === 0 && t.noneAhead}</p>}
     </div>
   );
 }

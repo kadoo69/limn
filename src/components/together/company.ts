@@ -11,8 +11,10 @@ export interface CompanyState extends TogetherState {
   example: boolean;
   /** Friends' highlights the reader has come to on this visit. The others are held back. */
   reached: string[];
-  /** Notes that came while the reader was here. One on a line they have already read lies open at once. */
+  /** Notes that came while the reader was here. One on a line they have already passed is said in the bar. */
   landed: string[];
+  /** Highlights that friends made while the reader was here. */
+  drawn: string[];
 }
 
 const EXAMPLE = "limn:example:";
@@ -30,6 +32,7 @@ export class Company {
   private walking = 0;
   private reached: string[] = [];
   private landed: string[] = [];
+  private drawn: string[] = [];
   private readonly empty: CompanyState;
   private state: CompanyState;
   /** The sentence the reader is at. It changes often, so only what shows it listens to it. */
@@ -40,7 +43,7 @@ export class Company {
     this.cells = cellsOf(parts);
     this.spots = spotsOf(parts);
     this.real = storeOf(book);
-    this.empty = { ...this.real.getOnServer(), example: false, reached: [], landed: [] };
+    this.empty = { ...this.real.getOnServer(), example: false, reached: [], landed: [], drawn: [] };
     this.state = this.empty;
   }
 
@@ -74,20 +77,17 @@ export class Company {
     const before = this.state;
     const real = this.real.get();
     const { friend } = this;
-    let fresh: string[] = [];
     const shown: TogetherState = friend
       ? { ...real, phase: "live", id: null, me: { key: "me", name: "", tint: 0 }, notes: friend.notes, mates: friend.mates, opened: friend.opened }
       : real;
     if (before.phase === "live" && shown.phase === "live" && before.id === shown.id && before.example === (friend !== null) && before.mates.length > 0) {
       const had = new Set(before.mates.flatMap((m) => m.notes.map((n) => n.id)));
-      // A note on a line that is still ahead waits there folded, like any other.
-      const now = this.here === null ? -1 : (this.spots.get(this.here)?.nth ?? -1);
-      fresh = shown.mates.flatMap((m) => m.notes.flatMap((n) => (had.has(n.id) || (this.spots.get(n.at)?.nth ?? Infinity) > now ? [] : [n.id])));
-      this.landed = [...this.landed, ...fresh];
+      this.landed = [...this.landed, ...shown.mates.flatMap((m) => m.notes.flatMap((n) => (had.has(n.id) ? [] : [n.id])))];
+      const lay = new Set(before.mates.flatMap((m) => m.highlights.map((h) => h.id)));
+      this.drawn = [...this.drawn, ...shown.mates.flatMap((m) => m.highlights.flatMap((h) => (lay.has(h.id) ? [] : [h.id])))];
     }
-    this.state = { ...shown, example: friend !== null, reached: this.reached, landed: this.landed };
+    this.state = { ...shown, example: friend !== null, reached: this.reached, landed: this.landed, drawn: this.drawn };
     this.listeners.forEach((tell) => tell());
-    fresh.forEach(this.openNote);
   };
 
   // ---- The example friends
@@ -120,7 +120,7 @@ export class Company {
     sessionStorage.removeItem(EXAMPLE + this.book.id);
     clearInterval(this.walking);
     this.friend = null;
-    this.reached = this.landed = [];
+    this.reached = this.landed = this.drawn = [];
     this.changed();
   };
 
@@ -180,6 +180,7 @@ export class Company {
       this.here = place.at;
       this.hereListeners.forEach((tell) => tell());
     }
-    if (!this.friend && (this.state.phase === "live" || this.state.phase === "away")) this.real.at(place);
+    // Also while alone, so that a friend who comes in finds the reader at once.
+    if (!this.friend) this.real.at(place);
   };
 }

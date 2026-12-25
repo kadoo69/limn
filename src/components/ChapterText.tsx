@@ -21,6 +21,7 @@ import { Offer, offerIsAway, putOfferAway } from "./together/Offer";
 import { PassageBar } from "./together/PassageBar";
 import { useReached, useWhere } from "./together/useReached";
 import { togetherWords } from "./together/words";
+import { Writing } from "./together/Writing";
 import { GuessNote } from "./notes/GuessNote";
 import { MyNote } from "./notes/MyNote";
 import { useMargin } from "./notes/useMargin";
@@ -124,15 +125,27 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     ...left.filter(({ note }) => !shared.opened.includes(note.id)).map(({ note }) => ({ id: note.id, at: note.at })),
   ];
   useReached(text, waiting, (id) => (theirs.some((h) => h.id === id) ? company.reach(id) : company.openNote(id)), !away);
+  // What a friend marks on the lines that can be seen now is drawn while they make it.
+  const { drawn, reached } = shared;
+  useEffect(() => {
+    for (const h of theirs) {
+      if (!drawn.includes(h.id) || reached.includes(h.id)) continue;
+      const line = text.current?.querySelector(`[data-sentence="${h.cell}/${sentenceAt(company.cells.get(h.cell) ?? [], h.start)}"]`)?.getClientRects()[0];
+      if (line && line.top < window.innerHeight) company.reach(h.id);
+    }
+  }, [company, theirs, drawn, reached]);
   const writing = pad?.at ?? null;
   const whereAt = useRef<string | null>(null);
   useWhere(text, state.part ?? "", (sentence) => {
     whereAt.current = sentence;
     company.at({ part: state.part, at: sentence, writing });
   });
+  // Until a line has come to the middle of the window, the reader is at the first one.
+  const opens = order[0] ?? null;
   useEffect(() => {
-    if (whereAt.current) company.at({ part: state.part, at: whereAt.current, writing });
-  }, [company, state.part, writing]);
+    if (!whereAt.current || !inPart.has(whereAt.current)) whereAt.current = opens;
+    company.at({ part: state.part, at: whereAt.current, writing });
+  }, [company, state.part, writing, opens, inPart]);
   // Asked once, beside the line the example begins at.
   const [offered, setOffered] = useState(() => typeof window !== "undefined" && !offerIsAway());
   const idea = nodeById(book, exampleIdea(book.id));
@@ -146,7 +159,7 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     text.current = el;
     reader.placeChapter(el);
   }, [reader]);
-  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), offerAt].join());
+  useMargin(text, [state.part, state.dive === null, ...written.map((n) => n.id), ...left.map(({ note }) => note.id), offerAt, ...shared.mates.map((m) => m.place?.writing)].join());
 
   const [picked, setPicked] = useState<Picked | null>(null);
   /** Chooses the words of a range. at: where the hand is, or null for the keyboard. */
@@ -284,6 +297,7 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
     const open = note && block.rows.flat().find((c) => c.key === note.paragraph);
     return (
       <>
+        {shared.mates.filter((m) => m.place?.writing && holds(block, m.place.writing)).map((m) => <Writing key={m.key} mate={m} at={m.place?.writing ?? ""} words={tt} away={away} />)}
         {written.filter((n) => holds(block, n.at)).map((n) => <MyNote key={n.id} sticky={n} pad={pad?.id === n.id ? pad : null} reader={reader} state={state} away={away} seen={shared.notes.some((one) => one.id === n.id) ? tt.seen : null} />)}
         {left.filter(({ note: n }) => holds(block, n.at)).map(({ note: n, mate }) => <FriendNote key={n.id} note={n} mate={mate} company={company} shared={shared} words={tt} away={away} />)}
         {open && chosen?.asked && <PassageNote key={note.quote} book={book} reader={reader} state={state} note={note} text={open.sentences.join("")} />}
@@ -333,7 +347,7 @@ export function ChapterText({ book, reader, state, company, shared, onInvite }: 
           </section>
         ))}
       </div>
-      {shared.mates.length > 0 && <Markers text={text} mates={shared.mates.filter((m) => m.place?.at && inPart.has(m.place.at))} page={(s) => t.page(company.spots.get(s)?.page ?? 1)} words={tt} />}
+      {shared.mates.length > 0 && <Markers text={text} mates={shared.mates.filter((m) => inPart.has(m.place?.writing ?? m.place?.at ?? ""))} page={(s) => t.page(company.spots.get(s)?.page ?? 1)} words={tt} />}
       {chosen && !chosen.asked && (
         <PassageBar
           spot={chosen} words={tt} marked={marked} whose={friendly ? tt.whose(friendly.name ?? "") : null}

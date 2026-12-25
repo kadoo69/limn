@@ -5,7 +5,10 @@ const STAYED_MS = 650;
 /** Two notes on one line open one after the other. */
 const AFTER_MS = 1_500;
 
-/** Tells when the reader has read as far as a line. waiting: what is held back, and the sentence each belongs to. atOnce: it does not take its turn. */
+/**
+ * Tells when the reader has read as far as a line. waiting: what is held back, and the sentence each belongs to. atOnce: it does not
+ * take its turn. Without a margin a note lies under its paragraph, so there it is the note itself that has to be reached.
+ */
 export function useReached(text: RefObject<HTMLElement | null>, waiting: { id: string; at: string; atOnce?: boolean }[], reach: (id: string) => void, on: boolean) {
   const now = useRef({ waiting, reach });
   useEffect(() => {
@@ -22,7 +25,10 @@ export function useReached(text: RefObject<HTMLElement | null>, waiting: { id: s
         clearTimeout(timers.get(target));
         // The end of the line has to be above the lower third of the window, which is where the eye has not got to yet.
         if (!isIntersecting || boundingClientRect.bottom > (rootBounds?.bottom ?? Infinity) + 1) continue;
-        const own = now.current.waiting.filter((w) => w.at === (target as HTMLElement).dataset.sentence);
+        const { sentence, note } = (target as HTMLElement).dataset;
+        const between = root.dataset.notes === "between";
+        const own = now.current.waiting.filter((w) => (sentence ? w.at === sentence && (w.atOnce || !between) : w.id === note && between));
+        if (own.length === 0) continue;
         timers.set(target, window.setTimeout(() => {
           for (const { id, atOnce } of own) {
             if (atOnce) {
@@ -37,10 +43,7 @@ export function useReached(text: RefObject<HTMLElement | null>, waiting: { id: s
         }, own.every((w) => w.atOnce) ? 120 : STAYED_MS));
       }
     }, { rootMargin: "-40px 0px -34% 0px", threshold: [0, 0.25, 0.5, 0.75, 0.9, 1] });
-    for (const at of new Set(now.current.waiting.map((w) => w.at))) {
-      const el = root.querySelector(`[data-sentence="${at}"]`);
-      if (el) watch.observe(el);
-    }
+    for (const { id, at } of now.current.waiting) for (const el of root.querySelectorAll(`[data-sentence="${at}"], [data-note="${id}"]`)) watch.observe(el);
     return () => {
       watch.disconnect();
       timers.forEach((id) => clearTimeout(id));

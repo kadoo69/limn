@@ -734,9 +734,11 @@ export class Reader {
     this.onceDrawn(() => {
       const sentence = this.chapterEl?.querySelector(`[data-sentence="${at}"]`);
       if (!sentence) return;
+      const first = document.createTreeWalker(sentence, NodeFilter.SHOW_TEXT).nextNode();
+      if (!first) return;
       const line = document.createRange();
-      line.setStart(sentence, 0);
-      line.collapse(true);
+      line.setStart(first, 0);
+      line.setEnd(first, 1);
       this.glideTo(line);
     });
   };

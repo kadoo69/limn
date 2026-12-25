@@ -106,7 +106,7 @@ export function FriendNote({ note, mate, company, shared, words: t, away }: Prop
   const cuts = foldsOf(height);
   return (
     <aside
-      className={`${notes.slip} ${s.friend} ${hand}`} data-slip data-kind="friend" data-tint={TINTS[note.tint] ?? TINTS[0]} data-at={note.at} data-folded={!opened} data-keep-pen data-away={away} inert={away}
+      className={`${notes.slip} ${s.friend} ${hand}`} data-slip data-kind="friend" data-tint={TINTS[note.tint] ?? TINTS[0]} data-at={note.at} data-note={note.id} data-folded={!opened} data-keep-pen data-away={away} inert={away}
       aria-label={opened ? t.noteBy(mate.name) : `${t.leftYou(mate.name)}. ${t.opensHere}.`} lang={t.lang}
     >
       <div className={notes.hang}>
