@@ -10,6 +10,8 @@ import { leftOf, topIn } from "./measure";
 const FROM_WORDS = 34;
 const FROM_EDGE = 14;
 const APART = 18;
+/** How far the lamp leans in from the edge of the window, as Lamp.module.css has it. No note hangs under it. */
+const lampAt = (across: number) => (across < 1300 ? 89 : across < 1700 ? 117 : 152) + 8;
 /** A note is this wide where there is room, and never narrower than it can be read at. */
 const WIDE = 204;
 const NARROW = 168;
@@ -32,7 +34,7 @@ function hang(root: HTMLElement) {
   // Where the text rests, from the left edge of the window. While the book is being opened, its box on the screen is somewhere on the way.
   const right = leftOf(root) + root.offsetWidth;
   const margin = (page ? leftOf(page) + page.offsetWidth : across) - right;
-  const width = Math.floor(Math.min(WIDE, margin - FROM_WORDS - FROM_EDGE) / 2) * 2;
+  const width = Math.floor(Math.min(WIDE, margin - FROM_WORDS - FROM_EDGE, across - lampAt(across) - right - FROM_WORDS) / 2) * 2;
   const beside = across > 1040 && width >= NARROW;
   root.dataset.notes = beside ? "beside" : "between";
   root.style.setProperty("--note", `${width}px`);

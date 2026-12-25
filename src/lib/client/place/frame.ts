@@ -25,16 +25,17 @@ export const HEART = { x: 172, y: 180 };
 /** From this width the book lies open at two pages. The stylesheet says the same. */
 export const TWO_PAGES = 1041;
 
-/** The scene is drawn around the window that is cut in the left page, or on a narrow screen around the opening above the page. page: how wide the page with the words is, --page-width in globals.css. */
+/** The scene is drawn around the window that is cut in the left page, or on a narrow screen around the opening above the page. page: how wide the words and the margins beside them are, --page-width in globals.css. */
 export function frameOf(w: number, h: number, page: number, dpr = 1): Frame {
   let u: number, x: number, y: number, book: number;
   if (w >= TWO_PAGES) {
-    // These are the widths in globals.css: a strip on both sides, the boards, and the left page, which takes what is left.
-    book = Math.min(w * 0.922, page + h * 0.78 + 28);
-    const facing = Math.max(300, book - 28 - page);
+    // These are the widths in globals.css: a strip on both sides, the boards, and the left page, which brings the words to the middle of the window.
+    book = Math.min(w - Math.min(w * 0.078, Math.max(56, w * 0.26 - 250)), page + h * 0.84 + 28);
+    const facing = Math.max(208, Math.min((book - 28 - page) / 2, h * 0.42));
+    const picture = facing - 2 * Math.min(26, Math.max(16, w * 0.0135));
     x = (w - book) / 2 + 14 + facing / 2;
     y = h * 0.36;
-    u = Math.min((facing - 24) / 330, h / 530);
+    u = Math.min(picture / 250, h / 530);
   } else {
     const opening = h * 0.44;
     x = w / 2;
