@@ -3,12 +3,18 @@ const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.
 /** What the pages of the palace say, beside what the drawing says for itself in citadel/words. */
 export const tell = {
   palace: "Your palace",
-  beginning: "Every book you read becomes a building. Every idea you keep lights a window.", begin: "Start with Seneca", seeOne: "See a finished one",
-  lit: (lit: number, all: number) => `${lit} of ${all} ideas lit`, next: "Next:",
-  low: (count: number) => (count === 1 ? "one lamp burns low" : `${count} lamps burn low`), fromPage: (page: number | null) => (page === null ? "the next page" : `on from page ${page}`), again: "every idea is lit",
-  light: "Light this window", look: "Look inside", readOn: "Read on", readOnHow: (page: number | null) => (page === null ? "Go on in the book." : `The next window is on page ${page}.`),
+  /** What this place is, for whoever sees it for the first time. */
+  about: "What is a memory palace?",
+  aboutOld: "It is an old way to remember: you put each thing you want to keep in a place you can walk through.",
+  aboutHere: "Here every book is a house. Each idea you remember lights a window, and so does each scene you read in a story.",
+  beginning: "The first window is waiting.", begin: "Start with Seneca", seeOne: "See a finished one",
+  low: (count: number) => (count === 1 ? "One lamp burns low. Do you still know its idea?" : `${count} lamps burn low. Do you still know their ideas?`),
+  fromPage: (page: number | null) => (page === null ? "the next page" : `page ${page}`), again: "Every window is lit.",
+  sayIt: "Say this in your own words:", goOnIn: "Go on in", goOn: "Go on from",
+  light: "Light its window", look: "Look inside", readOn: "Read on", readOnHow: (page: number | null) => (page === null ? "Go on in the book." : `The next window is on page ${page}.`),
   walk: "Walk through it", walkHow: "See which ideas you still know.",
   readTogether: "Read together", togetherHow: "A friend's lamp hangs beside yours.", withNames: (names: string[]) => `${list(names)} ${names.length > 1 ? "read" : "reads"} it with you.`,
+  notRead: "Dark until you have read this scene.",
   opensAt: (page: number | null) => (page === null ? "Dark until you have read its line." : `Dark until you have read page ${page}.`), readPage: (page: number | null) => (page === null ? "Read its line" : `Read page ${page}`),
   how: "Pick a thing to remember it by. Then say the idea in your own words.", more: "More things",
   whyLabel: "The idea in your own words", things: "What stands here", keep: "Keep this idea", change: "Change it", backToPage: "Back to your page",

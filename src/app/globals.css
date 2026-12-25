@@ -1070,6 +1070,10 @@ li[data-up="false"] .change-level { color: var(--pen); }
 /* What the part is about, in one sentence. Then nothing is asked until the part is over. */
 .facing-gist { max-width: 30em; margin-top: 12px; font: 400 19px/1.42 var(--book); letter-spacing: -0.004em; text-wrap: pretty; color: var(--ink); }
 .facing-gist:not(:lang(en)) { font-size: 17.500px; line-height: 1.62; letter-spacing: 0; }
+/* Somebody who comes back to a story reads first where they were. */
+.page-head .facing-was { margin-top: 18px; }
+.facing-was + .facing-gist { margin-top: 4px; }
+.facing-back { min-height: 44px; margin-top: 6px; font-size: 16px; color: var(--ink); }
 .facing-read { gap: 8px; }
 .facing-read svg { width: 15px; height: 15px; margin-left: -5px; color: var(--pen); }
 .listen-bar .link { padding: 0 10px; font-size: 15px; font-weight: 400; white-space: nowrap; }

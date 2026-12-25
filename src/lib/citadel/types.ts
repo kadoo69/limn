@@ -4,17 +4,19 @@ import type { BookPage, ConceptNode, Lang, StoryPerson, Topic } from "@/lib/type
 
 // ---- What the drawing needs.
 
-export interface SceneRoom { nodeId: string; title: string; object: string | null; lamps: { tint: number; lit: "bright" | "dim" | "out" }[]; open: boolean }
+/** read: a window of a story, whose scene has been read. It is lit by that alone. */
+export interface SceneRoom { nodeId: string; title: string; object: string | null; lamps: { tint: number; lit: "bright" | "dim" | "out" }[]; open: boolean; read?: true }
 export interface SceneTower { topicId: string; title: string; rooms: SceneRoom[] }
-export interface SceneCitadel { bookId: string; towers: SceneTower[]; joins: { from: string; to: string }[] }
+export interface SceneCitadel { bookId: string; kind?: "story"; towers: SceneTower[]; joins: { from: string; to: string }[] }
 
 export type Light = SceneRoom["lamps"][number]["lit"];
 
 // ---- The place, worked out from the book alone.
 
 export interface PlanRoom { nodeId: string; title: string }
-export interface PlanTower { topicId: string; title: string; rooms: PlanRoom[] }
-export interface Plan { bookId: string; towers: PlanTower[]; joins: { from: string; to: string }[] }
+/** unread: what a part of a story is called until it has been read, when its own title was not printed in the book. */
+export interface PlanTower { topicId: string; title: string; rooms: PlanRoom[]; unread?: string }
+export interface Plan { bookId: string; kind?: "story"; towers: PlanTower[]; joins: { from: string; to: string }[] }
 
 // ---- What one person puts in it.
 

@@ -4,6 +4,8 @@ import { useEffect, useRef, type FormEvent } from "react";
 import { nodeById, pageLabel } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
 import type { PageNote, ReaderState } from "@/lib/client/readerState";
+import { passedIn } from "@/lib/client/passed";
+import { isStory } from "@/lib/client/story";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { CloseIcon, MicIcon, SendIcon } from "./icons";
@@ -32,7 +34,11 @@ export function PassageNote({ book, reader, state, note, text }: Props) {
     reader.stopListening();
     reader.dispatch({ type: "note", note: null });
   };
-  const related = nodeById(book, note.relatedNodeId);
+  const story = isStory(book);
+  const linked = nodeById(book, note.relatedNodeId);
+  // A place in a story that has not been read yet would give away what is coming.
+  const related = story && linked && !passedIn(book.id).includes(linked.id) ? null : linked;
+  const quiz = note.wantsQuiz && !story;
 
   return (
     <div className="note" ref={box} onKeyDown={(e) => e.key === "Escape" && close()}>
@@ -72,8 +78,8 @@ export function PassageNote({ book, reader, state, note, text }: Props) {
           <NoteIcon />{t.stickHere}
         </button>
         {note.status === "answered" && related && (
-          <button type="button" className="link onward" onClick={() => (note.wantsQuiz ? reader.review([related.id]) : reader.openAt(related.id))}>
-            {note.wantsQuiz ? t.closeAndAsk(related.title) : t.showOn([related.title, pageLabel(related, t)].filter(Boolean).join(", "))}
+          <button type="button" className="link onward" onClick={() => (quiz ? reader.review([related.id]) : reader.openAt(related.id))}>
+            {quiz ? t.closeAndAsk(related.title) : t.showOn([related.title, pageLabel(related, t)].filter(Boolean).join(", "))}
           </button>
         )}
         {state.live && <Translate reader={reader} state={state} source={book.language} id={`paragraph-${note.paragraph}`} text={text} />}

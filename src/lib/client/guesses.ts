@@ -2,6 +2,7 @@ import type { BookGraph, ConceptNode } from "@/lib/types";
 import { nodeById } from "./levels";
 import { blocksOfNode, type LaidBlock } from "./pageLayout";
 import type { Part } from "./sittings";
+import { isStory } from "./story";
 
 /** A guess the reader makes before the line. says: one plain sentence. holds: whether the author's own line bears it out. */
 export interface Guess {
@@ -164,6 +165,7 @@ const beliefOf = ({ id, commonMisconception: says }: ConceptNode): Guess[] =>
 
 /** The one guess of a part, the first on its pages. More would be a quiz, and two could stand in one window. */
 export function guessIn(book: BookGraph, part: Part): PlacedGuess | null {
+  if (isStory(book)) return null;
   const written = GUESSES[book.id]?.notes ?? (book.sourceType === "sample" ? [] : book.nodes.flatMap(beliefOf));
   const order = (g: PlacedGuess) => part.blocks.findIndex((b) => b.key === g.block);
   return written.flatMap((g) => place(book, part.blocks, g) ?? []).sort((a, b) => order(a) - order(b))[0] ?? null;

@@ -5,7 +5,7 @@ import { PalacePages } from "@/components/palace/PalacePages";
 import s from "@/components/palace/palace.module.css";
 import { palaceBook } from "@/lib/citadel/book";
 
-export const metadata: Metadata = { title: "Your palace", description: "Every book you read stands here, and every lit window is an idea you remember." };
+export const metadata: Metadata = { title: "Your palace", description: "Every book you read stands here, and every lit window is an idea you remember or a scene you have read." };
 
 /** The city, one book in it, a shared link and the example are one page, so that going from one to the other is a movement and never a cut. */
 export function generateStaticParams() {

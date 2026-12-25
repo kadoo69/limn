@@ -43,6 +43,8 @@
 .says figcaption { margin-top: 14px; font: italic 400 16px/1.4 var(--book); color: var(--ink-soft); }
 .says figcaption span:lang(hi) { font-style: normal; }
 
+.beside { align-self: start; margin-top: 24px; }
+
 @keyframes speak { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
   @keyframes speak { from { opacity: 0; } }
@@ -55,5 +57,7 @@
   .road li { padding-left: 66px; }
   .road button { padding: 15px 0 14px; }
   .row strong { font-size: 21px; text-wrap: pretty; }
+  .beside { margin-top: 34px; }
+  .beside:empty { display: none; }
   .says { position: static; margin-top: 30px; padding-left: 66px; }
 }

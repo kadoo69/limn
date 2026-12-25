@@ -42,8 +42,8 @@ const GLOW = { bright: 1, dim: 0.4, out: 0 };
 /** The lamps of friends, as they look at night. The first is the reader's own colour, which is seen as the light of the window itself. */
 const COLOURS = ["#f2622c", "#ffe2bd", "#ffae78", "#dc8a78"];
 const roomsOf = ({ citadel }: PalaceBook) => citadel.towers.flatMap((t) => t.rooms);
-const own = (book: PalaceBook) => roomsOf(book).map((r) => (r.object ? (r.lamps.find((l) => l.tint === (book.tint ?? 0))?.lit ?? "out") : "out"));
-/** How many ideas the reader keeps alight in one book, and how many there are. */
+const own = (book: PalaceBook) => roomsOf(book).map((r) => (r.read ? "bright" : r.object ? (r.lamps.find((l) => l.tint === (book.tint ?? 0))?.lit ?? "out") : "out"));
+/** How many windows are lit in one book, and how many there are. */
 export const countOf = (book: PalaceBook): [number, number] => { const all = own(book); return [all.filter((l) => l !== "out").length, all.length]; };
 const cityBook = (book: PalaceBook): CityBook => ({
   bookId: book.citadel.bookId, rooms: book.citadel.towers.map((t) => t.rooms.length), light: own(book).map((lit) => GLOW[lit]),
@@ -55,7 +55,7 @@ const FOOT = { wide: 104, tall: 156, asleep: 204 };
 /** How long the eye stays at a house whose window has lit, before all the names are there again. */
 const STAY_MS = 2_700;
 
-/** Everything read so far, as one city of paper that stands up out of one open book. Each book is a district, and every lit window is an idea. */
+/** Everything read so far, as one city of paper that stands up out of one open book. Each book is a district, and every lit window is an idea that is remembered, or a scene of a story that has been read. */
 export function Palace(props: PalaceProps) {
   const [flat, setFlat] = useState(false);
   const fail = useCallback(() => setFlat(true), []);

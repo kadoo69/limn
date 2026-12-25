@@ -33,6 +33,14 @@ function wordsInBook(picked: string, pages: BookGraph["pages"]): string | null {
   return lines.length > 1 && lines.every((line) => line !== null) ? lines.join(" ") : null;
 }
 
+/** A story as far as the page the reader asks about, so that no answer gives away what comes later. */
+function readUpTo(book: BookGraph, quote: string): BookGraph {
+  const here = findPassage(quote, book.pages)?.page ?? findPassage(splitSentences(quote)[0] ?? "", book.pages)?.page ?? 0;
+  const nodes = book.nodes.filter((n) => n.pageNumber !== null && n.pageNumber <= here);
+  const known = new Set(nodes.map((n) => n.id));
+  return { ...book, nodes, edges: book.edges.filter((e) => known.has(e.from) && known.has(e.to)) };
+}
+
 /** The idea whose own line the reader picked. */
 function nodeOfLine(book: BookGraph, quote: string): string | null {
   const normQuote = normalizeText(quote);
@@ -102,12 +110,13 @@ export async function POST(req: Request) {
     await assertRateLimit(req, "explain");
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(ExplainRequestSchema, raw);
-    const book = resolveBook(body.ref);
+    const whole = resolveBook(body.ref);
     // Keep every explanation anchored to text the author actually wrote in the book.
-    const quote = wordsInBook(body.quote, book.pages);
+    const quote = wordsInBook(body.quote, whole.pages);
     if (!quote) {
       throw new HttpError(400, "QUOTE_NOT_FOUND", "These words were not found in this book.");
     }
+    const book = whole.kind === "story" ? readUpTo(whole, quote) : whole;
 
     if (!hasApiKey()) {
       const relatedNodeId = findNodeByQuote(book, quote);
@@ -136,6 +145,8 @@ export async function POST(req: Request) {
         question: body.question,
         signal: req.signal,
       });
+      // Nobody is ever quizzed on a story.
+      if (book.kind === "story") match = { ...match, wantsQuiz: false };
     } catch (err) {
       early.abort();
       const relatedNodeId = findNodeByQuote(book, quote);

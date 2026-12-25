@@ -13,6 +13,8 @@ import { roomPath } from "./palace/way";
 import { Corner } from "./Corner";
 import { ReadAgain } from "./ReadAgain";
 import { StillThink } from "./StillThink";
+import { isStory } from "@/lib/client/story";
+import { StoryEnd } from "./story/StoryEnd";
 import type { CompanyState } from "./together/company";
 import { firstWaiting, Waiting } from "./together/Waiting";
 import type { TogetherWords } from "./together/words";
@@ -21,8 +23,12 @@ interface Props { book: BookGraph; reader: Reader; state: ReaderState; part: Par
 
 const NOBODY: string[] = [];
 
+export function PartEnd(props: Props) {
+  return isStory(props.book) ? <StoryEnd {...props} /> : <IdeasEnd {...props} />;
+}
+
 /** Where a part ends: what comes next with one button to go there, and under it the other things to do, each saying what it does. */
-export function PartEnd({ book, reader, state, part, shared, words, onInvite }: Props) {
+function IdeasEnd({ book, reader, state, part, shared, words, onInvite }: Props) {
   const t = state.words;
   const next = reader.partAfter();
   const waiting = next && firstWaiting(next, shared);

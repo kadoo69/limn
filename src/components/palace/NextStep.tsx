@@ -5,26 +5,29 @@ import { shortTitle } from "@/components/citadel/Palace";
 import { at } from "@/lib/citadel/rooms";
 import type { PalaceEntry } from "@/lib/client/palace";
 import { Foot } from "./Grounds";
-import { countLit, surname, type Next } from "./next";
+import type { Next } from "./next";
 import { bookPath, goIn, roomPath } from "./way";
 import { tell } from "./words";
 
-/** How much is lit, what comes next, and the one button that does it. said: what has just happened, instead of the count. here: the reader stands in this book, so it need not be named. */
+/** What comes next, and the one button that does it. said: what has just happened, instead of the count. here: the reader stands in this book, so it need not be named. */
 export function NextStep({ begun, next, last, said = null, here = false }: { begun: PalaceEntry[]; next: Next; last: string | null; said?: string | null; here?: boolean }) {
   const router = useRouter();
-  const { lit, all } = countLit(begun);
-  const { book } = begun.find((e) => e.book.plan.bookId === next.bookId)!;
-  const idea = next.nodeId === null ? undefined : at(titles(book.plan.towers), next.nodeId);
-  const whose = here ? "" : `${surname(book.author) || shortTitle(book.title)}, `;
+  const { book, due } = begun.find((e) => e.book.plan.bookId === next.bookId)!;
+  const lang = book.language === "hi-IN" ? "hi" : undefined;
   const go = () => {
     if (next.does === "walk") goIn(`${bookPath(false, next.bookId)}?walk`);
     else if (next.does === "light") goIn(roomPath(false, next.bookId, next.nodeId!));
-    else router.push(next.bookId === last ? `/read/${encodeURIComponent(next.bookId)}?on` : `/read/${encodeURIComponent(next.bookId)}?at=${encodeURIComponent(next.nodeId!)}`);
+    // A story is never opened further on than the reader has come.
+    else router.push(next.bookId === last || book.plan.kind === "story" ? `/read/${encodeURIComponent(next.bookId)}?on` : `/read/${encodeURIComponent(next.bookId)}?at=${encodeURIComponent(next.nodeId!)}`);
   };
-  const done = next.does === "walk" && next.count === lit && lit === all;
+  const line = {
+    walk: due > 0 ? tell.low(next.count) : tell.again,
+    light: <>{tell.sayIt} <i lang={lang}>{next.nodeId !== null && at(titles(book.plan.towers), next.nodeId)}</i></>,
+    read: here ? `${tell.goOn} ${tell.fromPage(next.page)}.` : <>{tell.goOnIn} <i lang={lang}>{shortTitle(book.title)}</i>, {tell.fromPage(next.page)}.</>,
+  }[next.does];
   return (
     <Foot does={<button type="button" className="press" onClick={go}>{{ walk: tell.walk, light: tell.light, read: tell.readOn }[next.does]}</button>}>
-      <span>{said ?? `${tell.lit(lit, all)}.`}</span> {done ? null : <span>{tell.next} {whose}{next.does === "light" ? <i lang={book.language === "hi-IN" ? "hi" : undefined}>{idea}</i> : next.does === "walk" ? tell.low(next.count) : tell.fromPage(next.page)}</span>}
+      {said && <span>{said} </span>}<span>{line}</span>
     </Foot>
   );
 }

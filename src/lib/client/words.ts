@@ -158,6 +158,19 @@ const en = {
   youCanSay: "You can also say",
   asks: ["Show me where it says that", "Next question", "Show it in Hindi"],
 
+  // Stories.
+  part: (n: number) => `Part ${n}`,
+  whereWeWere: "Where we were",
+  fromTheStart: "From the beginning",
+  whoIsWho: "Who is who",
+  soFar: "The story so far",
+  read: "Read",
+  readOn: "Read on",
+  againFromTheStart: "Read it again",
+  wholeStory: "Read it in one go",
+  theEnd: "The end",
+  youMarked: "You marked",
+
   minutes: (n: number) => (n === 1 ? "about a minute" : `about ${n} minutes`),
   partOf: (n: number, all: number) => `Part ${n} of ${all}`,
   readFirst: "Read the first part",
@@ -443,6 +456,18 @@ const hi: Words = {
   keyOff: "इस कॉपी में Sarvam key नहीं है, इसलिए जवाब की जाँच बंद है। लिखना, नक्शा और तैयार सवाल चलते हैं।",
   youCanSay: "आप यह भी कह सकते हैं",
   asks: ["दिखाओ, यह कहाँ लिखा है", "अगला सवाल", "इसे अंग्रेज़ी में दिखाओ"],
+
+  part: (n) => `भाग ${n}`,
+  whereWeWere: "कहानी यहाँ तक पहुँची थी",
+  fromTheStart: "शुरू से",
+  whoIsWho: "कौन कौन है",
+  soFar: "अब तक की कहानी",
+  read: "पढ़ें",
+  readOn: "आगे पढ़ें",
+  againFromTheStart: "फिर से पढ़ें",
+  wholeStory: "एक साथ पूरी पढ़ें",
+  theEnd: "समाप्त",
+  youMarked: "आपने यह पंक्ति चुनी थी",
 
   minutes: (n) => (n === 1 ? "क़रीब एक मिनट" : `क़रीब ${n} मिनट`),
   partOf: (n, all) => `भाग ${n}, कुल ${all}`,

@@ -75,6 +75,21 @@ export function sceneOf(plan: Plan, mine: Mine, me: number, friends: Friend[], n
     { tint: me, lit: lightOf(at(mine.lamps, nodeId), now) },
     ...friends.map((f) => ({ tint: f.tint, lit: at(f.lamps, nodeId) ?? ("out" as const) })),
   ].sort((a, b) => a.tint - b.tint);
+  if (plan.kind === "story") {
+    // The names in a story tell what happens, so none is shown before its scene has been read.
+    return {
+      ...plan,
+      towers: plan.towers.map(({ unread, ...tower }) => ({
+        ...tower,
+        title: unread && !tower.rooms.some((r) => mine.passed.includes(r.nodeId)) ? unread : tower.title,
+        rooms: tower.rooms.map(({ nodeId, title }) => {
+          const read = mine.passed.includes(nodeId);
+          const lamps = lampsIn(nodeId).map((lamp) => (read && lamp.tint === me ? { ...lamp, lit: "bright" as const } : lamp));
+          return { nodeId, title: read ? title : "", object: null, lamps, open: read, ...(read && { read: true as const }) };
+        }),
+      })),
+    };
+  }
   return {
     ...plan,
     towers: plan.towers.map((tower) => ({

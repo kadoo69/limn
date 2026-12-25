@@ -11,7 +11,7 @@ import { readLast, watchLast } from "@/lib/client/lastRead";
 import { palaceOf, type PalaceEntry } from "@/lib/client/palace";
 import { Foot, Grounds } from "./Grounds";
 import { Inside } from "./Inside";
-import { nextStep, roomsIn } from "./next";
+import { countLit, nextStep, roomsIn } from "./next";
 import { NextStep } from "./NextStep";
 import { Together } from "./Together";
 import { tell } from "./words";
@@ -19,6 +19,8 @@ import { unlit, viewsOf, withRoom } from "./views";
 import { bookPath, cityPath, goOut, type Way } from "./way";
 
 const FIRST = "seneca-shortness-of-life";
+/** Whoever has lit this many windows knows what the place is for. */
+const FEW = 4;
 
 /** A room that was just filled. The view goes out to the city with its window still dark, a light runs up to it, and it is caught. */
 interface Kindled { bookId: string; nodeId: string; fromPage: boolean; caught: boolean }
@@ -51,16 +53,18 @@ export function MyPalace({ shelf, way }: { shelf: PalaceBook[]; way: Way }) {
   useEffect(() => { if (caught && document.activeElement === document.body) document.querySelector<HTMLElement>("footer .press")?.focus({ preventScroll: true, focusVisible: false } as FocusOptions); }, [caught]);
 
   const open = entry ? way.bookId : null;
+  const { lit } = countLit(entries);
   const next = useMemo(() => nextStep(entries, last), [entries, last]);
   if (entries.length === 0) return <Beginning shelf={shelf} way={way} />;
 
   const said = beside && [tell.caught, beside.friends.length > 0 && tell.beside(beside.friends.map((f) => f.name))].filter(Boolean).join(" ");
   const foot = kindled && !kindled.caught ? null
     : kindled?.fromPage ? <Foot does={<button type="button" className="press" onClick={() => history.back()}>{tell.readOn}</button>}>{said}</Foot>
-    : next && <NextStep begun={entries} next={next} last={last} said={kindled ? said : null} />;
+    : !next ? <Foot>{tell.again}</Foot>
+    : <NextStep begun={entries} next={next} last={last} said={kindled ? said : null} />;
   return (
     <>
-      <Grounds books={seen} open={open} way={way} next={kindled ? null : next} kindled={lighting} onKindled={() => setKindled((now) => now && { ...now, caught: true })} foot={foot}>
+      <Grounds told={lit < FEW} books={seen} open={open} way={way} next={kindled ? null : next} kindled={lighting} onKindled={() => setKindled((now) => now && { ...now, caught: true })} foot={foot}>
         {(straight) => entry && (
           <MyBook key={way.bookId} entry={entry} way={way} straight={straight} last={last} onKept={(nodeId) => {
             router.prefetch(`/read/${entry.book.plan.bookId}`);
@@ -91,7 +95,7 @@ function MyBook({ entry, way, straight, last, onKept }: { entry: PalaceEntry; wa
   return (
     <Inside
       book={book} scene={scene} rooms={views} walked={walked} way={way} straight={straight} notice={notice}
-      foot={next && <NextStep begun={now} next={next} last={last} here />} next={next?.does === "light" ? next.nodeId : null}
+      foot={!next ? <Foot>{tell.again}</Foot> : <NextStep begun={now} next={next} last={last} here />} next={next?.does === "light" ? next.nodeId : null}
       onAnswer={store.recall}
       onKeep={(nodeId, room) => {
         const first = !Object.hasOwn(rooms, nodeId);
@@ -114,7 +118,7 @@ function Beginning({ shelf, way }: { shelf: PalaceBook[]; way: Way }) {
   return (
     <>
       <Grounds
-        books={books} open={null} way={way} onBegin={begin} next={first && { bookId: FIRST, nodeId: first.scene.towers[0].rooms[0].nodeId }}
+        told books={books} open={null} way={way} onBegin={begin} next={first && { bookId: FIRST, nodeId: first.scene.towers[0].rooms[0].nodeId }}
         foot={<Foot does={<Link className="press" href={`/read/${FIRST}?start`}>{tell.begin}</Link>} quiet={<Link className="link" href={cityPath(true)}>{tell.seeOne}</Link>}>{tell.beginning}</Foot>}
       />
       <h1 className="unseen">{tell.palace}</h1>

@@ -6,10 +6,12 @@ import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
 import { CutEdge } from "./CutEdge";
 import { CloseIcon } from "./icons";
+import { useTold } from "./story/useTold";
 
 /** Everything else a reader can do from the left page, on a slip that comes up when it is asked for. */
 export function MoreWays({ book, reader, state, close }: { book: BookGraph; reader: Reader; state: ReaderState; close: () => void }) {
   const t = state.words;
+  const { named } = useTold(reader, t);
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     root.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
@@ -37,9 +39,10 @@ export function MoreWays({ book, reader, state, close }: { book: BookGraph; read
         <>
           <h2 className="quiet">{t.parts}</h2>
           <ol className="more-parts">
-            {reader.parts.map(({ topic }) => (
-              <li key={topic.id}><button type="button" lang={book.language} aria-current={topic.id === state.part ? "page" : undefined} onClick={then(() => topic.id !== state.part && reader.read(topic.id))}>{topic.title}</button></li>
-            ))}
+            {reader.parts.map((part) => {
+              const { topic } = part;
+              return <li key={topic.id}><button type="button" lang={book.language} aria-current={topic.id === state.part ? "page" : undefined} onClick={then(() => topic.id !== state.part && reader.read(topic.id))}>{named(part)}</button></li>;
+            })}
           </ol>
         </>
       )}
