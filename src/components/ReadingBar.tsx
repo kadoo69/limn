@@ -37,19 +37,8 @@ export function ListenHere({ reader, state }: Props) {
   );
 }
 
-/** On one page: what can be asked for between two pages of the book, in a line of its own. */
-export function PageWays({ reader, state }: Props) {
-  const t = state.words;
-  return (
-    <div className="page-ways" lang={t.lang} data-aside>
-      {state.live && !state.aloud && <button type="button" className="link" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
-      <button type="button" className="link" onClick={() => void reader.skipAhead()}>{t.bored}</button>
-    </div>
-  );
-}
-
-/** While the book is read aloud on one page: a strip at the foot of the window. Anything that went wrong is said here too. */
-export function ReadingBar({ reader, state }: Props) {
+/** On one page: a strip at the foot of the window, with the voice's controls while the book is read aloud, and otherwise what a tap can ask for. Anything that went wrong is said here too. */
+export function ReadingBar({ reader, state, called }: Props & { called: boolean }) {
   const t = state.words;
   const { aloud, notice, note } = state;
   useEffect(() => {
@@ -74,6 +63,14 @@ export function ReadingBar({ reader, state }: Props) {
 
   if (state.dive || state.skip) return null;
   if (aloud) return <div className="listen-bar" data-state={aloud}><Hold reader={reader} state={state} /></div>;
+  if (called && !notice) {
+    return (
+      <div className="listen-bar" data-state="called" data-keep-pen>
+        {state.live && <button type="button" className="link facing-read" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
+        <button type="button" className="link" onClick={() => void reader.skipAhead()}>{t.bored}</button>
+      </div>
+    );
+  }
   if (!notice || note) return null;
   return (
     <div className="listen-bar" data-state="trouble">

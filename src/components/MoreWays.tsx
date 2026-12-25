@@ -5,7 +5,7 @@ import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
 import { CutEdge } from "./CutEdge";
-import { CloseIcon, PlayIcon } from "./icons";
+import { CloseIcon } from "./icons";
 
 /** Everything else a reader can do from the left page, on a slip that comes up when it is asked for. */
 export function MoreWays({ book, reader, state, close }: { book: BookGraph; reader: Reader; state: ReaderState; close: () => void }) {
@@ -14,7 +14,7 @@ export function MoreWays({ book, reader, state, close }: { book: BookGraph; read
   useEffect(() => {
     root.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
     const pressed = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const outside = (e: PointerEvent) => e.target instanceof Node && !root.current?.contains(e.target) && !(e.target instanceof Element && e.target.closest(".facing-more")) && close();
+    const outside = (e: PointerEvent) => e.target instanceof Node && !root.current?.contains(e.target) && close();
     window.addEventListener("keydown", pressed);
     window.addEventListener("pointerdown", outside);
     return () => {
@@ -30,8 +30,8 @@ export function MoreWays({ book, reader, state, close }: { book: BookGraph; read
     <section className="more-ways" ref={root} aria-label={t.more}>
       <CutEdge />
       <div className="more-do">
-        {!state.aloud && state.live && <button type="button" className="link facing-read" onClick={then(() => reader.readAloud())}><PlayIcon />{t.readToMe}</button>}
-        <button type="button" className="link facing-bored" onClick={then(() => reader.skipAhead())}>{t.bored}</button>
+        <button type="button" className="link" onClick={then(() => reader.skipAhead())}>{t.bored}</button>
+        {reader.stopsHere().length > 0 && <button type="button" className="link" onClick={then(() => reader.dive())}>{t.dive}</button>}
       </div>
       {state.part && reader.parts.length > 1 && (
         <>

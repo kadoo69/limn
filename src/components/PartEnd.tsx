@@ -16,12 +16,12 @@ import type { CompanyState } from "./together/company";
 import { firstWaiting, Waiting } from "./together/Waiting";
 import type { TogetherWords } from "./together/words";
 
-interface Props { book: BookGraph; reader: Reader; state: ReaderState; part: Part | null; shared: CompanyState; words: TogetherWords }
+interface Props { book: BookGraph; reader: Reader; state: ReaderState; part: Part | null; shared: CompanyState; words: TogetherWords; onInvite: () => void }
 
 const NOBODY: string[] = [];
 
 /** Where a part ends: what comes next with one button to go there, and under it the other things to do, each saying what it does. */
-export function PartEnd({ book, reader, state, part, shared, words }: Props) {
+export function PartEnd({ book, reader, state, part, shared, words, onInvite }: Props) {
   const t = state.words;
   const next = reader.partAfter();
   const waiting = next && firstWaiting(next, shared);
@@ -33,6 +33,7 @@ export function PartEnd({ book, reader, state, part, shared, words }: Props) {
   const keep = room && `${roomPath(false, book.id, room)}&from`;
   const kept = shared.mates.length > 0 && !shared.example ? words.keepShared : t.keepOneNote;
   const stayed = <Way name={t.sayWhatStayed} does={t.sayWhatStayedNote} onPress={() => (part ? reader.ask(part.topic.id, true) : reader.askEverything())} />;
+  const friend = shared.phase === "alone" && <Way name={words.withFriend} does={words.withFriendNote} onPress={onInvite} />;
   return (
     <footer className="page-end">
       <div className="page-last">
@@ -51,6 +52,7 @@ export function PartEnd({ book, reader, state, part, shared, words }: Props) {
             <ul className="end-ways">
               {keep && <Way name={t.keepOne} does={kept} href={keep} />}
               {stayed}
+              {friend}
             </ul>
           </>
         ) : (
@@ -61,6 +63,7 @@ export function PartEnd({ book, reader, state, part, shared, words }: Props) {
               : <div className="end-keep"><button type="button" className="press" onClick={reader.contents}>{t.contents}</button><p className="quiet">{t.contentsNote}</p></div>}
             <ul className="end-ways">
               {stayed}
+              {friend}
               <Way name={t.intoStory} does={t.intoStoryNote} href="/#stories" />
             </ul>
           </>
