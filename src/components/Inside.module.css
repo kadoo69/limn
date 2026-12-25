@@ -43,7 +43,9 @@
 .says figcaption { margin-top: 14px; font: italic 400 16px/1.4 var(--book); color: var(--ink-soft); }
 .says figcaption span:lang(hi) { font-style: normal; }
 
-.beside { align-self: start; margin-top: 24px; }
+.parts:has(> .beside:not(:empty)) > h2 { grid-column: 1; }
+.beside { grid-column: 2; grid-row: 1 / span 2; }
+.parts .beside h2 { margin-bottom: 4px; }
 
 @keyframes speak { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -57,7 +59,7 @@
   .road li { padding-left: 66px; }
   .road button { padding: 15px 0 14px; }
   .row strong { font-size: 21px; text-wrap: pretty; }
-  .beside { margin-top: 34px; }
+  .beside { grid-column: 1; grid-row: auto; margin-top: 40px; }
   .beside:empty { display: none; }
   .says { position: static; margin-top: 30px; padding-left: 66px; }
 }

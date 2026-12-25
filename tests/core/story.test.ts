@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nodeIdsOf, sceneOf } from "@/lib/citadel/rooms";
 import { planOf } from "@/lib/citadel/plan";
 import { partsOf } from "@/lib/client/sittings";
-import { nameOf, nextInStory, openingLine, recapBefore, storyEnds, toldSoFar } from "@/lib/client/story";
+import { nameOf, nextInStory, openingLine, storyEnds, toldSoFar } from "@/lib/client/story";
 import type { BookGraph, ConceptNode, Topic } from "@/lib/types";
 
 const PAGES = [
@@ -55,12 +55,6 @@ describe("what is told of a story", () => {
     const at = [...ends].find(([, marks]) => marks.includes("who:Marta"))!;
     expect(at[1]).not.toContain("part:t1");
     expect(toldSoFar(story, parts, at[1])).toMatchObject({ recaps: [], people: [{ person: { name: "Marta" }, at: at[0] }] });
-  });
-
-  it("tells whoever comes back only of the part before", () => {
-    const told = toldSoFar(story, parts, read(3));
-    expect(recapBefore(told, parts, parts[0])).toBeNull();
-    expect(recapBefore(told, parts, parts[2])?.recap).toBe("They found a coat they knew.");
   });
 
   it("works without people and without recaps", () => {

@@ -31,6 +31,8 @@ export interface PalaceProps {
   onKindled?: () => void;
   /** What the city shows is still to be read: its houses sleep, and pressing one begins the book. */
   asleep?: boolean;
+  /** Words that say what this place is stand over it, so on a phone it begins lower. */
+  told?: boolean;
   /** The picture alone, with no name on it. */
   plain?: boolean;
   /** The open building in full: a Citadel or a Walk with `bare` set. It takes over once the view has arrived. */
@@ -49,8 +51,9 @@ const cityBook = (book: PalaceBook): CityBook => ({
   bookId: book.citadel.bookId, rooms: book.citadel.towers.map((t) => t.rooms.length), light: own(book).map((lit) => GLOW[lit]),
   friends: roomsOf(book).flatMap((r, room) => r.lamps.filter((l) => l.lit !== "out" && l.tint !== (book.tint ?? 0)).map((l) => ({ room, tint: l.tint, colour: COLOURS[l.tint % COLOURS.length] }))),
 });
+type Slip = Place & { unnamed: boolean };
 /** The room over and under the picture for words, in pixels. A phone has them one below the other. */
-const HEAD = { wide: 58, tall: 104 };
+const HEAD = { wide: 58, tall: 104, told: 198 };
 const FOOT = { wide: 104, tall: 156, asleep: 204 };
 /** How long the eye stays at a house whose window has lit, before all the names are there again. */
 const STAY_MS = 2_700;
@@ -62,11 +65,11 @@ export function Palace(props: PalaceProps) {
   return flat ? <World value="flat"><FlatPalace {...props} /></World> : <DeepPalace {...props} onFail={fail} />;
 }
 
-function DeepPalace({ books, open, onOpen, print, next = null, kindled = null, onKindled, asleep = false, plain = false, children, onFail }: PalaceProps & { onFail: () => void }) {
+function DeepPalace({ books, open, onOpen, print, next = null, kindled = null, onKindled, asleep = false, told = false, plain = false, children, onFail }: PalaceProps & { onFail: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const doors = useRef<HTMLDivElement>(null);
   const [city, setCity] = useState<City | null>(null);
-  const [boxes, setBoxes] = useState<Place[]>([]);
+  const [boxes, setBoxes] = useState<Slip[]>([]);
   const [held, setHeld] = useState<Kindling | null>(null);
   /** A reader whose address led to a book is in it from the start. */
   const [arrived, setArrived] = useState(open);
@@ -77,8 +80,8 @@ function DeepPalace({ books, open, onOpen, print, next = null, kindled = null, o
   /** The city is built again only when a book or a room is new. Lamps that come and go only change the light. */
   const shape = JSON.stringify(books.map(({ citadel }) => [citadel.bookId, citadel.towers.map((t) => t.rooms.length)]));
   const index = open === null ? -1 : books.findIndex((book) => book.citadel.bookId === open);
-  const latest = useRef({ books, lamp, print, index, asleep });
-  useEffect(() => { latest.current = { books, lamp, print, index, asleep }; });
+  const latest = useRef({ books, lamp, print, index, asleep, told });
+  useEffect(() => { latest.current = { books, lamp, print, index, asleep, told }; });
 
   useEffect(() => {
     const cancel = new AbortController();
@@ -92,7 +95,7 @@ function DeepPalace({ books, open, onOpen, print, next = null, kindled = null, o
         if (cancel.signal.aborted) return;
         const now = latest.current;
         made = await createCity(element, {
-          books: now.books.map(cityBook), title: say.palace, night: now.lamp, quiet: still(), head: HEAD[tall ? "tall" : "wide"], foot: FOOT[!tall ? "wide" : now.asleep ? "asleep" : "tall"], signal: cancel.signal, print: now.print ?? [],
+          books: now.books.map(cityBook), title: say.palace, night: now.lamp, quiet: still(), head: HEAD[!tall ? "wide" : now.told ? "told" : "tall"], foot: FOOT[!tall ? "wide" : now.asleep ? "asleep" : "tall"], signal: cancel.signal, print: now.print ?? [],
           onPlace: (places, panes) => startTransition(() => setBoxes(settle(places, now.books.map((book) => linesOf(book.title, roomOf(tall, now.books.length))), panes, tall ? 6.1 : 7))),
           // The names stand on the paper, so they go where it goes.
           onMove: (by) => { const all = doors.current?.children; if (all) for (let i = 0; i < all.length; i++) (all[i] as HTMLElement).style.transform = `translate3d(${by[i * 2].toFixed(1)}px, ${by[i * 2 + 1].toFixed(1)}px, 0)`; },
@@ -212,7 +215,7 @@ function DeepPalace({ books, open, onOpen, print, next = null, kindled = null, o
                   <b>{title}</b>
                   {here ? <span className={s.people}>{held.people.map((p) => <span key={p.tint}><LanternMark tint={p.tint} />{p.name}</span>)}</span> : <><i>{author}</i><span>{asleep ? say.ideas(own(book).length) : say.lit(...countOf(book))}<em>{asleep ? say.begin : say.goIn}</em></span></>}
                 </span>
-              ) : <span className={s.tag} data-under={front !== undefined && box !== undefined && covers(front, box)} aria-hidden="true">{linesOf(title, roomOf(tall, books.length)).map((line) => <span key={line}>{line}</span>)}</span>}
+              ) : !box?.unnamed && <span className={s.tag} data-under={front !== undefined && box !== undefined && covers(front, box)} aria-hidden="true">{linesOf(title, roomOf(tall, books.length)).map((line) => <span key={line}>{line}</span>)}</span>}
             </button>
           );
         })}
@@ -241,8 +244,11 @@ function linesOf(title: string, room: number): string[] {
 /** How many letters one line has. */
 const roomOf = (tall: boolean, count: number) => (tall || count > 7 ? 19 : 30);
 
+/** What it costs a slip to lie on another one: more than anything else can. */
+const OVER = 400;
+
 /** Moves every slip a little along its own wall of earth, so that it covers no window and no other slip. letter: how wide one is, in pixels. */
-function settle(places: Place[], lines: string[][], panes: Float32Array, letter: number): Place[] {
+function settle(places: Place[], lines: string[][], panes: Float32Array, letter: number): Slip[] {
   const laid: { x: number; y: number; w: number; h: number }[] = [];
   return places.map((place, i) => {
     const [w, h] = [Math.max(...lines[i].map((line) => line.length)) * letter + 20, lines[i].length * 15 + 8];
@@ -252,11 +258,13 @@ function settle(places: Place[], lines: string[][], panes: Float32Array, letter:
       const [x, y] = [place.middle + along * wide, place.foot + down];
       let cost = Math.abs(along) * 1.1 + Math.abs(down) * 0.07;
       for (let p = 0; p < panes.length; p += 2) if (Math.abs(panes[p] - x) < w / 2 + 4 && Math.abs(panes[p + 1] - y) < h / 2 + 6) cost += 3;
-      for (const one of laid) if (Math.abs(one.x - x) < (one.w + w) / 2 + 5 && Math.abs(one.y - y) < (one.h + h) / 2 + 3) cost += 40;
+      for (const one of laid) if (Math.abs(one.x - x) < (one.w + w) / 2 + 5 && Math.abs(one.y - y) < (one.h + h) / 2 + 3) cost += OVER;
       if (cost < best.cost) best = { cost, x, y };
     }
-    laid.push({ x: best.x, y: best.y, w, h });
-    return { ...place, middle: best.x, foot: best.y };
+    // A name that finds no room of its own is left out. The house can still be pressed, and it says its name then.
+    const unnamed = best.cost >= OVER;
+    if (!unnamed) laid.push({ x: best.x, y: best.y, w, h });
+    return { ...place, middle: best.x, foot: best.y, unnamed };
   });
 }
 
