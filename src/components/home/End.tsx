@@ -1,39 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
-import { lightOf } from "@/lib/citadel/lamps";
-import type { Plan } from "@/lib/citadel/types";
-import { changeCount, readKept, watchKept } from "@/lib/client/citadelKept";
-import places from "./art/city.json";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import clouds from "./art/clouds.webp";
 import s from "./End.module.css";
+import { cityWords, lookAtKept, NONE, watchKept } from "./kept";
+import { NightCity } from "./NightCity";
 
-/** How many windows this reader has lit in the books of the shelf, read from this browser only. */
-function countLit(now: number): number {
-  return Object.entries(places).reduce((sum, [bookId, { windows }]) => {
-    const plan: Plan = { bookId, joins: [], towers: [{ topicId: bookId, title: "", rooms: Object.keys(windows).map((nodeId) => ({ nodeId, title: "" })) }] };
-    return sum + Object.entries(readKept(plan).lamps).filter(([id, lamp]) => id in windows && lightOf(lamp, now) !== "out").length;
-  }, 0);
-}
+const nothing = () => () => {};
+const none = () => NONE;
 
-let seen: { at: number; lit: number } | null = null;
-/** Counted again only when something kept has changed. */
-function look(): number {
-  const at = changeCount();
-  if (seen?.at !== at) seen = { at, lit: countLit(Date.now()) };
-  return seen.lit;
-}
-
-const WORDS = ["", "One window is", "Two windows are", "Three windows are", "Four windows are", "Five windows are", "Six windows are", "Seven windows are", "Eight windows are", "Nine windows are"];
-
-/** The last thing on the page, at night: what makes this one different, and the way to the reader's own city. */
+/** The last screen: the same city by night. The windows that burn in it are this reader's own, and one line says how many. */
 export function End() {
-  const lit = useSyncExternalStore(watchKept, look, () => 0);
+  const root = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  // What is kept is read when the reader is nearly here, and the night stands still while nobody can see it.
+  useEffect(() => {
+    const here = root.current;
+    if (!here) return;
+    const come = new IntersectionObserver(([{ isIntersecting }]) => { if (isIntersecting) { setNear(true); come.disconnect(); } }, { rootMargin: "100% 0px" });
+    const watch = new IntersectionObserver(([{ isIntersecting }]) => here.toggleAttribute("data-away", !isIntersecting));
+    come.observe(here);
+    watch.observe(here);
+    return () => { come.disconnect(); watch.disconnect(); };
+  }, []);
+  const kept = useSyncExternalStore(near ? watchKept : nothing, near ? lookAtKept : none, none);
+  const begun = kept.lit.length + kept.waiting > 0;
   return (
-    <section className={s.end} aria-labelledby="end-title">
-      <h2 id="end-title">Every other app reads you a book. <em>This one reads you back.</em></h2>
-      <p>{lit > 0 ? `${WORDS[lit] ?? `${lit} windows are`} lit in your city by what you remember.` : "Every idea you can still say in your own words keeps a window lit in your city."}</p>
-      <Link className="press" href="/palace" prefetch={false}>Your palace</Link>
+    <section ref={root} id="end" className={s.end} aria-labelledby="end-title" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}>
+      <span className={s.sky} aria-hidden="true"><i /><b /></span>
+      <div className={s.words}>
+        <h2 id="end-title">Every other app reads you a book. <em>This one reads you back.</em></h2>
+        <p>{cityWords(kept)}</p>
+        {begun ? <Link className="press" href="/palace" prefetch={false}>Your palace</Link> : <Link className="press" href="/read/seneca-shortness-of-life" prefetch={false}>Start with Seneca</Link>}
+      </div>
+      <NightCity className={s.city} kept={kept} near={near} />
     </section>
   );
 }

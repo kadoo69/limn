@@ -1,5 +1,6 @@
 /* Its page and its two scripts are set when they are nearly reached, so the first screen does not wait for them. */
-.together { content-visibility: auto; contain-intrinsic-height: auto 601px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); align-items: center; gap: clamp(32px, 5vw, 84px); padding: 84px var(--edge) 92px; background: linear-gradient(rgb(var(--shade) / 0.3), rgb(var(--shade) / 0.06) 40px, transparent 110px), linear-gradient(#fbeed9, #f7e2c4); }
+.together { position: relative; z-index: 2; content-visibility: auto; contain-intrinsic-height: auto 601px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); align-items: center; gap: clamp(32px, 5vw, 84px); padding: 84px var(--edge) 92px; }
+.ground { background: linear-gradient(rgb(var(--shade) / 0.3), rgb(var(--shade) / 0.06) 40px, transparent 110px), linear-gradient(#fbeed9, #f7e2c4); }
 .words { display: grid; justify-items: start; gap: 16px; }
 .words h2 { font-size: clamp(36px, 4vw, 58px) !important; }
 .words h2 + p { max-width: 21em; font: 400 23px/1.4 var(--book); letter-spacing: -0.008em; }
