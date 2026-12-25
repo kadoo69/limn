@@ -156,6 +156,14 @@ describe("match and voice checks", () => {
     expect(res.trace).toHaveLength(2);
   });
 
+  it("never lets somebody in a story answer as if they were the author", async () => {
+    const idleFetch = vi.fn();
+    vi.stubGlobal("fetch", idleFetch);
+    const story: BookGraph = { ...makeBook("gatsby", [makeNode("g1")]), kind: "story" };
+    expect((await answerBack([story], "Habit saves mental effort.")).kind).toBe("silent");
+    expect(idleFetch).not.toHaveBeenCalled();
+  });
+
   it('lets "against" win over a surer "with"', async () => {
     const bookAgainst = makeBook("james", [makeNode("j1", { keyMechanism: "claim_against" })]);
     const bookWith = makeBook("smith", [makeNode("s1", { keyMechanism: "claim_with" })]);

@@ -23,7 +23,7 @@ function ownLinesForHome(): OwnLine[] {
   const books = readShelf().flatMap(({ id }) => {
     if (!OWN_ID_RE.test(id)) return [];
     const book = readBook(id);
-    return book && book.nodes.length > 0 ? [book] : [];
+    return book && book.kind !== "story" && book.nodes.length > 0 ? [book] : [];
   });
   if (books.length === 0) return [];
   const out: OwnLine[] = [];

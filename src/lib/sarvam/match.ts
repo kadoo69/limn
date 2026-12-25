@@ -102,7 +102,8 @@ export async function answerBack(books: BookGraph[], text: string, signal?: Abor
   const ownItems = own.slice(0, MAX_IDEAS);
   const shelfBudget = Math.max(0, MAX_IDEAS - ownItems.length);
   const ideas: Candidate[] = [
-    ...books.flatMap((book) => book.nodes.map((node): Candidate => ({ kind: "shelf", book, node }))).slice(0, shelfBudget),
+    // What somebody in a story says is not what its author believes.
+    ...books.filter((book) => book.kind !== "story").flatMap((book) => book.nodes.map((node): Candidate => ({ kind: "shelf", book, node }))).slice(0, shelfBudget),
     ...ownItems.map((item): Candidate => ({ kind: "own", own: item })),
   ];
   const trace: ProductTrace[] = [];
