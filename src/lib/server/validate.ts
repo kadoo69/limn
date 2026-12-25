@@ -385,9 +385,30 @@ export const SpeakRequestSchema = z.object({
 
 /** A belief is a sentence or two, not an essay. */
 const MAX_BELIEF_CHARS = 600;
+export const MAX_OWN_LINES = 24;
+export const MAX_OWN_PASSAGE_CHARS = 300;
+export const MAX_WORDS_PART_PAGES = 16;
+export const MAX_WORDS_PART_CHARS = 32_000;
+
+const HTML_RE = /<\/?[a-z][\w:-]*(?:[\s/][^>]*)?>|<!--|<\s*script\b/i;
+/** True when text holds HTML markup or an unclosed script tag. Plain math like "a < b" stays allowed. */
+export const hasHtml = (text: string): boolean => HTML_RE.test(text);
+
+const OWN_BOOK_ID_RE = /^(?:own|shared)-[a-z0-9][a-z0-9_-]{0,70}$/;
+
+const plainString = (max: number, min = 1) =>
+  z.string().trim().min(min).max(max).refine((s) => !hasHtml(s), "HTML is not allowed.");
+
+export const OwnLineSchema = z.object({
+  id: z.string().regex(OWN_BOOK_ID_RE, "Invalid book id."),
+  node: plainString(120),
+  title: plainString(200),
+  passage: plainString(MAX_OWN_PASSAGE_CHARS, 10),
+});
 
 export const AnswerBackRequestSchema = z.object({
   text: z.string().trim().min(3, "Say a little more.").max(MAX_BELIEF_CHARS, "Keep it to 600 characters or fewer."),
+  own: z.array(OwnLineSchema).max(MAX_OWN_LINES).optional(),
 });
 
 export const KnowRequestSchema = z.object({
@@ -436,6 +457,22 @@ export const FurnishRequestSchema = z.object({
     page: z.number().int().min(1).max(MAX_PAGE_NUMBER).nullable(),
     part: z.number().int().min(0).max(MAX_NODES_PER_BOOK),
   })).min(1).max(MAX_NODES_PER_BOOK),
+});
+
+export const WordsRequestSchema = z.object({
+  title: plainString(200),
+  language: LangSchema,
+  pages: z
+    .array(z.object({
+      page: z.number().int().min(1).max(MAX_PAGE_NUMBER),
+      text: z.string().min(1).max(MAX_WORDS_PART_CHARS).refine((s) => !hasHtml(s), "HTML is not allowed."),
+    }))
+    .min(1, "At least one page is required.")
+    .max(MAX_WORDS_PART_PAGES, "At most 16 pages per part.")
+    .refine(
+      (pages) => pages.reduce((sum, page) => sum + page.text.length, 0) <= MAX_WORDS_PART_CHARS,
+      { message: "Part text must be 32,000 characters or fewer." },
+    ),
 });
 
 export function parseOrThrow<T>(schema: z.ZodType<T>, input: unknown): T {

@@ -1,3 +1,4 @@
+import { frontMatterOf } from "@/lib/flow";
 import type { BookGraph, BookPage, ConceptNode, PageBlock, TextRange } from "@/lib/types";
 import { sentencesOf } from "./chapter";
 
@@ -39,10 +40,11 @@ function paragraphBlocks({ text }: BookPage): PageBlock[] {
   return blocks;
 }
 
-function layPage(page: BookPage, skip: Set<string>): LaidBlock[] {
+function layPage(page: BookPage, skip: Set<string>, frontDrop?: Set<number>): LaidBlock[] {
   const blocks = page.blocks && page.blocks.length > 0 ? page.blocks : paragraphBlocks(page);
   const cut = ([start, end]: TextRange) => page.text.slice(start, end);
   return blocks.flatMap((block, i): LaidBlock[] => {
+    if (frontDrop?.has(i)) return [];
     const key = `${page.page}-${i}`;
     const text = cut(block.range);
     if (!text.trim() || (block.kind === "heading" && skip.has(plain(text)))) return [];
@@ -63,12 +65,28 @@ function layPage(page: BookPage, skip: Set<string>): LaidBlock[] {
 /** Laid out once for each book, and forgotten with it. */
 const laid = new WeakMap<BookGraph, LaidBlock[]>();
 
-/** Every block of the chapter in order. A heading that only repeats the title is left out. */
+/** Every block of the chapter in order. Leading title and front lines stay in pages, not part 1. */
 export function layOut(book: BookGraph): LaidBlock[] {
   const before = laid.get(book);
   if (before) return before;
   const skip = new Set([plain(book.title), plain(book.chapter)].filter(Boolean));
-  const blocks = book.pages.flatMap((page) => layPage(page, skip));
+  const firstPage = book.pages[0];
+  const front = frontMatterOf(firstPage, book.title).frontIndices;
+  const frontDrop = new Set<number>();
+  if (firstPage && front.size > 0) {
+    const raw = firstPage.blocks && firstPage.blocks.length > 0 ? firstPage.blocks : paragraphBlocks(firstPage);
+    for (const idx of front) {
+      const block = raw[idx];
+      if (!block) continue;
+      const text = firstPage.text.slice(block.range[0], block.range[1]);
+      // Keep the block if any idea is grounded inside it.
+      const hasNode = book.nodes.some(
+        (n) => (n.pageNumber === null || n.pageNumber === firstPage.page) && text.includes(n.verbatimPassage.trim()),
+      );
+      if (!hasNode) frontDrop.add(idx);
+    }
+  }
+  const blocks = book.pages.flatMap((page, i) => layPage(page, skip, i === 0 ? frontDrop : undefined));
   laid.set(book, blocks);
   return blocks;
 }

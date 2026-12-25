@@ -25,6 +25,8 @@ export const RATE_LIMITS = {
   compile: { limit: 12, windowMs: ONE_HOUR_MS },
   // Once for each chapter that was compiled, and a few more tries.
   furnish: { limit: 16, windowMs: ONE_HOUR_MS },
+  // Asked for one part at a time while reading an added chapter, plus the next part ahead.
+  words: { limit: 60, windowMs: ONE_HOUR_MS },
   citadelMake: { limit: 10, windowMs: ONE_HOUR_MS },
   citadelJoin: { limit: 30, windowMs: ONE_HOUR_MS },
   // An open citadel looks twice a minute, and four friends may sit behind one address.

@@ -22,7 +22,8 @@ export function StillThink({ book, reader, state }: { book: BookGraph; reader: R
     if (text.trim()) reader.thinkNow(text);
   };
   const copy = async () => {
-    const page = [`${t.before}: “${belief.text}”`, `${line.author}, ${line.title}, ${t.page(line.page)}: “${line.passage}”`, `${t.after}: “${belief.after}”`].join("\n\n");
+    const where = [line.author, line.title, t.page(line.page)].filter(Boolean).join(", ");
+    const page = [`${t.before}: “${belief.text}”`, `${where}: “${line.passage}”`, `${t.after}: “${belief.after}”`].join("\n\n");
     setCopied(await copyText(page));
   };
   return (

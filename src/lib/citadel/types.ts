@@ -1,5 +1,7 @@
 // Shared shapes of the Citadel. Only types and limits live here, so the server, the page and the drawing can all use them.
 
+import type { BookPage, ConceptNode, Lang, Topic } from "@/lib/types";
+
 // ---- What the drawing needs.
 
 export interface SceneRoom { nodeId: string; title: string; object: string | null; lamps: { tint: number; lit: "bright" | "dim" | "out" }[]; open: boolean }
@@ -49,13 +51,23 @@ export interface Friend { name: string; tint: number; lamps: Record<string, "bri
 /** One person's view of a shared citadel. */
 export interface CitadelView { id: string; bookId: string; me: Things & { name: string; tint: number }; friends: Friend[] }
 
-/** What somebody holding the link is told before they join. */
-export interface Invitation { bookId: string; names: string[]; full: boolean }
+/** What somebody holding the link is told before they join. title is filled for a shared brought book. */
+export interface Invitation { bookId: string; names: string[]; full: boolean; title?: string }
+
+/** Only the pages, layout blocks, topics and points of a brought book. No file name and no reader data. */
+export interface SharedBook {
+  title: string;
+  chapter: string;
+  language: Lang;
+  pages: BookPage[];
+  topics?: Topic[];
+  nodes: ConceptNode[];
+}
 
 // ---- Requests.
 
-export interface MakeCitadel { bookId: string }
-export interface MadeCitadel { id: string }
+export type MakeCitadel = { bookId: string } | { book: SharedBook };
+export interface MadeCitadel { id: string; bookId?: string }
 export interface JoinCitadel extends Things { bookId: string; name: string }
 export interface PutRoom { nodeId: string; room: Room }
 export interface PutLamps { lamps: Lamps }
@@ -74,3 +86,7 @@ export const CITADEL_ID = /^[0-9a-f]{32}$/;
 export const SECRET = /^[0-9a-f]{64}$/;
 /** The name of a paper cut-out. */
 export const OBJECT_ID = /^[a-z][a-z0-9-]{0,31}$/;
+/** Server-assigned id for a brought book kept beside a shared link. */
+export const SHARED_BOOK_ID = /^shared-[0-9a-f]{16}$/;
+/** Size cap for a brought book kept beside a shared link. */
+export const MAX_SHARED_BOOK_BYTES = 400 * 1024;

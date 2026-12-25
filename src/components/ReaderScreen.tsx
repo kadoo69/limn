@@ -5,6 +5,7 @@ import { whereItWillLie } from "@/lib/client/bookFlight";
 import type { ExampleAnswer } from "@/lib/client/chapter";
 import { levelOf } from "@/lib/client/levels";
 import type { HardWord } from "@/lib/client/hardWords";
+import { noOwnWords, readOwnWords, requestWordsForPart, watchOwnWords } from "@/lib/client/ownWords";
 import { Reader } from "@/lib/client/reader";
 import type { BookGraph } from "@/lib/types";
 import { AskScreen } from "./AskScreen";
@@ -27,9 +28,10 @@ import { useQuiet } from "./useQuiet";
 const NO_WORDS: HardWord[] = [];
 const NONE: ExampleAnswer[] = [];
 
-export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book: BookGraph; examples?: ExampleAnswer[]; /** The hard words of this book, with their meanings. */ hard?: HardWord[] }) {
+export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS, arrived = false }: { book: BookGraph; examples?: ExampleAnswer[]; /** The hard words of this book, with their meanings. */ hard?: HardWord[]; /** True when a friend just joined a shared own book and should jump to where their friend is reading. */ arrived?: boolean }) {
   const [reader] = useState(() => new Reader(book, false, clothOf(book.id).cloth));
   const state = useSyncExternalStore(reader.subscribe, reader.getShown, reader.getShown);
+  const ownHard = useSyncExternalStore(watchOwnWords, () => (book.sourceType === "sample" ? noOwnWords() : readOwnWords(book.id)), noOwnWords);
   // Whoever reads along. Its connection opens before the reader looks at the address, so an example can begin at its line.
   const [company] = useState(() => new Company(book));
   const shared = useSyncExternalStore(company.subscribe, company.get, company.getOnServer);
@@ -56,7 +58,7 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
   const open = phase === "recall" && (state.passageId !== null || state.openPage !== null);
   const { quiet, called } = useQuiet((phase === "reading" && !state.note && !asked && state.aloud !== "paused") || state.busy === "listening", phase === "reading");
   // Somebody who came by a friend's link starts where that friend is reading, or else at the beginning.
-  const [arriving, setArriving] = useState(false);
+  const [arriving, setArriving] = useState(arrived);
   const cameIn = (joined: boolean) => {
     setInvitation(null);
     setArriving(joined);
@@ -96,6 +98,12 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
     const calm = setTimeout(whereItWillLie, 900);
     return () => clearTimeout(calm);
   }, [phase, state.textSize]);
+
+  // Ask for hard words on brought books as each part opens, without holding up the page.
+  useEffect(() => {
+    if (book.sourceType === "sample" || phase !== "reading") return;
+    requestWordsForPart(book, reader.parts, state.part);
+  }, [book, phase, state.part, reader]);
 
   // Where the reader stopped is noted once the page rests. The picture and its light follow the scroll by themselves, in Place.module.css.
   useEffect(() => {
@@ -137,7 +145,7 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS }: { book:
           <>
             <div className="open-book">
               <Facing book={book} reader={reader} state={state} />
-              <ChapterText book={book} reader={reader} state={state} company={company} shared={shared} hard={hard} onInvite={invite} />
+              <ChapterText book={book} reader={reader} state={state} company={company} shared={shared} hard={book.sourceType === "sample" ? hard : ownHard} onInvite={invite} />
             </div>
             <div className="depth" aria-hidden="true" />
             <LampLight />

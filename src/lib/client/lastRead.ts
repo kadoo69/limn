@@ -55,7 +55,8 @@ export function readLast(): LastRead | null {
     const raw = `${kept} ${shelf?.length}`;
     if (raw !== seen.raw) {
       const last = parse(kept);
-      seen = { raw, last: last?.bookId.startsWith("own-") && !shelf?.includes(`"${last.bookId}"`) ? null : last };
+      const local = last && (last.bookId.startsWith("own-") || last.bookId.startsWith("shared-"));
+      seen = { raw, last: local && !shelf?.includes(`"${last.bookId}"`) ? null : last };
     }
     return seen.last;
   } catch {
@@ -72,4 +73,4 @@ export function watchLast(listener: () => void) {
  * The same thing for the moment before React runs, so somebody who comes back never sees the page meant for somebody new.
  * It only ever sets text and one address of this site.
  */
-export const LAST_FIRST = `(function(){try{var l=JSON.parse(localStorage.getItem("${KEY}"));if(!l||!l.line||!l.bookId||!l.title)return;if(l.bookId.indexOf("own-")===0&&(localStorage.getItem("${SHELF}")||"").indexOf('"'+l.bookId+'"')<0)return;var d=document,q=function(n){return d.querySelector("[data-last="+n+"]")};q("label").textContent=l.next?"Next in your book":"You stopped here";q("line").textContent="“"+l.line+"”";q("line").lang=l.lang;q("where").textContent=l.title+", page "+l.page;q("go").setAttribute("href","/read/"+encodeURIComponent(l.bookId)+"?on");d.documentElement.setAttribute("data-back","")}catch(e){}})()`;
+export const LAST_FIRST = `(function(){try{var l=JSON.parse(localStorage.getItem("${KEY}"));if(!l||!l.line||!l.bookId||!l.title)return;if((l.bookId.indexOf("own-")===0||l.bookId.indexOf("shared-")===0)&&(localStorage.getItem("${SHELF}")||"").indexOf('"'+l.bookId+'"')<0)return;var d=document,q=function(n){return d.querySelector("[data-last="+n+"]")};q("label").textContent=l.next?"Next in your book":"You stopped here";q("line").textContent="“"+l.line+"”";q("line").lang=l.lang;q("where").textContent=l.title+", page "+l.page;q("go").setAttribute("href","/read/"+encodeURIComponent(l.bookId)+"?on");d.documentElement.setAttribute("data-back","")}catch(e){}})()`;

@@ -1,3 +1,5 @@
+import type { BookGraph } from "@/lib/types";
+
 /** One thing people say about each book on the shelf: half of it the author would sign, half they would not. */
 const TRY: Record<string, string> = {
   "adam-smith-division-of-labour": "Doing one small job all day makes you quick at it. Some people are simply born talented.",
@@ -15,4 +17,18 @@ const TRY: Record<string, string> = {
   "franklin-autobiography": "Good habits are easier to build one at a time. When you argue, you should sound completely certain.",
 };
 
-export const tryKnown = (bookId: string): string | null => TRY[bookId] ?? null;
+const FRAMED = /^(?:people|most people|many people|readers|someone|the author|the narrator)\b/i;
+
+/** Picks a short, plain belief from the points of a chapter the reader brought, with no server call. */
+function fromPoints(book: BookGraph): string | null {
+  const beliefs = book.nodes
+    .map((n) => n.commonMisconception.replace(/\s+/g, " ").trim())
+    .filter((s) => s.length >= 12 && s.length <= 180);
+  if (beliefs.length === 0) return null;
+  return beliefs.find((s) => s.length <= 120 && !FRAMED.test(s)) ?? beliefs.find((s) => !FRAMED.test(s)) ?? beliefs[0];
+}
+
+export const tryKnown = (book: string | BookGraph): string | null => {
+  const id = typeof book === "string" ? book : book.id;
+  return TRY[id] ?? (typeof book === "string" ? null : fromPoints(book));
+};

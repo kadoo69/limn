@@ -68,7 +68,7 @@ export function Contents({ book, reader, state }: Props) {
           </div>
         </header>
         <Inside book={book} reader={reader} state={state} next={last?.part ?? next?.topic.id ?? null} />
-        <KnowThis reader={reader} state={state} example={tryKnown(book.id)} />
+        <KnowThis reader={reader} state={state} example={tryKnown(book)} />
         <Leaves book={book} reader={reader} state={state} />
         <YourNotes book={book} reader={reader} state={state} />
         <IdeaTree book={book} reader={reader} state={state} />

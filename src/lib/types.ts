@@ -255,6 +255,11 @@ export interface FurnishRequest { title: string; language: Lang; pages: BookPage
 /** Only what passed the checks. An idea without an object, and a book without joins, get a plain choice in the browser. */
 export interface FurnishResponse { objects: Record<string, string>; joins: { from: string; to: string; quote: string }[]; trace: ProductTrace[] }
 
+/** One hard word or short phrase, exactly as it is printed on its page, and what it means there. local is filled when the book is neither English nor Hindi. */
+export interface HardWord { page: number; term: string; en: string; hi: string; local?: string }
+export interface WordsRequest { title: string; language: Lang; pages: { page: number; text: string }[] }
+export interface WordsResponse { words: HardWord[]; trace: ProductTrace[] }
+
 /** One line of a book on the shelf, with everything needed to show where it stands. */
 export interface BookLine {
   bookId: string;
@@ -269,8 +274,11 @@ export interface BookLine {
   passage: string;
 }
 
+/** One line from a book kept in the reader's browser, sent along when asking Home. */
+export interface OwnLine { id: string; node: string; title: string; passage: string }
+
 /** The reader says something they believe, and one book answers. */
-export interface AnswerBackRequest { text: string }
+export interface AnswerBackRequest { text: string; own?: OwnLine[] }
 export interface AnswerBackResponse {
   /** against: the author disagrees. with: the author agrees. silent: nothing on the shelf speaks to it. */
   kind: "against" | "with" | "silent";

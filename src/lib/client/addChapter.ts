@@ -1,7 +1,9 @@
 import type { BookGraph, BookPage, Lang, ProductTrace } from "@/lib/types";
+import { isPageNumberLine, joinPages } from "@/lib/flow";
 import { api, ApiError } from "./api";
 import { coverLines, MAX_CHARS, MAX_PAGES, numberedAsInFile, pagesFromText } from "./chapter";
 import { Pace, PARTS_AT_ONCE } from "./pace";
+import { plain } from "./pageLayout";
 import type { Page, Slice } from "./pdf/cut";
 import { guessLanguage, titleFromFile, titleFromText } from "./pdf/guess";
 import type { OpenBook } from "./pdf/open";
@@ -522,7 +524,8 @@ class AddDesk {
   private async map(signal: AbortSignal, most = Infinity) {
     const { work } = this.state;
     if (!work) return;
-    const pages = this.pages().filter((p) => p.page <= most);
+    // Pages come back from several Document AI jobs, so rejoin broken paragraphs once all are here.
+    const pages = joinPages(this.pages().filter((p) => p.page <= most));
     const size = pages.reduce((sum, p) => sum + p.text.length, 0);
     if (size < FEWEST_CHARS) {
       return this.trouble({ heading: "There is not enough text here", words: "Limn found almost no words on these pages. If they are photos or scans, a sharper, flatter picture helps. Otherwise choose other pages.", fix: "choose" });
@@ -534,12 +537,20 @@ class AddDesk {
         fix: "fit",
       });
     }
-    const title = work.title || titleFromText(pages.find((p) => p.text.trim())?.text ?? "") || "Your pages";
+    const title = work.title || fallbackTitle(pages) || "Your pages";
     const began = Date.now();
     this.setWork({ title, phase: "mapping", mapping: began, trouble: null, cover: coverLines(pages) });
     const { book, trace } = await api.compile({ title, pages, language: work.language, sourceType: work.sourceType }, signal);
-    // The pages are kept as they were read here, layout and all.
-    const kept = { ...book, title, pages, ...(work.note ? { sourceNote: work.note } : {}) };
+    const hasSubtitle = Boolean(book.chapter.trim()) && plain(book.chapter) !== plain(title);
+    const lastNumber = work.numbers[Math.min(work.numbers.length, most) - 1] ?? work.numbers[work.numbers.length - 1];
+    const chapter =
+      hasSubtitle
+        ? book.chapter
+        : (work.sourceType === "pdf" || work.sourceType === "photo") && work.numbers.length > 0 && lastNumber !== undefined
+          ? pageRange(work.numbers[0], lastNumber).replace(/^p/, "P")
+          : title;
+    // The pages are kept as joined here, layout and all.
+    const kept = { ...book, title, chapter, pages, ...(work.note ? { sourceNote: work.note } : {}) };
     this.setWork({ mapMs: Date.now() - began, trace, book: numberedAsInFile(kept, work.numbers) });
     this.shelve();
   }
@@ -654,6 +665,19 @@ class AddDesk {
     if (parts.length === 0 && Object.keys(read).length === 0) return this.stop();
     this.run((signal) => this.read(signal));
   }
+}
+
+/** Picks a fallback title from the first readable line, never from a lone page number. */
+function fallbackTitle(pages: BookPage[]): string {
+  const first = pages.find((p) => p.text.trim());
+  if (!first) return "";
+  const heading = first.blocks?.find((b) => b.kind === "heading");
+  if (heading) {
+    const text = first.text.slice(heading.range[0], heading.range[1]).trim();
+    if (text && !isPageNumberLine(text)) return titleFromText(text);
+  }
+  const line = first.text.split("\n").map((l) => l.trim()).find((l) => l.length > 0 && !isPageNumberLine(l));
+  return line ? titleFromText(line) : "";
 }
 
 class CutError extends Error {}

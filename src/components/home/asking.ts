@@ -1,10 +1,64 @@
 import { animate, motionValue } from "motion";
 import { api, ApiError, explainError } from "@/lib/client/api";
 import { MicError, VoiceCapture, type StopReason } from "@/lib/client/recorder";
+import { readBook, readShelf } from "@/lib/client/storage";
 import { wordsFor } from "@/lib/client/words";
-import type { BookLine, SpeechLang } from "@/lib/types";
+import type { BookLine, OwnLine, SpeechLang } from "@/lib/types";
 
 export const MAX_BELIEF = 280;
+const MAX_OWN_LINES = 24;
+const MAX_OWN_PASSAGE = 300;
+const OWN_ID_RE = /^(?:own|shared)-[a-z0-9][a-z0-9_-]{0,70}$/;
+const HTML_RE = /<\/?[a-z][\w:-]*(?:[\s/][^>]*)?>|<!--|<\s*script\b/i;
+
+function clipPassage(raw: string): string {
+  const flat = raw.replace(/\s+/g, " ").trim();
+  if (flat.length <= MAX_OWN_PASSAGE) return flat;
+  const cut = flat.lastIndexOf(" ", MAX_OWN_PASSAGE);
+  return flat.slice(0, cut > 160 ? cut : MAX_OWN_PASSAGE).trim();
+}
+
+/** Picks up to 24 short lines across the reader's own books so they can answer on Home too. */
+function ownLinesForHome(): OwnLine[] {
+  const books = readShelf().flatMap(({ id }) => {
+    if (!OWN_ID_RE.test(id)) return [];
+    const book = readBook(id);
+    return book && book.nodes.length > 0 ? [book] : [];
+  });
+  if (books.length === 0) return [];
+  const out: OwnLine[] = [];
+  const maxNodes = Math.max(...books.map((b) => b.nodes.length));
+  for (let i = 0; i < maxNodes && out.length < MAX_OWN_LINES; i += 1) {
+    for (const book of books) {
+      if (out.length >= MAX_OWN_LINES) break;
+      const node = book.nodes[i];
+      if (!node) continue;
+      const title = book.title.trim().slice(0, 200);
+      const passage = clipPassage(node.verbatimPassage);
+      if (!title || passage.length < 10 || HTML_RE.test(title) || HTML_RE.test(passage) || HTML_RE.test(node.id)) continue;
+      out.push({ id: book.id, node: node.id.slice(0, 120), title, passage });
+    }
+  }
+  return out;
+}
+
+/** Fills in page, language and full passage from this browser when an answer came from one of the reader's own books. */
+function fillOwnLine(line: BookLine): BookLine {
+  if (!OWN_ID_RE.test(line.bookId)) return line;
+  const book = readBook(line.bookId);
+  if (!book) return line;
+  const node = book.nodes.find((n) => n.id === line.nodeId);
+  return {
+    ...line,
+    title: book.title,
+    author: book.author ?? "",
+    year: book.year ?? "",
+    language: book.language,
+    idea: node?.title ?? line.idea,
+    page: node?.pageNumber ?? book.pages[0]?.page ?? line.page,
+    passage: node?.verbatimPassage ?? line.passage,
+  };
+}
 
 export interface Reply { kind: "against" | "with"; line: BookLine }
 
@@ -72,10 +126,11 @@ export class Asking {
     const before = this.state;
     this.set({ phase: "sent", text: "", said: text, notice: null, replies: [], at: 0, passed: [], silent: false });
     try {
-      const { kind, line, others } = await api.answer({ text }, signal);
+      const own = ownLinesForHome();
+      const { kind, line, others } = await api.answer({ text, ...(own.length > 0 ? { own } : {}) }, signal);
       if (signal.aborted) return;
       if (kind === "silent" || !line) this.set({ phase: "writing", silent: true });
-      else this.set({ phase: "writing", replies: [{ kind, line }, ...others] });
+      else this.set({ phase: "writing", replies: [{ kind, line: fillOwnLine(line) }, ...others.map((o) => ({ ...o, line: fillOwnLine(o.line) }))] });
     } catch (error) {
       if (signal.aborted) return;
       const off = error instanceof ApiError && error.code === "NO_KEY";
