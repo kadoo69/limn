@@ -41,7 +41,7 @@ export function Readers({ company, shared, reader, state, asked, onAsked }: { co
   return (
     <>
       <div className={`bar-slip ${s.readers}`} ref={root}>
-        <button type="button" className={s.with} aria-expanded={asked} aria-label={together ? t.seeWhere : undefined} title={together ? t.seeWhere : undefined} onClick={() => onAsked(!asked)}>
+        <button type="button" className={s.with} data-tour="with" aria-expanded={asked} aria-label={together ? t.seeWhere : undefined} title={together ? t.seeWhere : undefined} onClick={() => onAsked(!asked)}>
           {together ? <>{t.together}<ChevronIcon /></> : t.readTogether}
         </button>
         {asked && (

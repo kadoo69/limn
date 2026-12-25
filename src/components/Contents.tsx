@@ -59,10 +59,10 @@ function IdeaContents({ book, reader, state }: Props) {
             )}
             <div className={s.ways}>
               {due && <button type="button" className="press" onClick={() => reader.review(state.due)}>{t.askNow}</button>}
-              {last && !due && <button type="button" className="press" onClick={reader.carryOn}>{t.carryOn}</button>}
+              {last && !due && <button type="button" className="press" data-tour="read" onClick={reader.carryOn}>{t.carryOn}</button>}
               {last && !due && state.live && before.length > 0 && <button type="button" className="link" onClick={reader.hearLastTime}>{t.hearIt}</button>}
               {next && (due || !last) && (
-                <button type="button" className={due ? "link" : "press"} onClick={() => reader.read(next.topic.id)}>
+                <button type="button" className={due ? "link" : "press"} data-tour="read" onClick={() => reader.read(next.topic.id)}>
                   {back || state.place ? t.carryOn : t.readFirst}<small>{t.minutes(next.minutes)}</small>
                 </button>
               )}

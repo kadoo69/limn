@@ -1,0 +1,27 @@
+/* The page in the evening, with one lamp. Its colours are its own, because it lies on light pages and on dark ones. */
+.tour { --ink: #fbeedd; --ink-soft: #dcc0a4; --dim: 34 15 7; position: fixed; inset: 0; z-index: 1000; height: 100lvh; overflow: hidden; pointer-events: none; color: var(--ink); animation: dusk 520ms var(--soft); transition: opacity 340ms var(--soft); }
+@keyframes dusk { from { opacity: 0; } }
+.tour[data-leaving] { opacity: 0; }
+/* Drawn small and made larger, so that it can go anywhere and take any size with a transform alone. The clear middle is 16px, as lantern.ts knows. It never becomes smaller than 2.6 times that, so this square always covers the window. */
+.light { position: absolute; left: 0; top: 0; width: calc(84vmax + 60px); height: calc(84vmax + 60px); will-change: transform; transition: opacity 200ms linear; background: radial-gradient(circle, transparent 13px, rgb(214 116 48 / 0.1) 16px, rgb(120 58 24 / 0.34) 18.5px, rgb(64 30 14 / 0.58) 21px, rgb(var(--dim) / 0.72) 24px, rgb(var(--dim) / 0.8) 29px); }
+.safe { position: absolute; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.around { position: absolute; inset: 0; pointer-events: auto; }
+.tour[data-leaving] .around, .tour[data-leaving] .words { pointer-events: none; }
+
+/* The words stand in the dark with nothing round them. Behind them it is only darker, so that no line of the page shows through. */
+.words { position: absolute; left: 0; top: 0; width: min(348px, 100vw - 40px); pointer-events: auto; opacity: 0; transition: opacity 140ms linear; }
+.words[data-shown="true"] { opacity: 1; transition: opacity 320ms var(--soft); }
+.words::before { content: ""; position: absolute; inset: -30px -44px; z-index: -1; pointer-events: none; background: rgb(var(--dim) / 0.74); filter: blur(28px); border-radius: 80px; }
+.says { font: 350 23px/1.34 var(--book); letter-spacing: -0.012em; text-wrap: pretty; }
+.says:lang(hi) { font-size: 20px; font-weight: 300; line-height: 1.62; letter-spacing: 0; }
+.ways { display: flex; align-items: center; gap: 20px; margin-top: 16px; }
+.ways :global(.press) { min-width: 84px; color: #fff3e2; background: #c53c14; }
+.ways :global(.press:hover) { background: #d6481c; }
+.count { margin-left: auto; font: 400 15px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; }
+.close { margin: 0 -13px 0 -12px; }
+.after { margin-top: 4px; color: var(--ink-soft); }
+.after:hover { color: var(--ink); }
+
+/* The bar of a book steps back while somebody reads. While it is being shown it stays. */
+:global(html[data-touring] .reader > .bar) { opacity: 1 !important; }
+@media (prefers-reduced-motion: reduce) { .tour { animation-duration: 180ms; } }

@@ -48,7 +48,7 @@ export function KnowThis({ reader, state, example }: { reader: Reader; state: Re
     <form className="know" onSubmit={send}>
       <h2>{t.aboutThis}</h2>
       <p className="know-how">{t.aboutThisHow}</p>
-      <div className="know-field">
+      <div className="know-field" data-tour="know">
         <TalkButton
           reader={reader} words={t} listening={listening} next={false} ready={state.live === true && (busy === "idle" || listening)}
           onPress={() => (listening ? reader.stopListening() : void reader.listen("know").then(() => setAgain(false)))}

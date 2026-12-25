@@ -33,7 +33,7 @@ export function WhoIsWho({ book, reader, words: t, people }: { book: BookGraph; 
       <ul>
         {people.map((met) => (
           <li key={met.person.name}>
-            <button type="button" onClick={() => reader.meet(met)}>
+            <button type="button" data-tour="who" onClick={() => reader.meet(met)}>
               <strong lang={langOfText(met.person.name, book.language)}>{met.person.name}</strong>
               <b aria-label={t.pageLong(met.person.page)}>{met.person.page}</b>
               <small lang={langOfText(met.person.who, book.language)}>{met.person.who}</small>

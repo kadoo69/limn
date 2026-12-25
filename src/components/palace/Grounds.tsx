@@ -53,5 +53,5 @@ export function Grounds({ books, open, way, next, kindled, onKindled, onBegin, f
 
 /** One short line, and the one thing to press. Everything in the palace that asks for something says it here. */
 export function Foot({ children, does, quiet }: { children: ReactNode; does?: ReactNode; quiet?: ReactNode }) {
-  return <footer className={s.foot}><p role="status">{children}</p>{(does || quiet) && <div className={s.does}>{does}{quiet}</div>}</footer>;
+  return <footer className={s.foot}><p role="status">{children}</p>{(does || quiet) && <div className={s.does} data-tour="next">{does}{quiet}</div>}</footer>;
 }

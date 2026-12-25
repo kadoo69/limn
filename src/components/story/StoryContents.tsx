@@ -45,7 +45,7 @@ export function StoryContents({ book, reader, state }: { book: BookGraph; reader
               </section>
             )}
             <div className={d.ways}>
-              <button type="button" className="press" onClick={go}>{fresh ? t.read : last || next ? t.carryOn : t.againFromTheStart}</button>
+              <button type="button" className="press" data-tour="read" onClick={go}>{fresh ? t.read : last || next ? t.carryOn : t.againFromTheStart}</button>
               {state.live && before.length > 0 && <button type="button" className="link" onClick={() => reader.hearRecap(before.at(-1)!.recap)}>{t.hearIt}</button>}
             </div>
           </div>

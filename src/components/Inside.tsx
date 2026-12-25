@@ -68,7 +68,7 @@ export function Inside({ book, reader, state, next, beside }: { book: BookGraph;
               </svg>
               <i className={s.stop} aria-hidden="true" />
               <button
-                type="button" aria-label={[t.readPart(named(part)), here && t.nextUp, t.pageLong(page), t.minutes(minutes), says].filter(Boolean).join(", ")}
+                type="button" data-tour={i === Math.max(now, 0) ? "part" : undefined} aria-label={[t.readPart(named(part)), here && t.nextUp, t.pageLong(page), t.minutes(minutes), says].filter(Boolean).join(", ")}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setSeen(topic.id)} onFocus={() => setSeen(topic.id)} onClick={() => reader.read(topic.id)}
               >
                 <span className={s.row}>

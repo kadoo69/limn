@@ -244,7 +244,7 @@ function Ask({ asking, state, field, first, onAnimationEnd }: AskProps) {
         void asking.send();
       }}
     >
-      <div className={s.row}>
+      <div className={s.row} data-tour="ask">
         <label className={s.field}>
           <span className="unseen">What do you believe?</span>
           <i aria-hidden="true" />
