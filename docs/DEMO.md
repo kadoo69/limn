@@ -1,34 +1,33 @@
-# Limn: 60-Second Demo Video Plan
+# Limn: the 60-second demo
 
-Total length: 60 seconds. One story: someone who never finishes books, and a book that does something about it. Every screen is live.
+One person, one book, one path. Every screen is live, and each one leads to the next.
 
-**Why this order.** Past winners in events like this one led with one moment that needs no explaining, ran it live, and kept the scope narrow (GibberLink, Outdraw, and one judge's notes on a year of scoring). At an earlier Sarvam hackathon second place went to storytelling for children in Indian languages. So the video shows three moments only: the book answers, the book notices you are bored, and a story in Hindi.
-
-## Before you hit record
-
-1. Start the app with a live `SARVAM_API_KEY` so real round-trip times show.
-2. Play each beat once first, so Bulbul's audio is already in the server's memory.
-3. Open three tabs: Home, `/read/seneca-shortness-of-life?start=1`, and `/play/idgah`.
-4. Rehearse `"Some people are just born talented"`. It should bring Adam Smith's line on page 10.
-
-## Second by second
+**The five seconds.** Nobody explains anything at the start. Home plays the whole idea by itself: a belief is written by hand, a window lights in the city, and Seneca disagrees in his own words, with the page number. A judge who opens the link alone sees the same thing.
 
 | Time | On screen | Words to say |
 |---|---|---|
-| **0:00 to 0:05** | Home, with the belief box. | "I buy books. I don't finish them. So I built one that answers back." |
-| **0:05 to 0:16** | Type or say `"Some people are just born talented"`. Adam Smith's exact line appears with its page. Hold it for a beat. | "Say something you believe. Adam Smith disagrees, on page ten, in his own words. If no book has an answer, the shelf stays silent." |
-| **0:16 to 0:20** | Cut to Seneca, *On the Shortness of Life*. Scroll a little, then stop. | "And when a page loses you, like this one is losing me," |
-| **0:20 to 0:34** | Press **I'm losing interest**. The voice says "Fair enough. We do not receive a short life; we make it short by wasting it." The book then opens at the next key line and marks it. | "tell it." *(let the book speak)* "It tells you what comes next, in short, and puts you down where it gets good." |
-| **0:34 to 0:49** | Cut to `/play/idgah` as Hamid, at the fair. Say `यह चिमटा कितने का है?` The seller answers `वह तुम्हारे काम का नहीं है जी!` | "Or stop reading the story, and step into it." *(let the seller answer)* |
-| **0:49 to 0:55** | A chapter where the reader has said what they know: known passages go quiet, new ones stand out. | "Tell it what you know, and the chapter marks itself. Six Sarvam products. Every author's line checked against the page." |
-| **0:55 to 1:00** | End card: **Limn**, the live address and the repository. `TODO-CHECK: add final URLs.` | "Every other app reads you a book. This one reads you back." |
+| **0:00 to 0:05** | Home, untouched. "Life is too short to do everything I want." is written. A window lights. Seneca: "Life is long enough, if you know how to use it." | Nothing until his line is there. Then: "I said that. Seneca disagreed." |
+| **0:05 to 0:14** | Press **Say it** and say a belief aloud: "Some people are just born talented." Adam Smith's window lights, and he answers. | "Tell it what you believe, and a real author answers. His exact words, on the page they are on." |
+| **0:14 to 0:20** | Go back to Seneca and press **Read on from here**. The book opens at the line. | "Now you want to know why. So you read." |
+| **0:20 to 0:40** | Two windows side by side. A friend says a note in Hinglish and it is stuck to the page. In the other window it waits, folded, a few lines ahead. The reader gets there, it unfolds, in the reader's own language. Both highlight a line in their own colour. | "And you don't read alone. My friend's note waits further on. The only way to open it is to read to it. She said it in Hindi. I read it in Tamil." |
+| **0:40 to 0:52** | End of the part, **Keep one idea**, one sentence in your own words. The view goes out to the city and the window lights. | "Keep one idea, and it lights a window. This city is everything you remember." |
+| **0:52 to 1:00** | The whole city, then the name, the address and the repository. | "Every other app reads you a book. This one reads you back." |
 
-## Fallback for when the network is slow
+## Before recording
 
-Current server timeouts in `src/lib/sarvam/client.ts`: Prism 12 seconds, TTS (Bulbul) 20 seconds, STT (Saaras) 25 seconds, Translate (Mayura) 12 seconds, Document AI 20 seconds per poll.
+1. Use a browser profile that has never opened Limn, because a returning reader sees "Carry on" first.
+2. Use a second profile for the friend, at half the width of the screen. Two tabs of one profile are one person.
+3. Go through the path once, so that the voice and the translation are warm.
+4. Try the two beliefs. They should bring Seneca and Adam Smith.
 
-- **Use text instead of mic uploads.** Type `"Some people are just born talented"` and the `POST /api/know` note instead of recording live audio through `POST /api/transcribe` (Saaras). That removes one network round trip per beat.
-- **Warm Bulbul audio first.** Because `src/app/api/speak/route.ts` caches audio when a scene `voice` is passed, play the Idgah scene lines once before recording so the second run returns from memory.
-- **Watch the `POST /api/answer` and `POST /api/know` calls.** `POST /api/answer` makes 2 Prism calls in sequence (`wide`, then `close`). `POST /api/know` sends batches of 8 ideas in parallel. If a call takes noticeably longer than normal or times out, stop the take and retry once the connection settles.
-- **Never fake a live take.** Do not hardcode quotes, swap in fake latency numbers, or hide a wait with staged text. If the connection stays too slow to record live, record a screen capture on a faster network or show a real earlier recording with a small corner label saying `"Recorded earlier"` and the date.
-- **Keep the fallback local and honest.** Even with no API key (`GET /api/health` returns `live: false`), sample chapters still open locally, so you can verify framing and transitions before going live.
+## If something is slow
+
+- Type the belief when the microphone or the room is bad. It is the same request without one round trip.
+- If an answer takes clearly longer than usual, stop the take and start again. Never put in a line, a number or a picture that did not come from the app. A recording made earlier is marked "Recorded earlier" with its date.
+- Without a key the books, the notes and the city still open. Only the answers, the voice and the translation are missing.
+
+## If there is time for a question
+
+- **What if no book has an answer?** The shelf stays silent and says so.
+- **My own book?** Add a PDF. It becomes a book with its own building in the city.
+- **A story instead?** Step into Idgah, Kabuliwala or the Mad Tea-Party as one of the people in it.
