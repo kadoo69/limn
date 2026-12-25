@@ -8,7 +8,7 @@ import { sceneOf, type Moving, type Shape } from "./scenes";
 
 type State = "below" | "beside" | "here" | "past" | "gone";
 /** All the sheets of one moment. */
-interface Stand { at: number; el: HTMLElement; canvases: HTMLCanvasElement[][]; skies: HTMLElement[]; alive: boolean; lamp: boolean }
+interface Stand { at: number; el: HTMLElement; canvases: HTMLCanvasElement[][]; skies: HTMLElement[]; alive: boolean; lamp: boolean; first?: Promise<void> }
 
 /** As long as the slowest sheet takes to come to rest, in Place.module.css. */
 const RESTS_MS = 1500;
@@ -40,7 +40,8 @@ export class PlaceView {
     this.drop(this.next);
     this.next = this.build(at, this.open ? "beside" : "below");
     const next = this.next;
-    void this.light(next, 0, false, !this.open).then(() => {
+    next.first = this.light(next, 0, false, !this.open);
+    void next.first.then(() => {
       // Shown once, too faint to be seen, so the pictures are already where the screen needs them when the page turns.
       if (this.next === next && next.alive) next.el.animate([{ opacity: 0.004 }, { opacity: 0.004 }], 90);
     });
@@ -48,15 +49,15 @@ export class PlaceView {
 
   async show(at: number) {
     const was = this.here;
-    this.open = true;
     if (was?.at === at && was.alive) return;
     this.prepare(at);
+    this.open = true;
     const now = this.next;
     if (!now) return;
     this.here = now;
     this.next = null;
     // Drawn long ago as a rule. If not, the old place stays until this one can take over.
-    if (now.el.dataset.lit === undefined) await this.light(now, 0, true);
+    if (now.el.dataset.lit === undefined) await (was ? this.light(now, 0, true) : now.first);
     if (!now.alive || this.here !== now) return;
     void now.el.offsetWidth;
     now.el.dataset.state = "here";
@@ -74,7 +75,7 @@ export class PlaceView {
   }
 
   /** The page is about to jump to its first line. The place keeps the light it has until the new one has come. */
-  hold() {
+  hold = () => {
     const moving = [...(this.here?.el.querySelectorAll<HTMLElement>("[data-follows]") ?? [])].map((el) => {
       const { opacity, transform } = getComputedStyle(el);
       return { el, now: { animation: "none", opacity, transform } };
@@ -85,7 +86,17 @@ export class PlaceView {
       const covered = lights.findLastIndex((canvas) => canvas.style.opacity === "1");
       lights.forEach((canvas, i) => i < covered && (canvas.style.display = "none"));
     }
-  }
+  };
+
+  /** The page jumps to its first line, but the place stays. Its light goes there without a jump. */
+  ease = () => {
+    const was = [...(this.here?.el.querySelectorAll<HTMLElement>("[data-follows]") ?? [])].map((el) => {
+      const { opacity, transform } = getComputedStyle(el);
+      return { el, opacity, transform };
+    });
+    // Only where it starts is said. Where it ends is whatever the scroll makes of it by then.
+    requestAnimationFrame(() => was.forEach(({ el, opacity, transform }) => el.animate([{ opacity, transform, offset: 0 }], { duration: 1100, easing: "cubic-bezier(0.4, 0, 0.2, 1)" })));
+  };
 
   leave() {
     const { here } = this;

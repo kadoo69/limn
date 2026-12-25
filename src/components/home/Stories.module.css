@@ -18,6 +18,8 @@
 .stories a:hover b, .stories a:focus-visible b { background-size: 100% 1px; }
 
 @media (min-width: 701px) and (max-width: 1160px) {
+  /* Clear of the edge of the hill behind, so the title stands on one colour. */
+  .stories li:nth-child(2) .words { bottom: calc(20 * var(--k)); }
   .words { max-width: none; }
   .words em { font-size: 17px; }
 }

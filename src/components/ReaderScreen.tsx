@@ -58,14 +58,14 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
   const total = book.nodes.reduce((sum, n) => sum + levelOf(session, n.id), 0);
   const filled = book.nodes.length > 0 ? total / (book.nodes.length * 5) : 0;
   // The morning arrives as the chapter is remembered.
-  const dawn = phase === "contents" ? 0.5 : phase === "finish" ? 0.3 + 0.3 * filled : 0.16 + 0.4 * filled;
+  const dawn = phase === "finish" ? 0.3 + 0.3 * filled : 0.16 + 0.4 * filled;
 
   return (
     <div
       className="reader" lang={words.lang} data-aloud={state.aloud ?? undefined} data-dive={(state.dive && !state.dive.over) || (state.skip && !state.skip.over) ? "" : undefined} data-phase={phase} data-busy={state.busy} data-open={open} data-quiet={quiet} data-text-size={state.textSize}
       style={{ "--cloth": clothOf(book.id).cloth, "--cloth-deep": clothOf(book.id).deep } as CSSProperties}
     >
-      {phase !== "reading" && <div className="dawn" style={{ "--dawn": dawn } as CSSProperties} aria-hidden="true" />}
+      {phase !== "reading" && phase !== "contents" && <div className="dawn" style={{ "--dawn": dawn } as CSSProperties} aria-hidden="true" />}
       <Place reader={reader} state={state} />
       <ReaderHeader book={book} reader={reader} state={state} />
       {/* Keyed by part, so turning to the next one starts at its first line. */}

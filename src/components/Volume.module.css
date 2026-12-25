@@ -53,6 +53,6 @@
 @media (prefers-reduced-motion: no-preference) {
   /* It arrives at the angle it left the shelf. */
   .held .turn { animation: taken 1300ms var(--soft) backwards; }
-  @keyframes taken { from { transform: translate3d(0, calc(-7 * var(--u)), 0) rotateY(66deg); } }
+  @keyframes taken { from { transform: translate3d(0, calc(-7 * var(--u)), 0) rotateY(var(--came, 66deg)); } }
   .held[data-opens="true"]:hover { --turned: 33deg; }
 }

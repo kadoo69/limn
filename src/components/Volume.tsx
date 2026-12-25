@@ -34,16 +34,16 @@ export function Volume({ tall, thick, back, by, ...cover }: VolumeProps) {
   const { cloth, deep, line } = clothOf(cover.bookId);
   return (
     <span className={s.volume} style={{ "--cloth": cloth, "--deep": deep, "--line": line, "--tall": tall, "--thick": thick.toFixed(1) } as CSSProperties} aria-hidden="true">
-      <span className={s.ground} />
-      <span className={s.turn}>
-        <span className={s.behind} />
+      <span className={s.ground} data-ground />
+      <span className={s.turn} data-turn>
+        <span className={s.behind} data-behind />
         {curve(thick).map((f, i) => (
           <i
             key={i} className={s.facet}
             style={{ width: u(f.wide), marginLeft: u(-f.wide / 2), "--dark": `${(f.shade * 100).toFixed(1)}%`, transform: `translate3d(${u(f.x)}, 0, ${u(f.z)}) rotateY(${f.turn.toFixed(1)}deg)` } as CSSProperties}
           />
         ))}
-        <span className={s.board}><Cover {...cover} width={400} height={4 * tall} /></span>
+        <span className={s.board} data-cover><Cover {...cover} width={400} height={4 * tall} /></span>
         <span className={s.back} lang={cover.lang} style={{ transform: `translateX(${u(-bulgeOf(thick) - 0.4)}) rotateY(-90deg)` }}><b>{back}</b><span>{by}</span></span>
       </span>
     </span>
