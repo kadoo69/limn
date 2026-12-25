@@ -1,0 +1,89 @@
+{
+  "bookId": "wilde-dorian-gray",
+  "joins": [
+    {
+      "from": "no-good-influence",
+      "to": "mere-words",
+      "why": "What Lord Henry says about influence begins to work on Dorian at once.",
+      "quote": "The few words that Basil's friend had said to him"
+    },
+    {
+      "from": "only-a-few-years",
+      "to": "sees-himself",
+      "why": "The warning about youth is what he sees when he looks at the portrait.",
+      "quote": "Then had come Lord Henry Wotton with his strange panegyric on youth, his terrible warning of its brevity."
+    },
+    {
+      "from": "sees-himself",
+      "to": "the-wish",
+      "why": "Knowing his beauty will go, he wishes the picture could lose it instead.",
+      "quote": "He would become dreadful, hideous, and uncouth."
+    },
+    {
+      "from": "the-wish",
+      "to": "the-palette-knife",
+      "why": "To end the quarrel the picture has started, the painter goes to cut it.",
+      "quote": "I will not let it come across our three lives and mar them."
+    },
+    {
+      "from": "the-palette-knife",
+      "to": "the-real-dorian",
+      "why": "The picture is saved, and the painter keeps to it as the young man goes.",
+      "quote": "I am glad you appreciate my work at last, Dorian"
+    }
+  ],
+  "objects": {
+    "on-the-dais": {
+      "object": "ladder",
+      "why": "He steps up to be looked at."
+    },
+    "no-good-influence": {
+      "object": "spool",
+      "why": "One voice winds itself into another."
+    },
+    "yield-to-it": {
+      "object": "knot",
+      "why": "A wish held back is a thing tied tight."
+    },
+    "mere-words": {
+      "object": "bell",
+      "why": "The words go on ringing in him."
+    },
+    "in-the-shade": {
+      "object": "shell",
+      "why": "A cover against the glare."
+    },
+    "only-a-few-years": {
+      "object": "hourglass",
+      "why": "Youth runs out grain by grain."
+    },
+    "the-furry-bee": {
+      "object": "feather",
+      "why": "A small light thing holds his eye."
+    },
+    "it-is-finished": {
+      "object": "pin",
+      "why": "The work is fixed for good."
+    },
+    "sees-himself": {
+      "object": "mirror",
+      "why": "He meets his own face."
+    },
+    "the-wish": {
+      "object": "scales",
+      "why": "He offers his soul against the years."
+    },
+    "your-doing": {
+      "object": "anchor",
+      "why": "The blame is laid heavily."
+    },
+    "the-palette-knife": {
+      "object": "key",
+      "why": "A thin blade of steel in his hand."
+    },
+    "the-real-dorian": {
+      "object": "mask",
+      "why": "Which of the two is the true one?"
+    }
+  }
+}
