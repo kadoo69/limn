@@ -32,11 +32,12 @@ interface Shut {
   /** The cover, which turns on its left edge, and what lies between it and the spine. */
   board: HTMLElement;
   sides: HTMLElement[];
-  /** The foot of the spine, the size of the cover, how far it is turned, and how thick the book is. */
+  /** The foot of the spine, the size of the cover, how far it leans and is turned, and how thick the book is. */
   x: number;
   y: number;
   width: number;
   height: number;
+  lean: number;
   turned: number;
   thick: number;
   /** Lays the copy out so many times larger, so it is still sharp when it fills the window. */
@@ -51,14 +52,27 @@ function shut(cloth: string): Shut | null {
   const turn = book.querySelector<HTMLElement>("[data-turn]");
   const volume = turn?.parentElement;
   if (!turn || !volume) {
-    const { left, bottom, width, height } = book.getBoundingClientRect();
-    if (!width) return null;
+    const box = book.getBoundingClientRect();
+    const [width, height] = [book.offsetWidth, book.offsetHeight];
+    if (!box.width || !width) return null;
     const printed = book.matches(".closed-book");
     const board = printed ? (book.cloneNode(true) as HTMLElement) : div("flight-cloth");
+    // The copy hangs in another place, so what the stylesheet gave the book where it lies is set on it by hand.
+    if (printed) {
+      const { padding, textAlign } = getComputedStyle(book);
+      Object.assign(board.style, { padding, textAlign });
+      const own = [...book.querySelectorAll("b, small")].map((el) => getComputedStyle(el).fontSize);
+      board.querySelectorAll<HTMLElement>("b, small").forEach((el, i) => (el.style.fontSize = own[i]));
+    }
+    // It may lean. The box around it keeps its middle, and from there the foot of its spine is found.
+    const { a, b } = new DOMMatrixReadOnly(getComputedStyle(book).transform);
+    const lean = Math.atan2(b, a);
+    const x = box.left + box.width / 2 - (width / 2) * Math.cos(lean) - (height / 2) * Math.sin(lean);
+    const y = box.top + box.height / 2 - (width / 2) * Math.sin(lean) + (height / 2) * Math.cos(lean);
     board.removeAttribute("data-book");
     board.classList.add("flight-board");
     if (!printed) board.style.setProperty("--cloth", cloth);
-    return { copy: board, board, sides: [], x: left, y: bottom, width, height, turned: 0, thick: 0, enlarge: (times) => void (board.style.zoom = String(times)) };
+    return { copy: board, board, sides: [], x, y, width, height, lean: (lean * 180) / Math.PI, turned: 0, thick: 0, enlarge: (times) => void (board.style.zoom = String(times)) };
   }
   // It may still be turning to the reader. It is taken from where it comes to rest, or from where it is now.
   const at = volume.getBoundingClientRect();
@@ -73,7 +87,7 @@ function shut(cloth: string): Shut | null {
   if (!board) return null;
   board.classList.add("flight-board");
   const sides = [...copy.querySelectorAll<HTMLElement>("[data-turn] > :not([data-cover])")];
-  return { copy, board, sides, x: at.left + turn.offsetLeft, y: at.bottom, width, height: volume.offsetHeight, turned: turnOf(turn), thick: volume.offsetWidth, enlarge: (times) => copy.style.setProperty("--book-height", `${width * 1.5 * times}px`) };
+  return { copy, board, sides, x: at.left + turn.offsetLeft, y: at.bottom, width, height: volume.offsetHeight, lean: 0, turned: turnOf(turn), thick: volume.offsetWidth, enlarge: (times) => copy.style.setProperty("--book-height", `${width * 1.5 * times}px`) };
 }
 
 interface Flight { shell: HTMLElement; land: () => void; go: (to: "page" | "book", book: Shut) => Promise<unknown> }
@@ -113,8 +127,8 @@ function flight(page: DOMRect, sheet: HTMLElement): Flight {
     cover.style.cssText = `width:${width * times}px;height:${height * times}px`;
     cover.append(book.copy);
     shell.append(cover);
-    const there = (sx: number, sy: number) => `translate(${book.x - page.left}px, ${book.y - page.bottom}px) perspective(${eye}px) rotateY(${book.turned}deg) scale3d(${sx}, ${sy}, ${1 / times})`;
-    const here = (sx: number, sy: number) => `translate(0px, 0px) perspective(${eye}px) rotateY(0deg) scale3d(${sx}, ${sy}, ${1 / times})`;
+    const there = (sx: number, sy: number) => `translate(${book.x - page.left}px, ${book.y - page.bottom}px) perspective(${eye}px) rotateZ(${book.lean}deg) rotateY(${book.turned}deg) scale3d(${sx}, ${sy}, ${1 / times})`;
+    const here = (sx: number, sy: number) => `translate(0px, 0px) perspective(${eye}px) rotateZ(0deg) rotateY(0deg) scale3d(${sx}, ${sy}, ${1 / times})`;
     const lies = (angle: number) => `translateZ(${(thick / 2) * times}px) rotateY(${angle}deg)`;
     const opens = to === "page";
     const run = (el: HTMLElement, atBook: Keyframe, atPage: Keyframe, how: KeyframeAnimationOptions) => el.animate(opens ? [atBook, atPage] : [atPage, atBook], how);
