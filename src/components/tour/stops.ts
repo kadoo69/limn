@@ -35,8 +35,8 @@ export const TOURS: Record<Spot, Tour> = {
   },
   page: {
     stops: [
-      sentence, word,
       { at: [at("listen")], en: "Press this to have the book read aloud to you.", hi: "इसे दबाएँ, और किताब आपको पढ़कर सुनाई जाएगी।" },
+      sentence, word,
       look,
       { at: [at("contents")], en: "This takes you back to the parts. Your place is kept.", hi: "यहाँ से सभी भागों पर लौटें। आपकी जगह बनी रहेगी।" },
     ],
@@ -51,9 +51,9 @@ export const TOURS: Record<Spot, Tour> = {
   },
   storyPage: {
     stops: [
-      sentence, word,
       { at: [at("so-far")], en: "Lost the thread? This tells you the story up to here.", hi: "कुछ छूट गया? यहाँ अब तक की कहानी मिल जाएगी।" },
       { at: [at("listen")], en: "Press this to have the story read aloud to you.", hi: "इसे दबाएँ, और कहानी आपको पढ़कर सुनाई जाएगी।" },
+      sentence, word,
       look,
     ],
   },
@@ -68,7 +68,7 @@ export const TOURS: Record<Spot, Tour> = {
   },
   palace: {
     stops: [
-      { at: [at("about")], en: "New to this? What a memory palace is, in a few words." },
+      { at: ['[data-tour="about"][aria-expanded="false"]'], en: "New to this? Read what a memory palace is, in a few words." },
       { at: ['[data-book="seneca-shortness-of-life"]', "[data-book]"], en: "Every house is a book. Press one to go in." },
       { at: ['[data-room]:not([aria-disabled="true"])', "[data-room]"], en: "Each window is an idea, or a scene. Press one to look." },
       { at: [at("walk")], en: "Go from window to window, and find out what has stayed." },
@@ -95,7 +95,12 @@ export function isThere(el: Element): boolean {
 export function present(stops: Stop[], find: (selector: string) => Element | null): Stop[] {
   return stops.filter((stop) => stop.at.some((selector) => find(selector) !== null));
 }
-export const findOnPage = (selector: string): Element | null => [...document.querySelectorAll(selector)].find(isThere) ?? null;
+/** Of many alike, the first that can be seen now, so that the page moves as little as it can. */
+export function findOnPage(selector: string): Element | null {
+  const there = [...document.querySelectorAll(selector)].filter(isThere);
+  const seen = (el: Element) => { const { top, bottom } = el.getBoundingClientRect(); return top >= 0 && bottom <= innerHeight; };
+  return there.find(seen) ?? there[0] ?? null;
+}
 export function controlOf(stop: Stop): Element | null {
   for (const selector of stop.at) {
     const el = findOnPage(selector);

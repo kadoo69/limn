@@ -32,7 +32,7 @@ export function Tour({ asked }: { asked: Asked }) {
   const [shown, setShown] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const id = useId();
-  const root = useRef<HTMLDivElement>(null);
+  const light = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLDivElement>(null);
   const around = useRef<HTMLDivElement>(null);
   const safe = useRef<HTMLElement>(null);
@@ -41,6 +41,7 @@ export function Tour({ asked }: { asked: Asked }) {
   const start = useRef({ top: 0, focus: null as HTMLElement | null, path: "" });
   const gone = useRef(false);
   const swap = useRef(0);
+  const lit = useRef<Element | null>(null);
   const stop = stops[at];
   const last = at === stops.length - 1;
   const here = asked.path === null || asked.path === path;
@@ -89,9 +90,8 @@ export function Tour({ asked }: { asked: Asked }) {
   // The light, for as long as it is needed.
   const ready = stops.length > 0;
   useEffect(() => {
-    if (!ready || !root.current || !words.current || !around.current || !safe.current) return;
-    const lights = [...root.current.querySelectorAll<HTMLElement>("[data-light]")];
-    const lamp = new Lantern({ lights, words: words.current, around: around.current, safe: safe.current }, still(), () => leave(false));
+    if (!ready || !light.current || !words.current || !around.current || !safe.current) return;
+    const lamp = new Lantern({ light: light.current, words: words.current, around: around.current, safe: safe.current }, still(), () => leave(false));
     lantern.current = lamp;
     const html = document.documentElement;
     html.dataset.touring = "";
@@ -119,6 +119,7 @@ export function Tour({ asked }: { asked: Asked }) {
   useEffect(() => {
     if (!stop) return;
     const control = controlOf(stop);
+    lit.current = control;
     if (!control) {
       // It went away in the meantime. Those that are left are counted again.
       const left = present(stops, findOnPage);
@@ -162,7 +163,7 @@ export function Tour({ asked }: { asked: Asked }) {
     if (!stop) return;
     const pressed = (e: KeyboardEvent) => {
       if (gone.current || e.metaKey || e.ctrlKey || e.altKey) return;
-      const control = controlOf(stop);
+      const control = lit.current;
       const active = document.activeElement;
       const using = control !== null && active !== null && control.contains(active);
       if (e.key === "Tab") {
@@ -200,9 +201,8 @@ export function Tour({ asked }: { asked: Asked }) {
   if (!stop) return null;
   const says = { lang, children: stop[lang] ?? stop.en };
   return createPortal(
-    <div ref={root} className={s.tour} data-leaving={leaving || undefined}>
-      <div className={s.light} data-light />
-      <div className={s.light} data-light style={{ opacity: 0 }} />
+    <div className={s.tour} data-leaving={leaving || undefined}>
+      <canvas ref={light} className={s.light} aria-hidden="true" />
       <i ref={safe} className={s.safe} />
       <div ref={around} className={s.around} onClick={() => leave(true)} />
       <div ref={words} className={s.words} data-shown={shown} role="dialog" aria-label={t.name} aria-describedby={id} lang={lang}>

@@ -1,18 +1,16 @@
 export interface Box { left: number; top: number; width: number; height: number }
-/** Where the lamplight lies: an ellipse, in pixels of the window. */
+/** Where the lamplight lies, in pixels of the window: its middle, and how far it reaches from there. */
 export interface Pool { x: number; y: number; rx: number; ry: number }
 /** The part of the window that can be used, inside notches and bars. */
 export interface Room { left: number; top: number; right: number; bottom: number }
 export type Side = "below" | "above" | "right" | "left";
 
 /** How far the light reaches past the control. */
-const PAST = 12;
-/** An ellipse has to be wider than what it holds. The soft edge does the rest. */
-const ROUND = 1.2;
-/** No pool is smaller than this, so the drawn light is never made smaller either. */
-export const LEAST = 42;
-/** From the lit control to the words. */
-export const GAP = 34;
+const PAST = 14;
+/** A lamp never lights less than this. */
+const LEAST = 36;
+/** From the light to the words. */
+export const GAP = 32;
 
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
@@ -22,7 +20,7 @@ export function poolOf(box: Box, room: Room): Pool {
   const [top, bottom] = [clamp(box.top, room.top - 80, room.bottom), clamp(box.top + box.height, room.top, room.bottom + 80)];
   return {
     x: (left + right) / 2, y: (top + bottom) / 2,
-    rx: Math.max(LEAST, ((right - left) / 2 + PAST) * ROUND), ry: Math.max(LEAST, ((bottom - top) / 2 + PAST) * ROUND),
+    rx: Math.max(LEAST, (right - left) / 2 + PAST), ry: Math.max(LEAST, (bottom - top) / 2 + PAST),
   };
 }
 
@@ -31,7 +29,7 @@ export const between = (a: Pool, b: Pool, p: number): Pool => ({ x: a.x + (b.x -
 /** Where the words go: under the control if they fit there, or over it, or beside it. They stay on the side they are on as long as they fit. */
 export function placeWords(box: Box, size: { width: number; height: number }, room: Room, now: Side | null = null): { left: number; top: number; side: Side } {
   const pool = poolOf(box, room);
-  const [far, near] = [Math.max(pool.ry * 1.12, box.height / 2 + GAP), Math.max(pool.rx * 1.12, box.width / 2 + GAP)];
+  const [far, near] = [pool.ry + GAP, pool.rx + GAP];
   // The words share an edge with the control: the left one, or the right one where the control stands at the right.
   const middle = box.left + box.width / 2;
   const along = middle > (room.left + room.right) * 0.6 ? box.left + box.width - size.width : box.left;
