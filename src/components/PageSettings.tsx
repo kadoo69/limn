@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { lampStore, turnLamp } from "@/lib/client/lamp";
+import { switchStore, turnLamp } from "@/lib/client/lamp";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
@@ -14,7 +14,7 @@ export function PageSettings({ book, reader, state }: { book: BookGraph; reader:
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useShut(root, open, useCallback(() => setOpen(false), []));
-  const lit = useSyncExternalStore(lampStore.subscribe, lampStore.get, lampStore.getOnServer);
+  const lit = useSyncExternalStore(switchStore.subscribe, switchStore.get, switchStore.getOnServer);
   return (
     <div className="bar-slip" ref={root}>
       <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{t.settings}</button>

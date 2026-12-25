@@ -1,6 +1,9 @@
 const KEY = "limn:lamp";
 const listeners = new Set<() => void>();
+const pressing = new Set<() => void>();
 const isOn = () => document.documentElement.dataset.lamp === "on";
+/** What a lamp has just been set to, until the page has followed. */
+let pressed: boolean | null = null;
 
 /** Whether the page is read by lamplight. Kept in this browser, and set before the first paint by the layout. */
 export const lampStore = {
@@ -12,7 +15,22 @@ export const lampStore = {
   getOnServer: () => false,
 };
 
+/** For the lamp itself and every switch: it answers a press at once, a few frames before the light reaches the page. */
+export const switchStore = {
+  subscribe(listener: () => void) {
+    pressing.add(listener);
+    const left = lampStore.subscribe(listener);
+    return () => {
+      pressing.delete(listener);
+      left();
+    };
+  },
+  get: () => pressed ?? isOn(),
+  getOnServer: () => false,
+};
+
 function set(on: boolean) {
+  pressed = null;
   if (on) document.documentElement.dataset.lamp = "on";
   else delete document.documentElement.dataset.lamp;
   try {
@@ -41,14 +59,25 @@ export function lampHere(): () => void {
 
 /** The new light spreads from the lamp that was pressed. */
 export function turnLamp(from: Element) {
+  if (pressed !== null) return;
   const next = !isOn();
   if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return set(next);
+  pressed = next;
+  pressing.forEach((tell) => tell());
+  // The browser holds the screen still for some 50 ms while it takes its picture of the page, so the lamp is shown lit first.
+  requestAnimationFrame(() => requestAnimationFrame(() => spread(from, next)));
+}
+
+let latest: ViewTransition | null = null;
+
+function spread(from: Element, next: boolean) {
   const box = from.getBoundingClientRect();
   const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
   const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
   const root = document.documentElement;
   root.dataset.lighting = "";
   const change = document.startViewTransition(() => set(next));
+  latest = change;
   change.ready.then(
     () => root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
@@ -56,5 +85,5 @@ export function turnLamp(from: Element) {
     ),
     () => {},
   );
-  void change.finished.finally(() => delete root.dataset.lighting);
+  void change.finished.finally(() => latest === change && delete root.dataset.lighting);
 }
