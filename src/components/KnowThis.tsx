@@ -65,7 +65,7 @@ export function KnowThis({ reader, state, example }: { reader: Reader; state: Re
         {text.trim() !== "" && busy === "idle" && <button type="submit" className="press">{t.markIt}</button>}
       </div>
       {example && text === "" && busy === "idle" && (
-        <p className="know-try">{t.orTry}: <button type="button" lang={langOfText(example, "en-IN")} onClick={() => (setText(example), setAgain(false), void reader.know(example))}>“{example}”</button></p>
+        <p className="know-try">{t.orTry}: <button type="button" lang={langOfText(example, reader.book.language)} onClick={() => (setText(example), setAgain(false), void reader.know(example))}>“{example}”</button></p>
       )}
       {state.notice && <p className="know-notice" role="alert">{state.notice}</p>}
     </form>

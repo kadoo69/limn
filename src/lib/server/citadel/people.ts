@@ -5,13 +5,15 @@ import { lightOf } from "@/lib/citadel/lamps";
 import { planOf } from "@/lib/citadel/plan";
 import { at, nodeIdsOf, roomsOpenTo } from "@/lib/citadel/rooms";
 import {
-  CITADEL_ID, MAX_PEOPLE, SECRET, SECRET_HEADER,
-  type CitadelView, type Friend, type Invitation, type JoinCitadel, type Lamps, type MadeCitadel, type PutRoom, type Rooms, type Things,
+  CITADEL_ID, MAX_PEOPLE, MAX_SHARED_BOOK_BYTES, SECRET, SECRET_HEADER,
+  type CitadelView, type Friend, type Invitation, type JoinCitadel, type Lamps, type MakeCitadel, type MadeCitadel, type PutRoom, type Rooms, type SharedBook, type Things,
 } from "@/lib/citadel/types";
 import {
   MAX_HIGHLIGHTS, MAX_NOTES,
   type Marks, type MarksChange, type PageNote, type PageView, type Place,
 } from "@/lib/together/types";
+import type { BookGraph, ConceptNode } from "@/lib/types";
+import { findPassage, normalizeText } from "@/lib/verify/grounding";
 import { HttpError } from "../http";
 import { listBooks } from "../resolveBook";
 import { pageViewFor, personKey, togetherHub } from "../together/hub";
@@ -19,10 +21,14 @@ import { citadelStore, type StoredCitadel, type StoredPerson } from "./store";
 
 /** Fits four people with MAX_HIGHLIGHTS and MAX_NOTES, even in three-byte Indic scripts, plus palace rooms. */
 const MAX_CITADEL_BYTES = 8 * 1024 * 1024;
+/** Refresh a shared book's last-opened time at most once an hour so polls do not write on every tick. */
+const TOUCH_EVERY_MS = 60 * 60 * 1000;
+/** Matches groundGraph so a shared node cannot pass a trivial one-word quote. */
+const MIN_SHARED_PASSAGE = 25;
 
 const books = new Map<string, Set<string>>();
 
-/** The rooms of a sample book. An added chapter is never here, so it cannot be shared. */
+/** The rooms of a sample book. */
 function roomsIn(bookId: string): Set<string> {
   if (books.size === 0) for (const book of listBooks()) books.set(book.id, new Set(nodeIdsOf(planOf(book))));
   const rooms = books.get(bookId);
@@ -30,9 +36,59 @@ function roomsIn(bookId: string): Set<string> {
   return rooms;
 }
 
-function checkRooms(bookId: string, nodeIds: string[]) {
-  const rooms = roomsIn(bookId);
+function roomsFor(citadel: StoredCitadel): Set<string> {
+  return citadel.nodeIds ? new Set(citadel.nodeIds) : roomsIn(citadel.bookId);
+}
+
+function checkRooms(rooms: Set<string>, nodeIds: string[]) {
   if (!nodeIds.every((id) => rooms.has(id))) throw new HttpError(400, "NO_SUCH_ROOM", "That room is not in this book.");
+}
+
+/** Verifies every node's passage stands on its page and checks the 400 KB limit before keeping a shared book. */
+function prepareSharedBook(raw: SharedBook, bookId: string): BookGraph {
+  if (Buffer.byteLength(JSON.stringify(raw), "utf8") > MAX_SHARED_BOOK_BYTES) {
+    throw new HttpError(413, "BOOK_TOO_LARGE", "This book is too big to share.");
+  }
+  const byPage = new Map(raw.pages.map((p) => [p.page, p]));
+  const nodes: ConceptNode[] = raw.nodes.map((node) => {
+    const scope = node.pageNumber !== null ? (byPage.has(node.pageNumber) ? [byPage.get(node.pageNumber)!] : []) : raw.pages;
+    const match = findPassage(node.verbatimPassage, scope);
+    if (!match || normalizeText(match.text).length < MIN_SHARED_PASSAGE) {
+      throw new HttpError(400, "INVALID_PASSAGE", "Every passage must appear on its page.");
+    }
+    return {
+      ...node,
+      questions: { ...node.questions },
+      verbatimPassage: match.text,
+      pageNumber: match.page,
+      grounded: true,
+      depth: 0,
+    };
+  });
+  const book: BookGraph = {
+    id: bookId,
+    title: raw.title,
+    chapter: raw.chapter,
+    sourceType: "text",
+    mapAuthor: "",
+    language: raw.language,
+    pages: raw.pages,
+    nodes,
+    edges: [],
+    ...(raw.topics && raw.topics.length > 0 ? { topics: raw.topics } : {}),
+    droppedUngroundedCount: 0,
+  };
+  if (Buffer.byteLength(JSON.stringify(book), "utf8") > MAX_SHARED_BOOK_BYTES) {
+    throw new HttpError(413, "BOOK_TOO_LARGE", "This book is too big to share.");
+  }
+  return book;
+}
+
+async function touchIfStale(citadel: StoredCitadel): Promise<void> {
+  if (!citadel.bookId.startsWith("shared-")) return;
+  const now = Date.now();
+  if (now - (citadel.touched ?? citadel.made) < TOUCH_EVERY_MS) return;
+  await citadelStore().change(citadel.id, (c) => ({ keep: { ...c, touched: now }, give: null }));
 }
 
 const nothingHere = () => new HttpError(404, "CITADEL_NOT_FOUND", "There is no palace at this link.");
@@ -97,11 +153,11 @@ async function change<T>(id: string, work: (citadel: StoredCitadel) => { keep: S
 }
 
 /** Changes the person who asked and nobody else. */
-const changeMe = (id: string, hash: string, work: (me: StoredPerson, bookId: string) => StoredPerson) =>
+const changeMe = (id: string, hash: string, work: (me: StoredPerson, citadel: StoredCitadel) => StoredPerson) =>
   change(id, (citadel) => {
     const me = mustBeInside(citadel, hash);
-    const next = work(me, citadel.bookId);
-    const keep = { ...citadel, people: citadel.people.map((p) => (p === me ? next : p)) };
+    const next = work(me, citadel);
+    const keep: StoredCitadel = { ...citadel, touched: Date.now(), people: citadel.people.map((p) => (p === me ? next : p)) };
     return { keep, give: viewFor(keep, next) };
   });
 
@@ -110,26 +166,52 @@ const lampsIn = (rooms: Rooms, lamps: Lamps): Lamps =>
   Object.fromEntries(Object.entries(lamps).filter(([nodeId]) => at(rooms, nodeId) !== undefined));
 
 /** An empty citadel. Whoever made it then joins like anybody else, so a lost answer strands nobody's words. */
-export async function makeCitadel(bookId: string): Promise<MadeCitadel> {
-  roomsIn(bookId);
+export async function makeCitadel(input: string | MakeCitadel): Promise<MadeCitadel> {
+  if (typeof input === "string" || "bookId" in input) {
+    const bookId = typeof input === "string" ? input : input.bookId;
+    roomsIn(bookId);
+    const id = randomBytes(16).toString("hex");
+    if (!(await citadelStore().add({ id, bookId, made: Date.now(), people: [] }))) {
+      throw new HttpError(503, "NO_SPACE", "There is no space for another shared palace just now. Yours is still in this browser.");
+    }
+    return { id };
+  }
+  const bookId = `shared-${randomBytes(8).toString("hex")}`;
+  const book = prepareSharedBook(input.book, bookId);
   const id = randomBytes(16).toString("hex");
-  if (!(await citadelStore().add({ id, bookId, made: Date.now(), people: [] }))) {
+  const now = Date.now();
+  const citadel: StoredCitadel = {
+    id,
+    bookId,
+    made: now,
+    touched: now,
+    bookTitle: book.title,
+    nodeIds: book.nodes.map((n) => n.id),
+    people: [],
+  };
+  if (!(await citadelStore().add(citadel, book))) {
     throw new HttpError(503, "NO_SPACE", "There is no space for another shared palace just now. Yours is still in this browser.");
   }
-  return { id };
+  return { id, bookId };
 }
 
 export async function invitationTo(id: string): Promise<Invitation> {
   const citadel = await citadelStore().read(checkId(id));
   if (!citadel) throw nothingHere();
-  return { bookId: citadel.bookId, names: citadel.people.map((p) => p.name), full: citadel.people.length >= MAX_PEOPLE };
+  await touchIfStale(citadel);
+  return {
+    bookId: citadel.bookId,
+    names: citadel.people.map((p) => p.name),
+    full: citadel.people.length >= MAX_PEOPLE,
+    ...(citadel.bookTitle ? { title: citadel.bookTitle } : {}),
+  };
 }
 
 /** Comes in with everything made alone. Asking twice with one secret is one person, so a lost answer can be asked for again. */
 export async function joinCitadel(id: string, hash: string, { bookId, name, ...brought }: JoinCitadel): Promise<CitadelView> {
-  checkRooms(bookId, [...Object.keys(brought.rooms), ...Object.keys(brought.lamps)]);
   const done = await change(id, (citadel) => {
     if (citadel.bookId !== bookId) throw new HttpError(409, "OTHER_BOOK", "This link is for another book.");
+    checkRooms(roomsFor(citadel), [...Object.keys(brought.rooms), ...Object.keys(brought.lamps)]);
     const before = personWith(citadel, hash);
     if (!before && citadel.people.length >= MAX_PEOPLE) throw new HttpError(409, "FULL", "Four people are already reading here.");
     const taken = citadel.people.map((p) => p.tint);
@@ -145,6 +227,7 @@ export async function joinCitadel(id: string, hash: string, { bookId, name, ...b
     };
     const keep: StoredCitadel = {
       ...citadel,
+      touched: Date.now(),
       rev: (citadel.rev ?? 0) + 1,
       people: [...citadel.people.filter((p) => p !== before), me],
     };
@@ -157,18 +240,28 @@ export async function joinCitadel(id: string, hash: string, { bookId, name, ...b
 export async function readCitadel(id: string, hash: string): Promise<CitadelView> {
   const citadel = await citadelStore().read(checkId(id));
   if (!citadel) throw nothingHere();
-  return viewFor(citadel, mustBeInside(citadel, hash));
+  const me = mustBeInside(citadel, hash);
+  await touchIfStale(citadel);
+  return viewFor(citadel, me);
+}
+
+/** Hands a member the brought book kept beside this link. Strangers without a member key get 401 or 403. */
+export async function readSharedBook(id: string, hash: string): Promise<BookGraph> {
+  const { citadel } = await readMember(id, hash);
+  const book = await citadelStore().readBook(citadel.id);
+  if (!book) throw new HttpError(404, "BOOK_NOT_FOUND", "There is no book at this link.");
+  return book;
 }
 
 export const putRoom = (id: string, hash: string, { nodeId, room }: PutRoom) =>
-  changeMe(id, hash, (me, bookId) => {
-    checkRooms(bookId, [nodeId]);
+  changeMe(id, hash, (me, citadel) => {
+    checkRooms(roomsFor(citadel), [nodeId]);
     return { ...me, rooms: { ...me.rooms, [nodeId]: room } };
   });
 
 export const putLamps = (id: string, hash: string, lamps: Lamps) =>
-  changeMe(id, hash, (me, bookId) => {
-    checkRooms(bookId, Object.keys(lamps));
+  changeMe(id, hash, (me, citadel) => {
+    checkRooms(roomsFor(citadel), Object.keys(lamps));
     return { ...me, lamps: lampsIn(me.rooms, { ...me.lamps, ...lamps }) };
   });
 
@@ -238,7 +331,7 @@ export async function leaveCitadel(id: string, hash: string): Promise<Things> {
   const done = await change(id, (citadel) => {
     const me = mustBeInside(citadel, hash);
     const remaining = pruneOrphanReplies(citadel.people.filter((p) => p !== me));
-    const keep: StoredCitadel | null = remaining.length > 0 ? { ...citadel, rev: (citadel.rev ?? 0) + 1, people: remaining } : null;
+    const keep: StoredCitadel | null = remaining.length > 0 ? { ...citadel, touched: Date.now(), rev: (citadel.rev ?? 0) + 1, people: remaining } : null;
     return {
       keep,
       give: { back: { rooms: me.rooms, lamps: me.lamps }, leftKey: personKey(citadel.id, me.hash), citadel: keep },
@@ -252,7 +345,9 @@ export async function leaveCitadel(id: string, hash: string): Promise<Things> {
 export async function readMember(id: string, hash: string): Promise<{ citadel: StoredCitadel; me: StoredPerson }> {
   const citadel = await citadelStore().read(checkId(id));
   if (!citadel) throw nothingHere();
-  return { citadel, me: mustBeInside(citadel, hash) };
+  const me = mustBeInside(citadel, hash);
+  await touchIfStale(citadel);
+  return { citadel, me };
 }
 
 export async function readPage(id: string, hash: string): Promise<PageView> {
@@ -308,7 +403,7 @@ export async function putMarks(id: string, hash: string, changeReq: MarksChange)
     const key = personKey(citadel.id, me.hash);
     if (!mutated) return { keep: citadel, give: { rev: citadel.rev ?? 0, key, citadel: null as StoredCitadel | null, prunedOther: false } };
     const rev = (citadel.rev ?? 0) + 1;
-    const keep: StoredCitadel = { ...citadel, rev, people };
+    const keep: StoredCitadel = { ...citadel, touched: Date.now(), rev, people };
     return { keep, give: { rev, key, citadel: keep, prunedOther } };
   });
 

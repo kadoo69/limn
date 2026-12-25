@@ -4,7 +4,7 @@ import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, use
 import { markBlocks } from "@/lib/client/known";
 import { nodeById } from "@/lib/client/levels";
 import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
-import { placeWords, type HardWord } from "@/lib/client/hardWords";
+import { meaningOf, placeWords, type HardWord } from "@/lib/client/hardWords";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { holds } from "@/lib/client/stickies";
@@ -189,8 +189,9 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
 
   // ---- Hard words
   const hardIn = useMemo(() => placeWords(company.parts, whole ? hard : []), [company, hard, whole]);
-  const inHindi = useMyLanguage(book.language) === "hi-IN";
+  const myLang = useMyLanguage(book.language);
   const [meant, setMeant] = useState<{ word: HardWord; x: number; y: number } | null>(null);
+  const shownMeaning = meant ? meaningOf(meant.word, book.language, myLang) : null;
   const forget = useCallback(() => setMeant(null), []);
   const explain = (el: HTMLElement, x: number) => {
     const word = hard.find((w) => w.term === el.dataset.word);
@@ -336,10 +337,10 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
         ))}
       </div>
       {shared.mates.length > 0 && <Markers text={text} mates={shared.mates.filter((m) => inPart.has(m.place?.writing ?? m.place?.at ?? ""))} page={(s) => t.page(company.spots.get(s)?.page ?? 1)} words={tt} />}
-      {meant && <Meaning x={meant.x} y={meant.y} term={meant.word.term} says={inHindi ? meant.word.hi : meant.word.en} termLang={book.language} lang={inHindi ? "hi" : "en"} onShut={forget} />}
+      {meant && shownMeaning && <Meaning x={meant.x} y={meant.y} term={meant.word.term} says={shownMeaning.says} termLang={book.language} lang={shownMeaning.lang} onShut={forget} />}
       {chosen && !chosen.asked && (
         <PassageBar
-          spot={chosen} meanings={chosen.told ? chosen.marks.flatMap((m) => (hardIn.get(m.cell) ?? []).filter((h) => h.start < m.end && h.end > m.start)).map(({ word }) => ({ term: word.term, says: inHindi ? word.hi : word.en })) : []} words={tt} marked={marked} whose={friendly ? tt.whose(friendly.name ?? "") : null}
+          spot={chosen} meanings={chosen.told ? chosen.marks.flatMap((m) => (hardIn.get(m.cell) ?? []).filter((h) => h.start < m.end && h.end > m.start)).map(({ word }) => ({ term: word.term, says: meaningOf(word, book.language, myLang).says })) : []} words={tt} marked={marked} whose={friendly ? tt.whose(friendly.name ?? "") : null}
           onMark={markIt} onNote={reader.newSticky} onAsk={() => setPicked({ ...chosen, asked: true })} onShut={letGo}
         />
       )}

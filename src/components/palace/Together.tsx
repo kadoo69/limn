@@ -14,11 +14,11 @@ import { tell } from "./words";
 /** Reading one book with friends: making the link, sending it, and leaving again. */
 export function Together({ book, store, state: { shared, friends, trouble }, onBack }: { book: PalaceBook; store: Citadel; state: CitadelState; onBack: () => void }) {
   const back = <button type="button" className="link" onClick={onBack}>{say.stepBack}</button>;
-  if (book.plan.bookId.startsWith("own-")) return <Told title={tell.mineOnly}><p className={s.how}>{tell.mineOnlyHow}</p><div className={s.ways}>{back}</div></Told>;
+  const ownBook = book.plan.bookId.startsWith("own-") || book.plan.bookId.startsWith("shared-");
   if (!shared) {
     return (
       <Told title={tell.invite}>
-        <p className={s.how}>{tell.inviteHow} {tell.shared}</p>
+        <p className={s.how}>{tell.inviteHow} {tell.shared}{ownBook ? ` ${tell.ownShare}` : ""}</p>
         <NameForm action={tell.make} onName={store.share} />
         <div className={s.ways}>{back}</div>
       </Told>

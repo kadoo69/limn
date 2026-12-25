@@ -65,7 +65,6 @@ export function TogetherSheet({ company, shared, words: t, stickies, onDone }: P
       </div>
     );
   }
-  if (book.id.startsWith("own-")) return <div className={s.told}><h2>{t.startTitle}</h2><p>{t.own}</p></div>;
   if (shared.phase === "gone") return <div className={s.told}><h2>{t.gone}</h2><div className={s.ways}><button type="button" className="press" onClick={() => void company.leave().then(onDone)}>{t.goneOn}</button></div></div>;
   if (shared.example || shared.phase === "alone" || shared.phase === "joining") {
     const start = async (name: string) => {
@@ -77,6 +76,7 @@ export function TogetherSheet({ company, shared, words: t, stickies, onDone }: P
       <div className={s.told}>
         <h2>{t.startTitle}</h2>
         <p>{t.startHow}</p>
+        {book.sourceType !== "sample" && <p className={s.fine}>{t.ownShare}</p>}
         <FirstName action={t.getLink} busy={t.making} words={t} onName={start} />
         {stickies.length > 0 && <label className={s.bring}><input type="checkbox" checked={bring} onChange={(e) => setBring(e.target.checked)} />{t.bring(stickies.length)}</label>}
         <LanguageOfNotes page={book.language} words={t} />
@@ -93,7 +93,7 @@ function Sending({ company, shared, words: t, onDone }: Omit<Props, "stickies">)
   const [copied, setCopied] = useState<"link" | "with" | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const link = invitationTo(book.id, shared.id ?? "");
+  const link = invitationTo(shared.bookId ?? book.id, shared.id ?? "");
   const names = shared.mates.map((m) => m.name);
   const left = shared.notes.filter((n) => n.to === null).length;
   const full = names.length >= MAX_PEOPLE - 1;

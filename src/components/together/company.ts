@@ -79,7 +79,7 @@ export class Company {
     const real = this.real.get();
     const { friend } = this;
     const shown: TogetherState = friend
-      ? { ...real, phase: "live", id: null, me: { key: "me", name: "", tint: 0 }, notes: friend.notes, mates: friend.mates, opened: friend.opened }
+      ? { ...real, phase: "live", id: null, bookId: null, me: { key: "me", name: "", tint: 0 }, notes: friend.notes, mates: friend.mates, opened: friend.opened }
       : real;
     if (before.phase === "live" && shown.phase === "live" && before.id === shown.id && before.example === (friend !== null) && before.mates.length > 0) {
       const had = new Set(before.mates.flatMap((m) => m.notes.map((n) => n.id)));

@@ -1,11 +1,16 @@
 import { at, nameProblem, nodeIdsOf, roomProblem } from "@/lib/citadel/rooms";
-import { CITADEL_ID, MAX_PEOPLE, SECRET, type Friend, type Lamp, type Lamps, type Mine, type Plan, type Rooms } from "@/lib/citadel/types";
+import { CITADEL_ID, MAX_PEOPLE, SECRET, SHARED_BOOK_ID, type Friend, type Lamp, type Lamps, type Mine, type Plan, type Rooms } from "@/lib/citadel/types";
 import { forgetPassed, passedIn, watchPassed } from "./passed";
 
 const KEY = "limn:citadel:";
 
-/** The key to a shared citadel, and the friends as they were last seen, so they are there without a connection. */
-export interface Shared { id: string; secret: string; name: string; tint: number; friends: Friend[] }
+/**
+ * The key to a shared citadel, and the friends as they were last seen, so they are there without a connection.
+ * How the two ids meet for a brought book: the owner's copy stays under its local "own-..." id everywhere in this
+ * browser (book, places, highlights, notes, palace windows), and bookId holds only the server's "shared-..." id so
+ * the invite link points friends to it while every server call after join uses the citadel id and secret alone.
+ */
+export interface Shared { id: string; secret: string; name: string; tint: number; friends: Friend[]; bookId?: string }
 /** What this browser keeps for one book. unsent: something here has not reached the friends yet. */
 export interface Kept extends Mine { shared: Shared | null; unsent: boolean }
 
@@ -81,7 +86,8 @@ function checkShared(ids: string[], value: unknown): Shared | null {
   if (!isObject(value) || typeof value.id !== "string" || typeof value.secret !== "string") return null;
   if (!CITADEL_ID.test(value.id) || !SECRET.test(value.secret) || !isName(value.name) || !isTint(value.tint)) return null;
   const friends = Array.isArray(value.friends) ? value.friends.slice(0, MAX_PEOPLE - 1).flatMap((f) => checkFriend(ids, f)) : [];
-  return { id: value.id, secret: value.secret, name: value.name, tint: value.tint, friends };
+  const bookId = typeof value.bookId === "string" && SHARED_BOOK_ID.test(value.bookId) ? value.bookId : undefined;
+  return { id: value.id, secret: value.secret, name: value.name, tint: value.tint, friends, ...(bookId ? { bookId } : {}) };
 }
 
 /** Only what fits the book, always in the book's own order, so equal things are always written the same way. */

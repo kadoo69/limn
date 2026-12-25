@@ -1,7 +1,8 @@
 import {
   SECRET_HEADER,
-  type CitadelView, type Invitation, type JoinCitadel, type Lamps, type MadeCitadel, type Room, type Things,
+  type CitadelView, type Invitation, type JoinCitadel, type Lamps, type MadeCitadel, type Room, type SharedBook, type Things,
 } from "@/lib/citadel/types";
+import type { BookGraph } from "@/lib/types";
 
 /** The server's answer when it is not a yes. status 0 means that no answer came. */
 export class Refused extends Error {
@@ -32,8 +33,10 @@ async function ask<T>(path: string, method: "GET" | "POST" | "PUT", secret?: str
 
 export const calls = {
   make: (bookId: string) => ask<MadeCitadel>("", "POST", undefined, { bookId }),
+  makeBook: (book: SharedBook) => ask<MadeCitadel>("", "POST", undefined, { book }),
   look: (id: string) => ask<Invitation>(`/${encodeURIComponent(id)}/join`, "GET"),
   join: (id: string, secret: string, body: JoinCitadel) => ask<CitadelView>(`/${encodeURIComponent(id)}/join`, "POST", secret, body),
+  book: (id: string, secret: string) => ask<BookGraph>(`/${encodeURIComponent(id)}/book`, "GET", secret),
   read: (id: string, secret: string) => ask<CitadelView>(`/${id}`, "GET", secret),
   putRoom: (id: string, secret: string, nodeId: string, room: Room) => ask<CitadelView>(`/${id}/room`, "PUT", secret, { nodeId, room }),
   putLamps: (id: string, secret: string, lamps: Lamps) => ask<CitadelView>(`/${id}/lamps`, "PUT", secret, { lamps }),

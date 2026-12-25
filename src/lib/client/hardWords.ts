@@ -1,9 +1,19 @@
+import type { HardWord, Lang } from "@/lib/types";
 import type { Part } from "./sittings";
 
-/** One hard word or short phrase, exactly as it is printed on its page, and what it means there. */
-export interface HardWord { page: number; term: string; en: string; hi: string }
+export type { HardWord };
 /** Where one stands: a run of characters in one cell of the page. */
 export interface Placed { word: HardWord; start: number; end: number }
+
+/** Picks the meaning in the reader's language, or in the book's own language when it is neither English nor Hindi. */
+export function meaningOf(word: HardWord, bookLang: Lang, myLang: Lang): { says: string; lang: string } {
+  if (myLang === "hi-IN" && word.hi) return { says: word.hi, lang: "hi" };
+  if (myLang === bookLang && word.local) return { says: word.local, lang: bookLang.slice(0, 2) };
+  if (myLang === "en-IN" && word.en) return { says: word.en, lang: "en" };
+  if (word.local) return { says: word.local, lang: bookLang.slice(0, 2) };
+  if (word.en) return { says: word.en, lang: "en" };
+  return { says: word.hi, lang: "hi" };
+}
 
 const LETTER = /[\p{L}\p{M}]/u;
 

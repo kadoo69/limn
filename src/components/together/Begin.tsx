@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Plan } from "@/lib/citadel/types";
 import { copyText } from "@/lib/client/reader";
+import { readShelf } from "@/lib/client/storage";
 import { togetherOf, waitingIn, type Waiting } from "@/lib/client/together";
 import { Cover, twoLines } from "../Cover";
 import weave from "../weave.webp";
@@ -21,9 +22,17 @@ const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${name
 export function Begin({ books }: { books: Choice[] }) {
   const [picked, setPicked] = useState(books[0]);
   const [waiting, setWaiting] = useState<Waiting[]>([]);
+  const [ownTitles, setOwnTitles] = useState<Map<string, string>>(() => new Map());
   useEffect(() => {
     let left = false;
-    void Promise.all(books.map((b) => waitingIn(b.id))).then((found) => !left && setWaiting(found.filter((w) => w !== null)));
+    const own = readShelf();
+    const ids = [...books.map((b) => b.id), ...own.map((b) => b.id)];
+    const titles = new Map(own.map((b) => [b.id, b.title]));
+    void Promise.all(ids.map((id) => waitingIn(id))).then((found) => {
+      if (left) return;
+      setOwnTitles(titles);
+      setWaiting(found.filter((w) => w !== null));
+    });
     return () => {
       left = true;
     };
@@ -32,7 +41,7 @@ export function Begin({ books }: { books: Choice[] }) {
     <div className={s.begin}>
       {waiting.map((w) => (
         <Link key={w.bookId} className={s.waits} href={`/read/${w.bookId}?on`}>
-          <span>{listed(w.names)} left you {w.count === 1 ? "a note" : `${w.count} notes`} in {books.find((b) => b.id === w.bookId)?.title}.</span> <b>Read on</b>
+          <span>{listed(w.names)} left you {w.count === 1 ? "a note" : `${w.count} notes`} in {books.find((b) => b.id === w.bookId)?.title ?? ownTitles.get(w.bookId)}.</span> <b>Read on</b>
         </Link>
       ))}
       <fieldset className={s.pick}>

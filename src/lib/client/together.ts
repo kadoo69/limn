@@ -19,6 +19,8 @@ export interface TogetherState {
   phase: TogetherPhase;
   /** The id in the link. */
   id: string | null;
+  /** The book id in the invite link ("shared-..." when sharing a brought book, else the book's own id). */
+  bookId: string | null;
   me: { key: string; name: string; tint: number } | null;
   highlights: Highlight[];
   notes: PageNote[];
@@ -72,6 +74,7 @@ const EMPTY_OPENED: string[] = [];
 const SERVER_STATE: TogetherState = {
   phase: "alone",
   id: null,
+  bookId: null,
   me: null,
   highlights: EMPTY_HIGHLIGHTS,
   notes: EMPTY_NOTES,
@@ -612,7 +615,7 @@ function build(plan: Plan): Together {
       else snapshot = null;
     };
     if (prevId === nextId) {
-      if (next && shared && (next.name !== shared.name || next.tint !== shared.tint || next.secret !== shared.secret)) {
+      if (next && shared && (next.name !== shared.name || next.tint !== shared.tint || next.secret !== shared.secret || next.bookId !== shared.bookId)) {
         shared = next;
         emit();
       }
@@ -707,6 +710,7 @@ function build(plan: Plan): Together {
       return {
         phase: entering ? "joining" : "alone",
         id: null,
+        bookId: null,
         me: null,
         highlights: aloneHighlights,
         notes: EMPTY_NOTES,
@@ -718,6 +722,7 @@ function build(plan: Plan): Together {
     return {
       phase,
       id: shared.id,
+      bookId: shared.bookId ?? plan.bookId,
       me: { key: myKey ?? "", name: shared.name, tint: shared.tint },
       highlights: combineHighlights(aloneHighlights, mine.highlights),
       notes: mine.notes,

@@ -1,6 +1,7 @@
 import type { BookGraph } from "@/lib/types";
 import { dropCitadel } from "./citadelKept";
 import { styleOf, STYLES } from "./city/design";
+import { forgetLast } from "./lastRead";
 
 const BOOK = "deepread:book:";
 const SESSION = "deepread:session:";
@@ -68,6 +69,19 @@ export function keepBook(book: BookGraph, cover?: number[][]): BookGraph | null 
   return null;
 }
 
+/** Keeps a brought book received from a friend's link under its server id, without duplicating shelf entries. */
+export function keepSharedBook(book: BookGraph, cover?: number[][]): BookGraph | null {
+  if (!put(BOOK + book.id, JSON.stringify(book))) return null;
+  const entry: ShelfEntry = { id: book.id, title: book.title, ideas: book.nodes.length, questions: book.topics?.length ?? 0, ...(cover ? { cover } : {}) };
+  const others = readShelf().filter((e) => e.id !== book.id);
+  if (put(SHELF, JSON.stringify([entry, ...others]))) {
+    shelfChanged();
+    return book;
+  }
+  drop(BOOK + book.id);
+  return null;
+}
+
 /** The objects and stairs of an added chapter. tries: how often asking for them has failed. */
 export interface KeptFurnishing { tries: number; done?: unknown }
 const FURNISHING = "limn:furnishing:";
@@ -81,6 +95,14 @@ export function dropBook(id: string) {
   drop(SESSION + id);
   drop(`limn:notes:${id}`);
   drop(`limn:guesses:${id}`);
+  drop(`limn:words:${id}`);
+  drop(`limn:known:${id}`);
+  drop(`limn:belief:${id}`);
+  drop(`limn:stop:${id}`);
+  drop(`limn:highlights:${id}`);
+  drop(`deepread:place:${id}`);
+  drop(`deepread:again:${id}`);
+  forgetLast(id);
   dropFurnishing(id);
   dropCitadel(id);
   put(SHELF, JSON.stringify(readShelf().filter((entry) => entry.id !== id)));

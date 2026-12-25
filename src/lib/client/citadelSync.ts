@@ -31,7 +31,8 @@ const together = (mine: Kept, theirs: Things): Kept => ({
 export function settle(plan: Plan, view: CitadelView, secret: string) {
   const next = together(readKept(plan), view.me);
   const unsent = roomsToSend(next, view.me).length > 0 || Object.keys(lampsToSend(next, view.me)).length > 0;
-  writeKept(plan, { ...next, unsent, shared: { id: view.id, secret, name: view.me.name, tint: view.me.tint, friends: view.friends } });
+  const remoteBook = view.bookId !== plan.bookId ? { bookId: view.bookId } : {};
+  writeKept(plan, { ...next, unsent, shared: { id: view.id, secret, name: view.me.name, tint: view.me.tint, friends: view.friends, ...remoteBook } });
 }
 
 /** Back to a citadel alone, with everything of the reader's own still in it. */

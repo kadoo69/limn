@@ -1,7 +1,7 @@
 import type {
   ActRequest, ActResponse, AnswerBackRequest, AnswerBackResponse, AskRequest, AskResponse, BookGraph, BookRef, CompileRequest, CompileResponse, ExplainRequest, ExplainResponse,
   FollowRequest, FollowResponse, FurnishRequest, FurnishResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, KnowRequest, KnowResponse, Lang, NoteRequest, NoteResponse, SpeakRequest,
-  SpeakResponse, SpeechLang, TranscribeResponse, TranslateRequest, TranslateResponse, TurnRequest, TurnResponse,
+  SpeakResponse, SpeechLang, TranscribeResponse, TranslateRequest, TranslateResponse, TurnRequest, TurnResponse, WordsRequest, WordsResponse,
 } from "@/lib/types";
 import { findPassage } from "@/lib/verify/grounding";
 import { splitSentences } from "@/lib/verify/quotes";
@@ -110,6 +110,8 @@ export const api = {
   compile: (body: CompileRequest, signal?: AbortSignal) => post<CompileResponse>("/api/compile", body, 180_000, signal),
   /** Objects and stairs for the palace of an added chapter. Nobody waits for it. */
   furnish: (body: FurnishRequest, signal?: AbortSignal) => post<FurnishResponse>("/api/furnish", body, 130_000, signal),
+  /** Hard words for one part of an added chapter. Nobody waits for it. */
+  words: (body: WordsRequest, signal?: AbortSignal) => post<WordsResponse>("/api/words", body, 45_000, signal),
 
   transcribe(audio: Blob, lang: SpeechLang, signal?: AbortSignal): Promise<TranscribeResponse> {
     const form = new FormData();
