@@ -8,8 +8,8 @@ import { callSarvam, DEFAULT_TIMEOUTS_MS, SARVAM_MODELS, SarvamRequestError } fr
 // Verified against bulbul:v4-flash persona catalog in tts.md and TextToSpeechSpeaker.d.mts.
 // Bulbul v4 Flash has no dedicated ml-IN or od-IN personas; language_code selects the language.
 export const BULBUL_SPEAKERS: Record<Lang, SarvamAI.TextToSpeechSpeaker> = {
-  "en-IN": "shubh_en_narration",
-  "hi-IN": "ishita_hi_edtech",
+  "en-IN": "chandrika_en_stories",
+  "hi-IN": "roopa_hi_narration",
   "ta-IN": "gokul_ta_narration",
   "te-IN": "kavitha_te_narration",
   "kn-IN": "chaitra_kn_narration",
@@ -17,13 +17,17 @@ export const BULBUL_SPEAKERS: Record<Lang, SarvamAI.TextToSpeechSpeaker> = {
   "mr-IN": "mrunal_mr_narration",
   "gu-IN": "pooja_gu_conversational",
   "pa-IN": "harpreet_pa_narration",
-  "ml-IN": "shubh_en_narration",
-  "od-IN": "shubh_en_narration",
+  "ml-IN": "shubh_en_narration_gentle",
+  "od-IN": "shubh_en_narration_gentle",
 };
 
-/** About nineteen minutes of speech, however it is cut into clips. */
+/** Somebody reading at your side takes a little more time than an announcer. A scene keeps the pace of its actors. */
+const READING_PACE = 0.92;
+/** At Bulbul's own 22,050 there is nothing above about 10 kHz, and every voice sounds as if through a cloth. As MP3 the full sound is still smaller. */
+const SAMPLE_RATE = 48_000;
+/** Some fifty minutes of speech, however it is cut into clips. */
 export const MAX_CACHE_CHARS = 64 * 1024 * 1024;
-const WAV_MIME = "audio/wav";
+const MIME = "audio/mpeg";
 
 interface CachedSpeech {
   audioBase64: string;
@@ -114,8 +118,9 @@ async function speak(input: SynthesizeInput, speaker: SarvamAI.TextToSpeechSpeak
         language_code: input.lang,
         model: SARVAM_MODELS.tts,
         speaker,
-        output_audio_codec: "wav",
-        speech_sample_rate: 22050,
+        output_audio_codec: "mp3",
+        speech_sample_rate: SAMPLE_RATE,
+        pace: input.voice ? 1 : READING_PACE,
       }),
   );
 
@@ -128,5 +133,5 @@ async function speak(input: SynthesizeInput, speaker: SarvamAI.TextToSpeechSpeak
     });
   }
 
-  return { audioBase64, mime: WAV_MIME, trace: [trace] };
+  return { audioBase64, mime: MIME, trace: [trace] };
 }

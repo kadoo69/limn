@@ -97,6 +97,8 @@ export interface ReaderState {
   notice: string | null;
   /** 0, 1 or 2: how large the book is printed. Kept in this browser. */
   textSize: number;
+  /** How fast the voice is heard: one of SPEEDS. Kept in this browser. */
+  speed: number;
   /** What the reader already knows, marked through the chapter. */
   known: Known | null;
   /** The belief this book answered on Home, when it was the one that answered. */
@@ -166,6 +168,7 @@ export type ReaderAction =
   | { type: "lang"; lang: SpeechLang }
   | { type: "muted"; muted: boolean }
   | { type: "text-size"; size: number }
+  | { type: "speed"; speed: number }
   | { type: "trace"; job: Job; trace: ProductTrace[] }
   | { type: "pen-log"; entry: PenLogEntry };
 
@@ -177,7 +180,7 @@ export function initialState(book: BookGraph): ReaderState {
     words: wordsFor(book.language), phase: "contents", session: null, saved: null, live: null, lang: book.language, muted: false, busy: "idle", slow: false,
     heard: "", draft: "", lines: [], last: null, passageId: null, openPage: null, said: null, answered: 0, due: [], note: null, cardId: null, view: "list", opened: [],
     part: null, place: null, bySitting: true, reviewing: null, topicStart: 0, provisional: [], fading: [], handsFree: "off",
-    translations: {}, notice: null, textSize: 0, known: null, belief: null, aloud: null, dive: null, skip: null, stopped: null, guesses: [], stickies: [], pad: null, tryAgain: false, checks: NO_CHECKS,
+    translations: {}, notice: null, textSize: 0, speed: 1, known: null, belief: null, aloud: null, dive: null, skip: null, stopped: null, guesses: [], stickies: [], pad: null, tryAgain: false, checks: NO_CHECKS,
   };
 }
 
@@ -341,6 +344,8 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       return { ...state, stickies: action.stickies };
     case "pad":
       return { ...state, pad: action.pad, notice: action.pad ? null : state.notice };
+    case "speed":
+      return { ...state, speed: action.speed };
     case "text-size":
       return { ...state, textSize: action.size };
     case "trace":

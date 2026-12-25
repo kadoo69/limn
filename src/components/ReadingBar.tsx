@@ -1,26 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { CloseIcon, PauseIcon, PlayIcon } from "./icons";
 
-/** While the book is read aloud: pause, carry on, stop. On a phone it also offers to start, once the page has moved. */
-export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderState }) {
+interface Props { reader: Reader; state: ReaderState }
+
+/** How fast the voice is heard. Each press goes one step on, and what is being said goes on at that speed. */
+export function Speed({ reader, state }: Props) {
+  const name = `${state.words.speed}: ${state.speed}×`;
+  return <button type="button" className="listen-speed" aria-label={name} title={state.words.speed} onClick={reader.nextSpeed}>{state.speed}×</button>;
+}
+
+/** Pause, carry on and stop, while the book is read aloud. */
+function Hold({ reader, state }: Props) {
+  const t = state.words;
+  const paused = state.aloud === "paused";
+  return (
+    <>
+      <button type="button" className="listen-hold" onClick={reader.holdAloud} aria-label={paused ? t.carryOnReading : t.pauseReading}>{paused ? <PlayIcon /> : <PauseIcon />}</button>
+      <p role="status">{paused ? t.paused : state.aloud === "waiting" ? t.voiceComing : t.readingToYou}</p>
+      <Speed reader={reader} state={state} />
+      <button type="button" className="round" aria-label={t.stopReading} title={t.stopReading} onClick={() => reader.stopAloud()}><CloseIcon /></button>
+    </>
+  );
+}
+
+/** With two pages the controls of the voice stand on the left one, so they never lie on the words. */
+export function ListenHere({ reader, state }: Props) {
+  return (
+    <div className="listen-here">
+      <div><Hold reader={reader} state={state} /></div>
+      <button type="button" className="link" onClick={() => void reader.skipAhead()}>{state.words.bored}</button>
+    </div>
+  );
+}
+
+/** On one page: what can be asked for between two pages of the book, in a line of its own. */
+export function PageWays({ reader, state }: Props) {
+  const t = state.words;
+  return (
+    <div className="page-ways" lang={t.lang} data-aside>
+      {state.live && !state.aloud && <button type="button" className="link" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
+      <button type="button" className="link" onClick={() => void reader.skipAhead()}>{t.bored}</button>
+    </div>
+  );
+}
+
+/** While the book is read aloud on one page: a strip at the foot of the window. Anything that went wrong is said here too. */
+export function ReadingBar({ reader, state }: Props) {
   const t = state.words;
   const { aloud, notice, note } = state;
-  const [moved, setMoved] = useState(false);
-  // Told twice in a part: once when its first lines have gone by, and once when its end comes in.
-  useEffect(() => {
-    const [start, foot] = [document.querySelector(".bar-from"), document.querySelector(".page-end")];
-    const past = new Map<Element | null, boolean>();
-    const look = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting, boundingClientRect } of entries) past.set(target, boundingClientRect.top < 0 || (target === foot && isIntersecting));
-      setMoved(past.get(start) === true && past.get(foot) !== true);
-    });
-    for (const el of [start, foot]) if (el) look.observe(el);
-    return () => look.disconnect();
-  }, []);
   useEffect(() => {
     if (!aloud) return;
     const pressed = (e: KeyboardEvent) => {
@@ -41,24 +72,14 @@ export function ReadingBar({ reader, state }: { reader: Reader; state: ReaderSta
     };
   }, [aloud, reader]);
 
-  const trouble = !aloud && !note ? notice : null;
   if (state.dive || state.skip) return null;
-  if (!aloud && !trouble) {
-    return (
-      <div className="listen-bar" data-idle data-shown={moved && !note} inert={!moved || Boolean(note)}>
-        {state.live && <button type="button" className="listen" onClick={() => void reader.readAloud()}><span><PlayIcon /></span>{t.readToMe}</button>}
-        <button type="button" className="link" onClick={() => void reader.skipAhead()}>{t.bored}</button>
-      </div>
-    );
-  }
-  const paused = aloud === "paused";
+  if (aloud) return <div className="listen-bar" data-state={aloud}><Hold reader={reader} state={state} /></div>;
+  if (!notice || note) return null;
   return (
-    <div className="listen-bar" data-shown="true" data-state={aloud ?? "trouble"}>
-      {aloud && <button type="button" className="listen-hold" onClick={reader.holdAloud} aria-label={paused ? t.carryOnReading : t.pauseReading}>{paused ? <PlayIcon /> : <PauseIcon />}</button>}
-      <p role="status">{trouble ?? (paused ? t.paused : aloud === "waiting" ? t.voiceComing : t.readingToYou)}</p>
-      {aloud && <button type="button" className="link" onClick={() => void reader.skipAhead()}>{t.bored}</button>}
-      {trouble && <button type="button" className="link" onClick={() => void reader.readAloud()}>{t.readToMe}</button>}
-      <button type="button" className="round" aria-label={aloud ? t.stopReading : t.close} onClick={() => (aloud ? reader.stopAloud() : reader.dispatch({ type: "notice", text: null }))}><CloseIcon /></button>
+    <div className="listen-bar" data-state="trouble">
+      <p role="status">{notice}</p>
+      <button type="button" className="link" onClick={() => void reader.readAloud()}>{t.readToMe}</button>
+      <button type="button" className="round" aria-label={t.close} onClick={() => reader.dispatch({ type: "notice", text: null })}><CloseIcon /></button>
     </div>
   );
 }

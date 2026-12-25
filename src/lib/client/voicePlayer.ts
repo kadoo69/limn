@@ -17,6 +17,7 @@ function readingMs(text: string): number {
 export class VoicePlayer {
   live = false;
   muted = false;
+  private rate = 1;
   onTrace: (trace: ProductTrace[]) => void = () => {};
   private held = false;
   private loaded = false;
@@ -40,6 +41,19 @@ export class VoicePlayer {
       // Refused without a press, so the next press tries again. Being cut short by the first clip is not a refusal.
       if (this.audio === audio && (error as DOMException)?.name === "NotAllowedError") this.audio = null;
     });
+  }
+
+  /** How fast it is heard. The clip stays the same, so a change is heard at once, and the voice keeps its pitch. */
+  setRate(rate: number) {
+    this.rate = rate;
+    if (this.audio) this.audio.playbackRate = rate;
+  }
+
+  private load(audio: HTMLAudioElement, source: string) {
+    // A new source goes back to the default rate, so that is set as well.
+    audio.defaultPlaybackRate = this.rate;
+    audio.src = source;
+    audio.playbackRate = this.rate;
   }
 
   /** Resolves when nothing is being said. The microphone waits for this in hands-free. */
@@ -135,7 +149,7 @@ export class VoicePlayer {
       if (!source || !audio || this.muted) return readSilently();
       audio.onended = finish;
       audio.onerror = finish;
-      audio.src = source;
+      this.load(audio, source);
       try {
         await audio.play();
         begin();
@@ -171,7 +185,7 @@ export class VoicePlayer {
         if (!source || !audio || this.muted) return end("failed");
         audio.onended = () => end("ended");
         audio.onerror = () => end("failed");
-        audio.src = source;
+        this.load(audio, source);
         this.loaded = true;
         onStart();
         if (this.held) return;

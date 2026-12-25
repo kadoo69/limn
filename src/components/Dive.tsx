@@ -8,6 +8,7 @@ import type { ReaderState } from "@/lib/client/readerState";
 import type { BookGraph } from "@/lib/types";
 import { CutEdge } from "./CutEdge";
 import { CloseIcon, PauseIcon, PlayIcon, StepIcon } from "./icons";
+import { Speed } from "./ReadingBar";
 
 /** What the reader hears on the way down, one key line at a time, with where they are and how to steer. */
 export function Dive({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
@@ -81,6 +82,7 @@ export function Dive({ book, reader, state }: { book: BookGraph; reader: Reader;
             <button type="button" className="listen-hold" aria-label={dive.held ? t.carryOnReading : t.pauseReading} onClick={() => (dive.held ? reader.steerDive(0) : reader.holdDive())}>{dive.held ? <PlayIcon /> : <PauseIcon />}</button>
             <button type="button" className="round" aria-label={t.diveBack} title={t.diveBack} disabled={dive.at === 0} onClick={() => reader.steerDive(-1)}><StepIcon back /></button>
             <button type="button" className="round" aria-label={t.diveOn} title={t.diveOn} disabled={dive.at === dive.stops.length - 1} onClick={() => reader.steerDive(1)}><StepIcon /></button>
+            <Speed reader={reader} state={state} />
           </>
         )}
         <button type="button" className="round" aria-label={t.diveStop} title={t.diveStop} onClick={() => reader.stopDive()}><CloseIcon /></button>

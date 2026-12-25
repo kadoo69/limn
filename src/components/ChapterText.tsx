@@ -33,6 +33,7 @@ import { PassageNote } from "./PassageNote";
 import { Meaning } from "./Meaning";
 import { PartEnd } from "./PartEnd";
 import { lineEnds } from "@/lib/client/lineEnds";
+import { PageWays } from "./ReadingBar";
 import { usePassing } from "./usePassing";
 import { usePointing } from "./usePointing";
 
@@ -351,6 +352,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
             {/* Before the page number, so the paragraph under it still opens with its large letter. */}
             {guessBefore(own[0])}
             {(pages.length > 1 || page !== first?.page || part) && <p className="page-number" aria-hidden="true">{page}</p>}
+            {page !== first?.page && <PageWays reader={reader} state={state} />}
             <PageBlocks blocks={own} cell={cell} before={(b) => <>{b !== own[0] && guessBefore(b)}{noteBefore(b)}{offer(b)}</>} after={noteAfter} mark={(b) => marks?.get(b.key)?.mark} />
           </section>
         ))}
