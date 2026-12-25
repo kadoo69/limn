@@ -5,9 +5,9 @@ import { PopUp } from "./PopUp";
 import s from "./Stories.module.css";
 
 const STORIES = [
-  { id: "alice-tea-party", scene: "teaParty", title: "A Mad Tea-Party", lang: "en", from: "Lewis Carroll, 1865", say: "The table is laid, and nobody invited you." },
-  { id: "cabuliwallah", scene: "cabuliwallah", title: "The Cabuliwallah", lang: "en", from: "Rabindranath Tagore, 1892", say: "A stranger from Kabul stops at your door." },
-  { id: "idgah", scene: "idgah", title: "ईदगाह", lang: "hi", from: "Premchand, 1933", say: "Eid morning, and three paise to spend." },
+  { id: "alice-tea-party", scene: "teaParty", title: "A Mad Tea-Party", lang: "en", from: "Lewis Carroll" },
+  { id: "cabuliwallah", scene: "cabuliwallah", title: "The Cabuliwallah", lang: "en", from: "Rabindranath Tagore" },
+  { id: "idgah", scene: "idgah", title: "ईदगाह", lang: "hi", from: "Premchand" },
 ] as const;
 
 /** A card only opens once its scene is in the book box, so nobody is sent to a page that is not there. */
@@ -25,14 +25,13 @@ export async function Stories({ niche }: { niche: string }) {
       <h2 id="stories-title">Step into a story.</h2>
       <p>Take a part. The others answer what you say.</p>
       <ul>
-        {STORIES.map(({ id, scene, title, lang, from, say }) => {
+        {STORIES.map(({ id, scene, title, lang, from }) => {
           const card = (
             <>
               <PopUp scene={scene} />
               <span className={s.words}>
                 <strong lang={lang}>{title}</strong>
                 <span>{from}</span>
-                <em>{say}</em>
                 <b>{open.includes(id) ? "Take a part" : "Opening soon"}</b>
               </span>
             </>

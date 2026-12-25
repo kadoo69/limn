@@ -14,7 +14,7 @@
 .niche > h2 + p { margin-top: 8px; font-size: 17px; line-height: 1.45; color: #4d2f1f; }
 /* Not laid out until it is nearly reached, so the first screen does not wait for it. The margin is for the words on the board under the books. */
 .shelf { z-index: 3; padding-top: 40px; overflow: clip; overflow-clip-margin: 90px; content-visibility: auto; contain-intrinsic-height: auto 500px; }
-.shelf > h2 + p { margin-bottom: 26px; }
+.shelf > h2 { margin-bottom: 30px; }
 /* The front of the board tells you which book is in your hand. */
 .rail { position: relative; z-index: 2; height: 76px; display: grid; place-items: center; background: linear-gradient(#f6e3c8 0 2px, #e2b98e 2px, #d8aa7c); box-shadow: 0 1px 1px rgb(var(--shade) / 0.3), 0 16px 26px -4px rgb(var(--shade) / 0.42); }
 .rail p { font: italic 400 19px/1.4 var(--book); color: #5b3220; transition: opacity 260ms var(--soft); }

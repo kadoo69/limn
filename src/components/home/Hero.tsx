@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type AnimationEvent, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { styleEffect, transformValue } from "motion";
 import { keepBelief } from "@/lib/client/belief";
@@ -43,8 +44,10 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
   const sheet = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const { phase, said, replies, at } = state;
-  const own = said !== "";
-  const reply = own ? replies[at] : last ? undefined : first.reply;
+  // Somebody with a book open finds it here, and the shelf is one step behind it.
+  const [turned, setTurned] = useState(false);
+  const own = said !== "" && (last === null || turned);
+  const reply = own ? replies[at] : last && !turned ? undefined : first.reply;
 
   // LAST_FIRST has already told the page. This keeps it true when somebody comes here from inside a book.
   useLayoutEffect(() => void document.documentElement.toggleAttribute("data-back", last !== null), [last]);
@@ -104,6 +107,10 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
     if (phase === "sent" && sheet.current && sheet.current.getBoundingClientRect().top < 0) root.current?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
   }, [phase]);
 
+  const turn = () => {
+    flushSync(() => setTurned(!turned));
+    if (!turned) field.current?.focus({ preventScroll: true });
+  };
   const lean = (e: PointerEvent) => {
     if (e.pointerType !== "mouse" || !root.current || still()) return;
     root.current.style.setProperty("--px", (e.clientX / window.innerWidth - 0.5).toFixed(3));
@@ -114,10 +121,10 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
     played = true;
     setPlaying(false);
   };
-  const light = reply ? { bookId: reply.line.bookId, nodeId: reply.line.nodeId } : last && !own ? { bookId: last.bookId } : null;
+  const light = reply ? { bookId: reply.line.bookId, nodeId: reply.line.nodeId } : last && !turned ? { bookId: last.bookId } : null;
 
   return (
-    <section ref={root} className={`${s.hero} ${hand}`} data-play={playing && !own ? "" : undefined} data-own={own} onPointerMove={lean} aria-label="Ask the shelf">
+    <section ref={root} className={`${s.hero} ${hand}`} data-play={playing && !own ? "" : undefined} data-own={own} data-turned={turned ? "" : undefined} onPointerMove={lean} aria-label="Ask the shelf">
       <span className={s.sky} aria-hidden="true" style={{ "--clouds": `url(${clouds.src})` } as CSSProperties}><i><b /><b /><b /><b /></i></span>
       <div className={s.words}>
         {children}
@@ -128,17 +135,18 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
                 <div className={s.example}>
                   <p className={s.who}>Somebody says</p>
                   <p className={s.belief}><Written text={first.said} /></p>
-                  <Answer reply={first.reply} />
+                  <Answer reply={first.reply} example />
                 </div>
                 <Back last={last} />
               </>
             )}
           </div>
           <Ask asking={asking} state={state} field={field} first={first} onAnimationEnd={ended} />
+          <p className={s.other}><button type="button" className="link" onClick={turn}>{turned ? "Back to your book" : "Or tell the shelf something you believe"}</button></p>
         </div>
       </div>
       <div className={s.city} data-ribbon="city">
-        <p className={s.motto}><strong>Make your own memory palace</strong> <span><i>Every book is a house.</i> <i>Every idea you remember lights a window.</i></span></p>
+        <p className={s.motto}>Make your own memory palace</p>
         <CityPicture light={light} />
       </div>
       <script dangerouslySetInnerHTML={{ __html: LAST_FIRST }} />
@@ -146,19 +154,21 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
   );
 }
 
-/** The author, their exact words, and the way to them. */
-function Answer({ reply: { kind, line }, said, children }: { reply: Reply; said?: string; children?: ReactNode }) {
+/** The author, their exact words, and the way to them. In the example the way is only the name of the book, so the one thing to do is to answer. */
+function Answer({ reply: { kind, line }, said, example, children }: { reply: Reply; said?: string; example?: boolean; children?: ReactNode }) {
   const lang = line.language.slice(0, 2);
+  const way = `/read/${line.bookId}?at=${encodeURIComponent(line.nodeId)}`;
+  const from = <><cite lang={lang}>{line.title}</cite>, page {line.page}</>;
   return (
     <div className={s.answer}>
       <h2 className={s.who}><strong>{nameOf(line)}</strong> {sides(kind)}</h2>
       <blockquote className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(excerpt(line.passage))}”</blockquote>
       <div className={s.after}>
-        <p className={s.where}><cite lang={lang}>{line.title}</cite>, page {line.page}</p>
-        <p className={s.actions}>
-          <Link className="press" href={`/read/${line.bookId}?at=${encodeURIComponent(line.nodeId)}`} onClick={() => said && keepBelief({ text: said, kind, line })}>Read on from here</Link>
+        <p className={s.where}>{example ? <Link href={way}>{from}</Link> : from}</p>
+        {!example && <p className={s.actions}>
+          <Link className="press" href={way} onClick={() => said && keepBelief({ text: said, kind, line })}>Read on from here</Link>
           {children}
-        </p>
+        </p>}
       </div>
     </div>
   );
@@ -210,8 +220,10 @@ function Ask({ asking, state, field, first, onAnimationEnd }: AskProps) {
   // Eleven languages in ten scripts take longer to set than the rest of this page, so the list is made when somebody reaches for it.
   const [opened, setOpened] = useState(false);
   const open = () => setOpened(true);
+  const [spoke, setSpoke] = useState(false);
   const listening = phase === "listening";
   const busy = phase === "sent" || phase === "hearing";
+  const written = text.trim() !== "";
   const others = replies.flatMap((other, i) => (i === at || passed.includes(i) ? [] : [{ ...other, i }]));
 
   useEffect(() => {
@@ -232,39 +244,43 @@ function Ask({ asking, state, field, first, onAnimationEnd }: AskProps) {
         void asking.send();
       }}
     >
-      <label className={s.field}>
-        <b>{said ? "And what else?" : "Now you."}</b>
-        <i aria-hidden="true" />
-        <textarea
-          ref={field} rows={1} maxLength={MAX_BELIEF} value={text} readOnly={listening || phase === "hearing"} spellCheck={false}
-          placeholder={listening ? "I am listening" : phase === "hearing" ? "Writing down what you said" : "What do you believe?"} lang={langOf(text)}
-          onChange={(e) => asking.type(e.target.value)} onKeyDown={keyed}
-        />
-      </label>
-      <div className={s.tools}>
-        <button type="button" className="talk" disabled={busy || live === false} data-listening={listening} onClick={() => (listening ? asking.stopListening() : void asking.listen())}>
+      <div className={s.row}>
+        <label className={s.field}>
+          <span className="unseen">What do you believe?</span>
+          <i aria-hidden="true" />
+          <textarea
+            ref={field} rows={1} maxLength={MAX_BELIEF} value={text} readOnly={listening || phase === "hearing"} spellCheck={false}
+            placeholder={listening ? "I am listening" : phase === "hearing" ? "Writing down what you said" : said ? "And what else?" : "What do you believe?"} lang={langOf(text)}
+            onChange={(e) => asking.type(e.target.value)} onKeyDown={keyed}
+          />
+        </label>
+        <button type="button" className={`talk ${s.talk}`} disabled={busy || live === false} data-listening={listening} onClick={() => { setSpoke(true); if (listening) asking.stopListening(); else void asking.listen(); }}>
           <span className="lamp" aria-hidden="true"><i ref={lamp} /><b /></span>
           <span className="talk-word">{listening ? "Done" : "Say it"}</span>
         </button>
-        <label className={s.lang}><span className="unseen">I will speak</span>
-          <select value={lang} disabled={listening || busy} onPointerEnter={open} onPointerDown={open} onFocus={open} onChange={(e) => asking.setLang(e.target.value as SpeechLang)}>
-            {SPEECH_LANGS.map((l) => (opened || l.value === lang) && <option key={l.value} value={l.value}>{l.label}</option>)}
-          </select>
-        </label>
-        {text.trim() !== "" && !listening && <button type="submit" className={`press ${s.send}`} disabled={busy}>See who answers</button>}
       </div>
       <p className={s.notice} role="status">{notice}</p>
-      {others.length > 0 ? (
-        <ul className={s.others} aria-label="Other books that speak to this">
-          {others.map((other) => <li key={other.i}><button type="button" className="link onward" onClick={() => asking.show(other.i)}>{nameOf(other.line)} {sides(other.kind)}</button></li>)}
-        </ul>
-      ) : (
-        <ul className={s.sayings} aria-label="Things people say">
-          {SAYINGS.filter((saying) => saying !== first.said && saying !== said).slice(0, 3).map((saying) => (
-            <li key={saying}><button type="button" lang={langOf(saying)} disabled={busy || listening} onClick={() => void asking.send(saying)}>{saying}</button></li>
-          ))}
-        </ul>
-      )}
+      {/* What the moment needs, and only that. */}
+      <div className={s.next}>
+        {written && !listening ? <button type="submit" className="press" disabled={busy}>See who answers</button>
+          : listening || phase === "hearing" || (spoke && notice) ? (
+            <label className={s.lang}>I am speaking
+              <select value={lang} disabled={phase === "hearing"} onPointerEnter={open} onPointerDown={open} onFocus={open} onChange={(e) => asking.setLang(e.target.value as SpeechLang)}>
+                {SPEECH_LANGS.map((l) => (opened || l.value === lang) && <option key={l.value} value={l.value}>{l.label}</option>)}
+              </select>
+            </label>
+          ) : others.length > 0 ? (
+            <ul className={s.others} aria-label="Other books that speak to this">
+              {others.map((other) => <li key={other.i}><button type="button" className="link onward" onClick={() => asking.show(other.i)}>{nameOf(other.line)} {sides(other.kind)}</button></li>)}
+            </ul>
+          ) : said === "" && (
+            <ul className={s.sayings} aria-label="Old sayings to try">
+              {SAYINGS.filter((saying) => saying !== first.said).map((saying) => (
+                <li key={saying}><button type="button" lang={langOf(saying)} disabled={busy} onClick={() => void asking.send(saying)}>“{saying}”</button></li>
+              ))}
+            </ul>
+          )}
+      </div>
     </form>
   );
 }

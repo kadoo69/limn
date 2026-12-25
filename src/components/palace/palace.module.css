@@ -80,14 +80,13 @@
 
 .furnish > fieldset + .told { display: none; }
 @media (max-width: 700px) {
-  .page { --above: 136px; --below: 168px; }
-  .head { flex-wrap: wrap; align-content: start; height: calc(92px + max(12px, env(safe-area-inset-top))); padding: max(12px, env(safe-area-inset-top)) 16px 0; }
-  .head > :last-child { flex: 0 0 100%; justify-content: space-between; gap: 10px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+  .page { --above: 92px; --below: 168px; }
+  .head { padding-inline: 16px; }
   .foot { left: 16px; right: 16px; bottom: max(20px, env(safe-area-inset-bottom)); flex-direction: column; text-align: center; }
   .foot > p { font-size: 19px; }
   .does { flex-direction: column; gap: 2px; width: 100%; }
   .does > :global(.press) { width: 100%; min-height: 50px; }
-  .left { top: calc(88px + max(12px, env(safe-area-inset-top))); left: 16px; right: 16px; max-width: none; }
+  .left { top: calc(50px + max(6px, env(safe-area-inset-top))); left: 16px; right: 16px; max-width: none; }
   .left h1 { margin-top: 0; font-size: 25px; }
   .left > p { margin-top: 2px; font-size: 15px; }
   .right { top: auto; bottom: 126px; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 12px; max-width: none; }

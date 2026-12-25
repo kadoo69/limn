@@ -11,14 +11,15 @@ import { Shelf } from "@/components/Shelf";
 import { SiteNav } from "@/components/SiteNav";
 import { Wordmark } from "@/components/Wordmark";
 import { BRAND } from "@/lib/brand";
+import { SAYINGS } from "@/lib/sayings";
 import type { BookGraph, BookLine } from "@/lib/types";
 import { listSamples } from "./read/samples";
 
 const about = "Tell it something you believe. A real author answers in their own words, with the page.";
 export const metadata: Metadata = { title: { absolute: `${BRAND.name}: the first book that reads you` }, description: about };
 
-/** The first thing anybody reads here: a belief we put to the shelf, and the line it chose. Both are in docs/SHELF-CHECK.md, row 3. */
-const FIRST = { said: "Life is too short to do everything I want.", kind: "against", bookId: "seneca-shortness-of-life", nodeId: "long-enough-if-used" } as const;
+/** The first thing anybody reads here: a belief we put to the shelf, and the line it chose, as the server answers it. */
+const FIRST = { said: SAYINGS[0], kind: "against", bookId: "seneca-shortness-of-life", nodeId: "long-enough-if-used" } as const;
 
 function firstLine(samples: BookGraph[]): { book: BookGraph; line: BookLine } {
   const book = samples.find((b) => b.id === FIRST.bookId);
@@ -44,7 +45,6 @@ export default async function Home() {
           <div className={s.back}>
             <section id="shelf" className={`${s.niche} ${s.shelf}`} aria-labelledby="shelf-title">
               <h2 id="shelf-title">Take a book.</h2>
-              <p>{samples.length} real books. Read one, or argue with it.</p>
               <Shelf books={samples} />
             </section>
           </div>

@@ -20,7 +20,7 @@ export function Footer() {
         <dl>{SARVAM.map(([name, does]) => <div key={name}><dt>{name}</dt> <dd>{does}</dd></div>)}</dl>
       </div>
       <div className={s.small}>
-        <p>There is no account. Your chapters, and what you said about them, stay in this browser. What you share when you read together goes to our server, so that your friends can see it. Your voice and pages go to Sarvam only to be processed, and Document AI holds an uploaded file for 45 days.</p>
+        <details><summary>What happens to your words</summary><p>There is no account. Your chapters, and what you said about them, stay in this browser. What you share when you read together goes to our server, so that your friends can see it. Your voice and pages go to Sarvam only to be processed, and Document AI holds an uploaded file for 45 days.</p></details>
         <p>Every book on the shelf is in the public domain in India, and each one says where its text comes from. Made for the Sarvam AI Year-End Hackathon.</p>
       </div>
     </footer>
