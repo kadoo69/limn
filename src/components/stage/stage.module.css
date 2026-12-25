@@ -17,7 +17,7 @@
 .canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--soft); }
 .canvas[data-ready="true"] { opacity: 1; }
 
-.top { position: relative; display: flex; align-items: center; justify-content: space-between; height: var(--bar); padding: 0 var(--edge); }
+.top { position: relative; display: flex; align-items: center; justify-content: space-between; height: calc(var(--bar) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--edge) 0; }
 .top { color: var(--ink); transition: color 1.4s var(--soft); }
 .stage[data-mood="hearth"] .top { color: var(--level-1); }
 .tools { display: flex; gap: 2px; margin-right: -12px; }
@@ -156,6 +156,9 @@ section.foot { justify-content: center; }
   .share { margin-top: 0; }
   /* The buttons need the room while it is the reader's turn. */
   .now[data-yours="true"] + .around { visibility: hidden; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .turn .link { min-height: 44px; padding-block: 6px; margin-block: -6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   @keyframes step { from { opacity: 0; } }

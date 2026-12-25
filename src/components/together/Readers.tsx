@@ -23,7 +23,12 @@ export function Readers({ company, shared, reader, state, asked, onAsked }: { co
         <button type="button" className={s.with} data-together={together} aria-expanded={asked} aria-label={together ? [t.readTogether, t.you, ...shared.mates.map((m) => m.name)].join(", ") : undefined} onClick={() => onAsked(!asked)}>
           {together ? <><Who tint={shared.me?.tint ?? 0}>{t.you}</Who>{shared.mates.map((m) => <span key={m.key} data-here={m.place !== null}><Who tint={m.tint}>{m.name}</Who></span>)}</> : t.readTogether}
         </button>
-        {asked && <div className={`slip-down ${s.slipDown}`}><TogetherSheet company={company} shared={shared} words={t} stickies={state.stickies} onDone={() => onAsked(false)} /></div>}
+        {asked && (
+          <>
+            <div className={s.backdrop} aria-hidden="true" onClick={() => onAsked(false)} />
+            <div className={`slip-down ${s.slipDown}`}><TogetherSheet company={company} shared={shared} words={t} stickies={state.stickies} onDone={() => onAsked(false)} /></div>
+          </>
+        )}
       </div>
       {together && shared.mates.length > 0 && !asked && state.phase === "reading" && <Tab company={company} shared={shared} reader={reader} state={state} />}
     </>

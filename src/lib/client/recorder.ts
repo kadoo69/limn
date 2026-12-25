@@ -20,6 +20,32 @@ export interface CaptureEvents {
   onStop(clips: Blob[], reason: StopReason): void;
 }
 
+let sharedContext: AudioContext | null = null;
+let sharedUsers = 0;
+
+/** Creates or resumes one shared AudioContext inside a user gesture so Safari allows mic metering later. */
+export function unlockAudio(): void {
+  if (typeof AudioContext === "undefined") return;
+  if (!sharedContext || sharedContext.state === "closed") sharedContext = new AudioContext();
+  if (sharedContext.state === "suspended") void sharedContext.resume().catch(() => {});
+}
+
+/** Keeps the shared AudioContext open for the lifetime of a scene or hands-free session. */
+export function holdAudio(): void {
+  sharedUsers += 1;
+  unlockAudio();
+}
+
+/** Releases one hold on the shared AudioContext and closes it once nothing needs it. */
+export function releaseAudio(): void {
+  sharedUsers = Math.max(0, sharedUsers - 1);
+  if (sharedUsers === 0 && sharedContext && sharedContext.state !== "closed") {
+    const closing = sharedContext;
+    sharedContext = null;
+    void closing.close().catch(() => {});
+  }
+}
+
 export class MicError extends Error {
   constructor(readonly kind: "refused" | "missing" | "unsupported") {
     super(kind);
@@ -35,7 +61,7 @@ class Take {
   private finished: Promise<Blob> | null = null;
   private errored = false;
 
-  constructor(stream: MediaStream, type: string | undefined, onError?: () => void) {
+  constructor(stream: MediaStream, private readonly type: string | undefined, onError?: () => void) {
     this.recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
     this.recorder.ondataavailable = (e) => {
       if (e.data.size > 0) this.chunks.push(e.data);
@@ -58,7 +84,7 @@ class Take {
       const done = () => {
         if (settled) return;
         settled = true;
-        resolve(new Blob(this.chunks, { type: this.recorder.mimeType || "audio/webm" }));
+        resolve(new Blob(this.chunks, { type: this.recorder.mimeType || this.type || "audio/mp4" }));
       };
       if (this.errored || this.recorder.state === "inactive") return done();
       this.recorder.onstop = done;
@@ -79,6 +105,9 @@ class Take {
 export class VoiceCapture {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private holdingAudio = false;
   private timer: ReturnType<typeof setInterval> | undefined;
   private piece: Take | null = null;
   private clip: Take | null = null;
@@ -97,8 +126,9 @@ export class VoiceCapture {
   async start(): Promise<void> {
     if (this.ended) return;
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) throw new MicError("unsupported");
-    this.context = new AudioContext();
-    void this.context.resume().catch(() => {});
+    holdAudio();
+    this.holdingAudio = true;
+    this.context = sharedContext;
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -114,7 +144,7 @@ export class VoiceCapture {
       this.type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
       this.clip = new Take(this.stream, this.type, () => void this.stop("limit"));
       if (this.withPieces) this.piece = this.startPiece(this.stream);
-      this.listen(this.stream, this.context);
+      if (this.context) this.listen(this.stream, this.context);
     } catch (error) {
       // Any setup failure after getUserMedia must stop tracks and recorders right away.
       this.cancel();
@@ -139,7 +169,10 @@ export class VoiceCapture {
   private listen(stream: MediaStream, context: AudioContext) {
     const analyser = context.createAnalyser();
     analyser.fftSize = 1024;
-    context.createMediaStreamSource(stream).connect(analyser);
+    const source = context.createMediaStreamSource(stream);
+    source.connect(analyser);
+    this.source = source;
+    this.analyser = analyser;
     const samples = new Float32Array(analyser.fftSize);
     const startedAt = performance.now();
     let floor = 0.01;
@@ -231,7 +264,14 @@ export class VoiceCapture {
       track.removeEventListener?.("ended", this.onTrackEnded);
       track.stop();
     });
-    if (this.context && this.context.state !== "closed") void this.context.close().catch(() => {});
+    this.source?.disconnect();
+    this.analyser?.disconnect();
+    this.source = null;
+    this.analyser = null;
+    if (this.holdingAudio) {
+      this.holdingAudio = false;
+      releaseAudio();
+    }
     this.stream = null;
     this.context = null;
   }

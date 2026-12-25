@@ -141,8 +141,8 @@ describe("client fixes", () => {
         close: vi.fn(async () => {
           ctx.state = "closed";
         }),
-        createAnalyser: () => ({ fftSize: 1024, getFloatTimeDomainData: () => {} }),
-        createMediaStreamSource: () => ({ connect: () => {} }),
+        createAnalyser: () => ({ fftSize: 1024, getFloatTimeDomainData: () => {}, disconnect: () => {} }),
+        createMediaStreamSource: () => ({ connect: () => {}, disconnect: () => {} }),
       };
       return ctx;
     };

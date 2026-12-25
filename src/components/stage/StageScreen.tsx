@@ -170,7 +170,7 @@ export function StageScreen({ scene, sourceId }: Props) {
   return (
     <main ref={screen} className={s.stage} data-phase={phase} data-mood={state.mood} tabIndex={-1}>
       <div className={s.room} aria-hidden="true">{MOODS.map((mood) => <i key={mood} data-mood={mood} data-on={state.mood === mood} />)}</div>
-      {flat ? <FlatStage {...stage} /> : <Stage3D {...stage} onReady={stand} onFail={lieFlat} />}
+      {flat ? <FlatStage {...stage} /> : <Stage3D {...stage} resting={phase === "choose" || phase === "end" || (playing && view.paused)} onReady={stand} onFail={lieFlat} />}
 
       <header className={s.top}>
         <Wordmark />

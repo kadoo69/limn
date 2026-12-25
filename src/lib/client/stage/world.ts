@@ -14,6 +14,8 @@ export interface World {
   speaker(role: string | null): void;
   /** How loud the voice is now, 0 to 1. */
   level(value: number): void;
+  /** Pauses ambient motion on mobile while idle, paused, or finished. */
+  idle?(on: boolean): void;
   dispose(): void;
 }
 
@@ -39,6 +41,9 @@ class Eased {
     this.speed += pull * dt;
     this.value += this.speed * dt;
     return this.value;
+  }
+  moving(goal: number) {
+    return Math.abs(goal - this.value) > 0.001 || Math.abs(this.speed) > 0.001;
   }
 }
 
@@ -238,11 +243,13 @@ export async function createWorld(
     if (e.pointerType === "touch") return;
     lean.x = (e.clientX / innerWidth) * 2 - 1;
     lean.y = (e.clientY / innerHeight) * 2 - 1;
+    wake();
   };
   const tilt = (e: DeviceOrientationEvent) => {
     if (e.gamma === null || e.beta === null) return;
     lean.x = Math.max(-1, Math.min(1, e.gamma / 24));
     lean.y = Math.max(-1, Math.min(1, (e.beta - 48) / 30));
+    wake();
   };
   let wake = () => {};
 
@@ -292,7 +299,8 @@ export async function createWorld(
       return step.value;
     };
 
-    const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    const mobile = window.matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600;
+    const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: mobile ? "default" : "high-performance" });
     renderer = gl;
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = THREE.PCFShadowMap;
@@ -325,7 +333,7 @@ export async function createWorld(
     const fill = new THREE.HemisphereLight("#fff3e4", palette("blush"), 1.7);
     const key = new THREE.DirectionalLight("#fff4e6", 2.8);
     key.castShadow = true;
-    key.shadow.mapSize.setScalar(2048);
+    key.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
     Object.assign(key.shadow.camera, { left: -170, right: 170, top: 150, bottom: -120, near: 60, far: 620 });
     key.shadow.radius = 5;
     key.shadow.normalBias = 0.35;
@@ -398,7 +406,9 @@ export async function createWorld(
     };
 
     let [wide, high] = [1, 1];
-    let ratio = Math.min(devicePixelRatio, 2);
+    let ratio = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
+    let dirty = true;
+    let resting = false;
     const resize = () => {
       const box = canvas.getBoundingClientRect();
       if (box.width === 0) return;
@@ -406,6 +416,8 @@ export async function createWorld(
       gl.setPixelRatio(ratio);
       gl.setSize(wide, high, false);
       camera.aspect = wide / high;
+      dirty = true;
+      wake();
     };
     watch = new ResizeObserver(resize);
     watch.observe(canvas);
@@ -431,7 +443,8 @@ export async function createWorld(
       // The camera is never quite still: a slow drift, and a slow step closer to whoever speaks.
       const distance = mix(shut, stage, o) * (1 - 0.03 * near.step(who === null ? 0 : 1, dt));
       pan.step(phone ? THREE.MathUtils.clamp(focus * 0.62, -40, 40) : focus * 0.07, dt);
-      const drift = quiet ? 0 : last / 1000;
+      const still = quiet || (mobile && resting);
+      const drift = still ? 0 : last / 1000;
       yaw.step(lean.x * 0.11 + Math.sin(drift * 0.17) * 0.035, dt);
       pitch.step(-lean.y * 0.045 + Math.sin(drift * 0.11) * 0.012, dt);
       const up = mix(0.98, 0.25, o) + pitch.value;
@@ -443,9 +456,12 @@ export async function createWorld(
       camera.setViewOffset(wide, high, (0.5 - cx) * wide, (0.5 - cy) * high, wide, high);
     };
 
-    const update = (dt: number, time: number) => {
+    const update = (dt: number, time: number): boolean => {
+      const still = quiet || (mobile && resting);
       const mood = MOODS[state.mood];
+      let moving = !still || running.size > 0;
       voice.step(loud, dt);
+      if (voice.moving(loud)) moving = true;
       book.set(opened * Math.PI, turned % 1 !== 0 ? Math.min((turned % 1) * Math.PI, opened * Math.PI) : null);
       let focus = 0;
       let head = 40;
@@ -461,17 +477,24 @@ export async function createWorld(
         for (const stand of popUp.stands) {
           const { def: d } = stand;
           const speaking = d.role !== undefined && d.role === who && i === state.page;
-          const up = quiet ? Number(state.up.has(d.id)) : stand.up.step(state.up.has(d.id) ? 1 : 0, dt);
-          const lift = stand.lift.step(speaking ? 1 : 0, dt);
+          const upGoal = state.up.has(d.id) ? 1 : 0;
+          const liftGoal = speaking ? 1 : 0;
+          const up = quiet ? upGoal : stand.up.step(upGoal, dt);
+          const lift = stand.lift.step(liftGoal, dt);
+          if (stand.up.moving(upGoal) || stand.lift.moving(liftGoal)) moving = true;
           stand.object.visible = seen && up > 0.02;
           if (!stand.object.visible) continue;
-          const scale = (d.scale ?? 1) * (1 + 0.035 * lift + (quiet ? 0 : 0.022 * lift * voice.value));
-          const sway = quiet ? 0 : Math.sin(time * 1.1 + d.x) * 0.006 + (speaking ? voice.value * 0.018 : 0);
+          const scale = (d.scale ?? 1) * (1 + 0.035 * lift + (still ? 0 : 0.022 * lift * voice.value));
+          const sway = still ? 0 : Math.sin(time * 1.1 + d.x) * 0.006 + (speaking ? voice.value * 0.018 : 0);
           foldStand(stand.object, { x: d.x, y: (d.y ?? 0) + lift * 1.6, z: d.z + lift * 2 }, pages, up * rise, sway, scale);
           if (d.flip) stand.object.matrix.multiply(FLIP);
-          if (stand.arm && d.arm) stand.arm.rotation.z = ((stand.swing.step(speaking && !quiet ? 0.25 + voice.value : 0, dt) * d.arm.swing) * Math.PI) / 180;
+          if (stand.arm && d.arm) {
+            const swingGoal = speaking && !still ? 0.25 + voice.value : 0;
+            stand.arm.rotation.z = ((stand.swing.step(swingGoal, dt) * d.arm.swing) * Math.PI) / 180;
+            if (stand.swing.moving(swingGoal)) moving = true;
+          }
           if (d.spin) {
-            const angle = quiet ? 0 : (time * d.spin * Math.PI) / 180;
+            const angle = still ? 0 : (time * d.spin * Math.PI) / 180;
             stand.object.matrix.multiply(spinner.makeRotationZ(angle));
             // The seats hang straight down however far the wheel has gone.
             stand.seats.forEach((seat, seatIndex) => {
@@ -488,21 +511,37 @@ export async function createWorld(
       frameCamera(dt, focus);
 
       const spoken = who !== null && opened > 0.5;
-      lampX.step(spoken ? focus * 1.25 - 26 : -64, dt);
+      const lampXGoal = spoken ? focus * 1.25 - 26 : -64;
+      const powerGoal = spoken ? 1 : 0;
+      lampX.step(lampXGoal, dt);
       lampY.step(mood.low, dt);
       key.position.set(lampX.value, 205 - lampY.value * 95, 235);
       key.target.position.set(focus * 0.4, 20, 0);
       key.color.lerp(warm.set(mood.tint), Math.min(1, dt * 1.6));
+      if (Math.abs(key.color.r - warm.r) + Math.abs(key.color.g - warm.g) + Math.abs(key.color.b - warm.b) > 0.005) moving = true;
       key.intensity = keyNow.step(mood.key, dt);
       fill.intensity = fillNow.step(mood.fill, dt);
-      lit.color.setScalar(litNow.step(mood.lit, dt) * (quiet ? 1 : 1 + Math.sin(time * 9) * 0.008 + Math.sin(time * 5.3) * 0.012));
+      lit.color.setScalar(litNow.step(mood.lit, dt) * (still ? 1 : 1 + Math.sin(time * 9) * 0.008 + Math.sin(time * 5.3) * 0.012));
       glow.position.set(focus * 0.92, head + 6, 46);
-      glow.intensity = power.step(spoken ? 1 : 0, dt) * 270 * (1 + voice.value * 0.5);
-      fire.intensity = fireNow.step(mood.fire, dt) * 400 * (quiet ? 1 : 1 + Math.sin(time * 7.7) * 0.03 + Math.sin(time * 4.1) * 0.04);
+      glow.intensity = power.step(powerGoal, dt) * 270 * (1 + voice.value * 0.5);
+      fire.intensity = fireNow.step(mood.fire, dt) * 400 * (still ? 1 : 1 + Math.sin(time * 7.7) * 0.03 + Math.sin(time * 4.1) * 0.04);
       fill.color.lerp(warm.set(mood.tint), Math.min(1, dt * 1.6));
+      if (
+        lampX.moving(lampXGoal) ||
+        lampY.moving(mood.low) ||
+        keyNow.moving(mood.key) ||
+        fillNow.moving(mood.fill) ||
+        litNow.moving(mood.lit) ||
+        power.moving(powerGoal) ||
+        fireNow.moving(mood.fire) ||
+        near.moving(who === null ? 0 : 1) ||
+        pan.moving(wide < 760 ? THREE.MathUtils.clamp(focus * 0.62, -40, 40) : focus * 0.07) ||
+        yaw.moving(lean.x * 0.11 + Math.sin((still ? 0 : last / 1000) * 0.17) * 0.035) ||
+        pitch.moving(-lean.y * 0.045 + Math.sin((still ? 0 : last / 1000) * 0.11) * 0.012)
+      ) moving = true;
 
       dustMaterial.opacity = opened * 0.75;
-      if (!quiet) {
+      if (!still) {
         for (let i = 0; i < DUST; i++) {
           dustAt[i * 3] += Math.sin(time * 0.3 + i) * dt * 1.5;
           dustAt[i * 3 + 1] += dt * (0.7 + (i % 5) * 0.32);
@@ -510,6 +549,7 @@ export async function createWorld(
         }
         dustGeometry.attributes.position.needsUpdate = true;
       }
+      return moving;
     };
 
     const compileObjects = async (targets: THREE.Object3D[], start = performance.now()) => {
@@ -564,6 +604,8 @@ export async function createWorld(
       if (targets.length > 0) await compileObjects(targets);
       if (disposed) return;
       popUps[index] = built;
+      dirty = true;
+      wake();
       notifyWaiters();
     };
 
@@ -663,23 +705,32 @@ export async function createWorld(
 
     let slow = 0;
     const frame = (now: number) => {
-      request = requestAnimationFrame(frame);
+      request = 0;
       const gap = (now - last) / 1000;
       last = now;
-      if (gap > 0.5) return;
-      // A machine that cannot keep up gets fewer pixels, never fewer frames.
-      slow = gap > 0.024 ? slow + 1 : Math.max(0, slow - 0.5);
-      if (slow > 40 && ratio > 1) {
-        ratio = Math.max(1, ratio - 0.35);
-        slow = 0;
-        resize();
+      if (gap > 0.5 && !dirty) {
+        if (!disposed && !document.hidden) request = requestAnimationFrame(frame);
+        return;
       }
-      update(Math.min(gap, 0.034), now / 1000);
+      // A machine that cannot keep up gets fewer pixels, never fewer frames.
+      if (gap <= 0.5) {
+        slow = gap > 0.024 ? slow + 1 : Math.max(0, slow - 0.5);
+        if (slow > 40 && ratio > 1) {
+          ratio = Math.max(1, ratio - 0.35);
+          slow = 0;
+          resize();
+        }
+      }
+      const moving = update(Math.min(Math.max(gap, 0), 0.034), now / 1000);
       gl.render(scene, camera);
+      dirty = false;
+      if (!disposed && !document.hidden && (!mobile || moving)) request = requestAnimationFrame(frame);
     };
     wake = () => {
-      cancelAnimationFrame(request);
-      if (!disposed && !document.hidden) request = requestAnimationFrame(frame);
+      if (!request && !disposed && !document.hidden) {
+        last = performance.now();
+        request = requestAnimationFrame(frame);
+      }
     };
     document.addEventListener("visibilitychange", wake);
     visibilityBound = true;
@@ -687,8 +738,20 @@ export async function createWorld(
     void pump();
 
     return {
-      open: () => (disposed ? Promise.resolve() : go("open", opened, 1, 1.5, (v) => (opened = v))),
-      shut: () => (disposed ? Promise.resolve() : go("open", opened, 0, 1.5, (v) => (opened = v))),
+      open: () => {
+        if (disposed) return Promise.resolve();
+        dirty = true;
+        const done = go("open", opened, 1, 1.5, (v) => (opened = v));
+        wake();
+        return done;
+      },
+      shut: () => {
+        if (disposed) return Promise.resolve();
+        dirty = true;
+        const done = go("open", opened, 0, 1.5, (v) => (opened = v));
+        wake();
+        return done;
+      },
       async show(next) {
         if (disposed) return;
         const token = ++showToken;
@@ -709,10 +772,26 @@ export async function createWorld(
         }
         state = next;
         if (opened < 0.01) turned = next.page;
-        return go("turn", turned, next.page, 1.25, (v) => (turned = v));
+        dirty = true;
+        const done = go("turn", turned, next.page, 1.25, (v) => (turned = v));
+        wake();
+        return done;
       },
-      speaker: (role) => void (who = role),
-      level: (value) => void (loud = value),
+      speaker: (role) => {
+        who = role;
+        dirty = true;
+        wake();
+      },
+      level: (value) => {
+        loud = value;
+        dirty = true;
+        wake();
+      },
+      idle: (on) => {
+        resting = on;
+        dirty = true;
+        wake();
+      },
       dispose: cleanup,
     };
   } catch (err) {

@@ -16,12 +16,13 @@ export interface StageProps {
   quiet: boolean;
 }
 interface Props extends StageProps {
+  resting?: boolean;
   onReady: (world: World) => void;
   onFail: () => void;
 }
 
 /** The pop-up book in depth. three.js is fetched only when this stands on the page. */
-export function Stage3D({ scene, def, state, speaker, open, quiet, onReady, onFail }: Props) {
+export function Stage3D({ scene, def, state, speaker, open, quiet, resting = false, onReady, onFail }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [world, setWorld] = useState<World | null>(null);
 
@@ -71,6 +72,7 @@ export function Stage3D({ scene, def, state, speaker, open, quiet, onReady, onFa
   useEffect(() => void world?.show(state), [world, state]);
   useEffect(() => void (open ? world?.open() : world?.shut()), [world, open]);
   useEffect(() => world?.speaker(speaker), [world, speaker]);
+  useEffect(() => world?.idle?.(resting), [world, resting]);
 
   return <canvas ref={canvas} className={s.canvas} data-ready={world !== null} aria-hidden="true" />;
 }

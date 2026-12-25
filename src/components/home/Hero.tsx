@@ -49,6 +49,13 @@ export function Hero({ first, children }: { first: First; children: ReactNode })
   // LAST_FIRST has already told the page. This keeps it true when somebody comes here from inside a book.
   useLayoutEffect(() => void document.documentElement.toggleAttribute("data-back", last !== null), [last]);
   useEffect(() => asking.mount(), [asking]);
+  // Fallback for Safari versions without field-sizing: content.
+  useEffect(() => {
+    const el = field.current;
+    if (!el || (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content"))) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [state.text]);
 
   // The evening over the city stands still while nobody can see it.
   useEffect(() => {

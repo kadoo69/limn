@@ -12,7 +12,7 @@ export function PastedText({ state, source, live }: { state: AddState; source: E
   const sheet = useRef<HTMLTextAreaElement>(null);
   // An empty sheet is there to be pasted into, so the caret waits on it.
   useEffect(() => {
-    if (!sheet.current?.value) sheet.current?.focus({ preventScroll: true });
+    if (!sheet.current?.value && window.matchMedia("(hover: hover) and (pointer: fine)").matches) sheet.current?.focus({ preventScroll: true });
   }, []);
   const words = text.match(/\S+/g)?.length ?? 0;
   const minutes = minutesOf(words);

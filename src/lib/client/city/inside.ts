@@ -82,6 +82,7 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
   const back = (x: number, y: number, z: number) => { const k = (EYE - z) / EYE; return [x * k, level + (y - level) * k] as const; };
   /** Half of what a screen of this shape shows, so that the sky is filled to its sides and nothing is cut by them. */
   const { width, height } = gl.domElement.getBoundingClientRect();
+  const small = window.matchMedia("(pointer: coarse)").matches || Math.min(width, height) < 600;
   const sight = (width / 2 / Math.max(1, height - 76)) * (place.h / 10);
   let rooms = spec.rooms;
   const starts: number[] = [];
@@ -350,7 +351,7 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
     clouds.add(mesh);
   }
   // On a narrower screen the words need the whole sky beside the towers.
-  if (!tall && sight / high > 1.55) whole.add(clouds);
+  if (!tall && !small && sight / high > 1.55) whole.add(clouds);
   const cut = new Model();
   for (const [x, y, r] of STARS) { const [px, py] = back(x * sight * (tall ? 0.5 : 0.44), (tall ? 0.7 + y * 0.62 : 0.36 + y * 0.8) * high, -70); if (Math.hypot(px, py - moonY) > radius * 1.95 && (tall || Math.abs(x) < 1.4)) cut.card([star(px, py, r * 1.25, x * 9)], 0, "cream", undefined, 0.4); }
   const starInk = keep(new THREE.MeshBasicMaterial({ color: "#c79a72", transparent: true, opacity: 0, fog: false }));
@@ -361,7 +362,7 @@ export async function buildInside(spec: InsideSpec, tools: Tools, tall: boolean)
 
   const lights = daylight(scene);
   const { key, rim, fog } = lights;
-  key.shadow.mapSize.setScalar(tall ? 2048 : 4096);
+  key.shadow.mapSize.setScalar(small ? 1024 : tall ? 2048 : 4096);
   const reach = Math.max(half + 40, high * 0.75);
   Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 40, far: 900 });
   key.position.set(-190, 250, 330);

@@ -1,6 +1,6 @@
 import type { Scene } from "@/lib/types";
 import { api } from "../api";
-import { MicError, VoiceCapture } from "../recorder";
+import { holdAudio, MicError, releaseAudio, VoiceCapture } from "../recorder";
 import { VoicePlayer } from "../voicePlayer";
 import { envelopeOf, FRAME_MS } from "./envelope";
 
@@ -54,6 +54,7 @@ export class Play {
   /** Every line gets a new number. Anything that wakes up under an old one stops there. */
   private run = 0;
   private capture: VoiceCapture | null = null;
+  private holdingAudio = false;
   private pump = 0;
   private wake: (() => void) | null = null;
   /** The line is done and the next one is on its way. A second tap must not start that breath again. */
@@ -64,6 +65,7 @@ export class Play {
   /** Must be called from a press: it unlocks sound, and asks for the microphone once. */
   async begin(mine: ReadonlySet<string>, opened: Promise<void>) {
     this.mine = mine;
+    this.acquireAudio();
     this.player.unlock();
     const run = ++this.run;
     this.halt();
@@ -80,6 +82,7 @@ export class Play {
 
   recast(mine: ReadonlySet<string>) {
     this.mine = mine;
+    this.acquireAudio();
     this.set({ paused: false });
     void this.go(this.view.index);
   }
@@ -120,6 +123,7 @@ export class Play {
   }
 
   listenAgain() {
+    this.acquireAudio();
     this.set({ mic: null });
     void this.go(this.view.index);
   }
@@ -127,7 +131,20 @@ export class Play {
   stop() {
     this.run++;
     this.halt();
+    this.dropAudio();
     this.player.dispose();
+  }
+
+  private acquireAudio() {
+    if (this.holdingAudio) return;
+    this.holdingAudio = true;
+    holdAudio();
+  }
+
+  private dropAudio() {
+    if (!this.holdingAudio) return;
+    this.holdingAudio = false;
+    releaseAudio();
   }
 
   private set(change: Partial<PlayView>) {
@@ -181,7 +198,10 @@ export class Play {
     await this.rest(BREATH_MS);
     if (mine !== this.run) return;
     if (this.view.index + 1 < this.scene.lines.length) void this.go(this.view.index + 1);
-    else this.events.onEnd();
+    else {
+      this.dropAudio();
+      this.events.onEnd();
+    }
   }
 
   private async speak(run: number) {

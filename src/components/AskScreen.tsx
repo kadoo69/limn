@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import type { ExampleAnswer } from "@/lib/client/chapter";
 import { langOfText } from "@/lib/client/levels";
 import { answersSince, pointsOf } from "@/lib/client/points";
@@ -11,8 +12,9 @@ import { disagrees } from "@/lib/verify/marks";
 import { AnswerDock } from "./AnswerDock";
 import { ChecksPanel } from "./ChecksPanel";
 import { ClosedBook } from "./ClosedBook";
-import { ConceptMap } from "./ConceptMap";
 import { ListeningFor } from "./ListeningFor";
+
+const ConceptMap = dynamic(() => import("./ConceptMap").then((m) => m.ConceptMap), { ssr: false });
 import { OpenPage } from "./OpenPage";
 import { Question } from "./Question";
 import { TopicDone } from "./TopicDone";

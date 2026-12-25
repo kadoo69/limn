@@ -42,7 +42,8 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
   let gl: THREE.WebGLRenderer;
   let [now, goal] = night ? [1, 1] : [0, 0];
   let [last, drawn, slow] = [0, 0, 0];
-  let ratio = Math.min(devicePixelRatio, 2);
+  const small = window.matchMedia("(pointer: coarse)").matches || Math.min(window.innerWidth, window.innerHeight) < 600;
+  let ratio = Math.min(devicePixelRatio, small ? 1.5 : 2);
   let up = () => {};
   const there = new Promise<void>((done) => { up = done; });
 
@@ -74,7 +75,7 @@ export async function standAlone(holder: HTMLElement, spec: InsideSpec, { night,
   try {
     const pause = slices(signal, () => gone);
     await pause(true);
-    gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: small ? "default" : "high-performance" });
     owned.push(gl);
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = THREE.PCFShadowMap;

@@ -8,15 +8,24 @@ interface Waiting { job: Job; wanted: () => boolean; done: (baked: Baked | null)
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Older browsers draw on the page itself, one sheet at a time with a rest after each. */
-async function here(job: Job): Promise<Baked> {
-  const steps = paint(job, (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h }));
-  let step = steps.next();
-  while (!step.done) {
-    await pause();
-    step = steps.next();
+async function here(job: Job): Promise<Baked | null> {
+  try {
+    const steps = paint(job, (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h }));
+    let step = steps.next();
+    while (!step.done) {
+      await pause();
+      step = steps.next();
+    }
+    const { value } = step;
+    const bitmaps = await Promise.all(GROUPS.map((group) => createImageBitmap(value[group])));
+    for (const group of GROUPS) {
+      value[group].width = 0;
+      value[group].height = 0;
+    }
+    return bitmaps;
+  } catch {
+    return null;
   }
-  const { value } = step;
-  return Promise.all(GROUPS.map((group) => createImageBitmap(value[group])));
 }
 
 /** Draws the places one after another. What was asked for first is drawn first, and what nobody wants any more is left out. */
@@ -27,7 +36,9 @@ export class Bakery {
 
   constructor() {
     try {
-      if (typeof OffscreenCanvas !== "undefined") this.worker = new Worker(new URL("./bake.worker.ts", import.meta.url), { type: "module" });
+      if (typeof OffscreenCanvas !== "undefined" && typeof OffscreenCanvas.prototype.transferToImageBitmap === "function") {
+        this.worker = new Worker(new URL("./bake.worker.ts", import.meta.url), { type: "module" });
+      }
     } catch {
       // Drawn on the page instead.
     }
@@ -43,6 +54,7 @@ export class Bakery {
 
   close() {
     this.worker?.terminate();
+    this.worker = null;
     this.queue.length = 0;
   }
 
@@ -53,12 +65,20 @@ export class Bakery {
     this.busy = false;
   }
 
-  private draw(job: Job): Promise<Baked> {
+  private draw(job: Job): Promise<Baked | null> {
     const { worker } = this;
     if (!worker) return here(job);
     return new Promise((resolve) => {
-      worker.onmessage = ({ data }: MessageEvent<Baked>) => resolve(data);
+      worker.onmessage = ({ data }: MessageEvent<Baked | null>) => {
+        if (!data) {
+          this.worker?.terminate();
+          this.worker = null;
+          return void resolve(here(job));
+        }
+        resolve(data);
+      };
       worker.onerror = () => {
+        this.worker?.terminate();
         this.worker = null;
         resolve(here(job));
       };

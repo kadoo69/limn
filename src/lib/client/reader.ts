@@ -26,7 +26,7 @@ import { putNote } from "./notePlaces";
 import { keepStop, lastTime, lineAt, nodesOf, planSkip, readStop, startOf } from "./readOn";
 import { springs } from "./springs";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
-import { MicError, VoiceCapture, type StopReason } from "./recorder";
+import { holdAudio, MicError, releaseAudio, VoiceCapture, type StopReason } from "./recorder";
 import { blocksOfNode } from "./pageLayout";
 import { checkStickies, keepGuesses, keepStickies, MOST, placeOfSticky, readMargins, sentenceOfQuote, type Pad, type Sticky } from "./stickies";
 import { nextPart, partOfNode, partsOf, topicOfNode, type Part } from "./sittings";
@@ -97,6 +97,7 @@ export class Reader {
   private lies: Promise<void> = Promise.resolve();
   private readonly voice = new VoicePlayer();
   private capture: VoiceCapture | null = null;
+  private holdingAudio = false;
   private calls = new AbortController();
   /** The question put to an open note. It ends with the note. */
   private asking = new AbortController();
@@ -203,6 +204,7 @@ export class Reader {
       this.calls.abort();
       this.capture?.cancel();
       this.capture = null;
+      this.dropAudio();
       this.glow(0);
       this.motion.name(null);
       clearTimeout(this.slowTimer);
@@ -822,6 +824,7 @@ export class Reader {
   private dropRecording() {
     this.capture?.cancel();
     this.capture = null;
+    this.dropAudio();
     this.glow(0);
     this.setBusy("idle");
   }
@@ -1114,15 +1117,29 @@ export class Reader {
 
   /** The reader said yes, so from here the microphone opens when the question ends. */
   goHandsFree = () => {
+    this.acquireAudio();
     this.voice.unlock();
     this.dispatch({ type: "hands-free", value: "on" });
     if (this.state.busy === "idle") void this.listen("answer");
   };
 
   stopHandsFree = () => {
+    this.dropAudio();
     this.dispatch({ type: "hands-free", value: "declined" });
     if (this.state.busy === "listening") this.stopListening();
   };
+
+  private acquireAudio() {
+    if (this.holdingAudio) return;
+    this.holdingAudio = true;
+    holdAudio();
+  }
+
+  private dropAudio() {
+    if (!this.holdingAudio) return;
+    this.holdingAudio = false;
+    releaseAudio();
+  }
 
   finish = () => {
     this.leave();
@@ -1218,7 +1235,10 @@ export class Reader {
     this.motion.name(null);
     if (reason === "silent" || clips.length === 0) {
       this.setBusy("idle");
-      if (this.state.handsFree === "on") this.dispatch({ type: "hands-free", value: "offered" });
+      if (this.state.handsFree === "on") {
+        this.dropAudio();
+        this.dispatch({ type: "hands-free", value: "offered" });
+      }
       return this.say(this.t.silent, true);
     }
     this.setBusy("hearing");
@@ -1298,6 +1318,7 @@ export class Reader {
     this.stopSkip();
     this.capture?.cancel();
     this.capture = null;
+    this.dropAudio();
     this.glow(0);
     this.restartCalls();
     this.pen.clear();
