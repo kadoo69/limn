@@ -89,6 +89,18 @@ it.each(SHELF)("%s is a whole book that quotes its own pages", (id) => {
   expect(grouped.sort()).toEqual(book.nodes.map((n) => n.id).sort());
 });
 
+it.each(SHELF.filter((id) => (read(id) as BookGraph).kind === "story"))("%s is a story with its people met on their pages and a recap for every part", (id) => {
+  const book = read(id) as BookGraph;
+  expect(book.people?.length).toBeGreaterThan(0);
+  expect(book.people!.length).toBeLessThanOrEqual(8);
+  for (const p of book.people!) expect(book.pages.find((page) => page.page === p.page)?.text, p.name).toContain(p.passage);
+  for (const t of book.topics!) {
+    expect(t.recap, t.id).toBeTruthy();
+    expect(t.nodeIds.length, t.id).toBeGreaterThanOrEqual(3);
+    expect(t.nodeIds.length, t.id).toBeLessThanOrEqual(5);
+  }
+});
+
 it("keeps the whole shelf within what one question can choose from", () => {
   expect(SHELF).toHaveLength(18);
   // Prism takes 255 choices and match.ts silently drops the ideas after 254.

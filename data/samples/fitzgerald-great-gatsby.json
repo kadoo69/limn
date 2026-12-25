@@ -54,7 +54,7 @@
     },
     {
       "name": "Tom Buchanan",
-      "who": "Daisy's husband, whom Nick comes upon on Fifth Avenue.",
+      "who": "A man Nick comes upon on Fifth Avenue and would rather not meet.",
       "page": 8,
       "passage": "One afternoon late in October I saw Tom Buchanan."
     }
@@ -469,11 +469,11 @@
     },
     {
       "id": "at-the-grave",
-      "title": "What the man said",
-      "summary": "A man who hardly knew Gatsby has come through the rain, and finds one thing to say.",
-      "keyMechanism": "A man who hardly knew Gatsby has come through the rain, and finds one thing to say.",
+      "title": "At the grave",
+      "summary": "A man who hardly knew Gatsby has come through the rain to stand with the few.",
+      "keyMechanism": "A man who hardly knew Gatsby has come through the rain to stand with the few.",
       "commonMisconception": "",
-      "verbatimPassage": "“The poor son-of-a-bitch,” he said.",
+      "verbatimPassage": "He took off his glasses and wiped them again, outside and in.",
       "pageNumber": 6,
       "grounded": true,
       "depth": 0,

@@ -2,6 +2,8 @@
 
 Run on 2026-12-24 against the running app with 13 books and 164 ideas: `node scripts/shelf-check.mjs http://localhost:3100`.
 
+Five stories were added on 2026-12-25, so the shelf now holds 18 books and 232 ideas, close to the 254 one question can choose from. This run is from before them and has not been repeated.
+
 40 everyday beliefs in English, Hindi and Hinglish. 32 are about something on the shelf, 8 are not.
 
 - 32 of 32 got a line from a book. 30 fit, 2 are weak.
