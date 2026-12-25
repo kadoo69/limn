@@ -6,7 +6,8 @@ Every claim below names the code that does it and the test that checks it, so it
 
 - Film: https://youtu.be/VTYgy_1L8OI (2:22)
 - Track: Resolution 01, Read More Books
-- Stack: Next.js 16, React 19, TypeScript, three.js for the city, Sarvam for every model call
+- Stack: Next.js 16, React 19, TypeScript, three.js for the city, Sarvam for every model call the app makes
+- The ideas marked in the 18 shelf books were prepared beforehand with Claude and checked against the text by code. The app says so under **About this text**. Books you add are mapped by Sarvam 105B
 
 ## Try it in one minute
 
@@ -26,7 +27,7 @@ flowchart LR
   A --> D[Document AI: reads a PDF or photo]
   A --> T[Mayura: translation]
   A --> V[Bulbul: reading aloud]
-  P --> G{Plain code checks the line against its page}
+  P --> G{Plain code checks quotes, pages and commands}
   L --> G
   D --> G
   G -->|exact words and page| B
@@ -47,10 +48,10 @@ The Sarvam key stays on the server. A model's reply reaches the reader only thro
 | "I'm losing interest" only tells the same part, then lands on a real line | `src/lib/client/readOn.ts` | `tests/core/readOn.test.ts` |
 | An idea comes due after 1, 3, 7 and 21 days | `src/lib/citadel` | `tests/core/citadel.test.ts` |
 | A friend's room stays hidden until you have filled your own | `src/lib/server/citadel` | `tests/services/citadel.test.ts` |
-| Live reading together never leaks a secret, and never stores where you are | `src/lib/server/together` | `tests/services/together.test.ts` |
+| Live reading together never leaks a secret, and where you are is only short-lived presence, never part of the saved room | `src/lib/server/together` | `tests/services/together.test.ts` |
 | Your own PDF is rejoined across columns, pages and hyphens, also in Hindi and Tamil | `src/lib/flow.ts` | `tests/core/flow.test.ts` |
 | An uploaded book is checked again on the server | `src/lib/server/resolveBook.ts` | `tests/services/server.test.ts` |
-| Text that tries to steer the scorer earns no credit | `src/lib/verify/antiCheat.ts` | `tests/core/engine.test.ts`, `docs/EVAL-RESULTS.md` |
+| A turn scored as cheating earns no credit. In our 6 live probes, none did | `src/lib/verify/antiCheat.ts` | `tests/core/engine.test.ts`, `docs/EVAL-RESULTS.md` |
 
 Run them all with `npm install && npm test`. No key is needed.
 
@@ -58,11 +59,11 @@ Run them all with `npm install && npm test`. No key is needed.
 
 | Product | Without it |
 |---|---|
-| **Prism** | No book could answer a belief while the reader is still curious. Median round trip measured: 135 ms. |
-| **Sarvam 105B** | An added chapter would have no topics, and a hard sentence no plain explanation. |
+| **Prism** | No book could answer a belief while the reader is still curious. Median round trip in our scoring check: 135 ms. |
+| **Sarvam 105B** | An added chapter would have no topics, a hard sentence no plain explanation, and two friends could not read each other's notes in different languages. |
 | **Saaras** | A reader could not say a belief or a note aloud in Hindi or Hinglish. |
 | **Bulbul** | The page could not be read aloud. |
-| **Mayura** | Two friends could not read each other's notes in different languages. |
+| **Mayura** | Lines of the book could not be read in another language, and friends' notes would have no second translator. |
 | **Document AI** | Scans and photos of a page could not become a book. |
 | **Sarvam's latest TTS model** (early access) | The characters of the three scenes would not be acted. Recorded once and played back, and the recording script is left out because the model is not public. |
 
@@ -77,6 +78,6 @@ Run them all with `npm install && npm test`. No key is needed.
 
 - The checks are small and we wrote them. No study with outside readers has been run, so we do not claim that Limn improves memory.
 - The shelf check was run with 13 books, before the 5 stories were added.
-- It has been tried in desktop Chrome and at phone sizes, not yet on many real phones or in Safari.
+- It has been tried in desktop Chrome and at phone sizes, not yet on real phones or in Safari.
 - The optional "close the book and be quizzed" step is from the first plan. It still works, but it is not the heart of the app.
 - `docs/first-plan` keeps the documents from when the project was called DeepRead. Where they differ from the code, the code is right.

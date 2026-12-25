@@ -33,10 +33,10 @@ It also takes **your own PDF, photos or text**, marks a chapter against what you
 | Sarvam product | Model | What it does in Limn | Where |
 |---|---|---|---|
 | Document AI | `sarvam-vision-v1` | Reads uploaded PDFs and images (PNG, JPEG, TIFF, up to 20 pages per job), keeping headings, lists, tables, and reading order. | `src/lib/sarvam/documentAi.ts` (`POST /api/ingest/start`, `GET /api/ingest/status`) |
-| Sarvam 105B | `sarvam-105b`, `sarvam-105b-conversations` | Turns a chapter into topics, points, and questions with strict JSON schema. Writes short pen scripts and direct passage explanations. | `src/lib/sarvam/llm.ts` (`POST /api/compile`, `POST /api/ask`, `POST /api/explain`) |
+| Sarvam 105B | `sarvam-105b`, `sarvam-105b-conversations` | Turns a chapter into topics, points, and questions with strict JSON schema. Explains a sentence, explains hard words, and carries a friend's note into your language. | `src/lib/sarvam/llm.ts`, `note.ts`, `words.ts` (`POST /api/compile`, `/api/ask`, `/api/explain`, `/api/note`, `/api/words`) |
 | Saaras | `saaras:v4` | Hears your voice in 11 Indian languages plus Hinglish (`hi-IN` in `codemix` mode), with up to 50 keyterms and an auto-detect retry on empty output. | `src/lib/sarvam/saaras.ts` (`POST /api/transcribe`) |
 | Sarvam Prism | `sarvam-prism` | Matches your belief to the shelf (`POST /api/answer`), marks a whole chapter against what you already know (`POST /api/know`), scores optional recall turns and tracks live speech (`POST /api/turn`, `POST /api/follow`), checks if a passage question asks for a quiz (`POST /api/explain`), and separates voice commands from answers (`POST /api/act`). | `src/lib/sarvam/match.ts`, `src/lib/sarvam/prism.ts`, `src/lib/sarvam/act.ts` |
-| Bulbul | `bulbul:v4-flash` | Speaks questions and read-aloud lines as 22,050 Hz WAV audio. Scene lines fall back to it if a recording does not load. Uses 9 dedicated narrator personas across 11 languages (`ml-IN` and `od-IN` reuse `shubh_en_narration` with `language_code` picking the language) plus 32 allowed stage voices for scenes. | `src/lib/sarvam/bulbul.ts`, `src/lib/stageVoices.ts` (`POST /api/speak`) |
+| Bulbul | `bulbul:v4-flash` | Reads the page aloud as 48 kHz MP3, in 11 languages. Nine have a narrator of their own, and Malayalam and Odia borrow one. Scene lines fall back to it if a recording does not load. | `src/lib/sarvam/bulbul.ts`, `src/lib/stageVoices.ts` (`POST /api/speak`) |
 | Sarvam's latest TTS model | early access | Acted the characters of the three scenes, once. The app plays the recordings, so nobody waits for them. The recording script is left out of this repository because the model is not public yet. | `public/voices`, `data/voices` |
 | Mayura | `mayura:v1` | Translates lines between any two of the 11 supported languages. Tries `formal` mode first and falls back once to `modern-colloquial` if Devanagari vowel signs look broken. | `src/lib/sarvam/translate.ts` (`POST /api/translate`) |
 
@@ -49,7 +49,7 @@ Models propose. Plain code decides.
 - **An author's words are always exact.** Every quoted passage is matched to its page in code and replaced with the page's own text. What does not match is dropped (`src/lib/verify/grounding.ts`).
 - **Silence is an answer.** Below a set confidence the shelf says nothing (`src/lib/sarvam/match.ts`).
 - **Nothing from later in a story is told early.** Recaps and people come only from parts already read (`tests/core/story.test.ts`).
-- **Your notes are yours.** There are no accounts. Reading alone is kept in your browser.
+- **Your notes are yours.** There are no accounts. Highlights and notes made alone stay in your browser. What you ask, say or upload goes through our server to Sarvam.
 
 The full list is in [docs/DETAILS.md](docs/DETAILS.md).
 

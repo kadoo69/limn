@@ -1,16 +1,6 @@
-# Sarvam AI Product Feedback Log (Limn)
+# What we learned about the Sarvam APIs
 
-Keep honest, concrete notes here while building with Sarvam AI APIs during Dec 25–29.
-Submit the polished summary via the official feedback form (`https://tally.so/r/EqK2bo`) with your registered Luma email to earn **+10 leaderboard points** and help Sarvam's engineering team.
-
-## Template Entry
-- **Product:** (e.g., `Sarvam Prism` / `Document AI` / `Saaras` / `Bulbul` / `Sarvam 105B` / `Mayura`)
-- **What we tried:**
-- **What worked great:**
-- **Friction / Bug / Doc gap:** (include exact endpoint, status code, latency, or unexpected output)
-- **Suggested improvement:**
-
----
+Notes kept while building Limn, from 24 December 2026. Each says what we tried and what we saw, and most end with a suggestion.
 
 ## From reading the docs and the SDK (24 December, before any live call)
 
@@ -67,3 +57,7 @@ One English and one Hindi PDF of five pages each, a few runs each.
 2. **Sarvam 105B gets these right, in the tone of a friend, and most answers took 0.2 to 0.4 seconds.** Given the line of the book as context, the same note became "Reading this made me think of my mom."
 3. **It sometimes answers with an example from the prompt.** This happened when an example was in the language asked for. Showing only examples in other languages stopped it in our later runs.
 4. **It takes a short Marathi note for Hindi**, and once wrote Tamil in Latin letters when asked for English. We check both in code, ask once more, and then use Mayura.
+
+### Reading aloud, 25 December
+
+1. **Bulbul sounds much clearer at 48 kHz.** At 22,050 Hz there was nothing above about 10 kHz, and voices sounded as if through a cloth. As 48 kHz MP3 the sound is fuller and the file is still smaller than the WAV. *Suggestion:* recommend it in the quickstart for long listening.

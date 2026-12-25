@@ -6,7 +6,7 @@ import type { BookGraph, ConceptNode, ScoredNode } from "../src/lib/types";
 import { ANSWERS, CHEAT_PROBES, type EvalAnswer, type Label } from "./dataset";
 
 const LABELS: Label[] = ["explained", "mentioned", "contradicted", "absent"];
-const EXPLAINED_BAR = 0.68; // the level rule in docs/CONTRACT.md
+const EXPLAINED_BAR = 0.68; // the level rule in docs/first-plan/CONTRACT.md
 
 // Keyword baseline. Thresholds were fixed before any run and are not tuned to the answers.
 const STOPWORDS = new Set(

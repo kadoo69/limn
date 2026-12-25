@@ -1,5 +1,5 @@
 // Shared contract. Every module and every agent builds against this file.
-// Change it only through the integrator; see docs/CONTRACT.md for behaviour.
+// Change it only through the integrator; see docs/first-plan/CONTRACT.md for behaviour.
 
 export type Lang =
   | "en-IN" | "hi-IN" | "ta-IN" | "te-IN" | "ml-IN" | "kn-IN"

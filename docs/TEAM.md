@@ -8,7 +8,7 @@ A calm reading app for real books in English and Indian languages: "The first bo
 
 ## Start
 
-1. Node 22 or later, then `npm install`.
+1. Node 22.13 or later, then `npm install`.
 2. `cp .env.example .env.local` and put in your own `SARVAM_API_KEY`. The key is never committed, and never sent to the browser. Without a key the books still open.
 3. `npm run dev`, then open http://localhost:3000.
 4. Before a pull request: `npm run typecheck`, `npm run lint`, `npm test`.
@@ -44,7 +44,7 @@ A calm reading app for real books in English and Indian languages: "The first bo
 
 1. Pull `main`, make a branch with a plain name, for example `pratyaksh/shelf-order`.
 2. One change for each branch, small commits in plain words.
-3. Open a pull request into `main` and say what changed and how you tried it. **Do not push to `main` directly**: it is published from another copy, and a direct push stops that until both are joined by hand.
+3. Open a pull request into `main` and say what changed and how you tried it. Please do not push to `main` directly.
 4. Never force push, and never change the dates of commits.
 
 If the project is connected to Vercel, everything that reaches `main` goes live, and each pull request gets a preview link of its own.
