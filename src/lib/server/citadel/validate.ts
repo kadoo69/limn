@@ -9,7 +9,7 @@ import {
 import type { BookPage } from "@/lib/types";
 import {
   BookIdSchema, LangSchema, MAX_CHAPTER_CHARS, MAX_NODES_PER_BOOK, MAX_PAGE_NUMBER, MAX_PAGES, MAX_TOPICS,
-  sanitizePageBlocks, sanitizeTopics,
+  PeopleSchema, sanitizePageBlocks, sanitizeTopics,
 } from "../validate";
 
 /** More than one person can put in a citadel, and little enough to read without a thought. */
@@ -99,6 +99,7 @@ const SharedTopicSchema = z.strictObject({
   fromBook: z.boolean(),
   page: z.number().int().min(1).max(MAX_PAGE_NUMBER),
   nodeIds: z.array(trimmed(120, 1)).min(1).max(20),
+  recap: trimmed(600).optional(),
 });
 
 /** Strict shape for an untrusted brought book: only pages, blocks, topics and nodes, never a file name or reader data. */
@@ -107,6 +108,8 @@ export const SharedBookSchema = z
     title: trimmed(200, 1),
     chapter: trimmed(200),
     language: LangSchema,
+    kind: z.literal("story").optional(),
+    people: PeopleSchema.optional(),
     pages: SharedPagesSchema,
     nodes: z
       .array(SharedNodeSchema)

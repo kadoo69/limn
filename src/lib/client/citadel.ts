@@ -53,6 +53,8 @@ export function stripForShare(book: BookGraph): SharedBook {
     chapter: book.chapter,
     language: book.language,
     pages: book.pages.map(({ page, text, blocks }) => ({ page, text, ...(blocks && blocks.length > 0 ? { blocks } : {}) })),
+    ...(book.kind ? { kind: book.kind } : {}),
+    ...(book.people ? { people: book.people } : {}),
     ...(book.topics && book.topics.length > 0 ? { topics: book.topics } : {}),
     nodes: book.nodes,
   };
