@@ -94,7 +94,7 @@ const EXAMPLES: { input: Record<string, string>; output: { from: Lang; text: str
     },
     output: {
       from: "hi-IN",
-      text: "Reading this made me think of my grandma. Seriously, pause and read it again.",
+      text: "Man, reading this made me think of my grandma. Stop and read it again.",
     },
   },
   {
@@ -157,7 +157,9 @@ const SYSTEM_PROMPT = [
   "- Render friendly words like yaar, bhai, machi, arre, bro the way a friend in to_language naturally says them, never stiff titles like Sir or Madam.",
   "- Keep who did and felt what exact. In Hindi and other Indian languages the subject is often dropped: 'mummy yaad aa gayi' means the writer remembered their mom, not that mom remembered.",
   "- Keep proper names, numbers, and emoji untouched.",
-  "- Add nothing, explain nothing, and put no quotation marks around the note.",
+  "- Add nothing: no opening word, no emoji and no opinion that the note does not have. Explain nothing, and put no quotation marks around the note.",
+  "- Keep every part of the note. 'Reminded me of what mom said' is not 'reminded me of mom'.",
+  "- The examples only show the manner. Translate the note you are given and never reuse their sentences.",
   "- Always write text in the required script named in to_language.",
   "- Set from to the language code of note (hi-IN for Hinglish or romanized Hindi, ta-IN for romanized Tamil, and so on; unknown if not one of the 11 languages).",
   "- If note is already in to_language and in its required script, return note unchanged. If note is in the same language but in Latin letters (like Hinglish when to_code is hi-IN), write it naturally in the required native script.",
@@ -220,6 +222,14 @@ function sameText(a: string, b: string): boolean {
   return clean(a) === clean(b);
 }
 
+const EMOJI = /\s*[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{200D}\u{FE0F}]+/gu;
+
+/** The model likes to end on an emoji. A friend who used none is not given one. */
+const withoutNewEmoji = (answer: string, source: string) => (/\p{Extended_Pictographic}/u.test(source) ? answer : answer.replace(EMOJI, "").trim());
+
+/** Seen once in 24 notes: the answer of an example instead of the friend's note. */
+const isExample = (answer: string) => EXAMPLES.some(({ output }) => sameText(output.text, answer));
+
 /** Rejects empty, bloated, wrong-script, or echoed replies before returning them to a reader. */
 export function isAcceptableNote(
   answer: string,
@@ -232,6 +242,7 @@ export function isAcceptableNote(
   if (cleaned.length > Math.max(ALWAYS_SHORT_ENOUGH, source.trim().length * MAX_LENGTH_RATIO)) return false;
   if (!hasRightScript(cleaned, to)) return false;
   if (from !== to && sameText(cleaned, source)) return false;
+  if (isExample(cleaned)) return false;
   return true;
 }
 
@@ -318,8 +329,9 @@ export async function translateNote(input: NoteInput): Promise<NoteResponse> {
       if (from === input.to && hasRightScript(source, input.to)) {
         return { text: source, from: input.to, trace };
       }
-      if (isAcceptableNote(parsed.text, source, input.to, from)) {
-        return { text: parsed.text, from, trace };
+      const text = withoutNewEmoji(parsed.text, source);
+      if (isAcceptableNote(text, source, input.to, from)) {
+        return { text, from, trace };
       }
     }
   } catch (err) {
