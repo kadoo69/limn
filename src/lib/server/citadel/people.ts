@@ -8,11 +8,17 @@ import {
   CITADEL_ID, MAX_PEOPLE, SECRET, SECRET_HEADER,
   type CitadelView, type Friend, type Invitation, type JoinCitadel, type Lamps, type MadeCitadel, type PutRoom, type Rooms, type Things,
 } from "@/lib/citadel/types";
+import {
+  MAX_HIGHLIGHTS, MAX_NOTES,
+  type Marks, type MarksChange, type PageNote, type PageView, type Place,
+} from "@/lib/together/types";
 import { HttpError } from "../http";
 import { listBooks } from "../resolveBook";
+import { pageViewFor, personKey, togetherHub } from "../together/hub";
 import { citadelStore, type StoredCitadel, type StoredPerson } from "./store";
 
-const MAX_CITADEL_BYTES = 256 * 1024;
+/** Fits four people with MAX_HIGHLIGHTS and MAX_NOTES, even in three-byte Indic scripts, plus palace rooms. */
+const MAX_CITADEL_BYTES = 8 * 1024 * 1024;
 
 const books = new Map<string, Set<string>>();
 
@@ -122,17 +128,30 @@ export async function invitationTo(id: string): Promise<Invitation> {
 /** Comes in with everything made alone. Asking twice with one secret is one person, so a lost answer can be asked for again. */
 export async function joinCitadel(id: string, hash: string, { bookId, name, ...brought }: JoinCitadel): Promise<CitadelView> {
   checkRooms(bookId, [...Object.keys(brought.rooms), ...Object.keys(brought.lamps)]);
-  return change(id, (citadel) => {
+  const done = await change(id, (citadel) => {
     if (citadel.bookId !== bookId) throw new HttpError(409, "OTHER_BOOK", "This link is for another book.");
     const before = personWith(citadel, hash);
     if (!before && citadel.people.length >= MAX_PEOPLE) throw new HttpError(409, "FULL", "Four people are already reading here.");
     const taken = citadel.people.map((p) => p.tint);
     const free = Array.from({ length: MAX_PEOPLE }, (_, tint) => tint).find((tint) => !taken.includes(tint)) ?? 0;
     const rooms = { ...before?.rooms, ...brought.rooms };
-    const me = { hash, name, tint: before?.tint ?? free, rooms, lamps: lampsIn(rooms, { ...before?.lamps, ...brought.lamps }) };
-    const keep = { ...citadel, people: [...citadel.people.filter((p) => p !== before), me] };
-    return { keep, give: viewFor(keep, me) };
+    const me: StoredPerson = {
+      hash,
+      name,
+      tint: before?.tint ?? free,
+      rooms,
+      lamps: lampsIn(rooms, { ...before?.lamps, ...brought.lamps }),
+      ...(before?.marks ? { marks: before.marks } : {}),
+    };
+    const keep: StoredCitadel = {
+      ...citadel,
+      rev: (citadel.rev ?? 0) + 1,
+      people: [...citadel.people.filter((p) => p !== before), me],
+    };
+    return { keep, give: { view: viewFor(keep, me), citadel: keep } };
   });
+  togetherHub().broadcastPage(done.citadel);
+  return done.view;
 }
 
 export async function readCitadel(id: string, hash: string): Promise<CitadelView> {
@@ -153,10 +172,146 @@ export const putLamps = (id: string, hash: string, lamps: Lamps) =>
     return { ...me, lamps: lampsIn(me.rooms, { ...me.lamps, ...lamps }) };
   });
 
+const marksOf = (person: StoredPerson): Marks => ({
+  highlights: [...(person.marks?.highlights ?? [])],
+  notes: [...(person.marks?.notes ?? [])],
+});
+
+const replacePerson = (people: StoredPerson[], me: StoredPerson, next: StoredPerson) =>
+  people.map((p) => (p === me ? next : p));
+
+/** Removes replies whose target note is no longer on this link, across any depth of replies. */
+function pruneOrphanReplies(people: StoredPerson[]): StoredPerson[] {
+  const alive = new Set<string>();
+  for (const p of people) for (const n of p.marks?.notes ?? []) alive.add(n.id);
+  let current = people;
+  let removed = true;
+  while (removed) {
+    removed = false;
+    current = current.map((p) => {
+      if (!p.marks || p.marks.notes.length === 0) return p;
+      const notes = p.marks.notes.filter((n) => {
+        if (n.to === null || alive.has(n.to)) return true;
+        alive.delete(n.id);
+        removed = true;
+        return false;
+      });
+      return notes.length === p.marks.notes.length ? p : { ...p, marks: { ...p.marks, notes } };
+    });
+  }
+  return current;
+}
+
+function putById<T extends { id: string }>(list: T[], item: T, max: number, code: string, message: string): T[] {
+  const index = list.findIndex((entry) => entry.id === item.id);
+  if (index >= 0) return list.map((entry, i) => (i === index ? item : entry));
+  if (list.length >= max) throw new HttpError(400, code, message);
+  return [...list, item];
+}
+
+function checkNotePut(people: StoredPerson[], me: StoredPerson, note: PageNote): void {
+  const parents = new Map<string, string | null>();
+  for (const person of people) {
+    for (const existing of person.marks?.notes ?? []) {
+      if (person !== me && existing.id === note.id) {
+        throw new HttpError(409, "NOTE_EXISTS", "That note belongs to someone else.");
+      }
+      parents.set(existing.id, existing.to);
+    }
+  }
+  if (note.to === null) return;
+  if (note.to === note.id || !parents.has(note.to)) {
+    throw new HttpError(400, "INVALID_REPLY", "That note is no longer here.");
+  }
+  // Walk up the reply chain so editing a note cannot form a cycle.
+  const seen = new Set<string>([note.id]);
+  let cursor: string | null = note.to;
+  while (cursor !== null) {
+    if (seen.has(cursor)) throw new HttpError(400, "INVALID_REPLY", "A reply cannot loop back to itself.");
+    seen.add(cursor);
+    cursor = parents.get(cursor) ?? null;
+  }
+}
+
 /** Hands the person everything of theirs and keeps none of it. The last one out takes the citadel down. */
-export const leaveCitadel = (id: string, hash: string): Promise<Things> =>
-  change(id, (citadel) => {
+export async function leaveCitadel(id: string, hash: string): Promise<Things> {
+  const done = await change(id, (citadel) => {
     const me = mustBeInside(citadel, hash);
-    const people = citadel.people.filter((p) => p !== me);
-    return { keep: people.length > 0 ? { ...citadel, people } : null, give: { rooms: me.rooms, lamps: me.lamps } };
+    const remaining = pruneOrphanReplies(citadel.people.filter((p) => p !== me));
+    const keep: StoredCitadel | null = remaining.length > 0 ? { ...citadel, rev: (citadel.rev ?? 0) + 1, people: remaining } : null;
+    return {
+      keep,
+      give: { back: { rooms: me.rooms, lamps: me.lamps }, leftKey: personKey(citadel.id, me.hash), citadel: keep },
+    };
   });
+  togetherHub().removePerson(id, done.leftKey);
+  if (done.citadel) togetherHub().broadcastPage(done.citadel);
+  return done.back;
+}
+
+export async function readMember(id: string, hash: string): Promise<{ citadel: StoredCitadel; me: StoredPerson }> {
+  const citadel = await citadelStore().read(checkId(id));
+  if (!citadel) throw nothingHere();
+  return { citadel, me: mustBeInside(citadel, hash) };
+}
+
+export async function readPage(id: string, hash: string): Promise<PageView> {
+  const { citadel, me } = await readMember(id, hash);
+  return pageViewFor(citadel, me);
+}
+
+export async function putMarks(id: string, hash: string, changeReq: MarksChange): Promise<{ rev: number }> {
+  const done = await change(id, (citadel) => {
+    const me = mustBeInside(citadel, hash);
+    const mine = marksOf(me);
+    let people = citadel.people;
+    let mutated = true;
+
+    if ("put" in changeReq) {
+      if ("highlight" in changeReq.put) {
+        const highlights = putById(mine.highlights, changeReq.put.highlight, MAX_HIGHLIGHTS, "TOO_MANY_HIGHLIGHTS", `At most ${MAX_HIGHLIGHTS} highlights are allowed.`);
+        people = replacePerson(citadel.people, me, { ...me, marks: { ...mine, highlights } });
+      } else {
+        checkNotePut(citadel.people, me, changeReq.put.note);
+        const notes = putById(mine.notes, changeReq.put.note, MAX_NOTES, "TOO_MANY_NOTES", `At most ${MAX_NOTES} notes are allowed.`);
+        people = replacePerson(citadel.people, me, { ...me, marks: { ...mine, notes } });
+      }
+    } else if ("highlight" in changeReq.drop) {
+      const dropId = changeReq.drop.highlight;
+      const highlights = mine.highlights.filter((h) => h.id !== dropId);
+      if (highlights.length === mine.highlights.length) {
+        if (citadel.people.some((p) => p !== me && (p.marks?.highlights ?? []).some((h) => h.id === dropId))) {
+          throw new HttpError(403, "NOT_YOURS", "You can only remove your own highlights.");
+        }
+        mutated = false;
+      } else {
+        people = replacePerson(citadel.people, me, { ...me, marks: { ...mine, highlights } });
+      }
+    } else {
+      const dropId = changeReq.drop.note;
+      const notes = mine.notes.filter((n) => n.id !== dropId);
+      if (notes.length === mine.notes.length) {
+        if (citadel.people.some((p) => p !== me && (p.marks?.notes ?? []).some((n) => n.id === dropId))) {
+          throw new HttpError(403, "NOT_YOURS", "You can only remove your own notes.");
+        }
+        mutated = false;
+      } else {
+        people = pruneOrphanReplies(replacePerson(citadel.people, me, { ...me, marks: { ...mine, notes } }));
+      }
+    }
+
+    if (!mutated) return { keep: citadel, give: { rev: citadel.rev ?? 0, citadel: null as StoredCitadel | null } };
+    const rev = (citadel.rev ?? 0) + 1;
+    const keep: StoredCitadel = { ...citadel, rev, people };
+    return { keep, give: { rev, citadel: keep } };
+  });
+
+  if (done.citadel) togetherHub().broadcastPage(done.citadel);
+  return { rev: done.rev };
+}
+
+export async function putPlace(id: string, hash: string, place: Place): Promise<Record<string, never>> {
+  // Only the secret leads to the key, and only somebody inside has a stream. So a move, sent several times a second, reads no file.
+  if (!togetherHub().move(checkId(id), personKey(id, hash), place)) await readMember(id, hash);
+  return {};
+}

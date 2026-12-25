@@ -233,8 +233,12 @@ export interface SpeakResponse { audioBase64: string; mime: string; trace: Produ
 
 export interface TranscribeResponse { transcript: string; languageCode: string | null; trace: ProductTrace[] }
 
-export interface TranslateRequest { text: string; from: Lang; to: Lang }
+export interface TranslateRequest { text: string; from?: Lang | "auto"; to: Lang }
 export interface TranslateResponse { text: string; trace: ProductTrace[] }
+
+/** A friend's note beside a line of a book, turned into the reader's language. */
+export interface NoteRequest { text: string; line: string; to: Lang }
+export interface NoteResponse { text: string; from: Lang | null; trace: ProductTrace[] }
 
 export interface IngestStartResponse { jobId: string; trace: ProductTrace[] }
 export type IngestStatusResponse =

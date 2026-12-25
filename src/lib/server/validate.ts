@@ -21,6 +21,8 @@ export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 export const MAX_MULTIPART_BYTES = MAX_FILE_BYTES + 256 * 1024;
 export const MAX_TTS_CHARS = 2_500;
 export const MAX_TRANSLATE_CHARS = 1_000;
+export const MAX_NOTE_CHARS = 240;
+export const MAX_NOTE_LINE_CHARS = 600;
 export const MAX_EXPLAIN_QUOTE_CHARS = 2_000;
 export const MAX_EXPLAIN_QUESTION_CHARS = 1_000;
 export const MAX_KEYTERMS = 50;
@@ -399,7 +401,20 @@ export const TranslateRequestSchema = z.object({
     .trim()
     .min(1, "Text cannot be empty.")
     .max(MAX_TRANSLATE_CHARS, "Translation text must be 1,000 characters or fewer."),
-  from: LangSchema,
+  from: z.union([LangSchema, z.literal("auto")]).optional(),
+  to: LangSchema,
+});
+
+export const NoteRequestSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Note cannot be empty.")
+    .max(MAX_NOTE_CHARS, "Note must be 240 characters or fewer."),
+  line: z
+    .string()
+    .trim()
+    .max(MAX_NOTE_LINE_CHARS, "Line must be 600 characters or fewer."),
   to: LangSchema,
 });
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { getClientIp, HttpError } from "./http";
 
+const TEN_SECONDS_MS = 10 * 1000;
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const MAX_TRACKED_KEYS = 2_000;
@@ -18,6 +19,7 @@ export const RATE_LIMITS = {
   know: { limit: 30, windowMs: TEN_MINUTES_MS },
   transcribe: { limit: 150, windowMs: TEN_MINUTES_MS },
   translate: { limit: 60, windowMs: TEN_MINUTES_MS },
+  note: { limit: 80, windowMs: TEN_MINUTES_MS },
   ingestStart: { limit: 18, windowMs: ONE_HOUR_MS },
   ingestStatus: { limit: 300, windowMs: TEN_MINUTES_MS },
   compile: { limit: 12, windowMs: ONE_HOUR_MS },
@@ -28,6 +30,11 @@ export const RATE_LIMITS = {
   // An open citadel looks twice a minute, and four friends may sit behind one address.
   citadelRead: { limit: 200, windowMs: TEN_MINUTES_MS },
   citadelWrite: { limit: 120, windowMs: TEN_MINUTES_MS },
+  // Four friends with two tabs each plus reconnects after the 240 s stream rollover.
+  togetherLive: { limit: 60, windowMs: TEN_MINUTES_MS },
+  togetherMarks: { limit: 300, windowMs: TEN_MINUTES_MS },
+  // Two people behind one address, each moving four times a second, fit with a little room to spare.
+  togetherPlace: { limit: 100, windowMs: TEN_SECONDS_MS },
 } as const;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
