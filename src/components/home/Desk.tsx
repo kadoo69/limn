@@ -3,7 +3,9 @@
 import { AnimatePresence, motion, MotionConfig, useSpring } from "motion/react";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import type { LastRead } from "@/lib/client/lastRead";
+import type { BookLine } from "@/lib/types";
 import { clothOf } from "../Cover";
+import { nameOf } from "./bindings";
 import s from "./Desk.module.css";
 import { still } from "./ink";
 import { INKS, Writer } from "./writers";
@@ -45,9 +47,11 @@ const desk = (
     <path fill={rust} d="M80 372H200V414H80ZM280 372H400V414H280Z" />
     <path fill={cream} d="M140 389a5 5 0 1 0 0.100 0ZM340 389a5 5 0 1 0 0.100 0Z" />
     <path fill={umber} d="M46 346H434V361H46Z" />
-    {/* A sheet of paper that nobody has written on yet, hanging over the edge. */}
-    <path fill={cream} d="M206 348H276L279 404C262 410 246 398 230 404C222 407 212 406 205 402Z" />
-    <path stroke={straw} strokeWidth="2" d="M216 364H266M216 374H262M217 384H250" />
+    {/* A sheet of paper hangs over the edge while nobody sits here. A writer has a name plate in its place. */}
+    <g className={s.blank}>
+      <path fill={cream} d="M206 348H276L279 404C262 410 246 398 230 404C222 407 212 406 205 402Z" />
+      <path stroke={straw} strokeWidth="2" d="M216 364H266M216 374H262M217 384H250" />
+    </g>
   </g>
 );
 const things = (
@@ -71,7 +75,7 @@ const front = (
 );
 
 /** A writer's room that stands up out of the page. For a reader who comes back it is their own chair, and their book is on the desk. */
-export function Desk({ className, writer, first, last, lit }: { className: string; writer: string | null; first: boolean; last: LastRead | null; lit: boolean }) {
+export function Desk({ className, writer, first, last, lit }: { className: string; writer: BookLine | null; first: boolean; last: LastRead | null; lit: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const turn = useSpring(0, { visualDuration: 0.6, bounce: 0 });
 
@@ -95,7 +99,7 @@ export function Desk({ className, writer, first, last, lit }: { className: strin
 
   return (
     <MotionConfig reducedMotion="user">
-      <div ref={root} className={`${s.desk} ${className}`} data-lit={lit} aria-hidden="true">
+      <div ref={root} className={`${s.desk} ${className}`} data-lit={lit} data-named={writer !== null} aria-hidden="true">
         <span className={s.cast} />
         <motion.span className={s.stage} style={{ rotateY: turn }}>
           <Sheet depth={-46}>{wall}</Sheet>
@@ -104,16 +108,27 @@ export function Desk({ className, writer, first, last, lit }: { className: strin
             <AnimatePresence mode="wait" initial={false}>
               {writer && (
                 <motion.svg
-                  key={writer} data-first={first} viewBox="0 0 480 520" preserveAspectRatio="xMidYMax" initial={{ rotateX: FOLDED, y: "14%", opacity: 0 }} animate={{ rotateX: 0, y: "0%", opacity: 1 }}
+                  key={writer.bookId} data-first={first} viewBox="0 0 480 520" preserveAspectRatio="xMidYMax" initial={{ rotateX: FOLDED, y: "14%", opacity: 0 }} animate={{ rotateX: 0, y: "0%", opacity: 1 }}
                   exit={{ rotateX: FOLDED, y: "14%", opacity: 0, transition: { duration: 0.32, ease: [0.5, 0, 0.8, 0.4] } }}
                   transition={{ type: "spring", visualDuration: 0.85, bounce: 0.24, delay: 0.25, opacity: { duration: 0.18, delay: 0.25 } }}
                 >
-                  <svg x="70" y="56" width="312" height="364" viewBox="0 0 240 280"><Writer bookId={writer} {...clothOf(writer)} /></svg>
+                  <svg x="70" y="56" width="312" height="364" viewBox="0 0 240 280"><Writer bookId={writer.bookId} {...clothOf(writer.bookId)} /></svg>
                 </motion.svg>
               )}
             </AnimatePresence>
           </span></span>
           <Sheet depth={8}>{desk}</Sheet>
+          <span className={`${s.sheet} ${s.front}`} style={{ transform: "translateZ(12px)" }}><span className={s.top}>
+            <AnimatePresence mode="wait" initial={false}>
+              {writer && (
+                <motion.span
+                  key={writer.bookId} className={s.plate} data-first={first} lang={writer.language.slice(0, 2)} initial={{ rotateX: -FOLDED, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }}
+                  exit={{ rotateX: -FOLDED, opacity: 0, transition: { duration: 0.32, ease: [0.5, 0, 0.8, 0.4] } }}
+                  transition={{ type: "spring", visualDuration: 0.6, bounce: 0.3, delay: 0.6, opacity: { duration: 0.12, delay: 0.6 } }}
+                ><b><span>{writer.author || writer.title}</span><span>{writer.language.startsWith("en") ? nameOf(writer) : writer.author || writer.title}</span></b></motion.span>
+              )}
+            </AnimatePresence>
+          </span></span>
           {last && <span className={s.sheet} style={{ transform: "translateZ(12px)" }}><Suspense><DeskBook last={last} /></Suspense></span>}
           <span className={`${s.sheet} ${s.beam}`} style={{ transform: "translateZ(12px)" }}><svg viewBox="0 0 480 520" preserveAspectRatio="xMidYMax"><path fill="#ffd9a8" d="M348 270H436L456 346H328Z" /></svg></span>
           <Sheet depth={16}>{things}</Sheet>

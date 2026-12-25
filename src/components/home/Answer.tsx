@@ -73,7 +73,7 @@ export function Answer({ first }: { first: First | null }) {
         <span className={s.flat} aria-hidden="true"><i /></span>
         <Desk
           className={s.room} first={asks} last={asks ? last : null} lit={phase === "sent" || phase === "answered" || last !== null}
-          writer={phase === "answered" ? replies[at].line.bookId : phase === "silent" || last ? null : (first?.line.bookId ?? null)}
+          writer={phase === "answered" ? replies[at].line : phase === "silent" || last ? null : (first?.line ?? null)}
         />
         <canvas ref={canvas} className={s.ink} aria-hidden="true" />
         {phase === "answered" ? <Answered key={at} rise={rise} asking={asking} state={state} reply={replies[at]} />
@@ -133,9 +133,9 @@ function Ask({ asking, state, written, first, last }: { asking: Asking; state: A
     >
       <div className={s.words}>
         <div className={s.lead}>
-          {first && <p className={s.said}><span className="unseen">Somebody said: </span>{first.said}</p>}
+          {first && <><p className={s.who}>Someone said</p><p className={s.said}>{first.said}</p><p className={s.who}><strong>{nameOf(first.line)}</strong> answered</p></>}
           <h1>{first ? `“${typeset(first.line.passage)}”` : "Tell it something you believe."}</h1>
-          {first && <p className={s.by}><span>{first.line.author}, page {first.line.page}</span><Link className="link onward" href={`/read/${first.line.bookId}?at=${encodeURIComponent(first.line.nodeId)}`}>Read on from here</Link></p>}
+          {first && <p className={s.by}><span><cite lang={first.line.language.slice(0, 2)}>{first.line.title}</cite>, page {first.line.page}</span><Link className="link onward" href={`/read/${first.line.bookId}?at=${encodeURIComponent(first.line.nodeId)}`}>Read on from here</Link></p>}
         </div>
         <Back last={last} />
         <div className={s.field}>
@@ -198,11 +198,12 @@ function Answered({ rise, asking, state, reply: { kind, line } }: { rise: (line:
   return (
     <article className={s.answer}>
       <div className={`${s.words} ${s.reply}`}>
-        <p className={s.yours}><span className="unseen">You said: </span><span lang={langOf(text)}>{text}</span></p>
-        <h1 ref={heading} tabIndex={-1}><strong>{nameOf(line)} {sides(kind)}</strong>{line.year && `, ${line.year}`}, page {line.page}</h1>
+        <p className={s.who}>You said</p>
+        <p className={s.yours}><span lang={langOf(text)}>{text}</span></p>
+        <h1 ref={heading} className={s.who} tabIndex={-1}><strong>{nameOf(line)}</strong> answered</h1>
         <blockquote><p ref={passage} className={s.line} lang={lang} data-size={sizeOf(line.passage)}>“{typeset(excerpt(line.passage))}”</p></blockquote>
         <div className={s.after}>
-          <p>From <cite lang={lang}>{line.title}</cite></p>
+          <p><cite lang={lang}>{line.title}</cite>{line.year && `, ${line.year}`}, page {line.page}</p>
           <div className={s.actions}>
             <Link className="press" href={`/read/${line.bookId}?at=${encodeURIComponent(line.nodeId)}`} onClick={() => keepBelief({ text, kind, line })}>Read on from here</Link>
             <button type="button" className="link" onClick={() => asking.again(false)}>Say something else</button>
@@ -227,7 +228,8 @@ function Silent({ asking, text }: { asking: Asking; text: string }) {
   return (
     <article className={s.answer}>
       <div className={`${s.words} ${s.reply}`}>
-        <p className={s.yours}><span className="unseen">You said: </span><span lang={langOf(text)}>{text}</span></p>
+        <p className={s.who}>You said</p>
+        <p className={s.yours}><span lang={langOf(text)}>{text}</span></p>
         <h1 ref={heading} tabIndex={-1} className={s.silent}>No book on this shelf speaks to that yet. Try something about work, habit, freedom, time or money.</h1>
         <div className={s.actions}>
           <button type="button" className="press" onClick={() => asking.again(false)}>Say something else</button>
