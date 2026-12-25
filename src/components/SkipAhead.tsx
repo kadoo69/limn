@@ -53,7 +53,7 @@ export function SkipAhead({ book, reader, state }: { book: BookGraph; reader: Re
           <p className="quiet">{t.boredLine(t.page(land.pageNumber ?? 1))}</p>
           <div className="dive-after">
             <button type="button" className="press" onClick={reader.stopSkip}>{t.carryOn}</button>
-            <button type="button" className="link" onClick={reader.skipBack}>{t.boredBack}</button>
+            <button type="button" className="link" onClick={reader.goBack}>{t.boredBack}</button>
             <Link className="link skip-other" href="/#shelf">{t.anotherBook}</Link>
           </div>
         </div>

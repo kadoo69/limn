@@ -30,7 +30,7 @@ export function sentenceAt(sentences: string[], char: number): number {
 }
 
 /** A highlight as it is drawn. name: whose it is, or null for the reader's own. */
-export interface Drawn extends Highlight { tint: number; name: string | null }
+export interface Drawn extends Highlight { tint: number; name: string | null; /** A friend made it while the reader was here. */ fresh?: boolean }
 
 /** Some words that lie under the same highlights. first and last: the stroke of the uppermost one begins or ends here. */
 export interface Run { start: number; end: number; marks: Drawn[]; first: boolean; last: boolean }

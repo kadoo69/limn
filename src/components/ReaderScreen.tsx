@@ -28,7 +28,7 @@ import { useQuiet } from "./useQuiet";
 const NO_WORDS: HardWord[] = [];
 const NONE: ExampleAnswer[] = [];
 
-export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS, arrived = false }: { book: BookGraph; examples?: ExampleAnswer[]; /** The hard words of this book, with their meanings. */ hard?: HardWord[]; /** True when a friend just joined a shared own book and should jump to where their friend is reading. */ arrived?: boolean }) {
+export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS, arrived = false }: { book: BookGraph; examples?: ExampleAnswer[]; /** The hard words of this book, with their meanings. */ hard?: HardWord[]; /** True when somebody has just come in to a book that a friend brought. */ arrived?: boolean }) {
   const [reader] = useState(() => new Reader(book, false, clothOf(book.id).cloth));
   const state = useSyncExternalStore(reader.subscribe, reader.getShown, reader.getShown);
   const ownHard = useSyncExternalStore(watchOwnWords, () => (book.sourceType === "sample" ? noOwnWords() : readOwnWords(book.id)), noOwnWords);
@@ -57,29 +57,24 @@ export function ReaderScreen({ book, examples = NONE, hard = NO_WORDS, arrived =
   const { phase, session, words } = state;
   const open = phase === "recall" && (state.passageId !== null || state.openPage !== null);
   const { quiet, called } = useQuiet((phase === "reading" && !state.note && !asked && state.aloud !== "paused") || state.busy === "listening", phase === "reading");
-  // Somebody who came by a friend's link starts where that friend is reading, or else at the beginning.
-  const [arriving, setArriving] = useState(arrived);
+  // Somebody who came by a friend's link starts at their own line, or else at the beginning. Where the friend is they see when they ask.
+  const begin = useCallback(() => {
+    const { phase: now, stopped } = reader.getState();
+    if (now === "reading") return;
+    if (stopped) return reader.carryOn();
+    const first = reader.upcoming();
+    if (first) reader.read(first.topic.id);
+  }, [reader]);
+  useEffect(() => {
+    if (arrived) begin();
+  }, [arrived, begin]);
   const cameIn = (joined: boolean) => {
     setInvitation(null);
-    setArriving(joined);
     history.replaceState(history.state, "", location.pathname);
+    if (joined) begin();
   };
-  const friendAt = shared.mates.find((m) => m.place?.at)?.place?.at ?? null;
   useEffect(() => {
-    if (!arriving) return;
-    const go = () => {
-      setArriving(false);
-      if (friendAt) return reader.goTo(friendAt);
-      const first = reader.upcoming();
-      if (first && reader.getState().phase !== "reading") reader.read(first.topic.id);
-    };
-    // The friend's place comes a moment after the door has opened.
-    const timer = setTimeout(go, friendAt ? 60 : 2_500);
-    return () => clearTimeout(timer);
-  }, [arriving, friendAt, reader]);
-  // Away from the text, friends no longer see a marker.
-  useEffect(() => {
-    if (phase !== "reading") company.at({ part: null, at: null, writing: null });
+    if (phase !== "reading") company.at(null, null);
   }, [company, phase]);
   // Marks beside the list step aside while the book is open over it.
   useEffect(() => reader.pen.refresh(), [reader, open]);

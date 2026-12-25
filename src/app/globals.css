@@ -217,7 +217,7 @@ p.center-note::after { animation: lift 1.900s cubic-bezier(0.5, 0, 0.3, 1) infin
 @media (max-width: 640px) { .bar-palace { display: none; } .settings-palace { display: flex; width: 100%; border-top: 1px solid var(--hair); min-height: 56px; } }
 /* The bar steps back while someone reads or talks. A key, a tap or any movement brings it back. */
 .reader > .bar { transition: opacity 500ms var(--soft); }
-.reader[data-quiet="true"] > .bar:not(:focus-within, :hover) { opacity: 0; }
+.reader[data-quiet="true"] > .bar:not(:focus-within, :hover, :has([data-way-back])) { opacity: 0; }
 
 /* The closed book: one object, the same on every screen. */
 .closed-book { position: relative; display: grid; align-content: space-between; width: 44px; aspect-ratio: 0.69; border-radius: 2px 4px 4px 2px; color: var(--cloth-line); background: linear-gradient(90deg, rgb(var(--shade) / 0.26), rgb(var(--shade) / 0.04) 2.2px, rgb(var(--shade) / 0.24) 3.74px, transparent 5.7px), var(--cloth); box-shadow: 2px 0 0 -1px #f3e8d8, 3px 1px 0 -1px var(--cloth-deep), 0 1px 2px rgb(var(--shade) / 0.24), 0 12px 18px -10px rgb(var(--shade) / 0.5); }
@@ -389,6 +389,11 @@ mark[data-also="2"] { --band: var(--pool-2); }
 mark[data-also="3"] { --band: var(--pool-3); }
 mark[data-also] { background: linear-gradient(var(--band), var(--band)) 0 100% / 100% 5px no-repeat, linear-gradient(90deg, var(--from), var(--hl) 5px, var(--hl) calc(100% - 5px), var(--to)); }
 mark[data-wet] { background: none; }
+/* One that a friend makes on a page that is being read only comes up slowly through the paper. */
+@property --hl { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --pool { syntax: "<color>"; inherits: true; initial-value: transparent; }
+mark[data-fresh] { animation: come-up 1.6s ease-out; }
+@keyframes come-up { from { --hl: transparent; --pool: transparent; } }
 .page-strokes { position: absolute; inset: 0; pointer-events: none; }
 .page-strokes i { position: absolute; transform-origin: 0 50%; border-radius: 4px 3px 4px 2px; background: linear-gradient(90deg, var(--pool), var(--hl) 6px, var(--hl) calc(100% - 10px), var(--pool)); }
 /* The end of a part, on the same paper. One thing to do, and under a hairline the others, each with what it does. */

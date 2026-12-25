@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { MAX_NAME } from "@/lib/citadel/types";
+import { MAX_NAME, MAX_PEOPLE } from "@/lib/citadel/types";
 import { copyText } from "@/lib/client/reader";
 import { LANG_NAMES, LANGS } from "@/lib/client/levels";
 import type { Sticky } from "@/lib/client/stickies";
-import { MAX_PEOPLE } from "@/lib/citadel/types";
+import { typeset } from "@/lib/client/typeset";
 import type { Lang } from "@/lib/types";
 import type { Company, CompanyState } from "./company";
 import { setMyLanguage, useMyLanguage } from "./myLanguage";
 import s from "./together.module.css";
+import { notesWaiting, whereIs } from "./where";
+import { Who } from "./Who";
 import type { TogetherWords } from "./words";
 
 /** The address a friend opens. */
@@ -45,10 +47,38 @@ export function FirstName({ action, busy: doing, words: t, onName, focus = true 
   );
 }
 
-interface Props { company: Company; shared: CompanyState; words: TogetherWords; stickies: Sticky[]; onDone: () => void }
+type Go = (at: string, byKey: boolean) => void;
 
-/** What stands behind "Read together": making the link, sending it, and stopping again. */
-export function TogetherSheet({ company, shared, words: t, stickies, onDone }: Props) {
+/** Where every friend is at the moment the reader asks. It stays as it was then, however they move while it is being read. */
+function Where({ company, shared, words: t, onGo }: { company: Company; shared: CompanyState; words: TogetherWords; onGo: Go }) {
+  const { book, spots, cells, here } = company;
+  const [{ friends, ahead, missed }] = useState(() => ({ friends: shared.mates.map((m) => whereIs(m, spots, cells, here)), ...notesWaiting(shared, spots, here) }));
+  return (
+    <>
+      <ul className={s.where}>
+        {friends.map(({ key, name, tint, here: present, spot }) => (
+          <li key={key}>
+            <Who tint={tint}>{name}</Who>
+            <p>{spot ? t.readingAt(spot.page, spot.way) : present ? t.noPage : t.notHere}</p>
+            {spot && <p className={s.line} lang={book.language}>{typeset(spot.line)}</p>}
+            {spot && <button type="button" className="link" aria-label={t.goThereTo(name)} onClick={(e) => onGo(spot.at, e.detail === 0)}>{t.goThere}</button>}
+          </li>
+        ))}
+      </ul>
+      {missed ? (
+        <div className={s.more}>
+          <p>{t.missed(missed.name, spots.get(missed.at)?.page ?? 1)}</p>
+          <button type="button" className="link" onClick={(e) => { company.openNote(missed.id); onGo(missed.at, e.detail === 0); }}>{t.openIt}</button>
+        </div>
+      ) : ahead && <p>{t.ahead(ahead.count, ahead.name, ahead.page)}</p>}
+    </>
+  );
+}
+
+interface Props { company: Company; shared: CompanyState; words: TogetherWords; stickies: Sticky[]; onDone: () => void; onGo: Go }
+
+/** What stands behind the control in the bar: making the link, sending it, where the friends are, and stopping again. */
+export function TogetherSheet({ company, shared, words: t, stickies, onDone, onGo }: Props) {
   const { book } = company;
   const [bring, setBring] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -57,6 +87,7 @@ export function TogetherSheet({ company, shared, words: t, stickies, onDone }: P
       <div className={s.told}>
         <h2>{t.exampleTitle}</h2>
         <p>{t.exampleHow}</p>
+        <Where company={company} shared={shared} words={t} onGo={onGo} />
         <LanguageOfNotes page={book.language} words={t} />
         <div className={s.ways}>
           <button type="button" className="press" onClick={() => setAsking(true)}>{t.invite}</button>
@@ -85,10 +116,10 @@ export function TogetherSheet({ company, shared, words: t, stickies, onDone }: P
       </div>
     );
   }
-  return <Sending company={company} shared={shared} words={t} onDone={onDone} />;
+  return <Sending company={company} shared={shared} words={t} onDone={onDone} onGo={onGo} />;
 }
 
-function Sending({ company, shared, words: t, onDone }: Omit<Props, "stickies">) {
+function Sending({ company, shared, words: t, onDone, onGo }: Omit<Props, "stickies">) {
   const { book } = company;
   const [copied, setCopied] = useState<"link" | "with" | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -114,7 +145,9 @@ function Sending({ company, shared, words: t, onDone }: Omit<Props, "stickies">)
     <div className={s.told}>
       <h2>{names.length ? t.withTitle(names) : t.sendTitle}</h2>
       {shared.phase === "away" && <p role="status">{t.away}</p>}
-      {full ? <p>{t.full}</p> : names.length === 0 && <p>{t.sendHow}</p>}
+      {/* Drawn again only when somebody has joined or left. */}
+      {names.length > 0 ? <Where key={shared.mates.map((m) => m.key).join()} company={company} shared={shared} words={t} onGo={onGo} /> : <p>{t.sendHow}</p>}
+      {full && <p>{t.full}</p>}
       {/* With somebody here the link is only for one more. */}
       {!full && names.length > 0 && <div className={s.more}><p>{t.roomFor(MAX_PEOPLE - 1 - names.length)}</p><button type="button" className="link" onClick={() => void copy("link")}>{copied === "link" ? t.copied : t.copy}</button></div>}
       {!full && names.length === 0 && (
@@ -126,7 +159,7 @@ function Sending({ company, shared, words: t, onDone }: Omit<Props, "stickies">)
       )}
       {names.length === 0 && left > 0 && <button type="button" className="link" onClick={() => void copy("with")}>{copied === "with" ? t.copied : t.copyWith(left)}</button>}
       <LanguageOfNotes page={book.language} words={t} />
-      <p className={s.fine}>{t.startWhat}</p>
+      {names.length === 0 && <p className={s.fine}>{t.startWhat}</p>}
       <button type="button" className="link" onClick={() => setLeaving(true)}>{t.leave}</button>
     </div>
   );

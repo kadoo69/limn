@@ -66,3 +66,11 @@ export function StepIcon({ back = false }: { back?: boolean }) {
     </svg>
   );
 }
+
+export function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.500 4.500 6 8l3.500-3.500" />
+    </svg>
+  );
+}

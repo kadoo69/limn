@@ -32,7 +32,7 @@ export function Painted({ sentence, from, marks, hard, words: t }: Props) {
     if (here.length === 0) return <Fragment key={start}>{set(start, end)}</Fragment>;
     return (
       <mark
-        key={start} data-highlights={here.map((h) => h.id).join(" ")} data-who={here[0].tint % 4} data-also={here[1] ? here[1].tint % 4 : undefined} data-begins={first} data-stops={last}
+        key={start} data-highlights={here.map((h) => h.id).join(" ")} data-who={here[0].tint % 4} data-also={here[1] ? here[1].tint % 4 : undefined} data-fresh={here[0].fresh || undefined} data-begins={first} data-stops={last}
         title={here.map((h) => (h.name === null ? t.yours : t.whose(h.name))).join(", ")}
       >{set(start, end)}</mark>
     );

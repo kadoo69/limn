@@ -415,7 +415,7 @@ export async function putMarks(id: string, hash: string, changeReq: MarksChange)
 }
 
 export async function putPlace(id: string, hash: string, place: Place): Promise<Record<string, never>> {
-  // Only the secret leads to the key, and only somebody inside has a stream. So a move, sent several times a second, reads no file.
+  // Only the secret leads to the key, and only somebody inside has a stream. So a move, which is sent again and again, reads no file.
   const citadelId = checkId(id);
   if (!(await togetherHub().move(citadelId, personKey(citadelId, hash), place))) await readMember(citadelId, hash);
   return {};

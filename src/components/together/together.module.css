@@ -7,17 +7,16 @@
 .with { display: inline-flex; align-items: center; gap: 14px; min-height: 42px; padding: 0 17px 1px; border-radius: 10px; font: 500 16px/1 var(--ui); white-space: nowrap; color: var(--ink); background: color-mix(in srgb, var(--sheet) 70%, transparent); box-shadow: inset 0 0 0 1px var(--line); transition: background 200ms var(--soft), box-shadow 200ms, transform 160ms var(--soft); }
 .with:hover { background: var(--sheet); box-shadow: inset 0 0 0 1px var(--ink); }
 .with:active { transform: scale(0.98); transition-duration: 60ms; }
-.with[data-together="true"] { padding: 0 14px 1px 12px; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--hair); }
-.with [data-here="false"] { opacity: 0.5; }
+.with svg { margin: 1px -3px 0 -6px; transition: transform 260ms var(--soft); }
+.with[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* Its right edge is the edge of the control it hangs from. */
 .slipDown { right: 0; width: 384px; padding: 22px 24px 18px; }
 
-/* The tab that hangs from it. */
-.tab { position: absolute; top: calc(100% - 1px); right: var(--edge); z-index: 1; display: flex; align-items: center; gap: 4px 20px; min-height: 46px; padding: 0 18px 1px; border-radius: 0 0 10px 10px; background: var(--sheet); box-shadow: 0 0 0 1px rgb(var(--shade) / 0.07), 0 10px 18px -12px rgb(var(--shade) / 0.6); clip-path: inset(0 -20px -30px); animation: hang 420ms var(--soft); }
-.tab p { font: 400 15px/20px var(--ui); color: var(--ink-soft); }
-.tab button { display: flex; align-items: center; min-height: 44px; font: 500 15px/20px var(--ui); color: var(--ink); }
+/* The way back to the reader's own line, hanging from the bar. */
+.tab { position: absolute; top: calc(100% - 1px); right: var(--edge); z-index: 1; border-radius: 0 0 10px 10px; background: var(--sheet); box-shadow: 0 0 0 1px rgb(var(--shade) / 0.07), 0 10px 18px -12px rgb(var(--shade) / 0.6); clip-path: inset(0 -20px -30px); animation: hang 420ms var(--soft); }
+.tab button { min-height: 46px; padding: 0 18px 1px; font: 500 16px/20px var(--ui); color: var(--ink); }
 .tab button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.tab button:hover .who { text-decoration: underline; text-underline-offset: 4px; }
+.tab button:focus-visible { outline-offset: -4px; border-radius: 8px; }
 @keyframes hang { from { opacity: 0; transform: translateY(-14px); } }
 
 /* What stands on any of the slips: a sentence, a field, a button, and quiet words. */
@@ -33,6 +32,14 @@
 .name input:focus { outline: 2px solid var(--light); outline-offset: 1px; }
 .name :global(.press) { min-height: 48px; }
 .name p { grid-column: 1 / -1; color: var(--pen); }
+/* Where the friends are. The way to each one stands at the right edge, on the line of the name. */
+.where { display: grid; width: 100%; margin: 0; padding: 0; list-style: none; }
+.where li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 18px; padding: 10px 0 12px; border-top: 1px solid var(--hair); }
+.where li:last-child { border-bottom: 1px solid var(--hair); }
+.where .who { min-height: 24px; font-size: 16px; }
+.where p { grid-column: 1; }
+.where .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 400 17px/1.5 var(--book); color: var(--ink); }
+.where button { grid-column: 2; grid-row: 1 / 3; min-height: 44px; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
 .language { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 44px; }
 .language select { height: 40px; padding: 0 8px; border-radius: 9px; font: 500 16px/1 var(--ui); color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, var(--sheet)); }
@@ -44,27 +51,6 @@
 .invited h2 { font-size: 28px; }
 @keyframes come { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
 @keyframes dim { from { opacity: 0; } }
-
-/* Where a friend is reading: a small flag of their own paper at the edge of the page. */
-.markers { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.marker { position: absolute; top: 0; right: calc(100% - var(--side) + 8px); display: flex; padding: 3px 12px 4px 7px; pointer-events: auto; background: var(--who); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); animation: arrive 500ms var(--soft); }
-.marker .who { gap: 5px; font-size: 14px; color: var(--flag); }
-.marker .who path { fill: var(--flag); }
-.marker b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-/* On a phone there is only the edge of the screen, so it is a small tab in their colour. */
-.marker[data-named="false"] { width: 12px; height: 22px; padding: 0; clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%); }
-.marker[data-named="false"] > * { display: none; }
-.marker[data-here="false"] { visibility: hidden; }
-@keyframes arrive { from { opacity: 0; } }
-
-.dots { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: inherit; }
-.dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: dot 1.2s infinite ease-in-out; }
-.dots i:nth-child(2) { animation-delay: 0.16s; }
-.dots i:nth-child(3) { animation-delay: 0.32s; }
-@keyframes dot { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
-.marker .dots { align-self: center; color: var(--flag); }
-.pending { display: flex !important; align-items: center; min-height: 52px; padding: 0 var(--pad); border-radius: 2px; background: linear-gradient(168deg, rgb(255 255 255 / 0.2), transparent 50%), var(--grain), var(--slip); box-shadow: 0 0 0.8px rgb(var(--shade) / 0.6), 0 1px 2px rgb(var(--shade) / 0.2), 0 9px 13px -8px rgb(var(--shade) / 0.42); animation: hang 420ms var(--soft); }
-:global([data-notes="between"]) .pending { display: none !important; }
 
 /* A friend's note: the same paper as the reader's own, folded until its line has been read. */
 .friend { max-width: 420px; }
@@ -129,18 +115,15 @@ form.answer input::placeholder { color: #75675a; opacity: 1; }
 .answer > div button { margin-right: -10px; white-space: nowrap; }
 .answer small { font: 400 14px/18px var(--ui); color: #75675a; }
 
+/* A note that came while its paragraph was in sight: the folded corner of a paper in the friend's colour, in the margin and out of the text. */
+.tucked { position: absolute; z-index: 3; left: calc(100% + 5px); width: 13px; height: 18px; background: linear-gradient(225deg, transparent 5px, var(--pool) 5.5px 7px, var(--hl) 7.5px); border-radius: 1px; animation: lie 1.6s ease-out both; }
+.tucked::before { content: ""; position: absolute; inset: -13px -2px -13px -29px; }
+.tucked:hover { background: linear-gradient(225deg, transparent 5px, var(--who) 5.5px 7px, var(--pool) 7.5px); }
+@keyframes lie { from { opacity: 0; } }
+
 /* At the end of a part. */
 .waiting { flex: 0 1 236px; min-height: 92px; margin: 6px 0 0 !important; transform: rotate(1.6deg); text-align: left; transition: transform 420ms var(--soft); }
 .waiting:hover { transform: rotate(0.4deg) translateY(-4px); }
-
-/* The slip for somebody who reads alone. */
-.offer { padding-right: 22px; font: 500 18px/23px var(--ui); letter-spacing: -0.014em; text-wrap: pretty; }
-.offerWays { display: grid; margin: 12px calc(-1 * var(--pad)) 0; border-top: 1px solid var(--rule); }
-.offerWays button { min-height: 46px; padding: 6px var(--pad); font: 500 16px/20px var(--ui); text-align: left; color: inherit; transition: background 200ms var(--soft); }
-.offerWays button + button { border-top: 1px solid var(--rule); font-weight: 400; }
-.offerWays button:hover { background: rgb(255 255 255 / 0.28); }
-.putAway { position: absolute; top: 14px; right: 0; display: grid; place-items: center; width: 44px; height: 44px; color: var(--on-soft); }
-.putAway:hover { color: var(--on); }
 
 /* Beside the words that were just chosen. */
 .choose { position: absolute; z-index: 6; border-radius: 10px; color: var(--paper); background: var(--ink); box-shadow: 0 2px 4px rgb(var(--shade) / 0.2), 0 16px 30px -10px rgb(var(--shade) / 0.6); animation: choose 180ms var(--soft); }
@@ -165,13 +148,8 @@ form.answer input::placeholder { color: #75675a; opacity: 1; }
 }
 @media (max-width: 640px) {
   .with { padding: 0 12px 1px; font-size: 15px; }
-  .with[data-together="true"] { gap: 6px; padding: 0 10px 1px; }
-  .with[data-together="true"] .who { gap: 0; font-size: 0; }
-  .with[data-together="true"] svg { width: 15px; height: 17px; }
-  .tab { left: 0; right: 0; flex-wrap: wrap; gap: 0 18px; padding: 0 20px 8px; border-radius: 0; }
-  .tab p { flex: 1 0 100%; }
   .backdrop { display: block; position: fixed; inset: 0; z-index: 4; background: rgb(40 22 12 / 0.34); animation: dim 220ms var(--soft); }
-  .slipDown { position: fixed; inset: auto 0 0; width: auto; max-height: 88dvh; overflow-y: auto; padding: 26px 20px max(20px, env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; box-shadow: 0 0 0 1px rgb(var(--shade) / 0.08); animation-name: rise-up; }
+  .slipDown { position: fixed; inset: auto 0 0; width: auto; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding: 26px 20px max(20px, env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; box-shadow: 0 0 0 1px rgb(var(--shade) / 0.08); animation-name: rise-up; }
   .waiting { width: 100%; margin: 26px 0 4px !important; }
 }
 @keyframes rise-up { from { transform: translateY(40px); opacity: 0; } }
@@ -179,4 +157,4 @@ form.answer input::placeholder { color: #75675a; opacity: 1; }
 :global(:root[data-lamp="on"]) .sheet::after { opacity: 0.4; }
 :global(:root[data-lamp="on"]) .answer { background: #664c39; color: #f6e6d5; }
 :global(:root[data-lamp="on"]) .answer :is(small, button:disabled) { color: #d9c2ae; }
-@media (prefers-reduced-motion: reduce) { .writing span, .tab, .marker, .invited, .choose, .pending, .dots i, .backdrop { animation: none; } .waiting:hover { transform: rotate(1.6deg); } }
+@media (prefers-reduced-motion: reduce) { .writing span, .tab, .tucked, .invited, .choose, .backdrop { animation: none; } .with svg { transition: none; } .waiting:hover { transform: rotate(1.6deg); } }

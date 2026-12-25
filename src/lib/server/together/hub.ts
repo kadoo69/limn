@@ -242,7 +242,7 @@ function createLocalHub(): TogetherHub {
 // - Stream rollovers (every 240 s = 15/hr): 15 * (HGET + HGETALL + connect EVAL + disconnect EVAL) = 60,
 //   plus up to 15 SUBSCRIBE if sole listener on a process -> ~75 commands/hr.
 // - Keep-alive refreshes (every 15 s = 240/hr): 1 EVAL each (refreshes ts + sweeps dead >40 s entries) -> 240/hr.
-// - Places / moving (PUT /place, throttled <= 3/s, sent only when visible with a friend present):
+// - Places / moving (PUT /place, sent when the reader has rested at a line, at most every 4 s, and only when visible with a friend present):
 //   1 EVAL per move (checks presence, updates place, publishes; rate limit stays in memory).
 //   At a reading pace of 1 sentence per 12 s (~300 moves/hr) -> 300/hr (+ ~300 pub/sub deliveries on 1 peer process).
 // - Marks (~20 highlights/notes/hr): 20 * (HMGET + CAS EVAL + PUBLISH) = 60/hr (+ ~20 deliveries on 1 peer process).
