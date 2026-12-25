@@ -410,6 +410,19 @@ export const CompileRequestSchema = z.object({
   sourceType: z.enum(["pdf", "photo", "text"]),
 });
 
+export const FurnishRequestSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  language: LangSchema,
+  pages: PagesSchema,
+  ideas: z.array(z.object({
+    id: z.string().min(1).max(120),
+    title: z.string().min(1).max(160),
+    line: z.string().min(1).max(2_000),
+    page: z.number().int().min(1).max(MAX_PAGE_NUMBER).nullable(),
+    part: z.number().int().min(0).max(MAX_NODES_PER_BOOK),
+  })).min(1).max(MAX_NODES_PER_BOOK),
+});
+
 export function parseOrThrow<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success) {

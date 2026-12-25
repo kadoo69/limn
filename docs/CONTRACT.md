@@ -108,6 +108,7 @@ Constants follow what we measured in Freefall's source (MIT); the code is ours.
 - **Speech tether.** Drawing lines after a SAY start when its audio starts. The next SAY waits for the clip to end. Without audio, allow about 0.35 s a word.
 - **Motion.** Quadratic curve with lift min(0.22 d, 110) px; flight time clamp(d / 900, 0.55, 1.2) s; cubic ease in and out; ink drawn at 900 px/s within 0.2 to 6 s. Reduced motion: no flight, marks appear in place.
 - **Log.** Keep { time, turn, line, result: "ran" | "rejected" | "yielded" | "stale" } and show it in the "How this was checked" panel.
+- **An added chapter is furnished once, after it can be read.** `/api/furnish` lets Sarvam 105B choose an object for each idea and the stairs between ideas. `src/lib/citadel/furnish.ts` checks every answer and fills what is missing. The answer is kept in the browser and the server keeps nothing.
 - **Follow calls are hints.** One scoring call per turn changes levels. /api/follow only moves the pen.
 - **Ending.** complete shows every level, the three weakest ideas with their pages, and one question that links two ideas.
 

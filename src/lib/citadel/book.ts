@@ -30,7 +30,7 @@ function printOf({ pages, nodes }: BookGraph): PalaceBook["print"] {
     }).map((line) => ({ nodeId: id, line })));
 }
 
-export function palaceBook(book: BookGraph, joins?: { from: string; to: string }[], objects: Record<string, { object: string; why: string }> = {}): PalaceBook {
+export function palaceBook(book: BookGraph, joins?: { from: string; to: string }[], objects: Record<string, { object: string; why?: string }> = {}): PalaceBook {
   return {
     title: book.title, author: book.author ?? "", language: book.language, plan: planOf(book, joins),
     ideas: Object.fromEntries(book.nodes.map((n) => [n.id, { line: n.verbatimPassage, page: n.pageNumber, ...(Object.hasOwn(objects, n.id) && { object: objects[n.id].object, why: objects[n.id].why }) }])),

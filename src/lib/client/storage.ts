@@ -68,12 +68,20 @@ export function keepBook(book: BookGraph, cover?: number[][]): BookGraph | null 
   return null;
 }
 
+/** The objects and stairs of an added chapter. tries: how often asking for them has failed. */
+export interface KeptFurnishing { tries: number; done?: unknown }
+const FURNISHING = "limn:furnishing:";
+export const readFurnishing = (id: string) => parse<KeptFurnishing>(read(FURNISHING + id));
+export const keepFurnishing = (id: string, value: KeptFurnishing) => void put(FURNISHING + id, JSON.stringify(value));
+export const dropFurnishing = (id: string) => drop(FURNISHING + id);
+
 /** Takes an added chapter, and what was said about it, out of this browser. */
 export function dropBook(id: string) {
   drop(BOOK + id);
   drop(SESSION + id);
   drop(`limn:notes:${id}`);
   drop(`limn:guesses:${id}`);
+  dropFurnishing(id);
   dropCitadel(id);
   put(SHELF, JSON.stringify(readShelf().filter((entry) => entry.id !== id)));
   shelfChanged();

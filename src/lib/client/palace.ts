@@ -1,7 +1,8 @@
-import { palaceBook, type PalaceBook } from "@/lib/citadel/book";
+import type { PalaceBook } from "@/lib/citadel/book";
 import { sceneOf } from "@/lib/citadel/rooms";
 import type { SceneCitadel } from "@/lib/citadel/types";
 import { changeCount, readKept, watchKept } from "./citadelKept";
+import { ownPalaceBook } from "./furnish";
 import { readBook, readShelf } from "./storage";
 
 /** One building. with: the first names of the friends in it, none for a reader alone. */
@@ -23,7 +24,7 @@ function ownBooks(): PalaceBook[] {
     if (known) return [known];
     const book = readBook(id);
     if (!book) return [];
-    const own = palaceBook(book);
+    const own = ownPalaceBook(book);
     added.set(id, own);
     return [own];
   });
