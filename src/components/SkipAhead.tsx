@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, type CSSProperties } from "react";
 import { langOfText, nodeById } from "@/lib/client/levels";
 import type { Reader } from "@/lib/client/reader";
@@ -53,6 +54,7 @@ export function SkipAhead({ book, reader, state }: { book: BookGraph; reader: Re
           <div className="dive-after">
             <button type="button" className="press" onClick={reader.stopSkip}>{t.carryOn}</button>
             <button type="button" className="link" onClick={reader.skipBack}>{t.boredBack}</button>
+            <Link className="link skip-other" href="/#shelf">{t.anotherBook}</Link>
           </div>
         </div>
       )}

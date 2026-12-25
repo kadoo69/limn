@@ -3,7 +3,7 @@ import { useLayoutEffect, type RefObject } from "react";
 import { springs } from "@/lib/client/springs";
 import { pushApart } from "@/lib/client/stickies";
 
-/** From the words to a note, from a note to the edge of the window, and between two notes. */
+/** From the words to a note, from a note to the edge of the page, and between two notes. */
 const FROM_WORDS = 34;
 const FROM_EDGE = 14;
 const APART = 18;
@@ -18,18 +18,19 @@ const pushed = new WeakMap<HTMLElement, number>();
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Hangs every [data-slip] beside the sentence named in its data-at, whatever kind of note it is, where the window
+ * Hangs every [data-slip] beside the sentence named in its data-at, whatever kind of note it is, where the page
  * has a margin for them. Elsewhere they stay between the paragraphs.
  */
 function hang(root: HTMLElement) {
   // While the page is held closer nothing is measured, because everything on it is larger.
   if (root.closest("[data-dive]")) return;
-  const across = document.documentElement.clientWidth;
-  // Where the text rests. While the book is being opened, its box on the screen is somewhere on the way.
-  let right = root.offsetWidth;
-  for (let el: Element | null = root; el instanceof HTMLElement; el = el.offsetParent) right += el.offsetLeft;
-  const width = Math.floor(Math.min(WIDE, across - right - FROM_WORDS - FROM_EDGE) / 2) * 2;
-  const beside = across > 1040 && width >= NARROW;
+  const page = root.closest<HTMLElement>(".page");
+  if (!page) return;
+  // Counted in the page itself. While the book is being opened, its box on the screen is somewhere on the way.
+  let margin = page.offsetWidth - root.offsetWidth;
+  for (let el: Element | null = root; el instanceof HTMLElement && el !== page; el = el.offsetParent) margin -= el.offsetLeft;
+  const width = Math.floor(Math.min(WIDE, margin - FROM_WORDS - FROM_EDGE) / 2) * 2;
+  const beside = width >= NARROW;
   root.dataset.notes = beside ? "beside" : "between";
   root.style.setProperty("--note", `${width}px`);
   const notes = [...root.querySelectorAll<HTMLElement>("[data-slip]")];

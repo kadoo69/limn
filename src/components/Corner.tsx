@@ -13,7 +13,30 @@ const OVER = 0.5;
 const SIZE = 300;
 const NOT_HERE = "input, textarea, select, dialog, [contenteditable], [data-sentence], [role=radio], [role=dialog], [data-dive]";
 
-/** The lower corner of the last page. It lifts a little when it is seen. Pressed, dragged over, or with the right arrow key, the page turns. */
+/** The page has to lie still this long at its end, so a long scroll never turns it by itself. */
+const LIES_MS = 260;
+/** Wheel events closer together than this belong to one push of the hand. */
+const PUSH_MS = 160;
+/** How far that push, or a finger, has to go. */
+const PUSH = 150;
+
+const elsewhere = (target: EventTarget | null) => target instanceof Element && target.closest("textarea, dialog, [role=dialog], .slip-down, .more-ways, .dive") !== null;
+
+/** What is left of the push that turned the page does not carry the new one off its first line. */
+function holdStill() {
+  const ending = new AbortController();
+  let last = performance.now();
+  const done = setTimeout(() => ending.abort(), 1_500);
+  ending.signal.addEventListener("abort", () => clearTimeout(done));
+  window.addEventListener("wheel", (e) => {
+    const now = performance.now();
+    if (now - last > PUSH_MS) return ending.abort();
+    last = now;
+    e.preventDefault();
+  }, { passive: false, signal: ending.signal });
+}
+
+/** The lower corner of the last page. It lifts a little when it is seen. Pressed, dragged over, with the right arrow key, or with one more scroll at the end, the page turns. */
 export function Corner({ label, friend, onTurn }: { label: string; /** Whose folded note lies on the next page. */ friend: { tint: number } | null; onTurn: () => void }) {
   const root = useRef<HTMLButtonElement>(null);
   const lift = useRef<MotionValue<number> | null>(null);
@@ -48,7 +71,46 @@ export function Corner({ label, friend, onTurn }: { label: string; /** Whose fol
       e.preventDefault();
       turn();
     }, { signal: listening.signal });
+
+    // One more scroll. It has to begin at the end of the page, after the page has come to rest there.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const how = { passive: true, signal: listening.signal };
+    let [cameAt, wheelAt, pushed, counts] = [-Infinity, -Infinity, 0, false];
+    let lies = window.scrollY;
+    let finger: number | null = null;
+    let back = 0;
+    const atEnd = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    // The browser may already have moved the page for this very push, and says so only afterwards.
+    const rested = () => atEnd() && window.scrollY === lies && performance.now() - cameAt > LIES_MS;
+    const push = (far: number) => {
+      if (!calm) {
+        by.stop();
+        by.set(REST + Math.max(0, Math.min(1, far / PUSH)) * (OVER - REST));
+      }
+      clearTimeout(back);
+      back = window.setTimeout(() => void animate(by, REST, springs.small), 260);
+    };
+    window.addEventListener("scroll", () => [cameAt, lies] = [performance.now(), window.scrollY], how);
+    window.addEventListener("wheel", (e) => {
+      const now = performance.now();
+      if (now - wheelAt > PUSH_MS) [pushed, counts] = [0, rested() && !elsewhere(e.target)];
+      wheelAt = now;
+      if (!counts || e.ctrlKey) return;
+      pushed += e.deltaY * (e.deltaMode === 1 ? 32 : 1);
+      if (pushed < PUSH) return push(pushed);
+      counts = false;
+      holdStill();
+      turn();
+    }, how);
+    window.addEventListener("touchstart", (e) => (finger = e.touches.length === 1 && rested() && !elsewhere(e.target) ? e.touches[0].clientY : null), how);
+    window.addEventListener("touchmove", (e) => finger !== null && push(finger - e.touches[0].clientY), how);
+    window.addEventListener("touchend", (e) => {
+      const far = finger === null ? 0 : finger - e.changedTouches[0].clientY;
+      finger = null;
+      if (far >= PUSH && atEnd()) turn();
+    }, how);
     return () => {
+      clearTimeout(back);
       undrawn();
       by.stop();
       sight.disconnect();

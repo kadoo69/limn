@@ -22,6 +22,8 @@ export function planSkip(ahead: { id: string; part: string | null }[], here: str
 
 const SHORT = 36;
 const LONG = 150;
+/** More than four lines on any screen. */
+const PEEK = 460;
 
 /** The idea most of the others rest on, or else the first one: in one sentence, what these pages are about. */
 export function gistOf(book: BookGraph, ideas: ConceptNode[]): ConceptNode | null {
@@ -34,6 +36,20 @@ export function pullOf(book: BookGraph, parts: Part[], part: Part): ConceptNode 
   const own = book.nodes.filter((n) => partOfNode(book, parts, n.id) === part && n.verbatimPassage.length >= SHORT && n.verbatimPassage.length <= LONG);
   return own.sort((a, b) => a.verbatimPassage.length - b.verbatimPassage.length)[0] ?? null;
 }
+
+/** The first paragraph of a part, or as much of it as is seen before the page is turned. */
+export function firstLinesOf(part: Part): string {
+  const text = openingOf(part)?.sentences.join("").trim() ?? "";
+  return text.length <= PEEK ? text : text.slice(0, text.lastIndexOf(" ", PEEK));
+}
+
+const openingOf = (part: Part) => part.blocks.find((b) => b.kind !== "heading")?.rows[0][0];
+
+/** The place of the first sentence of a part. */
+export const startOf = (part: Part): Stop | null => {
+  const cell = openingOf(part);
+  return cell ? { part: part.topic.id, sentence: `${cell.key}/0` } : null;
+};
 
 /** Where the reader stopped: the part that was open, null for the whole chapter, and the sentence at the top of the window. */
 export interface Stop { part: string | null; sentence: string }

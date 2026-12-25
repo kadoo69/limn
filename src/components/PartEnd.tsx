@@ -5,12 +5,13 @@ import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 import { roomToFill, watchPassed } from "@/lib/client/passed";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
-import { pullOf } from "@/lib/client/readOn";
+import { firstLinesOf } from "@/lib/client/readOn";
 import type { Part } from "@/lib/client/sittings";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { roomPath } from "./palace/way";
 import { Corner } from "./Corner";
+import { ReadAgain } from "./ReadAgain";
 import { StillThink } from "./StillThink";
 import type { CompanyState } from "./together/company";
 import { firstWaiting, Waiting } from "./together/Waiting";
@@ -25,8 +26,8 @@ export function PartEnd({ book, reader, state, part, shared, words, onInvite }: 
   const t = state.words;
   const next = reader.partAfter();
   const waiting = next && firstWaiting(next, shared);
-  const pull = next && pullOf(book, reader.parts, next);
   const at = part ? reader.parts.indexOf(part) : -1;
+  const left = reader.parts.slice(at + 1);
   // An idea can be kept once its line has been read, and only one from this part.
   const ideas = part?.topic.nodeIds ?? NOBODY;
   const room = useSyncExternalStore(useCallback((tell: () => void) => watchPassed(tell), []), () => roomToFill(book.id, ideas), () => null);
@@ -41,12 +42,13 @@ export function PartEnd({ book, reader, state, part, shared, words, onInvite }: 
         {next ? (
           <>
             <div className="end-next">
-              <div>
-                {pull && <blockquote className="page-pull" lang={book.language}><p>“{/^\p{Ll}/u.test(pull.verbatimPassage) && "… "}{typeset(pull.verbatimPassage)}”</p></blockquote>}
-                <p className="page-from">{t.pullFrom(t.page(pull?.pageNumber ?? next.blocks[0]?.page ?? 1))}</p>
-                <p className="page-next" lang={book.language}>{next.topic.title}</p>
-                <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
-              </div>
+              {/* The next page is already there. All of it is one button. */}
+              <button type="button" className="next-page" onClick={() => reader.read(next.topic.id)}>
+                <span className="quiet">{t.partsLeft(left.length, t.minutes(left.reduce((sum, p) => sum + p.minutes, 0)))}</span>
+                <span className="next-title" lang={book.language}>{next.topic.title}</span>
+                <span className="next-lines" lang={book.language} aria-hidden="true">{typeset(firstLinesOf(next))}</span>
+                <span className="press">{t.readNext}</span>
+              </button>
               {waiting && <Waiting first={waiting} words={words} onOpen={() => reader.read(next.topic.id)} />}
             </div>
             <ul className="end-ways">
@@ -54,6 +56,7 @@ export function PartEnd({ book, reader, state, part, shared, words, onInvite }: 
               {stayed}
               {friend}
             </ul>
+            <ReadAgain words={t} />
           </>
         ) : (
           <>

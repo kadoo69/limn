@@ -59,8 +59,9 @@
   .piece { animation-name: told; }
 }
 @keyframes lift { from { opacity: 1; } to { opacity: 0; } }
-@keyframes day { 0%, 4% { opacity: 0; animation-timing-function: ease-in-out; } 40%, 100% { opacity: 1; } }
-@keyframes evening { 0%, 50% { opacity: 0; animation-timing-function: ease-in-out; } 95%, 100% { opacity: 1; } }
+/* The light is always on its way somewhere: to noon over the first third, to evening over all the rest. */
+@keyframes day { from { opacity: 0; } 34%, to { opacity: 1; } }
+@keyframes evening { 0%, 34% { opacity: 0; } 96%, to { opacity: 1; } }
 @keyframes across { from { transform: translateX(var(--x0)); } 50% { transform: translateX(var(--x1)); } to { transform: translateX(var(--x2)); } }
 @keyframes climb { from { transform: translateY(var(--y0)); animation-timing-function: ease-out; } 50% { transform: translateY(var(--y1)); animation-timing-function: ease-in; } to { transform: translateY(var(--y2)); } }
 @keyframes told { from { transform: var(--from); } to { transform: var(--to); } }

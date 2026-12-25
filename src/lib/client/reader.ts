@@ -22,7 +22,7 @@ import { MapMotion } from "./mapMotion";
 import { keepPlace, keepSpeed, keepTextSize, readPlace, readSpeed, readTextSize, SPEEDS } from "./place";
 import { PenRunner, type PenHost, type PenPlace } from "./penRunner";
 import { forgetLast, keepLast } from "./lastRead";
-import { keepStop, lastTime, lineAt, nodesOf, planSkip, pullOf, readStop } from "./readOn";
+import { keepStop, lastTime, lineAt, nodesOf, planSkip, readStop, startOf } from "./readOn";
 import { springs } from "./springs";
 import { initialState, reduce, type AnswerSource, type ReaderAction, type ReaderState } from "./readerState";
 import { MicError, VoiceCapture, type StopReason } from "./recorder";
@@ -54,6 +54,8 @@ const LOOK_AROUND_MS = 5_000;
 /** How much larger the page is while the reader is down among its lines. */
 const CLOSER = 1.13;
 const CAMERA_MS = 1_150;
+/** How long the line somebody comes back to stands out. */
+const FOUND_MS = 4_200;
 /** The book opens before the dive starts. */
 const OPENING_MS = 950;
 const BETWEEN_MS = 650;
@@ -108,6 +110,8 @@ export class Reader {
   private gliding: { stop: () => void } | null = null;
   private slowTimer = 0;
   /** Where the reader was when they asked to skip, so they can go back. */
+  /** The book was opened at the line where the reader stopped. */
+  cameBack = false;
   private leftAt: { part: string | null; y: number } | null = null;
 
   /** What happens to a note of the reader's own when it is stuck down or thrown away, for friends who can see it. */
@@ -660,7 +664,6 @@ export class Reader {
     if (phase !== "reading" || !this.chapterEl || window.scrollY < 80) return;
     const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? Infinity;
     if (end < window.innerHeight * 0.8) {
-      keepStop(this.book.id, null);
       return this.keepNext();
     }
     const lines = [...this.chapterEl.querySelectorAll<HTMLElement>("[data-sentence]")];
@@ -677,11 +680,13 @@ export class Reader {
     keepLast({ bookId: id, title, author: author ?? "", lang: language, line, page, next });
   }
 
-  /** A part was read to its end, so what waits is a line from the next one. */
+  /** A part was read to its end, so what waits is the first line of the next one. */
   private keepNext() {
     const next = this.partAfter();
-    const pull = next && pullOf(this.book, this.parts, next);
-    if (pull) this.keepLine(pull.verbatimPassage, pull.pageNumber ?? next.topic.page, true);
+    const stop = next && startOf(next);
+    keepStop(this.book.id, stop);
+    const found = stop && lineAt(this.parts, stop.sentence);
+    if (found) this.keepLine(found.line, found.page, true);
     else forgetLast(this.book.id);
   }
 
@@ -689,8 +694,19 @@ export class Reader {
   carryOn = () => {
     const { stopped } = this.state;
     if (!stopped) return;
+    this.cameBack = true;
     this.read(stopped.part);
-    this.onceDrawn(() => this.glideTo(this.chapterEl?.querySelector(`[data-sentence="${stopped.sentence}"]`) ?? null));
+    this.onceDrawn(() => {
+      const line = this.chapterEl?.querySelector(`[data-sentence="${stopped.sentence}"]`);
+      if (!line) return;
+      this.glideTo(line);
+      // The line is lit for a moment, and then the page is the reader's again.
+      const { signal } = this.calls;
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      this.focus(range);
+      void pause(FOUND_MS, signal).then(() => !signal.aborted && !this.state.aloud && !this.state.dive && !this.state.skip && this.focus(null));
+    });
   };
 
   hearLastTime = () => {

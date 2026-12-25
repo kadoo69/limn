@@ -17,6 +17,7 @@ import { KnowThis } from "./KnowThis";
 import { Leaves } from "./Leaves";
 import { YourNotes } from "./notes/YourNotes";
 import { PasteState } from "./PasteState";
+import { AsYouSaid } from "./ReadAgain";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState }
 
@@ -46,6 +47,7 @@ export function Contents({ book, reader, state }: Props) {
               <section className={s.last} aria-label={t.whereYouWere}>
                 <p className="quiet">{t.whereYouWere}</p>
                 {before.length > 0 && <p lang={langOfText(before[0].keyMechanism, book.language)}>{before.map((n) => n.keyMechanism).join(" ")}</p>}
+                <AsYouSaid words={t} />
                 <p className="quiet">{t.youStopped(t.page(last.page))} <q lang={book.language}>{last.line.length > 110 ? `${last.line.slice(0, last.line.lastIndexOf(" ", 110))} …` : last.line}</q></p>
               </section>
             )}

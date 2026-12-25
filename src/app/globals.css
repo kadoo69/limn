@@ -291,9 +291,16 @@ progress:indeterminate::-moz-progress-bar { background: transparent; }
 @keyframes pass { from { background-position: 150% 0; } to { background-position: -150% 0; } }
 
 /* The desk. Whatever is on it sits together in the middle, with air around it. */
-.reader { --read: 19px; position: relative; min-height: 100dvh; }
-.reader[data-text-size="1"] { --read: 21px; }
-.reader[data-text-size="2"] { --read: 23.5px; }
+/* Counted out by the browser, so the place behind the book can ask for them. */
+@property --read { syntax: "<length>"; inherits: true; initial-value: 19px; }
+@property --page-width { syntax: "<length>"; inherits: true; initial-value: 718px; }
+.reader { --read: calc(19px * var(--larger)); --larger: 1; --in: clamp(40px, 5.500vw, 78px); --out: var(--in); --page-width: calc(var(--read) * 29.6 + var(--in) + var(--out)); position: relative; min-height: 100dvh; }
+.reader[data-text-size="1"] { --larger: 1.105; }
+.reader[data-text-size="2"] { --larger: 1.237; }
+/* The print grows with the window, so a line keeps its number of words. The inner margin grows with the print, and the outer one is as wide as a note where there is room for one. */
+@media (min-width: 1041px) { .reader { --read: calc(max(19px, min(1.420vw, 2.750svh)) * var(--larger)); --in: calc(var(--read) * 3.2); } }
+@media (min-width: 1400px) { .reader:not([data-text-size="2"]) { --out: clamp(216px, var(--read) * 10.4, 256px); } }
+@media (min-width: 1560px) { .reader { --out: clamp(216px, var(--read) * 10.4, 256px); } }
 .desk:focus { outline: none; }
 .desk { position: relative; width: 100%; max-width: calc(1120px + 2 * var(--edge)); margin-inline: auto; padding: 0 var(--edge); }
 
@@ -393,15 +400,32 @@ mark[data-wet] { background: none; }
 .end-of { display: flex; align-items: center; gap: 18px; margin-bottom: 44px; font-size: 15px; color: var(--ink-soft); }
 .end-of::before, .end-of::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
 .end-next { display: flex; align-items: flex-start; justify-content: space-between; gap: 36px; }
-.end-next > div:first-child { flex: 1; min-width: 0; }
-.end-next .press, .end-keep .press { min-height: 52px; margin-top: 26px; padding-inline: 26px; font-size: 17px; }
+/* The next page, already begun. */
+.next-page { flex: 1; display: block; min-width: 0; text-align: left; }
+.next-page > span { display: block; }
+.next-title { margin-top: 10px; font: 300 clamp(30px, 2.500vw, 40px)/1.12 var(--book); letter-spacing: -0.022em; text-wrap: balance; }
+.next-title:not(:lang(en)) { font-size: clamp(27px, 2.200vw, 34px); line-height: 1.4; letter-spacing: 0; }
+.next-lines { max-height: calc(var(--read) * 1.62 * 4); margin-top: 16px; overflow: hidden; font: 400 var(--read)/1.62 var(--book); mask-image: linear-gradient(#000 22%, transparent 96%); }
+.next-lines:lang(hi) { max-height: calc(var(--read) * 1.82 * 4); font-weight: 300; line-height: 1.82; }
+.next-page > .press { display: inline-flex; }
+.end-next .press, .end-keep .press { min-height: 52px; margin-top: 14px; padding-inline: 26px; font-size: 17px; }
 .end-keep .press { margin-top: 0; }
 .end-keep .quiet { margin-top: 12px; }
-.end-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 36px; margin-top: 44px; border-top: 1px solid var(--hair); }
+.end-ways { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 40px; border-top: 1px solid var(--hair); }
 .end-ways li > * { display: block; width: 100%; padding: 14px 0 10px; text-align: left; }
 .end-ways .link { min-height: 28px; }
 .end-ways li > :hover .link { background-size: 100% 1px; }
 .end-ways small { display: block; font: 400 15px/1.4 var(--ui); color: var(--ink-soft); text-wrap: pretty; }
+/* One line that asks to be passed over. */
+.read-again { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin-top: 22px; font-size: 15px; color: var(--ink-soft); outline: none; }
+p.read-again { min-height: 44px; }
+.read-again .link { font-size: 15px; font-weight: 400; color: var(--ink); }
+.facing .read-again { margin-top: 10px; transition: opacity 900ms var(--soft); }
+.reader[data-quiet="true"] .facing:not(:hover) .read-again:not(:focus-within) { opacity: 0; transition-delay: 6s; }
+/* Each name stays on one line, and what it does fits under it. */
+.end-ways li { flex: 1 0 auto; max-width: 100%; }
+.end-ways small { width: 0; min-width: 100%; }
+.skip-other { color: var(--ink-soft); }
 /* Focus by light: the lit words keep their ink, and the page recedes with distance. */
 [data-focus-root] [data-block] { transition: opacity 500ms var(--soft); }
 [data-focus-root] [data-part] { transition: color 500ms var(--soft); }
@@ -493,8 +517,13 @@ mark[data-wet] { background: none; }
 
 /* The light of the lamp: warm beside it, softer across the page, dusk at the far corner. On a phone it falls in from outside, from the same side. */
 .lamplight { --x: 104%; --y: 40px; display: none; position: fixed; inset: 0; z-index: 29; pointer-events: none; background: radial-gradient(circle max(86vw, 760px) at var(--x) var(--y), rgb(255 186 112 / 0.2), rgb(255 172 104 / 0.13) 26%, rgb(255 160 96 / 0.05) 58%, transparent 82%), radial-gradient(circle 150vmax at var(--x) var(--y), transparent 34%, rgb(10 5 3 / 0.3) 86%); }
-@media (min-width: 1240px) { .lamplight { --x: calc(100% - 127px); --y: calc(var(--bar) + 142px); } }
+@media (min-width: 1041px) { .lamplight { --x: calc(100% - 84px); --y: calc(var(--bar) + 102px); } }
+@media (min-width: 1700px) { .lamplight { --x: calc(100% - 109px); --y: calc(var(--bar) + 126px); } }
 [data-lamp="on"] .lamplight { display: block; animation: light-up 500ms var(--soft); }
+/* Once somebody reads, the lines in the middle of the window lie in full light and the page falls off a little towards its upper and lower edge. One still layer: it only ever fades. */
+.falloff { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity 900ms var(--soft); background: linear-gradient(rgb(var(--shade) / 0.2), rgb(var(--shade) / 0.09) 10%, rgb(var(--shade) / 0.03) 20%, transparent 30%, transparent 68%, rgb(var(--shade) / 0.03) 79%, rgb(var(--shade) / 0.09) 90%, rgb(var(--shade) / 0.21)); }
+.reader[data-quiet="true"]:not([data-dive]) .falloff { opacity: 1; transition-duration: 3200ms; }
+[data-lamp="on"] .falloff { background: linear-gradient(rgb(9 5 3 / 0.3), rgb(9 5 3 / 0.14) 10%, rgb(9 5 3 / 0.05) 20%, transparent 30%, transparent 68%, rgb(9 5 3 / 0.05) 79%, rgb(9 5 3 / 0.14) 90%, rgb(9 5 3 / 0.3)); }
 [data-lamp="on"] .pen-over { mix-blend-mode: screen; }
 [data-lamp="on"] .leaf { box-shadow: 0 0 0 1px rgb(235 223 208 / 0.05), 0 12px 22px -14px #000; }
 /* While the light changes, the new room is drawn over the old one, in a growing circle. */
@@ -529,8 +558,6 @@ mark[data-wet] { background: none; }
 .still figure[data-side="book"] blockquote { font-size: 24px; line-height: 1.38; letter-spacing: -0.012em; }
 .still figure[data-side="after"] blockquote { font-size: 32px; font-weight: 300; line-height: 1.24; letter-spacing: -0.022em; }
 .still .link { margin-top: 10px; }
-.page-next { font: 400 22px/1.35 var(--book); letter-spacing: -0.01em; }
-.page-from { margin-bottom: 4px; font-size: 15px; color: var(--ink-soft); }
 .page-number { position: absolute; top: 0.240em; left: calc(var(--side) / -2 - 15px); width: 30px; margin: 0; font: italic 400 15px/1.660 var(--book); text-align: center; color: var(--ink-soft); }
 .sentence { cursor: pointer; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background 250ms var(--soft); }
 @media (hover: hover) { [data-pointing] .sentence:hover { background: color-mix(in srgb, var(--glow-mid) 24%, transparent); } }
@@ -909,9 +936,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .topics[data-many="true"] .topic-open { grid-template-columns: minmax(0, 1fr) auto; padding: 13px 0 7px; }
   .topic-ask { grid-column: 2; }
 
-  .reader { --read: 18.500px; }
-  .reader[data-text-size="1"] { --read: 20.500px; }
-  .reader[data-text-size="2"] { --read: 23px; }
+  .reader { --read: calc(18.500px * var(--larger)); }
   .page-head h1 { font-size: 30px; }
   .chapter-text { margin-top: 22px; }
   .page-number { position: static; float: right; width: auto; margin-left: 14px; }
@@ -926,9 +951,9 @@ li[data-up="false"] .change-level { color: var(--pen); }
   .note { margin-inline: -12px; padding: 20px 12px; }
   .note > .detail-close { right: -5px; }
   .page-end .press { justify-content: center; min-height: 52px; }
-  .end-next, .end-next > div:first-child { display: block; width: 100%; }
+  .end-next, .next-page { display: block; width: 100%; }
   .page-end .press { width: 100%; }
-  .end-ways { grid-template-columns: minmax(0, 1fr); margin-top: 34px; }
+  .end-ways { display: block; margin-top: 34px; }
   .end-ways li + li { border-top: 1px solid var(--hair); }
   .opening-end { grid-template-columns: auto auto; justify-content: space-between; }
   .opening-end > div { grid-column: 1 / -1; justify-content: space-between; }
@@ -1016,7 +1041,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
 :root:not([data-lamp="on"]) .reader:is([data-phase="contents"], [data-phase="finish"], [data-phase="recall"]) { --paper: #faf4ea; --tone: #f3eadc; --sheet: #fffaf1; --ink: #2c221b; --ink-soft: #6d5f53; background: var(--paper); color: var(--ink); }
 :root:not([data-lamp="on"]) .reader[data-phase="reading"] { --paper: #efe3d1; --tone: #e9dbc6; --sheet: #fcf6ec; --ink: #2c221b; --ink-soft: #6d5f53; }
 .reader[data-phase="reading"] { color: var(--ink); }
-.open-book { --side: clamp(40px, 5.500vw, 78px); }
+.open-book { --side: var(--in); }
 .facing, .facing-in { position: relative; }
 .facing-rest { position: relative; z-index: 1; padding: 10px var(--side) 26px; background: var(--sheet); }
 .page-head h1:not(:lang(en)) { line-height: 1.35; letter-spacing: 0; }
@@ -1044,9 +1069,6 @@ li[data-up="false"] .change-level { color: var(--pen); }
 .facing-read svg { width: 15px; height: 15px; margin-left: -5px; color: var(--pen); }
 .listen-bar .link { padding: 0 10px; font-size: 15px; font-weight: 400; white-space: nowrap; }
 .skip-lead.quiet { margin: 0 0 14px; animation-delay: 0ms; }
-.page-pull { margin: 0 0 26px; }
-.page-pull p { font: 300 clamp(29px, 2.700vw, 37px)/1.2 var(--book); letter-spacing: -0.022em; text-wrap: balance; }
-.page-pull:not(:lang(en)) p { font-size: clamp(25px, 2.200vw, 31px); line-height: 1.55; letter-spacing: 0; }
 .depth { position: fixed; inset: 0; z-index: 28; pointer-events: none; opacity: 0; transition: opacity 1.200s var(--soft); background: radial-gradient(ellipse 58vw 46vh at 56% 42%, transparent 30%, rgb(var(--shade) / 0.07) 74%, rgb(var(--shade) / 0.17)); }
 [data-dive] .depth { opacity: 1; }
 [data-dive] > .bar { opacity: 0; }
@@ -1086,7 +1108,7 @@ li[data-up="false"] .change-level { color: var(--pen); }
 @media (max-width: 1040px) {
   /* One page. The place stands in the opening above it, on both sides where there is room, and under its last line. */
   [data-phase="reading"] .desk { max-width: none; padding: 0; }
-  .open-book { position: relative; width: min(100%, calc(var(--read) * 29.6 + 2 * var(--side))); margin: calc(-1 * var(--bar)) auto 0; }
+  .open-book { position: relative; width: min(100%, var(--page-width)); margin: calc(-1 * var(--bar)) auto 0; }
   .facing-hole { height: 44svh; }
   .page-paper { padding-top: 26px; }
   .chapter-text { margin-top: 0; }
@@ -1102,39 +1124,41 @@ li[data-up="false"] .change-level { color: var(--pen); }
 }
 
 @media (min-width: 1041px) {
-  /* The widths here are the ones src/lib/client/place/frame.ts draws the place for. */
-  .open-book { --facing: clamp(300px, 24vw, 400px); position: relative; display: grid; grid-template-columns: var(--facing) minmax(0, 1fr); width: round(down, min(100%, calc(var(--read) * 29.6 + 2 * var(--side) + var(--facing) + 28px)), 2px); margin: 14px auto 0; padding: 7px 14px 13px; }
-  /* The book is as wide as its print asks for, so a line holds as many words in large letters. frame.ts counts on it. */
-  [data-phase="reading"] .desk { display: block; max-width: none; padding-bottom: 74px; pointer-events: none; }
+  /* The widths here are the ones src/lib/client/place/frame.ts draws the place for. The book fills the window but for a strip of the place on both sides, and what the words do not need goes to the picture. */
+  .open-book { position: relative; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, var(--page-width)); width: round(down, min(100% - 7.800vw, calc(var(--page-width) + 78svh + 28px)), 2px); margin: 14px auto 0; padding: 7px 14px 13px; }
+  [data-phase="reading"] .desk { display: block; max-width: none; padding: 0 0 74px; pointer-events: none; }
   /* Beside the book the lamp behind it can be pressed. */
-  [data-phase="reading"] .desk > :not(.depth, .lamplight) { pointer-events: auto; }
+  [data-phase="reading"] .desk > :not(.depth, .lamplight, .falloff) { pointer-events: auto; }
   /* The boards. Only their edge is there, because the book is cut open on the place behind it. */
   .open-book::before { content: ""; position: absolute; inset: 0; border: solid var(--cloth); border-width: 7px 14px 13px; border-radius: 9px; box-shadow: 0 0 0 1px var(--cloth-deep), 0 2px 5px rgb(var(--shade) / 0.3), 0 30px 60px -22px rgb(var(--shade) / 0.62), 0 0 50px -8px rgb(var(--shade) / 0.3); pointer-events: none; }
   /* The leaves under the open ones, seen at their edges. */
   .open-book::after { --cut: color-mix(in srgb, var(--ink) 25%, var(--sheet)); content: ""; position: absolute; inset: 9px 5px 5px; border-radius: 5px; pointer-events: none; background: repeating-linear-gradient(90deg, var(--cut) 0 1px, var(--sheet) 1px 3px) 0 0 / 9px 100% no-repeat, repeating-linear-gradient(90deg, var(--cut) 0 1px, var(--sheet) 1px 3px) 100% 0 / 9px 100% no-repeat, repeating-linear-gradient(var(--cut) 0 1px, var(--sheet) 1px 3px) 0 100% / 100% 8px no-repeat; }
   .facing { z-index: 29; overflow: clip; border-radius: 5px 0 0; }
+  /* The paper over the picture is the top of the page. Once somebody reads it is gone, and the picture goes on up to the edge of the window. */
+  .facing::before { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 12px; background: var(--sheet); box-shadow: 0 1px 0 rgb(var(--shade) / 0.2), 0 6px 9px -5px rgb(var(--shade) / 0.42); }
   /* The fold falls over the picture and the words alike. */
   .facing::after { content: ""; position: absolute; inset: 0; z-index: 40; pointer-events: none; background: linear-gradient(270deg, rgb(var(--shade) / 0.26), rgb(var(--shade) / 0.1) 3%, rgb(var(--shade) / 0.03) 9%, transparent 18%); }
-  .facing-in { position: sticky; top: 0; display: flex; flex-direction: column; height: calc(100dvh - var(--bar) - 21px); }
-  /* The paper goes on above and below, as far as the window can show. */
-  .facing-in::before, .facing-in::after { content: ""; position: absolute; left: 0; right: 0; height: 110dvh; background: var(--sheet); }
-  .facing-in::before { bottom: calc(100% - 1px); }
-  .facing-in::after { top: calc(100% - 1px); }
-  .facing-hole { flex: 1; min-height: 0; border: 16px solid var(--sheet); border-bottom: 0; box-shadow: inset 0 0 0 1px rgb(var(--shade) / 0.2), inset -7px 9px 14px -6px rgb(var(--shade) / 0.42); }
-  .facing-rest { flex: none; padding: 10px 34px 30px; transition: transform 800ms var(--soft), opacity 300ms var(--soft); }
+  .facing-in { position: sticky; top: var(--bar); display: flex; flex-direction: column; height: calc(100dvh - var(--bar) - 21px); }
+  /* The paper goes on below, as far as the window can show. */
+  .facing-in::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 110dvh; background: var(--sheet); }
+  .facing-hole { flex: 1; min-height: 0; margin-top: calc(-30px - var(--bar)); border: solid var(--sheet); border-width: 0 12px; box-shadow: inset 0 0 0 1px rgb(var(--shade) / 0.2), inset -7px 9px 14px -6px rgb(var(--shade) / 0.42); }
+  .facing-rest { flex: none; padding: 10px var(--side) 30px; transition: transform 800ms var(--soft), opacity 300ms var(--soft); }
   [data-diving="true"] .facing-rest { transform: translateY(calc(100% + 24px)); opacity: 0; transition-duration: 1100ms, 500ms; }
-  .page-head h1 { font-size: clamp(30px, 2.500vw, 40px); }
-  .facing { --side: 34px; }
+  .page-head h1 { font-size: max(30px, min(2.750vw, var(--read) * 1.95)); }
+  .facing-gist { font-size: max(19px, var(--read) * 0.92); }
+  .facing-gist:not(:lang(en)) { font-size: max(17.500px, var(--read) * 0.84); }
+  .facing { --side: max(34px, 2.400vw); }
   .more-ways { position: absolute; inset: auto 0 0; padding: 18px var(--side) 26px; }
   .page { transform-origin: 0 0; }
-  .page-paper { border-radius: 0 5px 0 0; }
+  .page-paper { padding-right: var(--out); border-radius: 0 5px 0 0; }
+  .page-end .page-last { padding-right: var(--out); }
   .page::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, rgb(var(--shade) / 0.22), rgb(var(--shade) / 0.08) 1.600%, rgb(var(--shade) / 0.02) 5%, transparent 9%); }
   /* The page is held closer than the book it lies in, so the edges of the other leaves would cut through its words. */
   .reader[data-dive] .open-book::after { opacity: 0; }
   [data-dive] .page-paper { box-shadow: 0 40px 90px -40px rgb(var(--shade) / 0.6); }
   .chapter-text { margin-top: 0; }
 
-  .dive { position: absolute; inset: auto 0 0; display: grid; grid-template-rows: 1fr; gap: 20px; min-height: 410px; padding: 18px 34px 26px; background: var(--sheet); animation: slide-up 900ms var(--soft); }
+  .dive { position: absolute; inset: auto 0 0; display: grid; grid-template-rows: 1fr; gap: 20px; min-height: 410px; padding: 18px var(--side) 26px; background: var(--sheet); animation: slide-up 900ms var(--soft); }
   /* The way down: a line, and the place on it. */
   .dive-stops { position: relative; display: grid; gap: 2px; }
   .dive-stops::before { content: ""; position: absolute; left: 10.500px; top: 15px; bottom: 15px; width: 1px; background: var(--line); }
@@ -1159,9 +1183,8 @@ li[data-up="false"] .change-level { color: var(--pen); }
   [data-lamp="on"] .morning { opacity: 0; animation: none; }
 }
 /* What the reader said goes in the outer margin, where there is one. */
-.margin-said { left: calc(100% + var(--side, 78px) + 30px); width: 178px; }
-@media (max-width: 1499px) { .margin-said { display: none; } .mark-note:not([data-mark="known"]) { display: block; } }
-@media (min-width: 1500px) { .mark-note:not([data-mark="known"]) { display: none; } }
+.margin-said { left: calc(100% + 34px); width: var(--note, 168px); }
+[data-notes="between"] .margin-said, [data-notes="beside"] .mark-note:not([data-mark="known"]) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
