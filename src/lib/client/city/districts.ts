@@ -9,6 +9,8 @@ export interface District {
   tall: number;
   /** A chimney or a steeple that rises above the rest, and would stand before the windows behind it on a narrow hill. */
   mast?: number;
+  /** How many parts it was drawn for, when it is more than three. */
+  parts?: number;
   wide: number; build: (m: Model, parts: Part[]) => void;
   /** The same building in pieces, for a book so large that the page needs a turn in between. */
   pieces?: (m: Model, parts: Part[]) => (() => void)[];
@@ -31,7 +33,7 @@ function more(m: Model, parts: Part[], from: number, x: number, look: { head: He
 }
 
 /** A college on a height: a clock tower with a spire, and halls with steep roofs. */
-const james: District = { tall: 1, wide: 54, build(m, p) {
+const james: District = { tall: 1, wide: 54, parts: 4, build(m, p) {
   const look = { head: "pointed" as const, trim: "cream" as const };
   const t = house(m, p[1], { ...look, x: 0, z: -2, cols: 1, paper: "cream", side: 3.1, deep: 8.4, base: 4, brow: 1.6 });
   band(m, t, t.top, 0.8, "straw");
@@ -160,7 +162,7 @@ const franklin: District = { tall: 0.8, mast: 6, wide: 38, build(m, p) {
 } };
 
 /** A great house of the north of India: terraces to sleep on, balconies, and pavilions to sit in. */
-const premchand: District = { tall: 0.7, wide: 39, build(m, p) {
+const premchand: District = { tall: 0.7, wide: 39, parts: 4, build(m, p) {
   const look = { head: "cusped" as const, trim: "cream" as const };
   const f = house(m, p[0], { ...look, x: 0, z: 3, cols: 5, paper: "sand", deep: 7, side: 1.8, base: 2.8, brow: 1.4 });
   band(m, f, f.top, 0.6, "cream");
@@ -220,7 +222,7 @@ const mill: District = { tall: 0.55, wide: 35, build(m, p) {
 } };
 
 /** A town of workshops: saw-tooth roofs, mills and their chimneys. */
-const smith: District = { tall: 0.5, mast: 7, wide: 42, build(m, p) {
+const smith: District = { tall: 0.5, mast: 7, wide: 42, parts: 4, build(m, p) {
   const look = { head: "low" as const, trim: "cream" as const };
   const saw = (b: Built, n: number) => {
     const w = b.w / n;
@@ -313,10 +315,161 @@ const thoreau: District = { tall: 0.26, wide: 38, build(m, p) {
   more(m, p, 3, 22, { ...look, paper: "straw", roof: "umber" });
 } };
 
+/** Petersburg: tall fronts along a canal, the needle of the Admiralty, and the bridge where they meet. */
+const dostoevsky: District = { tall: 0.6, mast: 5, wide: 38, parts: 4, build(m, p) {
+  const look = { head: "flat" as const, trim: "cream" as const, base: 5.4, deep: 8 };
+  for (const [part, x, z, cols, side, paper, roof] of [[p[0], -14.6, 0.6, 1, 2.2, "straw", "umber"], [p[1], -6.2, 0, 2, 1.7, "sand", "rust"], [p[2], 5, 0, 2, 1.7, "clay", "umber"], [p[3], 14, 0.6, 1, 2.2, "cream", "rust"]] as const) {
+    const h = house(m, part, { ...look, x, z, cols, side, paper });
+    m.box(h.x0 - 0.15, h.x1 + 0.15, 4, 4.6, h.z0, h.z1 + 0.6, "cream");
+    band(m, h, h.top, 0.9, "cream", 0.5);
+    m.hip(h.x0, h.x1, h.z0, h.z1, h.top + 0.9, 2.6, roof, h.w * 0.5, 0.2);
+    flue(m, h.x0 + 1.8, h.z0 + 2, h.top + 0.8, 4.4, "rust", "cream", 2, 1.8);
+  }
+  // The Admiralty, a tower of white columns with a needle on it.
+  m.box(-3, 3, 0, 20, -9.4, -3.8, "straw");
+  m.box(-3.5, 3.5, 20, 20.8, -9.9, -3.3, "cream");
+  columns(m, -2.8, 2.8, -4, 20.8, 5.4, 5, "cream", 0.36);
+  m.box(-1.8, 1.8, 20.8, 26.2, -8.2, -5, "sand");
+  m.box(-3.3, 3.3, 26.2, 27, -9.7, -3.5, "cream");
+  cap(m, BOWL, 0, -6.6, 27, 2.5, "umber");
+  m.turned(0, -6.6, [[0.8, 29], [0.7, 30.6], [0.36, 34], [0, 45]], 8, "straw");
+  // The bridge, and the one who waits on it.
+  const arc = (y: number, k: number): Loop => Array.from({ length: 21 }, (_, i) => { const x = -10 + i; return [x, y - k * (x / 10) ** 2, 1]; });
+  m.at(0, 0, 7.4, () => {
+    m.card([[...arc(4.4, 3.6), [10, 0, 1], [-10, 0, 1]]], 0, "sand", [[[-4.6, 0, 1], ...Array.from({ length: 13 }, (_, i): Loop[number] => { const a = Math.PI - (i / 12) * Math.PI; return [Math.cos(a) * 4.6, Math.sin(a) * 2.9]; }), [4.6, 0, 1]]], 2.4);
+    m.card([[...arc(6, 3.6), ...arc(5.6, 3.6).toReversed()]], 1.6, "umber", undefined, 0.3);
+    for (let x = -9; x <= 9; x += 1.5) m.box(x - 0.1, x + 0.1, 4.3 - 3.6 * (x / 10) ** 2, 5.8 - 3.6 * (x / 10) ** 2, 1.6, 1.8, "umber");
+    for (const x of [-7.6, 7.6]) { m.box(x - 0.16, x + 0.16, 2, 7.6, 0.6, 0.9, "dark"); m.turned(x, 0.75, [[0.35, 7.6], [0.62, 8.6], [0, 9.4]], 6, "straw"); }
+    m.turned(1.8, 0.6, [[0.75, 4.2], [0.3, 5.9], [0.42, 6.5], [0, 6.9]], 7, "red");
+  });
+  more(m, p, 4, 23, { ...look, paper: "sand", roof: "rust" });
+} };
+
+/** A country house with a park: one long front, a pediment over its middle, and chimneys in rows. */
+const austen: District = { tall: 0.46, wide: 45, parts: 4, build(m, p) {
+  const look = { head: "flat" as const, trim: "cream" as const };
+  const g = house(m, p[1], { ...look, x: 0, z: 1, cols: 3, paper: "cream", deep: 9, side: 2, base: 2.8, brow: 1.4 });
+  band(m, g, g.top, 0.6, "straw", 0.3);
+  const f = house(m, p[2], { ...look, x: 0, z: 1, y: g.top, cols: 3, paper: "cream", deep: 9, side: 2, base: 1.8, brow: 1.2 });
+  band(m, f, f.top, 0.8, "straw");
+  m.hip(f.x0, f.x1, f.z0, f.z1, f.top + 0.8, 4.4, "umber", 7);
+  m.card([[[-5.2, f.top + 0.8, 1], [5.2, f.top + 0.8, 1], [0, f.top + 4.2, 1]]], f.z1 + 0.9, "cream", [disc(0, f.top + 2, 0.7)], 0.6);
+  columns(m, -5.4, 5.4, f.z1 + 1.1, 0, f.top + 0.2, 4, "cream", 0.44);
+  for (const x of [-4.6, 4.6]) flue(m, x, -1.6, f.top + 2, 6, "clay", "cream", 3, 3);
+  for (const [part, s, cols, side] of [[p[0], -1, 3, 1.7], [p[3], 1, 4, 0.9]] as const) {
+    const w = (cols - 1) * WIN.across + WIN.w + side * 2;
+    const h = house(m, part, { ...look, x: s * (f.x1 + w / 2), z: 0, cols, paper: "sand", deep: 8, side, base: 2.8, brow: 1.4 });
+    band(m, h, h.top, 0.7, "cream", 0.3);
+    m.hip(h.x0, h.x1, h.z0, h.z1, h.top + 0.7, 3.4, "umber", 8, 0.2);
+    flue(m, h.x + s * 3, -1.4, h.top + 1.4, 5.4, "clay", "cream", 2);
+  }
+  tree(m, -20.6, 6, 8, "clay"); tree(m, 21.6, 6, 7, "rust");
+  more(m, p, 4, 28, { ...look, paper: "sand", roof: "umber" });
+} };
+
+/** A painter's house in London: red brick, a curved gable, and the great north window of the studio. */
+const wilde: District = { tall: 0.66, wide: 38, parts: 4, build(m, p) {
+  const look = { head: "low" as const, trim: "cream" as const };
+  const s = house(m, p[0], { ...look, x: -4.4, z: 0.6, cols: 2, paper: "rust", side: 2.6, deep: 9, base: 2.8, brow: 1.6 });
+  band(m, s, s.top, 0.7, "cream", 0.4);
+  // The studio is a room of glass under a roof that slopes one way.
+  const [y, h] = [s.top + 0.7, 8.4];
+  m.box(s.x0, s.x1, y, y + h, s.z0, s.z1 - 1, "rust");
+  m.card([box(s.x0 + 1, y + 0.8, s.x1 - 1, y + h - 0.6)], s.z1 - 1, "cream", undefined, 0.4);
+  m.card([box(s.x0 + 1.5, y + 1.3, s.x1 - 1.5, y + h - 1.1)], s.z1 - 0.7, "straw", undefined, 0.3);
+  for (let i = 1; i < 5; i++) { const x = s.x0 + 1 + ((s.w - 2) * i) / 5; m.box(x - 0.14, x + 0.14, y + 0.8, y + h - 0.6, s.z1 - 0.6, s.z1 - 0.2, "umber"); }
+  for (const k of [0.38, 0.68]) m.box(s.x0 + 1, s.x1 - 1, y + h * k, y + h * k + 0.26, s.z1 - 0.6, s.z1 - 0.2, "umber");
+  m.quad([s.x0 - 0.6, y + h, s.z1], [s.x1 + 0.6, y + h, s.z1], [s.x1 + 0.6, y + h + 3, s.z0], [s.x0 - 0.6, y + h + 3, s.z0], "umber");
+  m.box(s.x0 - 0.6, s.x1 + 0.6, y + h - 0.6, y + h, s.z1 - 1.4, s.z1, "cream");
+  flue(m, s.x0 + 1.6, s.z0 + 1.6, y + h, 7.4, "clay", "cream", 3, 3);
+  const t = house(m, p[1], { ...look, x: -14.6, z: 1.4, cols: 1, paper: "clay", side: 2, deep: 7, base: 3 });
+  band(m, t, t.top, 0.7, "cream", 0.4);
+  spire(m, t.x, 1.4, 3, t.top + 0.6, t.top + 3.4, 8.6, "clay", "umber", 8, 0.7);
+  finial(m, t.x, 1.4, t.top + 12, 0.8);
+  const g = house(m, p[2], { ...look, x: 6, z: 1.6, cols: 2, paper: "clay", side: 1.8, deep: 8, base: 3 });
+  m.gable(g.x0 + 0.4, g.x1 - 0.4, g.z0, g.z1 - 0.4, g.top, 6, "umber", "z", null, 0);
+  m.card([curved(g.x, g.top - 0.1, g.w + 0.8, 8.4)], g.z1 - 0.1, "cream", undefined, 0.5);
+  m.card([curved(g.x, g.top - 0.1, g.w - 0.9, 7.2)], g.z1 + 0.35, "clay", [disc(g.x, g.top + 3.2, 0.9)], 0.4);
+  const r = house(m, p[3], { ...look, x: 14.2, z: 0, cols: 1, paper: "rust", side: 2.2, deep: 8, base: 3 });
+  band(m, r, r.top, 0.7, "cream", 0.4);
+  m.hip(r.x0, r.x1, r.z0, r.z1, r.top + 0.7, 4.6, "umber", 1);
+  flue(m, r.x1 - 1.2, r.z0 + 2, r.top + 1, 6.4, "clay", "cream", 2);
+  // The laburnum beside the door.
+  tree(m, 18.6, 5, 8, "straw");
+  more(m, p, 4, 23, { ...look, paper: "clay", roof: "umber" });
+} };
+
+/** A mansion like a town hall in Normandy, with a tower on one side, and the dock with its light. */
+const fitzgerald: District = { tall: 0.76, wide: 48, parts: 5, build(m, p) {
+  const look = { head: "round" as const, trim: "straw" as const };
+  const mansard = (b: Built, h: number, ridge: Paper = "umber") => {
+    const [y, k] = [b.top + 0.8, 1.7];
+    const [l, r, f, d] = [b.x0 - 0.3, b.x1 + 0.3, b.z1 + 0.5, b.z0 - 0.3];
+    m.slope([l, y, f], [r, y, f], [r - k, y + h, f - k], [l + k, y + h, f - k], ridge);
+    m.quad([r, y, f], [r, y, d], [r - k, y + h, d + k], [r - k, y + h, f - k], ridge);
+    m.quad([l, y, d], [l, y, f], [l + k, y + h, f - k], [l + k, y + h, d + k], ridge);
+    m.box(l + k - 0.2, r - k + 0.2, y + h, y + h + 0.5, d + k - 0.2, f - k + 0.2, "straw");
+  };
+  const c = house(m, p[1], { ...look, x: 1, z: 0.6, cols: 1, paper: "cream", side: 3.2, deep: 9.4, base: 4, brow: 1.8 });
+  band(m, c, c.top, 0.8, "straw");
+  mansard(c, 7.4);
+  finial(m, 1 - 2, 0.6, c.top + 9.4, 1); finial(m, 1 + 2, 0.6, c.top + 9.4, 1);
+  for (const [part, x, cols] of [[p[0], -8.6, 2], [p[2], 9.4, 2]] as const) {
+    const h = house(m, part, { ...look, x, z: 0, cols, paper: "cream", side: 1.7, deep: 8, base: 4, brow: 1.5 });
+    band(m, h, h.top, 0.8, "straw", 0.4);
+    mansard(h, 4.8);
+    m.box(x - 1, x + 1, h.top + 1, h.top + 3.6, h.z1 - 1.4, h.z1 + 0.4, "cream");
+    m.gable(x - 1, x + 1, h.z1 - 1.4, h.z1 + 0.4, h.top + 3.6, 1.2, "umber", "z", "cream", 0.25, 0.3);
+    flue(m, x + (x < 0 ? 2.6 : -2.6), h.z0 + 2, h.top + 4, 5.4, "sand", "cream", 2);
+  }
+  // The tower on one side is as high as its windows ask for.
+  const t = house(m, p[3], { ...look, x: 18.6, z: 1, cols: 1, paper: "sand", side: 2.2, deep: 6.8, base: 4.4 });
+  band(m, t, t.top, 0.8, "cream", 0.6);
+  m.turned(t.x, 1, [[4.6, t.top + 0.8], [2.2, t.top + 7], [0, t.top + 15]], 8, "umber");
+  finial(m, t.x, 1, t.top + 15, 1);
+  if (p[4]) {
+    const g = house(m, p[4], { ...look, x: -18.6, z: 1.6, cols: 2, paper: "sand", side: 1.6, deep: 6.6 });
+    band(m, g, g.top, 0.7, "cream", 0.5);
+    teeth(m, g, g.top + 0.7, "cream", 1.1);
+  }
+  m.box(-1.2, 3.2, 0, 0.9, 5, 12.4, "umber");
+  for (const x of [-1.2, 3.2]) for (const z of [7.6, 12]) m.box(x - 0.24, x + 0.24, 0, 2.2, z, z + 0.5, "dark");
+  m.box(2.9, 3.3, 0.9, 5, 12, 12.4, "dark");
+  m.turned(3.1, 12.2, [[0.4, 5], [0.72, 5.7], [0.4, 6.4], [0, 6.7]], 8, "red");
+  more(m, p, 5, 28, { ...look, paper: "sand", roof: "umber" });
+} };
+
+/** Ingolstadt: steep old houses, and one tower with a room at the very top where a light still burns. */
+const shelley: District = { tall: 0.93, wide: 38, parts: 4, build(m, p) {
+  const look = { head: "pointed" as const, trim: "straw" as const };
+  const t = house(m, p[1], { ...look, x: 0, z: -2, cols: 1, paper: "clay", side: 2.7, deep: 8, base: 7, brow: 1.8 });
+  band(m, t, t.top, 0.9, "umber", 0.7);
+  const y = t.top + 0.9;
+  m.box(t.x0 - 0.5, t.x1 + 0.5, y, y + 5.6, t.z0 - 0.4, t.z1 + 0.5, "sand");
+  m.card([disc(0, y + 2.9, 1.7)], t.z1 + 0.5, "umber", undefined, 0.4);
+  m.card([disc(0, y + 2.9, 1.2)], t.z1 + 0.9, "red", undefined, 0.3);
+  m.gable(t.x0 - 0.5, t.x1 + 0.5, t.z0 - 0.4, t.z1 + 0.5, y + 5.6, 11, "umber", "z", "sand", 0.8);
+  m.box(-0.14, 0.14, y + 16, y + 25, -2.1, -1.9, "dark");
+  m.turned(0, -2, [[0, y + 18.6], [0.7, y + 19.3], [0, y + 20]], 8, "straw");
+  flue(m, t.x1 - 0.6, t.z0 + 2, y + 7, 8, "rust", "dark", 1, 1.8);
+  for (const [part, x, z, cols, paper, h] of [[p[0], -9.8, 1.4, 2, "sand", 9], [p[2], 8.2, 1.2, 1, "straw", 9.6], [p[3], 15.6, 0, 2, "clay", 8]] as const) {
+    const b = house(m, part, { ...look, x, z, cols, paper, side: 1.7, deep: 8, base: 3 });
+    // The timbers of the front.
+    for (const up of [2.2, b.top - 0.8]) m.box(b.x0, b.x1, up, up + 0.5, b.z1, b.z1 + 0.7, "umber");
+    for (const at of [b.x0, b.x1 - 0.5]) m.box(at, at + 0.5, 0, b.top, b.z1, b.z1 + 0.7, "umber");
+    m.gable(b.x0, b.x1, b.z0, b.z1 + 0.5, b.top, h, cols === 1 ? "umber" : "rust", "z", paper, 1);
+    m.card([disc(x, b.top + 2.6, 0.8)], b.z1 + 0.5, "umber", undefined, 0.4);
+  }
+  spire(m, -17, 1.4, 2, 0, 13, 9, "clay", "umber", 8, 0.6);
+  pine(m, 20.8, -4, 17);
+  more(m, p, 4, 24, { ...look, paper: "sand", roof: "umber" });
+} };
+
 const DISTRICTS: Record<string, District> = {
   "william-james-habit": james, "bacon-essays": bacon, "tagore-nationalism": tagore, "franklin-autobiography": franklin, "marcus-aurelius-meditations": marcus,
   "premchand-sahitya-ka-uddeshya": premchand, "wollstonecraft-rights-of-woman": wollstonecraft, "mill-on-liberty": mill, "adam-smith-division-of-labour": smith,
   "seneca-shortness-of-life": seneca, "emerson-self-reliance": emerson, "gandhi-hind-swaraj": gandhi, "thoreau-walden": thoreau,
+  "dostoevsky-white-nights": dostoevsky, "austen-pride-and-prejudice": austen, "wilde-dorian-gray": wilde, "fitzgerald-great-gatsby": fitzgerald, "shelley-frankenstein": shelley,
 };
 
 export const districtOf = (bookId: string): District => DISTRICTS[bookId] ?? uploadDistrict(bookId);
@@ -331,7 +484,7 @@ export function partsOf(rooms: number[]): Part[] {
 export function widthOf(bookId: string, rooms: number[]) {
   const known = DISTRICTS[bookId];
   if (!known) return uploadWide(bookId, partsOf(rooms));
-  return known.wide + Math.max(0, rooms.length - (rooms.length > 3 && /james|smith|premchand/.test(bookId) ? 4 : 3)) * 9;
+  return known.wide + Math.max(0, rooms.length - (known.parts ?? 3)) * 9;
 }
 /** How high it stands on the hill. */
 export const tallOf = (bookId: string, rooms: number[]) => DISTRICTS[bookId]?.tall ?? uploadTall(bookId, partsOf(rooms));

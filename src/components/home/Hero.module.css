@@ -6,11 +6,11 @@
 .sky { position: absolute; inset: 0; background: linear-gradient(#efb06c, #f6c88c 34%, #fbdfb4 68%, #f3c792); }
 .sky::after { content: ""; position: absolute; inset: calc(var(--tall) * 0.78) 0 0; background: linear-gradient(#d99b66, #c07f50); }
 /* The sun has just gone behind the tower. */
-.sky::before { content: ""; position: absolute; right: calc(var(--edge) * 0.1 + var(--wide) * 0.5 - 520px); top: calc(var(--tall) - var(--wide) * 0.7234 - 500px); width: 1040px; height: 1040px; border-radius: 50%; background: radial-gradient(closest-side, #fff3d3 0 26%, rgb(255 236 196 / 0.7) 26.3% 46%, rgb(255 230 184 / 0.42) 46.3% 68%, rgb(255 226 176 / 0.24) 68.3% 99.6%, transparent); }
-.hero, .sky { --wide: min(59vw, calc((100svh - 152px) * 1.38), 1120px); }
+.sky::before { content: ""; position: absolute; right: calc(var(--edge) * 0.1 + var(--wide) * 0.5 - 520px); top: calc(var(--tall) - var(--wide) * 0.6583 - 500px); width: 1040px; height: 1040px; border-radius: 50%; background: radial-gradient(closest-side, #fff3d3 0 26%, rgb(255 236 196 / 0.7) 26.3% 46%, rgb(255 230 184 / 0.42) 46.3% 68%, rgb(255 226 176 / 0.24) 68.3% 99.6%, transparent); }
+.hero, .sky { --wide: min(62vw, calc((100svh - 152px) * 1.5), 1180px); }
 /* The clouds stand in the sky of the city, left and right of its spire and below the words over it. */
-.sky i, .city { position: absolute; right: calc(var(--edge) * 0.1); top: calc(var(--tall) - var(--wide) * 0.7234 - 2px); width: var(--wide); }
-.sky i { aspect-ratio: 1.3825; transform: translate(calc(var(--px) * -14px), calc(var(--py) * -6px)); transition: transform 900ms var(--soft); }
+.sky i, .city { position: absolute; right: calc(var(--edge) * 0.1); top: calc(var(--tall) - var(--wide) * 0.6583 - 2px); width: var(--wide); }
+.sky i { aspect-ratio: 1.519; transform: translate(calc(var(--px) * -14px), calc(var(--py) * -6px)); transition: transform 900ms var(--soft); }
 /* Each is cut out of the one picture of all four. */
 .sky b { position: absolute; background: var(--clouds) no-repeat; opacity: 0.7; }
 .sky b:nth-child(1) { left: 58%; top: 5%; width: 17%; aspect-ratio: 226 / 68; background-size: 619.5% auto; background-position: 85.95% 38.96%; --far: 0.1; --pace: 27s; }
@@ -136,7 +136,7 @@
   /* The ribbon comes out from under the ground of the city, so nothing red lies beside the line. */
   .hero { z-index: 2; display: block; min-height: 0; padding: calc(var(--bar) - 8px) 0 28px; }
   .sky { background: linear-gradient(#efb06c, #f6c88c 170px, #fbdfb4 360px); }
-  .sky::after { top: calc(var(--spire) + var(--wide) * 0.6); background: linear-gradient(#e0a771, #e6b27d 60%, #d9a06a); }
+  .sky::after { top: calc(var(--spire) + var(--wide) * 0.545); background: linear-gradient(#e0a771, #e6b27d 60%, #d9a06a); }
   .sky::before { right: calc(50vw - 330px); top: 90px; width: 660px; height: 660px; }
   .words { width: auto; }
   .words h1 { max-width: calc(7.6em + 2 * var(--edge)); padding-inline: var(--edge); font-size: var(--title); }
@@ -146,7 +146,7 @@
   /* Without the line under the headline, everything moves up by it. */
   :global(html[data-back]) .hero, :global(html[data-back]) .sky { --spire: calc(var(--bar) + 1.96 * var(--title) + 14px + var(--motto)); }
   /* It begins under the lowest row of houses, so any window that lights can be seen. */
-  .sheet { margin: calc(var(--wide) * 0.62 + 18px + var(--motto)) 10px 0; padding: 14px 18px 16px; }
+  .sheet { margin: calc(var(--wide) * 0.565 + 18px + var(--motto)) 10px 0; padding: 14px 18px 16px; }
   .sheet:not(.back) { min-height: 268px; }
   .sheet::before { background: linear-gradient(rgb(255 232 178 / 0.55), transparent 90px), var(--grain), #fffaf1; }
   .belief, .belief[data-long="true"] { font-size: 25px; line-height: 1.12; margin-bottom: 5px; }
@@ -155,7 +155,7 @@
   .line[data-size="small"] { font-size: 23px; }
   .where { margin-top: 5px; font-size: 16px; }
   /* Under the whole town, where the ground is light enough to write on. */
-  .ask { max-width: none; margin: calc(var(--wide) * 0.7234 + 26px + var(--motto)) var(--edge) 0; }
+  .ask { max-width: none; margin: calc(var(--wide) * 0.6583 + 26px + var(--motto)) var(--edge) 0; }
   .row { gap: 10px; }
   .field textarea { font-size: 26px; }
   .field textarea::placeholder { font-size: 25px; }

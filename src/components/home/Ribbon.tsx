@@ -6,7 +6,7 @@ import { silkAlong, wayOf, type Silk, type Spot } from "./silk";
 import { still } from "./still";
 
 /** Where the carpet of the drawn city ends, where the cover under it bends, its middle and its width, as shares of city-dusk-1800.webp. */
-const CARPET = { ends: 0.9716, bends: 0.9838, middle: 0.4997, wide: 0.01444 };
+const CARPET = { ends: 0.972, bends: 0.9848, middle: 0.4998, wide: 0.0119 };
 /** The cut end keeps a little below the middle of the window. */
 const SHARE = 0.57;
 

@@ -5,7 +5,7 @@ import type { Plan } from "./types";
 /** The author's line of one idea, and the paper object suggested for it, with the reason the example palace gives for it. */
 export interface Idea { line: string; page: number | null; object?: string; why?: string }
 
-/** One book as the palace needs it: its place and its lines. The pages of thirteen books are not sent along. */
+/** One book as the palace needs it: its place and its lines. The pages of a whole shelf are not sent along. */
 export interface PalaceBook {
   title: string; author: string; language: Lang; plan: Plan;
   ideas: Record<string, Idea>;

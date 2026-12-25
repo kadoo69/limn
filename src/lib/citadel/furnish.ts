@@ -42,7 +42,7 @@ export interface Furnishing { joins: Join[]; objects: Record<string, string> }
 
 /** The most ideas asked about at once. */
 export const BATCH = 45;
-/** The most stairs any of the thirteen samples has. */
+/** The most stairs any of the samples has. */
 const MOST = 15;
 const mostJoins = (ideas: number) => Math.min(ideas, MOST);
 

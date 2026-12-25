@@ -13,7 +13,7 @@
 .twinkle { width: 4.4%; aspect-ratio: 1; margin: -2.2% 0 0 -2.2%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 236 184 / 0.85), rgb(255 204 122 / 0.42) 26%, rgb(255 176 88 / 0.14) 60%, transparent); }
 .candle { width: 3.6%; aspect-ratio: 1; margin: -1.8% 0 0 -1.8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 224 158 / 0.7), rgb(255 190 104 / 0.3) 34%, transparent); }
 /* Both pairs of one flight: a soft round light on each of the four lamps. */
-.lamps { --lamp: radial-gradient(closest-side, rgb(255 226 160 / 0.8), rgb(255 190 104 / 0.34) 30%, transparent); width: 6.2%; margin: 0 0 0 -3.1%; }
+.lamps { --lamp: radial-gradient(closest-side, rgb(255 226 160 / 0.8), rgb(255 190 104 / 0.34) 30%, transparent); width: 4.8%; margin: 0 0 0 -2.4%; }
 .lamps::before, .lamps::after { content: ""; position: absolute; left: 0; right: 0; aspect-ratio: 2; background: var(--lamp) 0 50% / 50% 100% no-repeat, var(--lamp) 100% 50% / 50% 100% no-repeat; }
 .lamps::before { top: 0; transform: translateY(-50%); }
 .lamps::after { bottom: 0; transform: translateY(50%); }

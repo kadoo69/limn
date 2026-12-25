@@ -20,7 +20,7 @@ const [WIDE, HIGH, SHARP] = AT_NIGHT ? [1900, 760, 3] : [1440, 1000, 3];
 /** The widest one is for screens with two or more dots to a pixel. */
 const WIDTHS = [1000, 1800, 2600];
 /** How far the evening has come: 0 is day, 1 is night. The windows are brighter than the sky says, or nobody would see that they are lit. */
-const DUSK = AT_NIGHT ? { sky: 1, windows: 1, lamps: 1, rows: [1, 4, 8] } : { sky: 0.6, windows: 0.96, lamps: 0.85 };
+const DUSK = AT_NIGHT ? { sky: 1, windows: 1, lamps: 1, rows: [1, 7, 10] } : { sky: 0.6, windows: 0.96, lamps: 0.85 };
 /** Somebody is at home here and there. The house of the book that answers first is dark, so that its window can be seen to light. */
 const DARK = "seneca-shortness-of-life";
 const home = (room) => (room * 7) % 11 < 2;
@@ -106,7 +106,7 @@ const { outputFiles } = await build({
       const own = "let night = setup.night ? 1 : 0;";
       if (!text.includes(own)) throw new Error("city.ts sets the night another way now. Look for " + own);
       // The page never asks for more than two dots to a pixel. This picture does.
-      const dots = "Math.min(devicePixelRatio, 2)";
+      const dots = "Math.min(devicePixelRatio, small ? 1.5 : 2)";
       if (!text.includes(dots)) throw new Error("city.ts sets its sharpness another way now. Look for " + dots);
       return { contents: text.replace(own, "let night = Number(setup.night);").replaceAll(dots, "devicePixelRatio"), loader: "ts" };
     });
@@ -161,7 +161,7 @@ async function dusk() {
 async function night() {
   // In points of the drawing. Look at them again when the gate has moved.
   const dots = (v) => Math.round(v * SHARP);
-  const carpet = { left: dots(942), top: dots(547), width: dots(16), height: dots(116) };
+  const carpet = { left: dots(943.5), top: dots(503), width: dots(13), height: dots(110) };
   const box = await edges();
   box.height = dots(616) - box.top;
   const windows = drawn.windows.flat();
