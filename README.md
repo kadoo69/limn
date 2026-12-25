@@ -66,6 +66,8 @@ Note: this eval tests the `scoreTurn` classifier used by `POST /api/turn`. It do
 
 ## Run it
 
+Working on it with others, or with a coding agent? Start with `docs/TEAM.md`.
+
 You need Node 22 or later (`pdfjs-dist` requires `>=22.13.0 || >=24`) and a Sarvam API key from `https://indus.sarvam.ai/key-management`.
 
 ```bash
