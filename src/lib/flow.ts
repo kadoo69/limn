@@ -306,7 +306,9 @@ function extractBlocks(page: BookPage): FlowBlock[] {
     for (const block of page.blocks) {
       if (block.kind === "heading") {
         const text = page.text.slice(block.range[0], block.range[1]).trim();
-        if (text) out.push({ kind: "heading", level: block.level, text });
+        // A numbered line that is a whole long sentence is a footnote that was read as a heading.
+        const footnote = /^\d{1,2}[.)]?\s/.test(text) && /[.!?।]$/.test(text) && countWords(text) >= 8;
+        if (text) out.push(footnote ? { kind: "note", text } : { kind: "heading", level: block.level, text });
       } else if (block.kind === "text") {
         const text = page.text.slice(block.range[0], block.range[1]).trim();
         if (text) out.push({ kind: "text", text });
