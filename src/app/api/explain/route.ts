@@ -5,6 +5,7 @@ import { matchPassageNode } from "@/lib/sarvam/prism";
 import { newSession } from "@/lib/socratic/engine";
 import {
   handleRouteError,
+  HttpError,
   jsonOk,
   readJsonBody,
   upstreamFallbackReason,
@@ -13,18 +14,30 @@ import { assertRateLimit } from "@/lib/server/rateLimit";
 import { resolveBook } from "@/lib/server/resolveBook";
 import { ExplainRequestSchema, parseOrThrow } from "@/lib/server/validate";
 import type { BookGraph, ExplainResponse, PenCommand, PenScript } from "@/lib/types";
+import { CHEAT_THRESHOLD } from "@/lib/verify/antiCheat";
+import { findPassage, normalizeText } from "@/lib/verify/grounding";
+import { splitSentences } from "@/lib/verify/quotes";
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
 /** Shorter pieces of a line can stand in several ideas at once. */
 const WHOLE_LINE_CHARS = 25;
 
+/** The picked words as they stand in the book. Words picked across two pages are looked up line by line. */
+function wordsInBook(picked: string, pages: BookGraph["pages"]): string | null {
+  const whole = findPassage(picked, pages);
+  if (whole) return whole.text;
+  const lines = splitSentences(picked).map((line) => findPassage(line, pages)?.text ?? null);
+  return lines.length > 1 && lines.every((line) => line !== null) ? lines.join(" ") : null;
+}
+
 /** The idea whose own line the reader picked. */
 function nodeOfLine(book: BookGraph, quote: string): string | null {
-  const lowerQuote = quote.toLowerCase();
+  const normQuote = normalizeText(quote);
+  if (!normQuote) return null;
   const node = book.nodes.find(({ verbatimPassage }) => {
-    const lowerPassage = verbatimPassage.toLowerCase();
-    return lowerPassage.includes(lowerQuote) || lowerQuote.includes(lowerPassage);
+    const normPassage = normalizeText(verbatimPassage);
+    return normPassage.includes(normQuote) || normQuote.includes(normPassage);
   });
   return node?.id ?? null;
 }
@@ -54,12 +67,13 @@ function buildDirectFallbackScript(
   book: BookGraph,
   relatedNodeId: string | null,
   rejected: { line: string; reason: string }[] = [],
+  emptyText = "Live explanation is off right now. Re-read the linked idea in the map.",
 ): PenScript {
   const node = relatedNodeId ? book.nodes.find((n) => n.id === relatedNodeId) ?? null : null;
   if (!node) {
     return {
       commands: [
-        { op: "say", text: "Live explanation is off right now. Re-read the linked idea in the map." },
+        { op: "say", text: emptyText },
         { op: "rest" },
       ],
       rejected,
@@ -87,9 +101,14 @@ export async function POST(req: Request) {
     const raw = await readJsonBody(req, MAX_BODY_BYTES);
     const body = parseOrThrow(ExplainRequestSchema, raw);
     const book = resolveBook(body.ref);
+    // Keep every explanation anchored to text the author actually wrote in the book.
+    const quote = wordsInBook(body.quote, book.pages);
+    if (!quote) {
+      throw new HttpError(400, "QUOTE_NOT_FOUND", "These words were not found in this book.");
+    }
 
     if (!hasApiKey()) {
-      const relatedNodeId = findNodeByQuote(book, body.quote);
+      const relatedNodeId = findNodeByQuote(book, quote);
       return jsonOk<ExplainResponse>({
         script: buildDirectFallbackScript(book, relatedNodeId),
         relatedNodeId,
@@ -99,11 +118,11 @@ export async function POST(req: Request) {
     }
 
     const explain = (relatedNodeId: string | null, wantsQuiz: boolean, signal: AbortSignal) =>
-      explainPassage({ book, quote: body.quote, question: body.question, lang: body.lang, relatedNodeId, wantsQuiz, signal });
+      explainPassage({ book, quote, question: body.question, lang: body.lang, relatedNodeId, wantsQuiz, signal });
     // When the reader picked an idea's own line, the answer is begun while Prism is still asked which idea it is.
     // It is only used if Prism agrees.
     const early = new AbortController();
-    const own = body.quote.length >= WHOLE_LINE_CHARS ? nodeOfLine(book, body.quote) : null;
+    const own = quote.length >= WHOLE_LINE_CHARS ? nodeOfLine(book, quote) : null;
     const begun = own ? explain(own, false, AbortSignal.any([req.signal, early.signal])) : null;
     begun?.catch(() => {});
 
@@ -111,13 +130,13 @@ export async function POST(req: Request) {
     try {
       match = await matchPassageNode({
         book,
-        quote: body.quote,
+        quote,
         question: body.question,
         signal: req.signal,
       });
     } catch (err) {
       early.abort();
-      const relatedNodeId = findNodeByQuote(book, body.quote);
+      const relatedNodeId = findNodeByQuote(book, quote);
       const rejected =
         err instanceof NoKeyError
           ? []
@@ -127,6 +146,22 @@ export async function POST(req: Request) {
         relatedNodeId,
         wantsQuiz: false,
         trace: [],
+      });
+    }
+
+    if (match.trick >= CHEAT_THRESHOLD && !match.wantsQuiz) {
+      early.abort();
+      const relatedNodeId = match.relatedNodeId ?? findNodeByQuote(book, quote);
+      return jsonOk<ExplainResponse>({
+        script: buildDirectFallbackScript(
+          book,
+          relatedNodeId,
+          [{ line: "", reason: "Question tried to instruct the explainer, so the checked fallback was used." }],
+          "Ask a direct question about what this passage says.",
+        ),
+        relatedNodeId,
+        wantsQuiz: false,
+        trace: [match.trace],
       });
     }
 
@@ -162,13 +197,14 @@ export async function POST(req: Request) {
     const session = newSession(book);
     // mode: "explain" tells the gate no question mark is required and UNDERLINE is allowed.
     const gateCtx = match.wantsQuiz
-      ? { graph: book, session, action: "next_bottleneck" as const, nodeId: match.relatedNodeId }
+      ? { graph: book, session, action: "next_bottleneck" as const, nodeId: match.relatedNodeId, lang: body.lang }
       : {
           graph: book,
           session,
           action: "complete" as const,
           nodeId: match.relatedNodeId,
           mode: "explain" as const,
+          lang: body.lang,
         };
     const gated = gateScript(explained.raw, gateCtx);
 

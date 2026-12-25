@@ -3,6 +3,8 @@ import type {
   FollowRequest, FollowResponse, FurnishRequest, FurnishResponse, HealthResponse, IngestStartResponse, IngestStatusResponse, KnowRequest, KnowResponse, Lang, NoteRequest, NoteResponse, SpeakRequest,
   SpeakResponse, SpeechLang, TranscribeResponse, TranslateRequest, TranslateResponse, TurnRequest, TurnResponse,
 } from "@/lib/types";
+import { findPassage } from "@/lib/verify/grounding";
+import { splitSentences } from "@/lib/verify/quotes";
 import { aroundPassages } from "./chapter";
 
 export class ApiError extends Error {
@@ -79,6 +81,14 @@ export function refOf(book: BookGraph, topicId?: string | null): BookRef {
   const short = known.get(topicId ?? "") ?? aroundPassages(book, topicId);
   known.set(topicId ?? "", short);
   return { book: short };
+}
+
+/** The same, with the whole of every page the picked words stand on, because they may be far from every idea. */
+export function refWith(book: BookGraph, quote: string): BookRef {
+  if (book.sourceType === "sample") return { bookId: book.id };
+  const picked = new Set(splitSentences(quote).map((line) => findPassage(line, book.pages)?.page));
+  const short = aroundPassages(book);
+  return { book: { ...short, pages: short.pages.map((p) => (picked.has(p.page) ? { page: p.page, text: book.pages.find((whole) => whole.page === p.page)?.text ?? p.text } : p)) } };
 }
 
 export const api = {

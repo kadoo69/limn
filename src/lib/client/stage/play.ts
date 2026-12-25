@@ -127,7 +127,7 @@ export class Play {
   stop() {
     this.run++;
     this.halt();
-    this.player.forgetComing();
+    this.player.dispose();
   }
 
   private set(change: Partial<PlayView>) {
@@ -237,6 +237,8 @@ export class Play {
       await capture.start();
       if (run === this.run) this.set({ listening: true });
     } catch (error) {
+      capture.cancel();
+      if (this.capture === capture) this.capture = null;
       if (run === this.run) this.set({ listening: false, mic: error instanceof MicError ? error.kind : "missing" });
     }
   }

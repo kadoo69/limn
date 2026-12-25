@@ -5,7 +5,8 @@
   --pad: 16px; --top: 27px; --sheen: 0.42;
   --slip: #f3d8c3; --on: #2c221b; --on-soft: #6f5342; --rule: rgb(86 48 24 / 0.2);
 }
-.slip { position: relative; z-index: 2; display: block; margin-bottom: calc(var(--read) * 1.38); font: 400 16px/1.4 var(--ui); font-feature-settings: normal; hanging-punctuation: none; color: var(--on); transition: opacity 420ms var(--soft); }
+.slip { position: relative; z-index: 2; display: block; margin-bottom: calc(var(--read) * 1.38); font: 400 16px/1.4 var(--ui); font-feature-settings: normal; hanging-punctuation: none; color: var(--on); -webkit-user-select: none; user-select: none; transition: opacity 420ms var(--soft); }
+.slip :is(textarea, input) { -webkit-user-select: text; user-select: text; }
 :global([data-notes="beside"]) .slip { position: absolute; left: calc(100% + 34px); top: 0; width: var(--note); margin: 0; }
 .slip[data-away="true"] { opacity: 0.28; }
 /* Half gone, a note in the margin would let the edge of the book through. */
@@ -21,7 +22,7 @@
 .hang { position: relative; perspective: 1400px; }
 .sheet { position: relative; display: grid; transform-origin: 50% 0; }
 .sheet > * { grid-area: 1 / 1; min-width: 0; }
-.front, .back, .written, .writing, .yours button {
+.front, .back, .written, .writing, .friend, .yours button {
   position: relative; display: grid; align-content: start; width: 100%; padding: var(--top) var(--pad) 0; text-align: left; color: var(--on);
   border-radius: 1.5px 1.5px 58px 1.5px / 1.5px 1.5px 7px 1.5px;
   /* From the top: the glued strip, the corner that has come up into the light, and the fall of light down the sheet. */
@@ -74,6 +75,8 @@
 /* The reader's note, in the reader's hand. */
 .hand { font: 400 23px/27px var(--hand); letter-spacing: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .hand:lang(hi) { font-weight: 300; font-size: 18px; }
+.friend { grid-template-rows: auto 1fr; grid-auto-rows: auto; gap: 5px 0; min-height: 140px; }
+.seen { align-self: end; margin-top: 10px; font: 400 14px/18px var(--ui); color: var(--on-soft); }
 .written { min-height: 108px; padding-bottom: 20px; }.written:focus-visible { border-radius: 2px; }
 .writing { padding-bottom: 10px; }
 .slip[data-writing="true"] { z-index: 4; scroll-margin: 90px 0 120px; }
@@ -119,7 +122,7 @@
 :global(:root[data-lamp="on"]) :is(.slip, .yours li)[data-tint="sand"] { --slip: #4e3728; }
 :global(:root[data-lamp="on"]) :is(.slip, .yours li)[data-tint="rust"] { --slip: #7f452d; }
 :global(:root[data-lamp="on"]) :is(.slip, .yours li)[data-tint="umber"] { --slip: #35201a; }
-:global(:root[data-lamp="on"]) :is(.front, .back, .written, .writing, .yours button) {
+:global(:root[data-lamp="on"]) :is(.front, .back, .written, .writing, .friend, .yours button) {
   background:
     linear-gradient(rgb(0 0 0 / 0.14) 0 14px, rgb(255 236 214 / 0.08) 14px 15px, transparent 15px),
     radial-gradient(120px 74px at 100% 100%, rgb(255 236 214 / 0.12), rgb(255 236 214 / 0.05) 34%, transparent 72%),

@@ -30,6 +30,7 @@ export interface OpenBook {
 const FACE_WIDTH = 280;
 const DRAWING_AT_ONCE = 2;
 const MOST_HEADINGS = 1_500;
+const OUTLINE_AT_ONCE = 24;
 
 type Pdfjs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 
@@ -78,11 +79,12 @@ export async function openPdf(file: File): Promise<OpenBook> {
     const { info } = (await pdf.getMetadata()) as { info: { Title?: unknown; EncryptFilterName?: unknown } };
     if (info.EncryptFilterName) throw new PdfError("sealed");
     const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
+    const [sampled, outline] = await Promise.all([sample(pdf), headings(pdf, first.height)]);
     return {
       pages: pdf.numPages,
       title: titleFromInfo(info.Title) || titleFromFile(file.name),
-      language: guessLanguage(await sample(pdf)),
-      contents: contentsOf(await headings(pdf, first.height), pdf.numPages),
+      language: guessLanguage(sampled),
+      contents: contentsOf(outline, pdf.numPages),
       shape: Math.min(2, Math.max(0.5, first.height / first.width)),
       ...pictures(pdf),
       close: () => void task.destroy(),
@@ -105,22 +107,48 @@ async function sample(pdf: PDFDocumentProxy): Promise<string> {
 
 type RawHeading = Awaited<ReturnType<PDFDocumentProxy["getOutline"]>>[number];
 
+interface PendingHeading {
+  title: string;
+  dest: unknown;
+  place: { page: number; down: number } | null;
+  children: PendingHeading[];
+}
+
 async function headings(pdf: PDFDocumentProxy, height: number): Promise<OutlineItem[]> {
   let left = MOST_HEADINGS;
-  const walk = async (raw: RawHeading[], depth: number): Promise<OutlineItem[]> => {
-    const out: OutlineItem[] = [];
+  const pending: PendingHeading[] = [];
+  const collect = (raw: RawHeading[], depth: number): PendingHeading[] => {
+    const out: PendingHeading[] = [];
     for (const item of raw) {
       if (left-- <= 0) break;
-      const children = depth < 2 ? await walk((item.items ?? []) as RawHeading[], depth + 1) : [];
-      const place = await placeOf(pdf, item.dest, height);
-      const title = titleFromHeading(item.title);
-      if (place && title) out.push({ title, ...place, children });
+      const children = depth < 2 ? collect((item.items ?? []) as RawHeading[], depth + 1) : [];
+      const node: PendingHeading = { title: titleFromHeading(item.title), dest: item.dest, place: null, children };
+      if (node.title && node.dest != null) pending.push(node);
+      out.push(node);
+    }
+    return out;
+  };
+  const build = (nodes: PendingHeading[]): OutlineItem[] => {
+    const out: OutlineItem[] = [];
+    for (const node of nodes) {
+      const children = build(node.children);
+      if (node.place && node.title) out.push({ title: node.title, ...node.place, children });
       else out.push(...children);
     }
     return out;
   };
   try {
-    return await walk((await pdf.getOutline()) ?? [], 0);
+    const tree = collect((await pdf.getOutline()) ?? [], 0);
+    // Resolve destinations concurrently so textbooks with hundreds of bookmarks do not stall on sequential worker IPC.
+    let cursor = 0;
+    await Promise.all(Array.from({ length: Math.min(OUTLINE_AT_ONCE, pending.length) }, async () => {
+      while (cursor < pending.length) {
+        const node = pending[cursor++];
+        if (!node) return;
+        node.place = await placeOf(pdf, node.dest, height);
+      }
+    }));
+    return build(tree);
   } catch {
     return []; // A broken outline is the same as none: the pages can still be chosen by eye.
   }
@@ -143,7 +171,7 @@ async function placeOf(pdf: PDFDocumentProxy, dest: unknown, height: number): Pr
 
 function pictures(pdf: PDFDocumentProxy): Pick<OpenBook, "face" | "skip" | "photo"> {
   const done = new Map<number, Promise<Blob>>();
-  const waiting: { page: number; draw: () => void }[] = [];
+  const waiting: { page: number; refs: number; draw: () => void }[] = [];
   let drawing = 0;
 
   const draw = async (page: number, scaleFor: (w: number, h: number) => number, quality: number): Promise<Blob> => {
@@ -172,16 +200,31 @@ function pictures(pdf: PDFDocumentProxy): Pick<OpenBook, "face" | "skip" | "phot
 
   return {
     face(page) {
+      const at = waiting.findIndex((job) => job.page === page);
+      if (at >= 0) {
+        const job = waiting[at];
+        if (job) {
+          job.refs += 1;
+          waiting.splice(at, 1);
+          waiting.push(job);
+        }
+      }
       const known = done.get(page);
       if (known) return known;
       const picture = new Promise<Blob>((resolve, reject) => {
         waiting.push({
           page,
+          refs: 1,
           draw: () => {
-            draw(page, (w) => FACE_WIDTH / w, 0.8).then(resolve, reject).finally(() => {
-              drawing -= 1;
-              next();
-            });
+            draw(page, (w) => FACE_WIDTH / w, 0.8)
+              .then(resolve, (error) => {
+                if (done.get(page) === picture) done.delete(page);
+                reject(error);
+              })
+              .finally(() => {
+                drawing -= 1;
+                next();
+              });
           },
         });
       });
@@ -192,6 +235,10 @@ function pictures(pdf: PDFDocumentProxy): Pick<OpenBook, "face" | "skip" | "phot
     skip(page) {
       const at = waiting.findIndex((job) => job.page === page);
       if (at < 0) return;
+      const job = waiting[at];
+      if (!job) return;
+      job.refs -= 1;
+      if (job.refs > 0) return;
       waiting.splice(at, 1);
       done.delete(page);
     },

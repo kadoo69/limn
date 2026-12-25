@@ -11,13 +11,22 @@ export interface StreamListener {
   close(): void;
 }
 
+export interface PreparedStream {
+  /** Promotes the stream to active presence; returns false if the person left while reading. */
+  activate(): boolean;
+  disconnect(): void;
+}
+
 interface ActivePerson {
   place: Place;
   listeners: Set<StreamListener>;
+  /** Streams listening while membership is checked, before showing presence or taking moves. */
+  pending: Set<StreamListener>;
 }
 
 export interface TogetherHub {
   placeOf(citadelId: string, key: string): Place | null;
+  prepare(citadelId: string, key: string, listener: StreamListener): PreparedStream;
   connect(citadelId: string, key: string, listener: StreamListener): () => void;
   /** False when this person has no open stream, so there is nobody to move. */
   move(citadelId: string, key: string, place: Place): boolean;
@@ -62,67 +71,100 @@ export function pageViewFor(citadel: StoredCitadel, me: StoredPerson): PageView 
   };
 }
 
+function deliverTo(listeners: Iterable<StreamListener>, event: LiveEvent): void {
+  for (const listener of [...listeners]) {
+    try {
+      listener.send(event);
+    } catch {
+      // Broken stream cleans itself up on cancel or abort.
+    }
+  }
+}
+
 function sendToOthers(room: Map<string, ActivePerson>, fromKey: string | null, event: LiveEvent): void {
   for (const [otherKey, person] of room.entries()) {
     if (otherKey === fromKey) continue;
-    for (const listener of [...person.listeners]) {
-      try {
-        listener.send(event);
-      } catch {
-        // Broken stream cleans itself up on cancel or abort.
-      }
-    }
+    deliverTo(person.listeners, event);
+    deliverTo(person.pending, event);
   }
 }
 
 function createHub(): TogetherHub {
   const rooms = new Map<string, Map<string, ActivePerson>>();
 
-  return {
+  const hub: TogetherHub = {
     placeOf(citadelId, key) {
       const person = rooms.get(citadelId)?.get(key);
       return person && person.listeners.size > 0 ? person.place : null;
     },
 
-    connect(citadelId, key, listener) {
+    prepare(citadelId, key, listener) {
       let room = rooms.get(citadelId);
       if (!room) {
         room = new Map();
         rooms.set(citadelId, room);
       }
       let person = room.get(key);
-      const arrived = !person;
       if (!person) {
-        person = { place: { ...EMPTY_PLACE }, listeners: new Set() };
+        person = { place: { ...EMPTY_PLACE }, listeners: new Set(), pending: new Set() };
         room.set(key, person);
       }
-      person.listeners.add(listener);
-      if (arrived) {
-        sendToOthers(room, key, { type: "place", key, place: person.place });
-      }
+      person.pending.add(listener);
 
+      let active = false;
       let disconnected = false;
-      return () => {
-        if (disconnected) return;
-        disconnected = true;
-        const currentRoom = rooms.get(citadelId);
-        const currentPerson = currentRoom?.get(key);
-        if (!currentRoom || !currentPerson) return;
-        currentPerson.listeners.delete(listener);
-        if (currentPerson.listeners.size > 0) return;
-        currentRoom.delete(key);
-        if (currentRoom.size === 0) {
-          rooms.delete(citadelId);
-          return;
-        }
-        sendToOthers(currentRoom, key, { type: "place", key, place: null });
+      return {
+        activate() {
+          if (disconnected || active) return active;
+          const currentRoom = rooms.get(citadelId);
+          const currentPerson = currentRoom?.get(key);
+          if (!currentRoom || currentPerson !== person || !person.pending.has(listener)) {
+            return false;
+          }
+          person.pending.delete(listener);
+          const arrived = person.listeners.size === 0;
+          person.listeners.add(listener);
+          active = true;
+          if (arrived) {
+            sendToOthers(currentRoom, key, { type: "place", key, place: person.place });
+          }
+          return true;
+        },
+
+        disconnect() {
+          if (disconnected) return;
+          disconnected = true;
+          const currentRoom = rooms.get(citadelId);
+          const currentPerson = currentRoom?.get(key);
+          if (!currentRoom || currentPerson !== person) return;
+          person.pending.delete(listener);
+          const wasActive = person.listeners.delete(listener);
+          if (person.listeners.size > 0) return;
+          if (person.pending.size === 0) {
+            currentRoom.delete(key);
+            if (currentRoom.size === 0) {
+              rooms.delete(citadelId);
+              return;
+            }
+          }
+          if (wasActive) {
+            person.place = { ...EMPTY_PLACE };
+            sendToOthers(currentRoom, key, { type: "place", key, place: null });
+          }
+        },
       };
+    },
+
+    connect(citadelId, key, listener) {
+      const prepared = hub.prepare(citadelId, key, listener);
+      prepared.activate();
+      return prepared.disconnect;
     },
 
     move(citadelId, key, place) {
       const room = rooms.get(citadelId);
       const person = room?.get(key);
-      if (!room || !person) return false;
+      if (!room || !person || person.listeners.size === 0) return false;
       person.place = place;
       sendToOthers(room, key, { type: "place", key, place });
       return true;
@@ -139,15 +181,10 @@ function createHub(): TogetherHub {
       for (const person of citadel.people) {
         const key = personKey(citadel.id, person.hash);
         const active = room.get(key);
-        if (!active || active.listeners.size === 0) continue;
+        if (!active || (active.listeners.size === 0 && active.pending.size === 0)) continue;
         const event: LiveEvent = { type: "page", view: pageViewFor(citadel, person) };
-        for (const listener of [...active.listeners]) {
-          try {
-            listener.send(event);
-          } catch {
-            // Broken stream cleans itself up on cancel or abort.
-          }
-        }
+        deliverTo(active.listeners, event);
+        deliverTo(active.pending, event);
       }
     },
 
@@ -158,7 +195,7 @@ function createHub(): TogetherHub {
       // Remove before closing so the disconnect hook does not emit a stale place event.
       room.delete(key);
       if (room.size === 0) rooms.delete(citadelId);
-      for (const listener of [...person.listeners]) {
+      for (const listener of [...person.listeners, ...person.pending]) {
         try {
           listener.close();
         } catch {
@@ -167,6 +204,7 @@ function createHub(): TogetherHub {
       }
     },
   };
+  return hub;
 }
 
 // On globalThis so dev reloads and separately bundled routes share one live hub.

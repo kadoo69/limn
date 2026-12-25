@@ -1,4 +1,4 @@
-import { TWO_PAGES, type Frame, type Moment } from "./frame";
+import { type Frame, type Moment } from "./frame";
 import type { Ink } from "./light";
 import { findsOf } from "./finds";
 import { arch, bird, blades, box, chimney, cloud, column, curtain, cypress, disc, edge, house, man, palm, pine, seeded, smoke, tree, under, wall } from "./shapes";
@@ -514,8 +514,6 @@ const PLACES: Record<string, Draw> = {
 /** The place a book is about, as it stands at one moment. A chapter the reader brought gets the plain one. */
 export function sceneOf(bookId: string, frame: Frame, moment: Moment): Scene {
   const scene = (PLACES[bookId] ?? plain)(new View(frame, moment));
-  const { l, r, w, wide } = frame;
-  const evening = wide ? l + (r - l) * (w >= TWO_PAGES ? 0.48 : 0.77) : null;
-  return { ...scene, sheets: [...scene.sheets, ...findsOf(bookId, moment.at, evening)] };
+  return { ...scene, sheets: [...scene.sheets, ...findsOf(bookId, moment.at)] };
 }
 export const SCENES = [...Object.keys(PLACES), "your-own"];

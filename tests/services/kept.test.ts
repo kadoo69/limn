@@ -8,7 +8,7 @@ import { resetRateLimits } from "@/lib/server/rateLimit";
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 
 /** Prism that finds nothing on the shelf, so every question is one call. */
-const nothing = () => json({ model: "sarvam-prism", answers: { about: { type: "choice", choice: "none", probabilities: { none: 1 } } }, usage: { input_tokens: 1 } });
+const nothing = () => json({ model: "sarvam-prism", answers: { trick: { type: "noul", noul: 0 }, about: { type: "choice", choice: "none", probabilities: { none: 1 } } }, usage: { input_tokens: 1 } });
 
 const say = (text: string) => answerPost(new Request("http://localhost/api/answer", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),

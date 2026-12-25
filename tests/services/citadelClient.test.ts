@@ -164,7 +164,7 @@ describe("reading together", () => {
     passLine(first);
     citadel.fill(first, key("I see it otherwise"));
     await settled(() => expect(citadel.get().friends[0].rooms).toEqual({ [first]: key("It bends") }));
-    expect(palaceOf([habit]).get()).toEqual([{ book: habit, scene: citadel.get().scene, with: ["Asha"] }]);
+    expect(palaceOf([habit]).get()).toEqual([{ book: habit, scene: citadel.get().scene, with: [{ name: "Asha", tint: 0 }], tint: 1, due: 1 }]);
   });
 
   it("goes on without a connection and sends later, even after a reload", async () => {

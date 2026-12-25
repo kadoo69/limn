@@ -5,7 +5,9 @@ import { Pace, PARTS_AT_ONCE } from "./pace";
 import type { Page, Slice } from "./pdf/cut";
 import { guessLanguage, titleFromFile, titleFromText } from "./pdf/guess";
 import type { OpenBook } from "./pdf/open";
-import { dropDraft, keepBook, keepDraft, readDraft } from "./storage";
+import { dropDraft, dropDraftPart, keepBook, keepDraft, keepDraftParts, readDraft, readDraftParts } from "./storage";
+
+const EMPTY_BLOB = new Blob();
 
 const FEWEST_CHARS = 400;
 /** A document this short goes in one request, so there is nothing to choose. */
@@ -201,7 +203,12 @@ class AddDesk {
     const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     const photos: Photo[] = [];
     const unread: string[] = [];
+    let trimmed = false;
     for (const file of sorted) {
+      if (kept.length + photos.length >= MAX_PAGES) {
+        trimmed = true;
+        break;
+      }
       const blob = await shrinkPhoto(file);
       if (blob) photos.push({ id: crypto.randomUUID(), name: file.name, blob, url: URL.createObjectURL(blob) });
       else unread.push(file.name);
@@ -209,7 +216,7 @@ class AddDesk {
     const all = [...kept, ...photos];
     const problem = unread.length > 0
       ? `This browser cannot open ${unread.map((n) => `“${n}”`).join(", ")}. Save ${unread.length === 1 ? "it" : "them"} as JPEG and add ${unread.length === 1 ? "it" : "them"} again.`
-      : all.length > MAX_PAGES ? `Limn takes ${MAX_PAGES} pages at a time, so the first ${MAX_PAGES} photos were kept.` : null;
+      : trimmed ? `Limn takes ${MAX_PAGES} pages at a time, so the first ${MAX_PAGES} photos were kept.` : null;
     if (all.length === 0) return this.set({ ...before, stage: before.source ? "choosing" : "empty", problem });
     if (kept.length === 0) {
       this.clearSource();
@@ -346,7 +353,9 @@ class AddDesk {
       const missing: Page[] = numbers.map((number, i) => ({ at: i + 1, number })).filter((p) => !read[p.at]);
       if (missing.length > 0) {
         const slices = await this.cut(source, missing, signal);
-        this.setWork({ parts: slices.map(({ at, file }) => ({ id: crypto.randomUUID(), at, file, state: "waiting", jobId: null, done: 0, why: null })) });
+        const parts: Part[] = slices.map(({ at, file }) => ({ id: crypto.randomUUID(), at, file, state: "waiting", jobId: null, done: 0, why: null }));
+        this.setWork({ parts });
+        if (this.draftId) void keepDraftParts(this.draftId, parts);
         void this.saveFaces(signal);
       }
       await this.read(signal);
@@ -496,7 +505,8 @@ class AddDesk {
     const lost = failed.flatMap((n) => work.numbers[part.at[n - 1] - 1] ?? []);
     const left = lost.length > 0 ? `Limn could not read page ${lost.join(", ")}, so ${lost.length === 1 ? "it is" : "they are"} left out.` : null;
     this.setWork({ read, ...(left ? { note: [work.note, left].filter(Boolean).join(" ").slice(0, 500) } : {}) });
-    this.setPart(id, { state: "read", done: part.at.length });
+    this.setPart(id, { state: "read", done: part.at.length, file: EMPTY_BLOB });
+    if (this.draftId) void dropDraftPart(this.draftId, id);
     void this.save();
   }
 
@@ -590,19 +600,26 @@ class AddDesk {
 
   private async save() {
     const { work } = this.state;
-    if (work && this.draftId) await keepDraft(this.draftId, work);
+    if (!work || !this.draftId) return;
+    // Part blobs are kept under their own keys once, so progress saves stay small.
+    const light: Work = {
+      ...work,
+      parts: work.parts.map((part) => (part.file.size === 0 ? part : { ...part, file: EMPTY_BLOB })),
+    };
+    await keepDraft(this.draftId, light);
   }
 
   private async saveFaces(signal: AbortSignal) {
     const { work } = this.state;
-    if (!work || !this.draftId) return;
-    const id = `${this.draftId}:faces`;
+    const draftId = this.draftId;
+    if (!work || !draftId) return;
+    const id = `${draftId}:faces`;
     for (const n of work.numbers) {
       if (signal.aborted) return;
       const face = await this.face(n);
       if (face) this.savedFaces.set(n, face);
     }
-    if (!signal.aborted && this.draftId) await keepDraft(id, [...this.savedFaces], false);
+    if (!signal.aborted && this.draftId === draftId) await keepDraft(id, [...this.savedFaces], false);
   }
 
   private forget() {
@@ -615,10 +632,24 @@ class AddDesk {
     if (this.state.stage !== "empty" || this.draftId) return;
     const draft = await readDraft<Work, [number, Blob][]>();
     if (!draft || this.state.stage !== "empty") return;
+    const partFiles = await readDraftParts(draft.id);
+    if (this.state.stage !== "empty") return;
+    // Support both separate part blobs and older drafts that stored part.file inline.
+    const work: Work = {
+      ...draft.value,
+      parts: draft.value.parts.map((part) => {
+        if (part.state === "read") return { ...part, file: EMPTY_BLOB };
+        const file = partFiles.get(part.id);
+        if (file) return { ...part, file };
+        return part.file instanceof Blob ? part : { ...part, file: EMPTY_BLOB };
+      }),
+    };
+    const inlineUnread = work.parts.filter((part) => part.state !== "read" && part.file.size > 0 && !partFiles.has(part.id));
+    if (inlineUnread.length > 0) void keepDraftParts(draft.id, inlineUnread);
     this.draftId = draft.id;
     draft.faces?.forEach(([n, face]) => this.savedFaces.set(n, face));
-    this.set({ stage: "working", title: draft.value.title, language: draft.value.language, work: draft.value });
-    const { phase, parts, read } = draft.value;
+    this.set({ stage: "working", title: work.title, language: work.language, work });
+    const { phase, parts, read } = work;
     if (phase === "trouble") return;
     if (parts.length === 0 && Object.keys(read).length === 0) return this.stop();
     this.run((signal) => this.read(signal));

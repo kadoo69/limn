@@ -455,7 +455,6 @@ const DOC_MIME_TYPES = new Set([
   "image/jpeg",
   "image/jpg",
   "image/tiff",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
 const DOC_EXTENSIONS = new Map<string, string>([
@@ -465,7 +464,6 @@ const DOC_EXTENSIONS = new Map<string, string>([
   [".jpeg", "image/jpeg"],
   [".tif", "image/tiff"],
   [".tiff", "image/tiff"],
-  [".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
 ]);
 
 const AUDIO_EXTENSIONS = new Map<string, string>([
@@ -521,7 +519,7 @@ export async function validateUploadFile(
         throw new HttpError(
           415,
           "UNSUPPORTED_FILE_TYPE",
-          "Upload a PDF, PNG, JPEG, TIFF, or DOCX file.",
+          "Upload a PDF, PNG, JPEG, or TIFF file.",
         );
       }
       contentType = inferred;
