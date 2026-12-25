@@ -3,6 +3,8 @@
 .evening, .light, .evening > *, .light > * { position: absolute; pointer-events: none; }
 .evening, .light { inset: 0; }
 .house, .pane, .home { background-image: var(--lit); background-repeat: no-repeat; }
+/* Only the window itself, and not a square of lit wall round it. */
+.home { -webkit-mask: radial-gradient(ellipse closest-side, #000 52%, transparent 92%); mask: radial-gradient(ellipse closest-side, #000 52%, transparent 92%); }
 .house { --soft-edge: transparent, #000 9%, #000 91%, transparent; -webkit-mask: linear-gradient(90deg, var(--soft-edge)), linear-gradient(var(--soft-edge)); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, var(--soft-edge)), linear-gradient(var(--soft-edge)); mask-composite: intersect; }
 .glow { width: 8%; aspect-ratio: 1; margin: -4% 0 0 -4%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 232 176 / 0.8), rgb(255 206 122 / 0.34) 30%, transparent); }
 
