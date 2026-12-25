@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { still } from "../home/still";
 import { CloseIcon } from "../icons";
-import { showAround, stopShowing, type Asked } from "./asked";
+import { askedStore, showAround, stopShowing, type Asked } from "./asked";
 import { Lantern, wayBack } from "./lantern";
 import { controlOf, findOnPage, present, SAYS, TOURS, type Stop } from "./stops";
 import s from "./Tour.module.css";
@@ -53,15 +53,16 @@ export function Tour({ asked }: { asked: Asked }) {
     clearTimeout(swap.current);
     setLeaving(true);
     const { top, focus } = start.current;
-    if (!back) return void setTimeout(stopShowing, LEAVE_MS);
+    if (!back) return void setTimeout(() => stopShowing(asked), LEAVE_MS);
     lantern.current?.end();
     const from = performance.now();
     wayBack(top, still(), () => setTimeout(() => {
-      stopShowing();
+      if (askedStore.get() !== asked) return;
+      stopShowing(asked);
       const to = focus?.isConnected && focus.getClientRects().length > 0 ? focus : ENTRANCES.map(findOnPage).find(Boolean);
       (to as HTMLElement | undefined)?.focus({ preventScroll: true });
     }, Math.max(0, LEAVE_MS - (performance.now() - from))));
-  }, []);
+  }, [asked]);
 
   // Which of the stops are on this page is known once the page has come to rest.
   useEffect(() => {
@@ -79,7 +80,7 @@ export function Tour({ asked }: { asked: Asked }) {
         start.current = { top: window.scrollY, focus: active instanceof HTMLElement && active !== document.body ? active : asked.from, path: location.pathname };
         return setStops(found);
       }
-      if (now - from > LONGEST_MS) return stopShowing();
+      if (now - from > LONGEST_MS) return stopShowing(asked);
       timer = window.setTimeout(look, 60);
     };
     // A slip the tour was asked for on is put away first.
@@ -190,8 +191,8 @@ export function Tour({ asked }: { asked: Asked }) {
 
   // Whoever goes to another page has gone on.
   useEffect(() => {
-    if (ready && start.current.path !== path) stopShowing();
-  }, [ready, path]);
+    if (ready && start.current.path !== path) stopShowing(asked);
+  }, [ready, path, asked]);
   useEffect(() => {
     const back = () => leave(false);
     window.addEventListener("popstate", back);
