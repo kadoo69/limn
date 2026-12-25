@@ -8,7 +8,7 @@ import type { Cell, LaidBlock } from "@/lib/client/pageLayout";
 import type { Reader } from "@/lib/client/reader";
 import type { ReaderState } from "@/lib/client/readerState";
 import { holds } from "@/lib/client/stickies";
-import { asStored, typeset } from "@/lib/client/typeset";
+import { asStored } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { sentenceAt, swipe, type Drawn } from "@/lib/client/ahead";
 import { MAX_QUOTE as MOST_MARKED } from "@/lib/together/types";

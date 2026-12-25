@@ -50,9 +50,9 @@
 .marker .who { gap: 5px; font-size: 14px; color: var(--flag); }
 .marker .who path { fill: var(--flag); }
 .marker b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-.marker[data-named="false"] { padding: 3px 9px 3px 3px; }
-.marker[data-named="false"] b { display: none; }
-.marker[data-named="false"] svg { width: 10px; height: 12px; }
+/* On a phone there is only the edge of the screen, so it is a small tab in their colour. */
+.marker[data-named="false"] { width: 12px; height: 22px; padding: 0; clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%); }
+.marker[data-named="false"] > * { display: none; }
 .marker[data-here="false"] { visibility: hidden; }
 @keyframes arrive { from { opacity: 0; } }
 
