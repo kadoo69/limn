@@ -190,6 +190,21 @@ function totalScriptChars(counts: Record<Script, number>): number {
   return sum;
 }
 
+/** Hindi and Marathi share their letters, and the model mixes them up in short notes. These small words settle most of them. */
+const HINDI_WORDS = /(?<![\p{L}\p{M}])(है|हैं|हूँ|हूं|हो|था|थी|थे|में|नहीं|और|को|ने|से|यह|ये|वह|मैं|क्या|का|की|के)(?![\p{L}\p{M}])/u;
+const MARATHI_WORDS = /ळ|(?<![\p{L}\p{M}])(आहे|आहेत|होते|होता|नाही|आणि|मला|हे|ही|हा|तर|खूप|आपण|काय|मी)(?![\p{L}\p{M}])/u;
+
+function hindiOrMarathi(text: string): Lang | null {
+  const hindi = HINDI_WORDS.test(text);
+  const marathi = MARATHI_WORDS.test(text);
+  if (hindi === marathi) return null;
+  return hindi ? "hi-IN" : "mr-IN";
+}
+
+/** A few of these stand in nearly every English sentence. None in a longer one means another language in Latin letters. */
+const ENGLISH_WORDS = /\b(the|an?|i|i'm|is|are|was|it|it's|to|this|that|you|we|he|she|and|of|my|in|on|at|so|what|me|not|for|with)\b/i;
+const seemsEnglish = (text: string) => text.split(/\s+/).length < 4 || ENGLISH_WORDS.test(text);
+
 /** Returns the language when the note is written mostly in a script unique to one language. */
 export function uniqueScriptLang(text: string): Lang | null {
   const counts = scriptCounts(text);
@@ -247,6 +262,7 @@ export function isAcceptableNote(
   if (cleaned.length > Math.max(ALWAYS_SHORT_ENOUGH, source.trim().length * MAX_LENGTH_RATIO)) return false;
   if (!hasRightScript(cleaned, to)) return false;
   if (from !== to && sameText(cleaned, source)) return false;
+  if (to === "en-IN" && !seemsEnglish(cleaned)) return false;
   return true;
 }
 
@@ -281,7 +297,7 @@ export async function translateNote(input: NoteInput): Promise<NoteResponse> {
     return { text: source, from: null, trace: [] };
   }
 
-  const inferred = uniqueScriptLang(source);
+  const inferred = uniqueScriptLang(source) ?? (counts.devanagari > 0 ? hindiOrMarathi(source) : null);
   if (inferred === input.to) {
     return { text: source, from: input.to, trace: [] };
   }

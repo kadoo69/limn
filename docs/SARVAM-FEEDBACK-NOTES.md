@@ -58,3 +58,12 @@ One English and one Hindi PDF of five pages each, a few runs each.
 2. **Sarvam 105B sometimes numbers things instead of naming them.** Titles came back as "Topic 1" and "Point 1" to "Point 6" in valid JSON. We now name those from the quoted line.
 3. **Two lists in one schema: one can come back empty.** Asked for objects and joins together, the English run gave 12 objects and no joins, and the Hindi run gave 15 joins and no objects. Asked apart, with the allowed ids written into the schema and a fixed number of items, every idea got its object in both languages. *Suggestion:* a note on this in the structured output guide.
 4. **It joins neighbours.** Asked which ideas a text connects, it first chained them in the order they were printed. Saying that order alone is not a connection helped only in some runs: English gave 7 good ones once and none the next time, Hindi gave none once and a full chain the next time. We now throw a plain chain away in code.
+
+### Friends' notes in another language, 25 December
+
+27 short notes in Hinglish, Hindi, Tamil, Bengali, Marathi and English, sent a few times each (`scripts/note-check.mjs`).
+
+1. **Mayura loses who felt what in informal Hinglish.** "Isko padh ke mummy yaad aa gayi" ("reading this made me think of my mom") came back as "After reading this, mom remembered", because the note leaves out "I". *Suggestion:* a "conversation" mode for dropped subjects.
+2. **Sarvam 105B gets these right, in the tone of a friend, and most answers took 0.2 to 0.4 seconds.** Given the line of the book as context, the same note became "Reading this made me think of my mom."
+3. **It sometimes answers with an example from the prompt.** This happened when an example was in the language asked for. Showing only examples in other languages stopped it in our later runs.
+4. **It takes a short Marathi note for Hindi**, and once wrote Tamil in Latin letters when asked for English. We check both in code, ask once more, and then use Mayura.

@@ -1,16 +1,18 @@
 .palace {
   --paper: #faf4ea; --sheet: #fffaf1; --ink: #2c221b; --ink-soft: #5f4f42; --sun: #f6e8d3; --hill-far: #f3e3cc; --hill-middle: #edd6b8; --land: #e5c6a1;
   /* One unit of a building. All of them stand on the same line, at the same size. */
-  --u: min(62cqh / 1200, 88cqw / 1000); --horizon: 16cqh; --sun-size: 62cqh; --plot: calc(1130 * var(--u)); --road: calc(var(--count) * var(--plot) + 100cqw - var(--plot));
+  --u: min(62cqh / 1200, 88cqw / 1000); --horizon: calc(16cqh + 72px); --sun-size: 62cqh; --plot: calc(1130 * var(--u)); --road: calc(var(--count) * var(--plot) + 100cqw - var(--plot));
   container-type: size; position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden; color: var(--ink); background: var(--paper);
 }
 :global(:root[data-lamp="on"]) .palace { --paper: #1a120e; --sheet: #2b221c; --ink: #ebdfd0; --ink-soft: #c0ad9b; --sun: #2a1d16; --hill-far: #241913; --hill-middle: #2d1f17; --land: #3a281d; }
 
 /* On a tall screen the width sets the size, so the ground comes up to meet the buildings. */
-@container (max-aspect-ratio: 3 / 4) { .world { --horizon: 26cqh; --sun-size: 92cqw; } }
+@container (max-aspect-ratio: 3 / 4) { .world { --horizon: calc(26cqh + 60px); --sun-size: 92cqw; } }
 
 /* The far land moves less than the near land. The browser ties it to the scroll by itself, so no script runs while the reader moves. */
 .world { position: absolute; inset: 0; timeline-scope: --road; transform-origin: 0 0; }
+/* The land goes on below the edge, for when the view comes closer. */
+.world::after { content: ""; position: absolute; left: -100cqw; right: -100cqw; top: 100%; height: 60cqh; background: var(--land); }
 .sun { position: absolute; left: 50%; bottom: calc(var(--horizon) + 13cqh); width: var(--sun-size); height: var(--sun-size); margin-left: calc(var(--sun-size) / -2); border-radius: 50%; background: var(--sun); }
 .far, .middle { position: absolute; left: 0; pointer-events: none; }
 .far { --share: 0.16; bottom: calc(var(--horizon) + 12cqh); height: 34cqh; width: calc(100cqw + (var(--road) - 100cqw) * var(--share)); fill: var(--hill-far); }

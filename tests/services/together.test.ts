@@ -298,9 +298,11 @@ describe("reading together", () => {
     expect((put.json as { rev: number }).rev).toBeGreaterThan(initial.view.rev);
 
     const updated = await raviStream.next();
-    expect(updated.type).toBe("page");
-    if (updated.type !== "page") throw new Error("Expected page");
-    expect(updated.view.mates[0].highlights).toEqual([mark("h1", "Organic matter", "1-0", 0, 14)]);
+    expect(updated.type).toBe("marks");
+    if (updated.type !== "marks") throw new Error("Expected marks");
+    expect(updated.key).toBe(initial.view.mates[0].key);
+    expect(updated.rev).toBe((put.json as { rev: number }).rev);
+    expect(updated.change).toEqual({ put: { highlight: mark("h1", "Organic matter", "1-0", 0, 14) } });
 
     // Joining and leaving both emit a new page event to connected friends.
     await joinAs(id, PRIYA, "Priya");
@@ -752,5 +754,158 @@ describe("reading together", () => {
       }),
     );
     expect(badLang.status).toBe(400);
+  });
+
+  it("applies sequential marks deltas without fetching marks, and fetches GET marks once on a rev gap", async () => {
+    const id = "2".repeat(32);
+    const ashaKey = "aaaa1111aaaa1111";
+    const raviKey = "bbbb2222bbbb2222";
+    const browser = new Browser();
+    browser.kept.set(`limn:citadel:${BOOK}`, JSON.stringify({
+      rooms: {},
+      lamps: {},
+      unsent: false,
+      shared: { id, secret: ASHA, name: "Asha", tint: 0, friends: [] },
+    }));
+
+    const encoder = new TextEncoder();
+    let sseController: ReadableStreamDefaultController<Uint8Array> | null = null;
+    const pushEvent = (event: LiveEvent) => {
+      sseController?.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+    };
+    let marksGets = 0;
+
+    vi.stubGlobal("localStorage", browser.storage);
+    vi.stubGlobal("document", browser.page);
+    vi.stubGlobal("window", browser.win);
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (url.endsWith("/live")) {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            sseController = controller;
+          },
+        });
+        return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+      }
+      if (method === "GET" && url.endsWith("/marks")) {
+        marksGets += 1;
+        const view: PageView = {
+          rev: 4,
+          bookId: BOOK,
+          me: { key: ashaKey, name: "Asha", tint: 0, highlights: [mark("h-me", "Caught up")], notes: [] },
+          mates: [{
+            key: raviKey,
+            name: "Ravi",
+            tint: 1,
+            highlights: [mark("h2", "Sequential"), mark("h3", "Missed"), mark("h4", "After gap")],
+            notes: [],
+            place: null,
+          }],
+        };
+        return new Response(JSON.stringify(view), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      throw new Error(`Unexpected fetch ${method} ${url}`);
+    });
+    vi.resetModules();
+
+    const { togetherOf } = await import("@/lib/client/together");
+    const together = togetherOf(plan);
+    const close = together.open();
+    track(close);
+
+    await vi.waitFor(() => expect(sseController).not.toBeNull());
+    pushEvent({
+      type: "page",
+      view: {
+        rev: 1,
+        bookId: BOOK,
+        me: { key: ashaKey, name: "Asha", tint: 0, highlights: [], notes: [] },
+        mates: [{ key: raviKey, name: "Ravi", tint: 1, highlights: [], notes: [], place: null }],
+      },
+    });
+    await vi.waitFor(() => expect(together.get().mates).toHaveLength(1));
+
+    // Exact next rev (2) applies locally with zero GET /marks requests.
+    pushEvent({ type: "marks", key: raviKey, rev: 2, change: { put: { highlight: mark("h2", "Sequential") } } });
+    await vi.waitFor(() => expect(together.get().mates[0]?.highlights).toEqual([mark("h2", "Sequential")]));
+    expect(marksGets).toBe(0);
+
+    // Skipping rev 3 triggers one GET /marks resync that catches up both me and mates.
+    pushEvent({ type: "marks", key: raviKey, rev: 4, change: { put: { highlight: mark("h4", "After gap") } } });
+    await vi.waitFor(() => {
+      expect(together.get().mates[0]?.highlights.map((h) => h.id)).toEqual(["h2", "h3", "h4"]);
+      expect(together.get().highlights.map((h) => h.id)).toEqual(["h-me"]);
+    });
+    expect(marksGets).toBe(1);
+
+    // Next sequential rev (5) applies cleanly without another GET /marks.
+    pushEvent({ type: "marks", key: raviKey, rev: 5, change: { drop: { highlight: "h2" } } });
+    await vi.waitFor(() => expect(together.get().mates[0]?.highlights.map((h) => h.id)).toEqual(["h3", "h4"]));
+    expect(marksGets).toBe(1);
+  });
+
+  it("updates the sender's second tab via marks delta and sends page when a dropped note removes a friend's reply", async () => {
+    const id = await makeCitadelId();
+    await joinAs(id, ASHA, "Asha");
+    await joinAs(id, RAVI, "Ravi");
+
+    const raviStream = await openLiveStream(id, RAVI);
+    const raviInit = await raviStream.next();
+    expect(raviInit.type).toBe("page");
+    if (raviInit.type !== "page") throw new Error("Expected page");
+    const ashaKey = raviInit.view.mates[0].key;
+    const raviKey = raviInit.view.me.key;
+
+    const browser = new Browser();
+    browser.kept.set(`limn:citadel:${BOOK}`, JSON.stringify({
+      rooms: {},
+      lamps: {},
+      unsent: false,
+      shared: { id, secret: ASHA, name: "Asha", tint: 0, friends: [] },
+    }));
+
+    const tab1 = (await browser.load()).togetherOf(plan);
+    track(tab1.open());
+    await vi.waitFor(() => expect(tab1.get().mates).toHaveLength(1));
+    expect(await raviStream.next()).toEqual({ type: "place", key: ashaKey, place: { part: null, at: null, writing: null } });
+
+    const tab2 = (await browser.load()).togetherOf(plan);
+    track(tab2.open());
+    await vi.waitFor(() => expect(tab2.get().mates).toHaveLength(1));
+    expect(tab2.get().highlights).toEqual([]);
+
+    const getsBefore = browser.requests.filter((r) => r.method === "GET" && r.url.endsWith("/marks")).length;
+    const hTab1 = mark("h-tab1", "From first tab");
+    tab1.highlight(hTab1);
+
+    await vi.waitFor(() => expect(tab2.get().highlights).toEqual([hTab1]));
+    expect(tab1.get().highlights).toEqual([hTab1]);
+    const raviMark = await raviStream.next();
+    expect(raviMark).toMatchObject({ type: "marks", key: ashaKey, change: { put: { highlight: hTab1 } } });
+    expect(browser.requests.filter((r) => r.method === "GET" && r.url.endsWith("/marks")).length).toBe(getsBefore);
+
+    // Dropping a note with a friend's reply emits a full page event so both people's notes stay consistent.
+    const parentNote = note("n-parent", "Asha parent");
+    tab1.putNote(parentNote);
+    await vi.waitFor(() => expect(tab2.get().notes).toEqual([parentNote]));
+    expect((await raviStream.next()).type).toBe("marks");
+
+    const replyNote = note("n-reply", "Ravi reply", "1-0/0", "n-parent");
+    expect((await callRoute(putMarks, id, "PUT", RAVI, { put: { note: replyNote } })).status).toBe(200);
+    expect(await raviStream.next()).toMatchObject({ type: "marks", key: raviKey, change: { put: { note: replyNote } } });
+    await vi.waitFor(() => expect(tab2.get().mates[0]?.notes).toEqual([replyNote]));
+
+    tab1.dropNote("n-parent");
+    const afterDrop = await raviStream.next();
+    expect(afterDrop.type).toBe("page");
+    if (afterDrop.type !== "page") throw new Error("Expected page");
+    expect(afterDrop.view.me.notes).toEqual([]);
+    expect(afterDrop.view.mates[0].notes).toEqual([]);
+    await vi.waitFor(() => {
+      expect(tab2.get().notes).toEqual([]);
+      expect(tab2.get().mates[0]?.notes).toEqual([]);
+    });
   });
 });

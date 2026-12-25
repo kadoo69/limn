@@ -266,6 +266,7 @@ export async function putMarks(id: string, hash: string, changeReq: MarksChange)
     const mine = marksOf(me);
     let people = citadel.people;
     let mutated = true;
+    let prunedOther = false;
 
     if ("put" in changeReq) {
       if ("highlight" in changeReq.put) {
@@ -297,21 +298,30 @@ export async function putMarks(id: string, hash: string, changeReq: MarksChange)
         mutated = false;
       } else {
         people = pruneOrphanReplies(replacePerson(citadel.people, me, { ...me, marks: { ...mine, notes } }));
+        prunedOther = people.some((p, i) => {
+          const before = citadel.people[i];
+          return before !== undefined && before !== me && (p.marks?.notes.length ?? 0) !== (before.marks?.notes.length ?? 0);
+        });
       }
     }
 
-    if (!mutated) return { keep: citadel, give: { rev: citadel.rev ?? 0, citadel: null as StoredCitadel | null } };
+    const key = personKey(citadel.id, me.hash);
+    if (!mutated) return { keep: citadel, give: { rev: citadel.rev ?? 0, key, citadel: null as StoredCitadel | null, prunedOther: false } };
     const rev = (citadel.rev ?? 0) + 1;
     const keep: StoredCitadel = { ...citadel, rev, people };
-    return { keep, give: { rev, citadel: keep } };
+    return { keep, give: { rev, key, citadel: keep, prunedOther } };
   });
 
-  if (done.citadel) togetherHub().broadcastPage(done.citadel);
+  if (done.citadel) {
+    if (done.prunedOther) togetherHub().broadcastPage(done.citadel);
+    else togetherHub().broadcastMarks(done.citadel.id, done.key, done.rev, changeReq);
+  }
   return { rev: done.rev };
 }
 
 export async function putPlace(id: string, hash: string, place: Place): Promise<Record<string, never>> {
   // Only the secret leads to the key, and only somebody inside has a stream. So a move, sent several times a second, reads no file.
-  if (!togetherHub().move(checkId(id), personKey(id, hash), place)) await readMember(id, hash);
+  const citadelId = checkId(id);
+  if (!togetherHub().move(citadelId, personKey(citadelId, hash), place)) await readMember(citadelId, hash);
   return {};
 }

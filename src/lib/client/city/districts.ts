@@ -242,7 +242,9 @@ const smith: District = { tall: 0.5, mast: 7, wide: 42, build(m, p) {
   }
   for (const [x, z, h, r] of [[-11, -5, 28, 1.6], [7.7, -5.4, 31, 1.7], [18.6, -5, 21, 1.4]]) {
     m.turned(x, z, [[r * 1.5, 0], [r * 1.35, 6], [r * 0.9, h - 1], [r * 1.3, h - 0.6], [r * 1.3, h + 0.5], [r, h + 0.5]], 10, (k) => (k === 3 || k === 2 ? "cream" : "rust"));
-  }  more(m, p, 4, 24, { ...look, paper: "clay", roof: "umber" });
+    m.vent(x, h + 0.5, z);
+  }
+  more(m, p, 4, 24, { ...look, paper: "clay", roof: "umber" });
 } };
 
 /** A Roman villa: tiled roofs, a colonnade, a belvedere and cypresses. */
@@ -250,6 +252,7 @@ const seneca: District = { tall: 0.42, wide: 40, build(m, p) {
   const look = { head: "round" as const, trim: "straw" as const };
   const l = house(m, p[0], { ...look, x: -10.8, z: 1.4, cols: 4, paper: "cream", deep: 8, side: 1.5 });
   m.hip(l.x0, l.x1, l.z0, l.z1, l.top, 3.6, "rust", 9);
+  flue(m, l.x0 + 3.2, l.z0 + 2.4, l.top + 0.6, 4.2, "sand", "cream", 0, 1.7);
   const t = house(m, p[1], { ...look, x: 3.4, z: -3, cols: 2, paper: "sand", deep: 8, side: 1.9, base: 8, brow: 1.5 });
   band(m, t, t.top, 0.5, "cream", 0.3);
   m.hip(t.x0, t.x1, t.z0, t.z1, t.top + 0.6, 3.6, "rust", 2.4, 1.2);

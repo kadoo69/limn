@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import type { LiveEvent, PageView, Place } from "@/lib/together/types";
+import type { LiveEvent, MarksChange, PageView, Place } from "@/lib/together/types";
 import type { StoredCitadel, StoredPerson } from "../citadel/store";
 
 const EMPTY_PLACE: Place = { part: null, at: null, writing: null };
@@ -21,6 +21,8 @@ export interface TogetherHub {
   connect(citadelId: string, key: string, listener: StreamListener): () => void;
   /** False when this person has no open stream, so there is nobody to move. */
   move(citadelId: string, key: string, place: Place): boolean;
+  /** One person's change, to everybody with an open page, their own other tabs included. */
+  broadcastMarks(citadelId: string, key: string, rev: number, change: MarksChange): void;
   broadcastPage(citadel: StoredCitadel): void;
   removePerson(citadelId: string, key: string): void;
 }
@@ -60,7 +62,7 @@ export function pageViewFor(citadel: StoredCitadel, me: StoredPerson): PageView 
   };
 }
 
-function sendToOthers(room: Map<string, ActivePerson>, fromKey: string, event: LiveEvent): void {
+function sendToOthers(room: Map<string, ActivePerson>, fromKey: string | null, event: LiveEvent): void {
   for (const [otherKey, person] of room.entries()) {
     if (otherKey === fromKey) continue;
     for (const listener of [...person.listeners]) {
@@ -124,6 +126,11 @@ function createHub(): TogetherHub {
       person.place = place;
       sendToOthers(room, key, { type: "place", key, place });
       return true;
+    },
+
+    broadcastMarks(citadelId, key, rev, change) {
+      const room = rooms.get(citadelId);
+      if (room) sendToOthers(room, null, { type: "marks", key, rev, change });
     },
 
     broadcastPage(citadel) {

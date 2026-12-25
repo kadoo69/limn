@@ -18,7 +18,7 @@ export function useCamera(camera: RefObject<HTMLDivElement | null>, view: RefObj
     const measure = (): Stage => {
       const [box, inner] = [getComputedStyle(eye), getComputedStyle(drawing)];
       const [w, h, wide, tall] = [box.width, box.height, inner.width, inner.height].map(parseFloat);
-      return { w, h, left: (w - wide) / 2, top: (h - parseFloat(box.paddingBottom) - tall) / 2, unit: wide / width };
+      return { w, h, left: (w - wide) / 2, top: (h + parseFloat(box.paddingTop) - parseFloat(box.paddingBottom) - tall) / 2, unit: wide / width };
     };
     const goal = (stage: Stage) => shotOf(stage, x === null || y === null ? null : { x, y }, gate);
     const rest = () => {

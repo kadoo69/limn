@@ -109,8 +109,11 @@ function build(plan: Plan): Together {
   let queue: MarksChange[] = [];
   let mates: Mate[] = EMPTY_MATES;
   let opened: string[] = EMPTY_OPENED;
-  let lastPageRev = -1;
-  let confirmedRev = -1;
+  let lastRev = -1;
+  let confirmedPending: { rev: number; change: MarksChange }[] = [];
+  let resyncInFlight = false;
+  let resyncTargetRev = -1;
+  let resyncGen = 0;
 
   if (shared) {
     const kept = readTogetherKept(shared.id);
@@ -147,8 +150,12 @@ function build(plan: Plan): Together {
   let snapshot: TogetherState | null = null;
   let seenKeptCount = changeCount();
 
+  function persistedMe(): Marks {
+    return confirmedPending.reduce((acc, item) => applyMarksChange(acc, item.change), serverMe);
+  }
+
   function effectiveShared(): Marks {
-    return queue.reduce(applyMarksChange, serverMe);
+    return queue.reduce(applyMarksChange, persistedMe());
   }
 
   function invalidate(): void {
@@ -197,6 +204,9 @@ function build(plan: Plan): Together {
 
   function stopStream(): void {
     streamGen += 1;
+    resyncGen += 1;
+    resyncInFlight = false;
+    resyncTargetRev = -1;
     streamOpen = false;
     clearBackoffTimer();
     clearAwayTimer();
@@ -290,6 +300,7 @@ function build(plan: Plan): Together {
       while (queue.length > 0 && shared?.id === link.id && !isGone()) {
         if (openCount > 0 && !streamOpen) break;
         const head = queue[0];
+        if (!head) break;
         let res: Response;
         try {
           res = await fetch(`/api/citadel/${encodeURIComponent(link.id)}/marks`, {
@@ -307,11 +318,16 @@ function build(plan: Plan): Together {
 
         if (res.ok) {
           const body = (await res.json().catch(() => ({}))) as { rev?: number };
-          if (typeof body.rev === "number") confirmedRev = Math.max(confirmedRev, body.rev);
-          serverMe = applyMarksChange(serverMe, head);
+          if (typeof body.rev === "number") {
+            if (body.rev > lastRev) {
+              confirmedPending = [...confirmedPending, { rev: body.rev, change: head }].sort((a, b) => a.rev - b.rev);
+            }
+          } else {
+            serverMe = applyMarksChange(serverMe, head);
+          }
           queue = queue.slice(1);
           flushAttempt = 0;
-          saveTogetherKept(link.id, { me: serverMe, key: myKey, queue });
+          saveTogetherKept(link.id, { me: persistedMe(), key: myKey, queue });
           invalidate();
           continue;
         }
@@ -324,7 +340,7 @@ function build(plan: Plan): Together {
         if (res.status >= 400 && res.status < 500 && res.status !== 429) {
           // A 4xx change will never succeed, so drop it without blocking later changes.
           queue = queue.slice(1);
-          saveTogetherKept(link.id, { me: serverMe, key: myKey, queue });
+          saveTogetherKept(link.id, { me: persistedMe(), key: myKey, queue });
           invalidate();
           continue;
         }
@@ -337,27 +353,92 @@ function build(plan: Plan): Together {
     }
   }
 
+  function applyPageView(citadelId: string, view: PageView): void {
+    if (view.rev < lastRev) return;
+    const hadOther = hasPresentMate();
+    lastRev = view.rev;
+    myKey = view.me.key;
+    serverMe = { highlights: view.me.highlights, notes: view.me.notes };
+    confirmedPending = confirmedPending.filter((item) => item.rev > lastRev);
+    mates = view.mates;
+    saveTogetherKept(citadelId, { me: persistedMe(), key: myKey, queue });
+    invalidate();
+    if (!hasPresentMate()) {
+      clearPlaceTimer();
+      pendingPlace = null;
+      lastSentPlace = null;
+    } else if (!hadOther && latestPlace) {
+      sendOrSchedulePlace(latestPlace);
+    }
+  }
+
+  async function resyncMarks(citadelId: string, targetRev: number): Promise<void> {
+    if (!shared || shared.id !== citadelId || phase === "gone") return;
+    resyncTargetRev = Math.max(resyncTargetRev, targetRev);
+    if (resyncInFlight) return;
+    resyncInFlight = true;
+    const gen = resyncGen;
+    const link = shared;
+
+    try {
+      while (gen === resyncGen && shared?.id === link.id && !isGone() && lastRev < resyncTargetRev) {
+        const askedFor = resyncTargetRev;
+        const res = await fetch(`/api/citadel/${encodeURIComponent(link.id)}/marks`, {
+          method: "GET",
+          headers: { [SECRET_HEADER]: link.secret },
+          signal: AbortSignal.timeout(MARK_TIMEOUT_MS),
+        });
+        if (gen !== resyncGen || shared?.id !== link.id || isGone()) return;
+        if (GONE_STATUSES.includes(res.status)) {
+          markGone();
+          return;
+        }
+        if (!res.ok) return;
+        const view = (await res.json()) as PageView;
+        if (gen !== resyncGen || shared?.id !== link.id || isGone()) return;
+        applyPageView(link.id, view);
+        if (resyncTargetRev <= askedFor) break;
+      }
+    } catch {
+      // A later event or reconnect will resync if this fetch failed.
+    } finally {
+      if (gen === resyncGen) resyncInFlight = false;
+    }
+  }
+
   function handleLiveEvent(citadelId: string, event: LiveEvent): void {
     streamGotEvent = true;
     if (event.type === "page") {
-      const { view } = event;
-      if (view.rev < lastPageRev) return;
-      const hadOther = hasPresentMate();
-      lastPageRev = view.rev;
-      myKey = view.me.key;
-      if (view.rev >= confirmedRev) {
-        serverMe = { highlights: view.me.highlights, notes: view.me.notes };
+      applyPageView(citadelId, event.view);
+      return;
+    }
+
+    if (event.type === "marks") {
+      if (lastRev >= 0 && event.rev <= lastRev) return;
+      if (lastRev < 0 || event.rev !== lastRev + 1) {
+        void resyncMarks(citadelId, event.rev);
+        return;
       }
-      mates = view.mates;
-      saveTogetherKept(citadelId, { me: serverMe, key: myKey, queue });
+      if (myKey !== null && event.key === myKey) {
+        lastRev = event.rev;
+        serverMe = applyMarksChange(serverMe, event.change);
+        confirmedPending = confirmedPending.filter((item) => item.rev > lastRev);
+        saveTogetherKept(citadelId, { me: persistedMe(), key: myKey, queue });
+        invalidate();
+        return;
+      }
+      const index = mates.findIndex((m) => m.key === event.key);
+      if (index < 0) {
+        void resyncMarks(citadelId, event.rev);
+        return;
+      }
+      lastRev = event.rev;
+      mates = mates.map((m, i) => {
+        if (i !== index) return m;
+        const nextMarks = applyMarksChange({ highlights: m.highlights, notes: m.notes }, event.change);
+        return { ...m, highlights: nextMarks.highlights, notes: nextMarks.notes };
+      });
       invalidate();
-      if (!hasPresentMate()) {
-        clearPlaceTimer();
-        pendingPlace = null;
-        lastSentPlace = null;
-      } else if (!hadOther && latestPlace) {
-        sendOrSchedulePlace(latestPlace);
-      }
       return;
     }
 
@@ -482,8 +563,11 @@ function build(plan: Plan): Together {
     queue = kept.queue;
     mates = EMPTY_MATES;
     opened = readOpened(next.id);
-    lastPageRev = -1;
-    confirmedRev = -1;
+    lastRev = -1;
+    confirmedPending = [];
+    resyncInFlight = false;
+    resyncTargetRev = -1;
+    resyncGen += 1;
     phase = "live";
     backoffAttempt = 0;
     flushAttempt = 0;
@@ -498,8 +582,11 @@ function build(plan: Plan): Together {
     queue = [];
     mates = EMPTY_MATES;
     opened = EMPTY_OPENED;
-    lastPageRev = -1;
-    confirmedRev = -1;
+    lastRev = -1;
+    confirmedPending = [];
+    resyncInFlight = false;
+    resyncTargetRev = -1;
+    resyncGen += 1;
     phase = entering ? "joining" : "alone";
     backoffAttempt = 0;
     flushAttempt = 0;
@@ -586,7 +673,7 @@ function build(plan: Plan): Together {
   function enqueueMark(change: MarksChange): void {
     if (!shared || phase === "gone") return;
     queue = [...queue, change];
-    saveTogetherKept(shared.id, { me: serverMe, key: myKey, queue });
+    saveTogetherKept(shared.id, { me: persistedMe(), key: myKey, queue });
     invalidate();
     void flushQueue();
   }

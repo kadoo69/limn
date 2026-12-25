@@ -28,8 +28,11 @@ export interface Mate extends Marks { key: string; name: string; tint: number; /
 /** Everything the page needs at one moment. rev goes up by at least one with every change to the marks. */
 export interface PageView { rev: number; bookId: string; me: Marks & { key: string; name: string; tint: number }; mates: Mate[] }
 
-/** What the live stream sends. "page" comes first and again after every change to the marks, "place" when somebody moves, comes or goes. */
-export type LiveEvent = { type: "page"; view: PageView } | { type: "place"; key: string; place: Place | null };
+/** What the live stream sends. "page" comes first, on join or leave, and when a dropped note removes others' replies; "marks" carries one person's change; "place" when somebody moves, comes or goes. */
+export type LiveEvent =
+  | { type: "page"; view: PageView }
+  | { type: "marks"; key: string; rev: number; change: MarksChange }
+  | { type: "place"; key: string; place: Place | null };
 
 /** PUT /api/citadel/[id]/marks. One change at a time: put adds or replaces by id, drop takes away. Only ever the sender's own. */
 export type MarksChange =

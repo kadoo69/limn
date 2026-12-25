@@ -120,6 +120,8 @@ describe("POST /api/note", () => {
     const cases = [
       { note: "Yaar ruk ke padho", to: "en-IN", bad: JSON.stringify({ from: "hi-IN", text: "   " }), mayura: "Wait and read it" },
       { note: "Nice line", to: "hi-IN", bad: JSON.stringify({ from: "en-IN", text: "अ".repeat(80) }), mayura: "बढ़िया लाइन" },
+      { note: "இந்த வரியை ரெண்டு தடவை படி", to: "en-IN", bad: JSON.stringify({ from: "ta-IN", text: "indha variyai rendu thadavai padi" }), mayura: "Read this line twice" },
+      { note: "ही ओळ खूप भारी आहे", to: "hi-IN", bad: JSON.stringify({ from: "hi-IN", text: "ही ओळ खूप भारी आहे" }), mayura: "यह पंक्ति कमाल की है" },
       { note: "Read this slowly", to: "ta-IN", bad: JSON.stringify({ from: "en-IN", text: "Read it gently" }), mayura: "இதை மெதுவாகப் படி" },
       { note: "यह हिस्सा धीरे पढ़ना", to: "mr-IN", bad: JSON.stringify({ from: "hi-IN", text: "यह हिस्सा धीरे पढ़ना" }), mayura: "हा भाग हळू वाच" },
     ] as const;
