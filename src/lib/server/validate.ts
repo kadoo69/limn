@@ -399,7 +399,7 @@ export const TranslateRequestSchema = z.object({
     .trim()
     .min(1, "Text cannot be empty.")
     .max(MAX_TRANSLATE_CHARS, "Translation text must be 1,000 characters or fewer."),
-  from: LangSchema,
+  from: z.union([LangSchema, z.literal("auto")]).optional(),
   to: LangSchema,
 });
 

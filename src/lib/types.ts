@@ -233,7 +233,7 @@ export interface SpeakResponse { audioBase64: string; mime: string; trace: Produ
 
 export interface TranscribeResponse { transcript: string; languageCode: string | null; trace: ProductTrace[] }
 
-export interface TranslateRequest { text: string; from: Lang; to: Lang }
+export interface TranslateRequest { text: string; from?: Lang | "auto"; to: Lang }
 export interface TranslateResponse { text: string; trace: ProductTrace[] }
 
 export interface IngestStartResponse { jobId: string; trace: ProductTrace[] }

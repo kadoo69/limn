@@ -2,8 +2,11 @@ import type { SceneCitadel, SceneRoom } from "@/lib/citadel/types";
 import { objectOf } from "./objects";
 
 const an = (name: string) => `${/^[aeiou]|^hour/.test(name) ? "an" : "a"} ${name}`;
-const FLOORS = ["ground floor", "first floor", "second floor", "third floor", "fourth floor", "fifth floor"];
-export const floorName = (floor: number) => FLOORS[floor] ?? `floor ${floor}`;
+const FLOORS: Record<"en" | "hi", string[]> = {
+  en: ["ground floor", "first floor", "second floor", "third floor", "fourth floor", "fifth floor"],
+  hi: ["भूतल", "पहली मंज़िल", "दूसरी मंज़िल", "तीसरी मंज़िल", "चौथी मंज़िल", "पाँचवीं मंज़िल"],
+};
+export const floorName = (floor: number, lang: "en" | "hi" = "en") => FLOORS[lang][floor] ?? (lang === "hi" ? `मंज़िल ${floor}` : `floor ${floor}`);
 
 function state({ open, object, lamps }: SceneRoom): string {
   if (!open) return "Closed until you have read its line.";
@@ -18,7 +21,7 @@ function state({ open, object, lamps }: SceneRoom): string {
 export const say = {
   citadel: (towers: SceneCitadel["towers"]) => `A citadel with ${towers.length} towers and ${towers.reduce((sum, t) => sum + t.rooms.length, 0)} rooms`,
   room: (room: SceneRoom, part: string, floor: number) => `${room.title}. ${part}, ${floorName(floor)}. ${state(room)}`,
-  where: (part: string, floor: number) => `${part}, ${floorName(floor)}`,
+  where: (part: string, floor: number, lang: "en" | "hi" = "en") => `${part}, ${floorName(floor, lang)}`,
   object: (id: string | null) => { const thing = objectOf(id); return thing ? an(thing.name) : "nothing"; },
   turnOver: "Turn it over", turnBack: "Turn it back", stepBack: "Step back", had: "I had it", gone: "It had gone",
   page: (page: number | null) => (page === null ? "Open the line in the book" : `Open page ${page}`),

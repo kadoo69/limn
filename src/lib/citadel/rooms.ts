@@ -47,12 +47,22 @@ export function recallRoom(mine: Mine, nodeId: string, had: boolean, now: Date):
   return { ...mine, lamps: { ...mine.lamps, [nodeId]: recall(at(mine.lamps, nodeId), had, now) } };
 }
 
-/** The filled rooms, in the order the walk passes them. */
+/** How many rooms one walk visits at most. */
+export const MAX_WALK = 8;
+
+/** The filled rooms for one walk (at most 8): due rooms oldest first, then others in building order, kept in building order as a path. */
 export function walkOf(plan: Plan, mine: Mine, now: number): Step[] {
-  return nodeIdsOf(plan).flatMap((nodeId) => {
+  const filled = nodeIdsOf(plan).flatMap((nodeId, order) => {
     const room = at(mine.rooms, nodeId);
-    return room ? [{ nodeId, object: room.object, due: isDue(at(mine.lamps, nodeId), now) }] : [];
+    if (!room) return [];
+    const lamp = at(mine.lamps, nodeId);
+    return [{ nodeId, object: room.object, due: isDue(lamp, now), dueAt: lamp?.due ?? -Infinity, order }];
   });
+  return filled
+    .sort((a, b) => Number(b.due) - Number(a.due) || (a.due && a.dueAt !== b.dueAt ? (a.dueAt < b.dueAt ? -1 : 1) : a.order - b.order))
+    .slice(0, MAX_WALK)
+    .sort((a, b) => a.order - b.order)
+    .map(({ nodeId, object, due }) => ({ nodeId, object, due }));
 }
 
 /** A friend's rooms that this reader may look into: only the ones they have filled themselves. */
