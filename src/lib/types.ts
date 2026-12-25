@@ -46,10 +46,11 @@ export type TextRange = [start: number, end: number];
 export type PageBlock =
   | { kind: "heading"; range: TextRange; level: 1 | 2 | 3 }
   | { kind: "text"; range: TextRange }
+  | { kind: "note"; range: TextRange }
   | { kind: "list"; range: TextRange; items: TextRange[] }
   | { kind: "table"; range: TextRange; rows: TextRange[][]; headerRow: boolean };
 
-export interface BookPage { page: number; text: string; blocks?: PageBlock[] }
+export interface BookPage { page: number; text: string; blocks?: PageBlock[]; warning?: string }
 
 /** One question's worth of a chapter: what Limn asks, and the three to six points it listens for. */
 export interface Topic {

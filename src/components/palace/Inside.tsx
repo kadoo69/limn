@@ -116,7 +116,8 @@ export function Inside({ book, scene, rooms, walked, way, straight, notice, onAn
                 {friends.people.length > 0 && friends.people.map(({ name, tint }) => <span key={tint}><LanternMark tint={tint} />{name}</span>)}
               </Way>
             )}
-            <Way tour="pages" does={tell.readOn} how={tell.readOnHow(story ? null : rooms.find((r) => !open.has(r.nodeId))?.page ?? null)} href={`/read/${bookId}`} />
+            {/* A story's next step is always to read on, and the line at the foot has that already. */}
+            {(!story || way.example) && <Way tour="pages" does={tell.readOn} how={tell.readOnHow(story ? null : rooms.find((r) => !open.has(r.nodeId))?.page ?? null)} href={`/read/${bookId}`} />}
           </nav>
         </>
       )}

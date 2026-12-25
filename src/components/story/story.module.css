@@ -1,6 +1,6 @@
 /* What a story tells again: where we were, and who is who. */
 .told { max-width: 34em; margin-top: 26px; }
-.told h2, .people h2 { font: 400 15px/1.4 var(--ui); color: var(--ink-soft); }
+.told h2, .slip .people h2 { font: 400 15px/1.4 var(--ui); color: var(--ink-soft); }
 .told > p, .told details p { margin-top: 6px; font: 400 21px/1.45 var(--book); letter-spacing: -0.008em; text-wrap: pretty; }
 .told :is(p, li):lang(hi) { font-weight: 300; font-size: 18px; line-height: 1.72; letter-spacing: 0; }
 .told summary { display: inline-block; padding: 10px 0; font-size: 15px; color: var(--ink-soft); cursor: pointer; }
@@ -8,7 +8,7 @@
 .told details p { margin: 0 0 12px; font-size: 18px; color: var(--ink-soft); }
 
 /* The story's own first words, where a book of ideas would say what it is about. */
-.begins { max-width: 26em; font: 300 clamp(23px, 2.1vw, 28px)/1.36 var(--book); letter-spacing: -0.015em; text-wrap: pretty; }
+.begins.begins { max-width: 26em; margin-top: 26px; font: 300 clamp(23px, 2.1vw, 28px)/1.36 var(--book); letter-spacing: -0.015em; text-wrap: pretty; }
 .begins:not(:lang(en)) { font-size: clamp(20px, 1.8vw, 24px); line-height: 1.66; letter-spacing: 0; }
 
 .people ul { margin-top: 6px; }
@@ -33,4 +33,3 @@
 .end blockquote { font: 400 var(--read)/1.6 var(--book); text-wrap: pretty; }
 .end blockquote:lang(hi) { font-weight: 300; line-height: 1.8; }
 .end figcaption { margin-top: 10px; font-size: 15px; color: var(--ink-soft); }
-.end + :global(.page-end) { margin: 0; }

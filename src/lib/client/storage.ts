@@ -2,6 +2,7 @@ import type { BookGraph } from "@/lib/types";
 import { dropCitadel } from "./citadelKept";
 import { styleOf, STYLES } from "./city/design";
 import { forgetLast } from "./lastRead";
+import { MAX_PAGE_FACE_BYTES } from "./faceImage";
 
 const BOOK = "deepread:book:";
 const SESSION = "deepread:session:";
@@ -82,6 +83,26 @@ export function keepSharedBook(book: BookGraph, cover?: number[][]): BookGraph |
   return null;
 }
 
+/** Replaces an existing stored book in place, keeping its id and updating its shelf entry. */
+export function replaceBook(book: BookGraph, cover?: number[][]): boolean {
+  if (!put(BOOK + book.id, JSON.stringify(book))) return false;
+  const current = readShelf();
+  const at = current.findIndex((entry) => entry.id === book.id);
+  if (at >= 0) {
+    const prev = current[at];
+    const nextEntry: ShelfEntry = {
+      id: book.id,
+      title: book.title,
+      ideas: book.nodes.length,
+      questions: book.topics?.length ?? 0,
+      ...(cover ? { cover } : prev.cover ? { cover: prev.cover } : {}),
+    };
+    const updated = current.map((entry, i) => (i === at ? nextEntry : entry));
+    if (put(SHELF, JSON.stringify(updated))) shelfChanged();
+  }
+  return true;
+}
+
 /** The objects and stairs of an added chapter. tries: how often asking for them has failed. */
 export interface KeptFurnishing { tries: number; done?: unknown }
 const FURNISHING = "limn:furnishing:";
@@ -105,6 +126,7 @@ export function dropBook(id: string) {
   forgetLast(id);
   dropFurnishing(id);
   dropCitadel(id);
+  void dropPageFaces(id);
   put(SHELF, JSON.stringify(readShelf().filter((entry) => entry.id !== id)));
   shelfChanged();
 }
@@ -279,6 +301,124 @@ export async function dropDraft(id: string) {
       const cutoff = Date.now() - DAY_MS;
       for (const old of all.result ?? []) if (old.at < cutoff) store.delete(old.id);
     };
+    return () => undefined;
+  });
+}
+
+// ---- Kept page pictures for own books, stored in their own IndexedDB database so old tabs never block.
+
+const FACE_DB = "limn-faces";
+const FACES = "faces";
+
+interface PageFaceEntry {
+  id: string;
+  blob: Blob;
+}
+
+const faceKey = (bookId: string, page: number) => `${bookId}:${page}`;
+
+function openFaceDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("IndexedDB is unavailable"));
+      return;
+    }
+    const request = indexedDB.open(FACE_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(FACES)) {
+        request.result.createObjectStore(FACES, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+let faceQueue: Promise<unknown> = Promise.resolve();
+const faceDropVersion = new Map<string, number>();
+
+function inFaceOrder<R>(work: () => Promise<R>): Promise<R> {
+  const next = faceQueue.then(work, work);
+  faceQueue = next.catch(() => {});
+  return next;
+}
+
+function runFaces<R>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => R): Promise<R | null> {
+  return inFaceOrder(async () => {
+    try {
+      const db = await openFaceDb();
+      try {
+        return await new Promise<R>((resolve, reject) => {
+          const tx = db.transaction(FACES, mode);
+          const finish = work(tx.objectStore(FACES));
+          tx.oncomplete = () => resolve(finish());
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally {
+        db.close();
+      }
+    } catch {
+      // Private windows or a full disk can refuse IndexedDB; the book still reads without page pictures.
+      return null;
+    }
+  });
+}
+
+/** Keeps one page picture for an own book in IndexedDB. Returns false if oversized or the disk is full. */
+export async function keepPageFace(bookId: string, page: number, blob: Blob): Promise<boolean> {
+  if (!bookId || !Number.isInteger(page) || page < 1) return false;
+  if (!(blob instanceof Blob) || blob.size === 0 || blob.size > MAX_PAGE_FACE_BYTES) return false;
+  const saved = await runFaces("readwrite", (store) => {
+    store.put({ id: faceKey(bookId, page), blob } satisfies PageFaceEntry);
+    return () => true;
+  });
+  return saved === true;
+}
+
+/** Keeps pictures for an own book's pages, stopping cleanly if the disk fills up or the book is removed. */
+export async function keepPageFaces(bookId: string, faces: Iterable<[number, Blob]>): Promise<boolean> {
+  if (!bookId) return false;
+  const version = faceDropVersion.get(bookId) ?? 0;
+  let allSaved = true;
+  for (const [page, blob] of faces) {
+    if ((faceDropVersion.get(bookId) ?? 0) !== version) return false;
+    if (!(blob instanceof Blob) || blob.size === 0 || blob.size > MAX_PAGE_FACE_BYTES) {
+      allSaved = false;
+      continue;
+    }
+    const ok = await keepPageFace(bookId, page, blob);
+    if (!ok) return false;
+  }
+  return allSaved;
+}
+
+/** Reads the kept picture of one page of an own book, or null when missing or unavailable. */
+export async function readPageFace(bookId: string, page: number): Promise<Blob | null> {
+  if (!bookId || !Number.isInteger(page) || page < 1) return null;
+  const found = await runFaces("readonly", (store) => {
+    const req = store.get(faceKey(bookId, page)) as IDBRequest<PageFaceEntry | undefined>;
+    return () => (req.result?.blob instanceof Blob ? req.result.blob : null);
+  });
+  return found ?? null;
+}
+
+/** Removes all kept page pictures belonging to a removed own book. */
+export async function dropPageFaces(bookId: string): Promise<void> {
+  if (!bookId) return;
+  faceDropVersion.set(bookId, (faceDropVersion.get(bookId) ?? 0) + 1);
+  const prefix = `${bookId}:`;
+  await runFaces("readwrite", (store) => {
+    if (typeof IDBKeyRange !== "undefined") {
+      store.delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
+    } else if (typeof store.getAllKeys === "function") {
+      const keys = store.getAllKeys();
+      keys.onsuccess = () => {
+        for (const key of keys.result ?? []) {
+          if (typeof key === "string" && key.startsWith(prefix)) store.delete(key);
+        }
+      };
+    }
     return () => undefined;
   });
 }

@@ -1,6 +1,9 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PageEvidence } from "@/lib/flow";
 import type { Lang } from "@/lib/types";
-import { guessLanguage, titleFromFile, titleFromHeading, titleFromInfo } from "./guess";
+import { encodeCanvasFace, PAGE_FACE_WIDTH } from "../faceImage";
+import { extractPagesEvidence, itemsFromPdfContent, titleAndAuthorFromPdfPage, type RawPdfPage } from "./evidence";
+import { guessLanguage, pickTitleAndAuthor, titleFromHeading } from "./guess";
 import { contentsOf, type Entry, type OutlineItem } from "./outline";
 
 /** Why a file could not be used. A "sealed" file opens, but its owner has locked its pages against copying. */
@@ -13,6 +16,10 @@ export class PdfError extends Error {
 export interface OpenBook {
   pages: number;
   title: string;
+  /** Author read from the first page or PDF metadata, when present. */
+  author?: string;
+  /** True when title fell back to a junk file name or metadata because page 1 had no text layer. */
+  titleFromJunk?: boolean;
   /** Null when the pages are pictures, so there are no letters to judge by. */
   language: Lang | null;
   contents: Entry[];
@@ -24,6 +31,10 @@ export interface OpenBook {
   skip(page: number): void;
   /** A page as a photo, for files that cannot be cut or are too heavy to send. */
   photo(page: number, longSide: number): Promise<Blob>;
+  /** A page picture kept for the reader (~1100 px wide, at most 150 KB). */
+  picture?(page: number): Promise<Blob | null>;
+  /** Text-layer layout evidence for the chosen pages. */
+  evidence?(pages: number[]): Promise<PageEvidence[]>;
   close(): void;
 }
 
@@ -76,17 +87,38 @@ export async function openPdf(file: File): Promise<OpenBook> {
     throw new PdfError(error instanceof Error && error.name === "PasswordException" ? "locked" : "broken");
   }
   try {
-    const { info } = (await pdf.getMetadata()) as { info: { Title?: unknown; EncryptFilterName?: unknown } };
+    const { info } = (await pdf.getMetadata()) as { info: { Title?: unknown; Author?: unknown; EncryptFilterName?: unknown } };
     if (info.EncryptFilterName) throw new PdfError("sealed");
-    const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
-    const [sampled, outline] = await Promise.all([sample(pdf), headings(pdf, first.height)]);
+    const firstPage = await pdf.getPage(1);
+    const first = firstPage.getViewport({ scale: 1 });
+    const [firstContent, sampled, outline] = await Promise.all([
+      firstPage.getTextContent().catch(() => ({ items: [] })),
+      sample(pdf),
+      headings(pdf, first.height),
+    ]);
+    const page1Meta = titleAndAuthorFromPdfPage({
+      page: 1,
+      width: first.width,
+      height: first.height,
+      items: itemsFromPdfContent(firstContent.items, first.transform ?? []),
+    });
+    const picked = pickTitleAndAuthor({
+      pageTitle: page1Meta.title,
+      pageAuthor: page1Meta.author,
+      metaTitle: info.Title,
+      metaAuthor: info.Author,
+      fileName: file.name,
+    });
     return {
       pages: pdf.numPages,
-      title: titleFromInfo(info.Title) || titleFromFile(file.name),
+      title: picked.title,
+      author: picked.author,
+      titleFromJunk: picked.fromJunk,
       language: guessLanguage(sampled),
       contents: contentsOf(outline, pdf.numPages),
       shape: Math.min(2, Math.max(0.5, first.height / first.width)),
       ...pictures(pdf),
+      evidence: (pages) => readEvidence(pdf, pages),
       close: () => void task.destroy(),
     };
   } catch (error) {
@@ -169,25 +201,60 @@ async function placeOf(pdf: PDFDocumentProxy, dest: unknown, height: number): Pr
   }
 }
 
-function pictures(pdf: PDFDocumentProxy): Pick<OpenBook, "face" | "skip" | "photo"> {
+/** Reads text-layer positions for the chosen pages so joining and self-checks have layout proof. */
+async function readEvidence(pdf: PDFDocumentProxy, pages: number[]): Promise<PageEvidence[]> {
+  const rawPages: RawPdfPage[] = [];
+  for (const pageNum of pages) {
+    try {
+      const proxy = await pdf.getPage(pageNum);
+      const viewport = proxy.getViewport({ scale: 1 });
+      const { items } = await proxy.getTextContent();
+      rawPages.push({
+        page: pageNum,
+        width: viewport.width,
+        height: viewport.height,
+        items: itemsFromPdfContent(items, viewport.transform),
+      });
+    } catch {
+      rawPages.push({ page: pageNum, width: 0, height: 0, items: [] });
+    }
+  }
+  return extractPagesEvidence(rawPages);
+}
+
+function pictures(pdf: PDFDocumentProxy): Pick<OpenBook, "face" | "skip" | "photo" | "picture"> {
   const done = new Map<number, Promise<Blob>>();
   const waiting: { page: number; refs: number; draw: () => void }[] = [];
+  const busy = new Map<number, Promise<unknown>>();
   let drawing = 0;
 
-  const draw = async (page: number, scaleFor: (w: number, h: number) => number, quality: number): Promise<Blob> => {
-    const proxy = await pdf.getPage(page);
-    const plain = proxy.getViewport({ scale: 1 });
-    const viewport = proxy.getViewport({ scale: scaleFor(plain.width, plain.height) });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(viewport.width));
-    canvas.height = Math.max(1, Math.round(viewport.height));
-    await proxy.render({ canvas, viewport }).promise;
-    proxy.cleanup();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    canvas.width = 0;
-    if (!blob) throw new Error("The page could not be drawn");
-    return blob;
+  // Serialize renders on the same page proxy so cleanup never interrupts a sibling render.
+  const serial = <T>(page: number, work: () => Promise<T>): Promise<T> => {
+    const prev = busy.get(page) ?? Promise.resolve();
+    const next = prev.then(work, work);
+    const tail = next.then(() => {}, () => {});
+    busy.set(page, tail);
+    void tail.then(() => {
+      if (busy.get(page) === tail) busy.delete(page);
+    });
+    return next;
   };
+
+  const draw = (page: number, scaleFor: (w: number, h: number) => number, quality: number): Promise<Blob> =>
+    serial(page, async () => {
+      const proxy = await pdf.getPage(page);
+      const plain = proxy.getViewport({ scale: 1 });
+      const viewport = proxy.getViewport({ scale: scaleFor(plain.width, plain.height) });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      await proxy.render({ canvas, viewport }).promise;
+      proxy.cleanup();
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      canvas.width = 0;
+      if (!blob) throw new Error("The page could not be drawn");
+      return blob;
+    });
 
   const next = () => {
     while (drawing < DRAWING_AT_ONCE) {
@@ -243,5 +310,24 @@ function pictures(pdf: PDFDocumentProxy): Pick<OpenBook, "face" | "skip" | "phot
       done.delete(page);
     },
     photo: (page, longSide) => draw(page, (w, h) => longSide / Math.max(w, h), 0.82),
+    picture: (page) =>
+      serial(page, async () => {
+        const proxy = await pdf.getPage(page);
+        const plain = proxy.getViewport({ scale: 1 });
+        const scale = Math.min(3, PAGE_FACE_WIDTH / Math.max(1, plain.width));
+        const viewport = proxy.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
+        try {
+          await proxy.render({ canvas, viewport }).promise;
+          proxy.cleanup();
+          return await encodeCanvasFace(canvas);
+        } catch {
+          return null;
+        } finally {
+          canvas.width = 0;
+        }
+      }),
   };
 }

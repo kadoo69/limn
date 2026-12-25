@@ -40,7 +40,7 @@ export function Grounds({ books, open, way, next, kindled, onKindled, onBegin, f
   return (
     <>
       <div className={s.city}>
-        <Palace books={drawn} open={open} print={print} next={next} kindled={kindled} onKindled={onKindled} asleep={onBegin !== undefined} plain={way.picture !== null} onOpen={onBegin ?? ((bookId) => goIn(bookPath(way.example, bookId)))}>
+        <Palace books={drawn} open={open} print={print} next={next} kindled={kindled} onKindled={onKindled} asleep={onBegin !== undefined} told={told && !way.picture} plain={way.picture !== null} onOpen={onBegin ?? ((bookId) => goIn(bookPath(way.example, bookId)))}>
           {open !== null && children?.(straight)}
         </Palace>
       </div>

@@ -82,6 +82,12 @@
 @media (max-width: 700px) {
   .page { --above: 92px; --below: 168px; }
   .head { padding-inline: 16px; }
+  .about { top: calc(60px + max(12px, env(safe-area-inset-top))); left: 16px; right: 16px; width: auto; }
+  .about h2 { font-size: 24px; }
+  .about p, .about p + p { margin-top: 7px; font-size: 15px; line-height: 1.42; }
+  .about[data-open="false"] { right: auto; margin-top: -8px; }
+  /* Asked for later, the words lie over the town like a slip of paper. */
+  .about[data-over="true"] { margin: 0 -8px; padding: 10px 8px 14px; border-radius: 6px; background: #24130b; }
   .foot { left: 16px; right: 16px; bottom: max(20px, env(safe-area-inset-bottom)); flex-direction: column; text-align: center; }
   .foot > p { font-size: 19px; }
   .does { flex-direction: column; gap: 2px; width: 100%; }
@@ -100,6 +106,7 @@
   .line textarea { flex: 1 0 100%; }
   .how { font-size: 17px; }
 }
+@media (max-width: 700px) and (max-height: 740px) { .about p:first-of-type { display: none; } }
 @media (max-width: 700px), (pointer: coarse) {
   .left :global(.link) { min-height: 44px; margin-block: -6px; }
   .furnish > fieldset + .told { display: block; }

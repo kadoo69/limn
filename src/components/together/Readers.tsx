@@ -13,20 +13,36 @@ import { togetherWords } from "./words";
 /** How far the page moves before the reader is reading on, in pixels. */
 const READS_ON = 60;
 
+/** Tells when the reader has moved the page this far with their own hand. What moves by itself, such as the way to a friend, does not count. */
+function useReadOn(on: boolean, far: () => number, done: () => void) {
+  const now = useRef({ far, done });
+  useEffect(() => {
+    now.current = { far, done };
+  });
+  useEffect(() => {
+    if (!on) return;
+    let from: number | null = null;
+    // The browser may already have moved the page for the very push that is being told, so the last place it lay counts.
+    let lies = window.scrollY;
+    const ending = new AbortController();
+    const how = { passive: true, signal: ending.signal };
+    const moves = () => void (from ??= lies);
+    for (const kind of ["wheel", "touchmove", "keydown", "pointerdown"]) window.addEventListener(kind, moves, how);
+    window.addEventListener("scroll", () => {
+      lies = window.scrollY;
+      if (from !== null && Math.abs(lies - from) > now.current.far()) now.current.done();
+    }, how);
+    return () => ending.abort();
+  }, [on]);
+}
+
 /** The control in the bar. Alone it says "Read together". With friends it says "Together" and stays as it is, whatever they do. Pressed, it tells where they are. */
 export function Readers({ company, shared, reader, state, asked, onAsked }: { company: Company; shared: CompanyState; reader: Reader; state: ReaderState; /** Opened from somewhere else on the page. */ asked: boolean; onAsked: (open: boolean) => void }) {
   const t = togetherWords(state.words.lang);
   const root = useRef<HTMLDivElement>(null);
   useShut(root, asked, useCallback(() => onAsked(false), [onAsked]));
   const together = shared.phase === "live" || shared.phase === "away";
-  const told = asked && together && shared.mates.length > 0;
-  useEffect(() => {
-    if (!told) return;
-    const from = window.scrollY;
-    const moved = () => Math.abs(window.scrollY - from) > READS_ON && onAsked(false);
-    window.addEventListener("scroll", moved, { passive: true });
-    return () => window.removeEventListener("scroll", moved);
-  }, [told, onAsked]);
+  useReadOn(asked && together && shared.mates.length > 0, () => READS_ON, () => onAsked(false));
 
   /** The reader has gone to look at a friend's line. part: where that line is. */
   const [visit, setVisit] = useState<{ part: string | null; byKey: boolean } | null>(null);
@@ -59,22 +75,9 @@ export function Readers({ company, shared, reader, state, asked, onAsked }: { co
 /** The way back to the reader's own line, hanging from the bar. It goes once they have read on from where they are. */
 function Back({ label, byKey, onBack, onStay }: { label: string; byKey: boolean; onBack: () => void; onStay: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
-  const stay = useRef(onStay);
-  useEffect(() => {
-    stay.current = onStay;
-  });
+  useReadOn(true, () => window.innerHeight, onStay);
   useEffect(() => {
     if (byKey) button.current?.focus({ preventScroll: true });
   }, [byKey]);
-  useEffect(() => {
-    // The page is still on its way to the friend, so it counts only from the first time the reader moves it.
-    let from: number | null = null;
-    const ending = new AbortController();
-    const how = { passive: true, signal: ending.signal };
-    const moves = () => void (from ??= window.scrollY);
-    for (const kind of ["wheel", "touchmove", "keydown", "pointerdown"]) window.addEventListener(kind, moves, how);
-    window.addEventListener("scroll", () => from !== null && Math.abs(window.scrollY - from) > window.innerHeight && stay.current(), how);
-    return () => ending.abort();
-  }, []);
   return <div className={s.tab} data-way-back><button type="button" ref={button} onClick={onBack}>{label}</button></div>;
 }

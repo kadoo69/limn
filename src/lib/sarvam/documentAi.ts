@@ -40,6 +40,7 @@ const NOTE_TAGS = new Set([
   "foot-note",
   "endnote",
   "end-note",
+  "note",
   "caption",
   "figure-caption",
   "table-caption",
@@ -173,12 +174,13 @@ function mergeHyphenatedBreaks(text: string): string {
     .trim();
 }
 
+const UNIT_ABBREV = /^(?:cm|mm|km|dm|nm|um|ft|yd|in|mi|sq|ha|mg|kg|ml|cc)$/i;
 const INLINE_FOOTNOTE_SUP =
-  /([\p{L}\p{M}]{2}|[.,;:!?\u0964\u0965"'\u201D\u2019)\]])<sup\b[^>]*>\s*(?:\[\d{1,3}\]|\d{1,3}|[*\u2020\u2021\u00A7])\s*<\/sup>/giu;
+  /([\p{L}\p{M}]{2,}|[.,;:!?\u0964\u0965"'\u201D\u2019)\]])<sup\b[^>]*>\s*(?:\[\d{1,3}\]|\d{1,3}|[*\u2020\u2021\u00A7])\s*<\/sup>/giu;
 
 function stripTagsToPlainText(html: string, collapseNewlines: boolean): string {
   const spaced = html
-    .replace(INLINE_FOOTNOTE_SUP, "$1")
+    .replace(INLINE_FOOTNOTE_SUP, (full, before: string) => (UNIT_ABBREV.test(before) ? full : before))
     .replace(/<br\s*\/?>/gi, collapseNewlines ? " " : "\n")
     .replace(/<\/(?:p|div|li|tr)>/gi, collapseNewlines ? " " : "\n")
     .replace(/<\/(?:td|th)>/gi, " ")
@@ -438,7 +440,7 @@ export function buildPageLayout(rawBlocks: RawDocBlock[]): { text: string; block
     const start = cursor;
     chunks.push(noteText);
     cursor += noteText.length;
-    blocks.push({ kind: "text", range: [start, cursor] });
+    blocks.push({ kind: "note", range: [start, cursor] });
   }
   return { text: chunks.join(""), blocks };
 }

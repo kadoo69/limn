@@ -13,6 +13,8 @@ export function useTold(reader: Reader, words: Words) {
   const passed = usePassed(book.id);
   return useMemo(() => {
     const story = isStory(book);
-    return { ...(story ? toldSoFar(book, parts, passed) : NOTHING), story, passed, named: (part: Part) => (story ? nameOf(parts, part, passed, words.part) : part.topic.title) };
+    const told = story ? toldSoFar(book, parts, passed) : NOTHING;
+    // Somebody who has only just met the first person has lost no thread yet.
+    return { ...told, some: told.recaps.length > 0 || told.people.length > 1, story, passed, named: (part: Part) => (story ? nameOf(parts, part, passed, words.part) : part.topic.title) };
   }, [book, parts, passed, words]);
 }

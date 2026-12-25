@@ -43,13 +43,14 @@ function paragraphBlocks({ text }: BookPage): PageBlock[] {
 function layPage(page: BookPage, skip: Set<string>, frontDrop?: Set<number>): LaidBlock[] {
   const blocks = page.blocks && page.blocks.length > 0 ? page.blocks : paragraphBlocks(page);
   const cut = ([start, end]: TextRange) => page.text.slice(start, end);
-  return blocks.flatMap((block, i): LaidBlock[] => {
+  const out = blocks.flatMap((block, i): LaidBlock[] => {
     if (frontDrop?.has(i)) return [];
     const key = `${page.page}-${i}`;
     const text = cut(block.range);
     if (!text.trim() || (block.kind === "heading" && skip.has(plain(text)))) return [];
     const base = { key, page: page.page, start: block.range[0], end: block.range[1], words: countWords(text), level: 2 as const, headerRow: false };
     if (block.kind === "heading") return [{ ...base, kind: "heading", level: block.level, rows: [[{ key, sentences: [tidy(text)] }]] }];
+    if (block.kind === "note") return [{ ...base, kind: "note", rows: [[{ key, sentences: [tidy(text)] }]] }];
     if (block.kind === "list") {
       return [{ ...base, kind: "list", rows: block.items.map((item, r) => [{ key: `${key}-${r}`, sentences: sentences(cut(item).replace(/^\s*[-•·*]\s+/, "")) }]) }];
     }
@@ -60,6 +61,21 @@ function layPage(page: BookPage, skip: Set<string>, frontDrop?: Set<number>): La
     const note = ABOUT_THE_NOTES.test(text) && base.words < 24;
     return [{ ...base, kind: note ? "note" : "text", rows: [[{ key, sentences: note ? [tidy(text)] : sentences(text) }]] }];
   });
+  if (page.warning) {
+    const key = `${page.page}-warning`;
+    out.push({
+      key,
+      page: page.page,
+      kind: "note",
+      level: 2,
+      rows: [[{ key, sentences: [page.warning] }]],
+      headerRow: false,
+      start: page.text.length,
+      end: page.text.length,
+      words: 0,
+    });
+  }
+  return out;
 }
 
 /** Laid out once for each book, and forgotten with it. */

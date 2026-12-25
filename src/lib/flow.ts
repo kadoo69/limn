@@ -1,9 +1,43 @@
 import type { BookPage, PageBlock, TextRange } from "@/lib/types";
-import { STOPWORDS } from "@/lib/verify/text";
+
+/** Layout evidence for one column on a page, read from the PDF text layer. */
+export interface ColumnEvidence {
+  /** Whether the column's first body line starts indented past the column margin. */
+  firstIndented: boolean;
+  /** Whether the column's last body line reaches near the column's right edge or ends in a hyphen. */
+  lastFull: boolean;
+  /** Leading words of the column, used to align with blocks on multi-column pages. */
+  firstWords?: string[];
+  /** Trailing words of the column, used to align with blocks on multi-column pages. */
+  lastWords?: string[];
+}
+
+/** Per-page evidence read from a PDF's text layer. */
+export interface PageEvidence {
+  /** Page number matching BookPage.page. */
+  page: number;
+  /** Words on the page in reading order, without running heads or page numbers. */
+  words: string[];
+  /** One entry per detected text column in reading order. */
+  columns: ColumnEvidence[];
+  /** Word pairs joined by a soft hyphen (\u00AD) in the text layer. */
+  softHyphens?: [string, string][];
+}
+
+export const PAGE_CHECK_MIN_MATCH = 0.97;
+export const PAGE_CHECK_NOTICE = "Some words here may be wrong. See the page.";
+
+export interface PageCheckResult {
+  ratio: number;
+  matched: number;
+  total: number;
+  below: boolean;
+}
 
 type FlowBlock =
   | { kind: "heading"; level: 1 | 2 | 3; text: string }
   | { kind: "text"; text: string }
+  | { kind: "note"; text: string }
   | { kind: "list"; items: string[] }
   | { kind: "table"; rows: string[][]; headerRow: boolean };
 
@@ -12,14 +46,28 @@ interface DocWords {
   hyphenated: Map<string, number>;
 }
 
+interface EdgeEvidence {
+  lastFull: boolean;
+  firstIndented: boolean;
+}
+
+interface EdgeInfo {
+  key: string;
+  structural: boolean;
+  hasNumber: boolean;
+}
+
 const MAX_EDGE_LINE_CHARS = 120;
 const SHORT_LINE_CHARS = 80;
 const MAX_VERSE_LINE_CHARS = 78;
 const MAX_BLOCKS_PER_PAGE = 200;
+const MAX_SPARSE_LCS_PAIRS = 500_000;
 
-const WORD_SCAN = /[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*/gu;
+const WORD_SCAN = /[\p{L}\p{M}]+(?:[-\u2010][\p{L}\p{M}]+)*/gu;
+const CHECK_WORD_SCAN = /[\p{L}\p{M}\p{Nd}]+/gu;
 const TRAILING_HYPHEN = /([\p{L}\p{M}]+)([-\u2010\u00AD])$/u;
 const LEADING_WORD = /^([\p{L}\p{M}]+)/u;
+const IN_BLOCK_HYPHEN = /([\p{L}\p{M}]+)([-\u2010\u00AD])[ \t]*\n[ \t]*([\p{L}\p{M}]+)/gu;
 const LIST_LEAD = /^\s*(?:[-•*\u2013]\s+|\(?\d{1,3}[.)]\s+)/;
 const SENTENCE_END = /[.!?\u0964\u0965\u2026]$/;
 const COLON_OR_DASH_END = /(?::\s*[\u2014\u2013-]?|:)$/;
@@ -28,42 +76,60 @@ const LEADING_OPENERS = /^[\s"'\u201C\u2018\u00AB\u2039(\[\u00BF\u00A1]+/;
 const SHORT_ABBREV = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Prof|Rev|Sr|Jr|No|Fig|Eq|e\.g|i\.e|vs)|\b[A-Z])\.$/;
 const LOWER_START = /^\p{Ll}/u;
 const UPPER_START = /^[\p{Lu}\p{Lt}]/u;
-const LATIN_VOWEL = /[aeiouy]/i;
-const HAS_LATIN = /\p{Script=Latin}/u;
 
-const PURE_PAGE_NUM =
-  /^[\s\u2013\u2014|\u2022\u00B7[\]()-]*?(?:(?:page|p\.?|pg\.?|\u092A\u0943\u0937\u094D\u0920|\u092A\u0943\.?|\u0BAA\u0B95\u0BCD\u0B95\u0BAE\u0BCD)\s*)?(?:\p{Nd}+(?:\s*(?:\/|of)\s*\p{Nd}+)?|[ivxlcdm]{2,6}|[ivx])[\s\u2013\u2014|\u2022\u00B7[\]()-]*$/iu;
+// Strict Roman numerals 2..39 avoid stripping real words like "I", "mid", "dim", or "mix".
+const ROMAN_EDGE = "(?:x{1,3}(?:ix|iv|v?i{0,3})|v?i{2,3}|iv|ix|vi)";
+const PAGE_WORD = "(?:page|p\\.?|pg\\.?|\\u092A\\u0943\\u0937\\u094D\\u0920|\\u092A\\u0943\\.?|\\u0BAA\\u0B95\\u0BCD\\u0B95\\u0BAE\\u0BCD)";
+const PAGE_NUM_TOKEN = `(?:\\p{Nd}+(?:\\s*(?:\\/|of)\\s*\\p{Nd}+)?|${ROMAN_EDGE})`;
+
+const PURE_PAGE_NUM = new RegExp(
+  `^[\\s\\u2013\\u2014|\\u2022\\u00B7[\\]()-]*?(?:${PAGE_WORD}\\s*)?(?:\\p{Nd}+(?:\\s*(?:\\/|of)\\s*\\p{Nd}+)?|[ivxlcdm]{2,6}|[ivx])[\\s\\u2013\\u2014|\\u2022\\u00B7[\\]()-]*$`,
+  "iu",
+);
+const LEAD_PAGE_NUM = new RegExp(
+  `^[\\s\\u2013\\u2014|\\u2022\\u00B7[\\]()-]*?(?:${PAGE_WORD}\\s*)?${PAGE_NUM_TOKEN}[\\s\\u2013\\u2014|\\u2022\\u00B7[\\]()-]+`,
+  "iu",
+);
+const TRAIL_PAGE_NUM = new RegExp(
+  `[\\s\\u2013\\u2014|\\u2022\\u00B7[\\]()-]+(?:${PAGE_WORD}\\s*)?${PAGE_NUM_TOKEN}[\\s\\u2013\\u2014|\\u2022\\u00B7[\\]()-]*$`,
+  "iu",
+);
 const STRUCTURAL_LABEL =
   /^(?:chapter|section|sec\.?|part|unit|lesson|book|act|scene|exercise|question|problem|figure|fig\.?|table|\u0905\u0927\u094D\u092F\u093E\u092F|\u092D\u093E\u0917|\u0916\u0902\u0921|\u0907\u0915\u093E\u0908|\u092A\u093E\u0920|\u092A\u094D\u0930\u0936\u094D\u0928|\u0B85\u0BA4\u0BCD\u0BA4\u0BBF\u0BAF\u0BBE\u0BAF\u0BAE\u0BCD|\u0BAA\u0B95\u0BC1\u0BA4\u0BBF)\s+[\p{Nd}ivxlcdm]+$/iu;
-const LEAD_PAGE_NUM =
-  /^[\s\u2013\u2014|\u2022\u00B7[\]()-]*?(?:(?:page|p\.?|pg\.?|\u092A\u0943\u0937\u094D\u0920|\u092A\u0943\.?)\s*)?\p{Nd}+[\s\u2013\u2014|\u2022\u00B7[\]()-]+/iu;
-const TRAIL_PAGE_NUM =
-  /[\s\u2013\u2014|\u2022\u00B7[\]()-]+(?:(?:page|p\.?|pg\.?|\u092A\u0943\u0937\u094D\u0920|\u092A\u0943\.?)\s*)?\p{Nd}+[\s\u2013\u2014|\u2022\u00B7[\]()-]*$/iu;
 const TRAILING_NOTE_START =
   /^(?:[\u2070\u00B9\u00B2\u00B3\u2074-\u2079]+|[*†‡§]\s|\[\d{1,3}\]\s|(?:fig(?:ure)?|table|plate|chart|diagram|map|\u091A\u093F\u0924\u094D\u0930|\u0924\u093E\u0932\u093F\u0915\u093E)\.?\s*\d)/i;
 
-const SOLID_PREFIXES = new Set([
-  "a", "ab", "ad", "al", "an", "be", "bi", "by", "can", "com", "con", "de",
-  "dis", "em", "en", "for", "fore", "im", "in", "inter", "ir", "mis", "no",
-  "ob", "on", "out", "over", "per", "pre", "pro", "re", "sub", "super", "sur",
-  "to", "trans", "un", "under", "up", "with",
+const DANGLING_END =
+  /\b(?:to|of|in|on|at|by|for|with|from|into|onto|upon|over|under|the|a|an|and|or|but|nor|so|yet|that|which|who|whom|whose|as|than|if|when|while|where|is|are|was|were|be|been|being|have|has|had|do|does|did|will|would|shall|should|can|could|may|might|must|not|der|die|das|den|dem|des|ein|eine|einen|einem|einer|und|oder|aber|von|zu|mit|für|auf|aus|bei|nach|vor|über|unter)$/iu;
+const TITLE_MINOR = new Set([
+  "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "nor", "of", "on", "or", "the", "to", "with",
 ]);
-const HYPHEN_PREFIXES = new Set([
-  "self", "well", "half", "ill", "mid", "non", "anti", "ex", "all", "cross",
-  "co", "vice", "quasi", "pseudo", "multi", "semi",
-]);
-const HYPHEN_SUFFIXES = new Set([
-  "like", "free", "wide", "based", "proof", "style", "born", "made", "bound",
-  "ridden", "driven",
-]);
-const SOLID_SUFFIXES =
-  /^(?:s|es|ed|ing|er|ers|ier|iers|est|ly|al|ial|ic|ical|ive|ative|ous|ious|eous|ful|less|ness|ment|ments|tion|sion|ation|ition|ity|ty|ry|ary|ory|ery|able|ible|ant|ent|ance|ence|ism|ist|ize|ise|ized|ised|izing|ising|ate|ated|ating|fy|ify|ward|wards|wise|ship|hood|dom|age|ure|ture|some|teen|ties|fold|ling|let|ish|en|th|tant|tants|lar|larly)$/i;
-const BOUND_RIGHT_END = /(?:ity|tion|sion|ment|ness|able|ible|ing|ed)$/i;
+
+const PURE_FOOTNOTE_MARK = /^(?:[\u2070\u00B9\u00B2\u00B3\u2074-\u2079]+|[*†‡§]+|\[\d{1,3}\])$/;
+const UNIT_ABBREV = /^(?:cm|mm|km|dm|nm|um|ft|yd|in|mi|sq|ha|mg|kg|ml|cc)$/i;
+const SUP_AFTER_WORD = /([\p{L}\p{M}]{2,})([\u2070\u00B9\u00B2\u00B3\u2074-\u2079]+)(?=$|[\s.,;:!?\u0964\u0965"'\u201D\u2019)\]])/gu;
+const SUP_AFTER_PUNCT = /([.,;:!?\u0964\u0965"'\u201D\u2019)\]])([\u2070\u00B9\u00B2\u00B3\u2074-\u2079]+)(?=$|[\s.,;:!?\u0964\u0965"'\u201D\u2019)\]])/gu;
+const SYMBOL_NOTE_MARK = /([\p{L}\p{M}]{2,}|[.,;:!?\u0964\u0965"'\u201D\u2019)\]])[*†‡§]+(?=$|[\s.,;:!?\u0964\u0965"'\u201D\u2019)\]])/gu;
+const BRACKET_NOTE_MARK = /([\p{L}\p{M}]{2,}|[.,;:!?\u0964\u0965"'\u201D\u2019)\]])(?:\[[1-9]\d{0,2}\]|\s+\[[1-9]\d{0,2}\](?=[.,;:!?\u0964\u0965\s]|$))/gu;
 
 const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
 const plainKey = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+
+/** True when a term is only a footnote mark, such as a superscript number, dagger, or [1]. */
+export function isFootnoteMark(term: string): boolean {
+  return PURE_FOOTNOTE_MARK.test(term.trim());
+}
+
+/** Removes inline footnote marks while leaving math powers like x² and unit exponents like cm² intact. */
+export function stripFootnoteMarks(text: string): string {
+  return text
+    .replace(SUP_AFTER_WORD, (full, word: string) => (UNIT_ABBREV.test(word) ? full : word))
+    .replace(SUP_AFTER_PUNCT, "$1")
+    .replace(SYMBOL_NOTE_MARK, "$1")
+    .replace(BRACKET_NOTE_MARK, "$1");
+}
 
 /** True when a line holds only a page number, with optional decoration or "Page" prefix. */
 export function isPageNumberLine(line: string): boolean {
@@ -74,12 +140,14 @@ export function isPageNumberLine(line: string): boolean {
   return PURE_PAGE_NUM.test(trimmed);
 }
 
-/** Normalizes a candidate running head or foot line so changing page numbers share one key. */
-function edgeKey(line: string): string | null {
+/** Normalizes a candidate running head or foot line after stripping page numbers from both ends. */
+function edgeInfo(line: string): EdgeInfo | null {
   const trimmed = line.trim();
   if (!trimmed || trimmed.length > MAX_EDGE_LINE_CHARS) return null;
-  if (isPageNumberLine(trimmed)) return "#";
-  if (STRUCTURAL_LABEL.test(trimmed)) return trimmed.toLowerCase().replace(/\s+/g, " ");
+  if (isPageNumberLine(trimmed)) return { key: "#", structural: false, hasNumber: true };
+  if (STRUCTURAL_LABEL.test(trimmed)) {
+    return { key: trimmed.toLowerCase().replace(/\s+/g, " "), structural: true, hasNumber: false };
+  }
 
   let body = trimmed.replace(LEAD_PAGE_NUM, "");
   // Keep numbers that follow a structural label like "Chapter 1", stripping only an outer page number.
@@ -87,7 +155,149 @@ function edgeKey(line: string): string | null {
   if (withoutTrail && !STRUCTURAL_LABEL.test(body)) body = withoutTrail;
 
   const key = body.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
-  return key.length > 0 ? key : null;
+  if (!key) return null;
+  return { key, structural: STRUCTURAL_LABEL.test(body), hasNumber: body !== trimmed };
+}
+
+/** Bounded Damerau-Levenshtein distance so scans differing by a letter match quickly. */
+function boundedEditDistance(a: string, b: string, limit: number): number {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > limit) return limit + 1;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 0; i <= m; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= n; j += 1) dp[0][j] = j;
+  for (let i = 1; i <= m; i += 1) {
+    let rowMin = limit + 1;
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + 1);
+      }
+      dp[i][j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > limit) return limit + 1;
+  }
+  return dp[m][n];
+}
+
+function areNearTwins(a: EdgeInfo, b: EdgeInfo): boolean {
+  if (a.key === b.key) return true;
+  if (a.key === "#" || b.key === "#") return false;
+  if (a.structural || b.structural) return false;
+  const minLen = Math.min(a.key.length, b.key.length);
+  if (minLen < 4) return false;
+  const maxLen = Math.max(a.key.length, b.key.length);
+  const limit = maxLen >= 8 ? 2 : 1;
+  return boundedEditDistance(a.key, b.key, limit) <= limit;
+}
+
+interface EdgeCluster {
+  rep: EdgeInfo;
+  positions: number[];
+  pageIndices: number[];
+}
+
+function clusterEdges(indices: number[], infos: (EdgeInfo | null)[]): EdgeCluster[] {
+  const clusters: EdgeCluster[] = [];
+  for (let pos = 0; pos < indices.length; pos += 1) {
+    const idx = indices[pos];
+    const info = infos[idx];
+    if (!info) continue;
+    let target = clusters.find((c) => c.rep.key === info.key);
+    if (!target) target = clusters.find((c) => areNearTwins(c.rep, info));
+    if (target) {
+      target.positions.push(pos);
+      target.pageIndices.push(idx);
+    } else {
+      clusters.push({ rep: info, positions: [pos], pageIndices: [idx] });
+    }
+  }
+  return clusters;
+}
+
+function isRunningCluster(cluster: EdgeCluster, subsetSize: number): boolean {
+  const count = cluster.pageIndices.length;
+  if (count >= 3 && count * 5 >= subsetSize) return true;
+  if (count < 3) return false;
+  let run = 1;
+  for (let i = 1; i < cluster.positions.length; i += 1) {
+    if (cluster.positions[i] === cluster.positions[i - 1] + 1) {
+      run += 1;
+      if (run >= 3) return true;
+    } else {
+      run = 1;
+    }
+  }
+  return false;
+}
+
+/**
+ * Flags running heads or footers by comparing left pages, right pages, and all pages.
+ * A line counts as a running head when it (or a near twin after stripping edge numbers)
+ * stands on at least 3 pages and a fifth of them, or on 3 pages in a row.
+ */
+export function findRunningEdges(
+  lines: (string | null)[],
+  pageNumbers: number[],
+  isHeading?: boolean[],
+): boolean[] {
+  const n = lines.length;
+  const marked = new Array<boolean>(n).fill(false);
+  if (n < 3) return marked;
+
+  const infos = lines.map((line) => (line ? edgeInfo(line) : null));
+  const evenIndices: number[] = [];
+  const oddIndices: number[] = [];
+  const allIndices: number[] = [];
+  for (let i = 0; i < n; i += 1) {
+    allIndices.push(i);
+    if ((pageNumbers[i] ?? i + 1) % 2 === 0) evenIndices.push(i);
+    else oddIndices.push(i);
+  }
+
+  const markCluster = (cluster: EdgeCluster) => {
+    const clusterHasNumber = cluster.pageIndices.some((idx) => infos[idx]?.hasNumber);
+    const firstIdx = cluster.pageIndices[0];
+    for (const idx of cluster.pageIndices) {
+      // Keep an opening book or chapter heading without a page number when the running heads carry numbers.
+      if (idx === firstIdx && isHeading?.[idx] && !infos[idx]?.hasNumber && clusterHasNumber) {
+        continue;
+      }
+      marked[idx] = true;
+    }
+  };
+
+  for (const subset of [evenIndices, oddIndices]) {
+    if (subset.length < 3) continue;
+    for (const cluster of clusterEdges(subset, infos)) {
+      if (isRunningCluster(cluster, subset.length)) markCluster(cluster);
+    }
+  }
+
+  for (const cluster of clusterEdges(allIndices, infos)) {
+    if (!isRunningCluster(cluster, n)) continue;
+    const evenIn = cluster.pageIndices.filter((idx) => (pageNumbers[idx] ?? idx + 1) % 2 === 0);
+    const oddIn = cluster.pageIndices.filter((idx) => (pageNumbers[idx] ?? idx + 1) % 2 !== 0);
+    const clusterHasNumber = cluster.pageIndices.some((idx) => infos[idx]?.hasNumber);
+    const firstIdx = cluster.pageIndices[0];
+    for (const idx of cluster.pageIndices) {
+      const ownParity = (pageNumbers[idx] ?? idx + 1) % 2 === 0 ? evenIn : oddIn;
+      const otherParity = (pageNumbers[idx] ?? idx + 1) % 2 === 0 ? oddIn : evenIn;
+      // Keep a lone title on page 1 when the repeating running head belongs only to the facing side.
+      if (idx === 0 && ownParity.length === 1 && otherParity.length >= 3 && !infos[0]?.hasNumber) {
+        continue;
+      }
+      if (idx === firstIdx && isHeading?.[idx] && !infos[idx]?.hasNumber && clusterHasNumber) {
+        continue;
+      }
+      marked[idx] = true;
+    }
+  }
+
+  return marked;
 }
 
 function extractBlocks(page: BookPage): FlowBlock[] {
@@ -96,10 +306,15 @@ function extractBlocks(page: BookPage): FlowBlock[] {
     for (const block of page.blocks) {
       if (block.kind === "heading") {
         const text = page.text.slice(block.range[0], block.range[1]).trim();
-        if (text) out.push({ kind: "heading", level: block.level, text });
+        // A numbered line that is a whole long sentence is a footnote that was read as a heading.
+        const footnote = /^\d{1,2}[.)]?\s/.test(text) && /[.!?।]$/.test(text) && countWords(text) >= 8;
+        if (text) out.push(footnote ? { kind: "note", text } : { kind: "heading", level: block.level, text });
       } else if (block.kind === "text") {
         const text = page.text.slice(block.range[0], block.range[1]).trim();
         if (text) out.push({ kind: "text", text });
+      } else if (block.kind === "note") {
+        const text = page.text.slice(block.range[0], block.range[1]).trim();
+        if (text) out.push({ kind: "note", text });
       } else if (block.kind === "list") {
         const items = block.items.map(([s, e]) => page.text.slice(s, e).trim()).filter(Boolean);
         if (items.length > 0) out.push({ kind: "list", items });
@@ -119,18 +334,30 @@ function extractBlocks(page: BookPage): FlowBlock[] {
     .map((text): FlowBlock => ({ kind: "text", text }));
 }
 
-function edgeLineOf(blocks: FlowBlock[], side: "head" | "foot"): string | null {
-  const block = side === "head" ? blocks[0] : blocks[blocks.length - 1];
+function edgeBlockIndex(blocks: FlowBlock[], side: "head" | "foot"): number {
+  if (blocks.length === 0) return -1;
+  if (side === "head") return 0;
+  // Skip footnotes moved to the foot of the page so a footer sitting above them is still seen.
+  let idx = blocks.length - 1;
+  while (idx > 0 && blocks[idx].kind === "note") idx -= 1;
+  return blocks[idx].kind === "note" ? -1 : idx;
+}
+
+function edgeLineOf(blocks: FlowBlock[], side: "head" | "foot"): { line: string; heading: boolean } | null {
+  const idx = edgeBlockIndex(blocks, side);
+  if (idx < 0) return null;
+  const block = blocks[idx];
   if (!block || (block.kind !== "text" && block.kind !== "heading")) return null;
   const text = block.text.trim();
   if (!text) return null;
   const nl = side === "head" ? text.indexOf("\n") : text.lastIndexOf("\n");
-  if (nl < 0) return text;
-  return (side === "head" ? text.slice(0, nl) : text.slice(nl + 1)).trim();
+  const line = nl < 0 ? text : (side === "head" ? text.slice(0, nl) : text.slice(nl + 1)).trim();
+  return line ? { line, heading: block.kind === "heading" && nl < 0 } : null;
 }
 
 function removeEdgeLine(blocks: FlowBlock[], side: "head" | "foot"): void {
-  const idx = side === "head" ? 0 : blocks.length - 1;
+  const idx = edgeBlockIndex(blocks, side);
+  if (idx < 0) return;
   const block = blocks[idx];
   if (!block || (block.kind !== "text" && block.kind !== "heading")) return;
   const text = block.text.trim();
@@ -144,34 +371,25 @@ function removeEdgeLine(blocks: FlowBlock[], side: "head" | "foot"): void {
   else blocks.splice(idx, 1);
 }
 
-/** Strips lines that repeat at the head or foot on at least three pages, or on every page of a short file. */
+/** Strips lines that repeat at the head or foot according to the running-head rules. */
 function stripRunningEdges(pages: { page: number; blocks: FlowBlock[] }[]): void {
-  if (pages.length < 2) return;
-  const threshold = pages.length < 3 ? pages.length : 3;
+  if (pages.length < 3) return;
+  const pageNumbers = pages.map((p) => p.page);
 
   for (const side of ["head", "foot"] as const) {
     // Up to two passes catch a page number and running head sitting on adjacent lines.
     for (let pass = 0; pass < 2; pass += 1) {
-      const counts = new Map<string, number>();
-      const pageKeys: (string | null)[] = pages.map(({ blocks }) => {
-        const line = edgeLineOf(blocks, side);
-        const key = line ? edgeKey(line) : null;
-        if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
-        return key;
-      });
-      const repeating = new Set<string>();
-      for (const [key, count] of counts) {
-        if (count >= threshold) repeating.add(key);
-      }
-      if (repeating.size === 0) break;
+      const edges = pages.map(({ blocks }) => edgeLineOf(blocks, side));
+      const lines = edges.map((e) => e?.line ?? null);
+      const headings = edges.map((e) => Boolean(e?.heading));
+      const flagged = findRunningEdges(lines, pageNumbers, headings);
       let removed = false;
-      pages.forEach((p, i) => {
-        const key = pageKeys[i];
-        if (key && repeating.has(key)) {
-          removeEdgeLine(p.blocks, side);
+      for (let i = 0; i < pages.length; i += 1) {
+        if (flagged[i]) {
+          removeEdgeLine(pages[i].blocks, side);
           removed = true;
         }
-      });
+      }
       if (!removed) break;
     }
   }
@@ -184,14 +402,14 @@ function collectDocWords(pages: { blocks: FlowBlock[] }[]): DocWords {
     const words = text.toLowerCase().match(WORD_SCAN);
     if (!words) return;
     for (let i = 0; i < words.length; i += 1) {
-      const word = words[i];
+      const word = words[i].replace(/\u2010/g, "-");
       if (word.includes("-")) hyphenated.set(word, (hyphenated.get(word) ?? 0) + 1);
       else plain.set(word, (plain.get(word) ?? 0) + 1);
     }
   };
   for (const page of pages) {
     for (const block of page.blocks) {
-      if (block.kind === "heading" || block.kind === "text") scan(block.text);
+      if (block.kind === "heading" || block.kind === "text" || block.kind === "note") scan(block.text);
       else if (block.kind === "list") block.items.forEach(scan);
       else block.rows.forEach((row) => row.forEach(scan));
     }
@@ -254,65 +472,81 @@ function isShortStandaloneLine(text: string): boolean {
   return true;
 }
 
+/** True when a short standalone line looks like an untagged heading or byline rather than prose. */
+function isLikelyHeadingOrByline(text: string, afterHeaderOrStart: boolean): boolean {
+  if (text.includes("\n")) return false;
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 60) return false;
+  if (/[,;:\-\u2010\u00AD\u2014]$/.test(trimmed)) return false;
+  if (DANGLING_END.test(trimmed)) return false;
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length === 0 || words.length > 8) return false;
+  // ALL CAPS label such as "PREFACE". Hindi and Tamil have no capitals, so a capital must be there.
+  if (/\p{Lu}/u.test(trimmed) && !/\p{Ll}/u.test(trimmed)) return true;
+  // Explicit byline such as "By Henry David Thoreau".
+  if (/^by\s+\p{Lu}/u.test(trimmed)) return true;
+  // Title Case line such as "Where I Lived" or "Two Columns".
+  const major = words.filter((w, i) => i === 0 || !TITLE_MINOR.has(w.toLowerCase()));
+  if (words.length <= 6 && major.length > 0 && major.every((w) => UPPER_START.test(w))) return true;
+  return afterHeaderOrStart && words.length <= 2;
+}
+
 function isTrailingNote(block: FlowBlock): boolean {
+  if (block.kind === "note") return true;
   return block.kind === "text" && TRAILING_NOTE_START.test(block.text.trimStart());
 }
 
-function hasVowelOrNonLatin(word: string): boolean {
-  return !HAS_LATIN.test(word) || LATIN_VOWEL.test(word);
-}
-
-/** Decides whether a hyphen at a line, column, or page break belongs to the word itself. */
-function keepHyphen(left: string, right: string, hyphenChar: string, words: DocWords): boolean {
-  if (hyphenChar === "\u00AD") return false;
+/**
+ * Decides whether a hyphen at a line, column, or page break belongs to the word itself.
+ * Order of proof: joined word in doc, hyphenated word in doc, soft hyphen, both halves elsewhere, else join.
+ */
+function keepHyphen(
+  left: string,
+  right: string,
+  hyphenChar: string,
+  words: DocWords,
+  softHyphens: ReadonlySet<string>,
+): boolean {
   const l = left.toLowerCase();
   const r = right.toLowerCase();
 
-  const joinedCount = words.plain.get(l + r) ?? 0;
-  const hyphCount = words.hyphenated.get(`${l}-${r}`) ?? 0;
-  if (hyphCount > 0 || joinedCount > 0) return hyphCount >= joinedCount && hyphCount > 0;
+  if ((words.plain.get(l + r) ?? 0) > 0) return false;
+  if ((words.hyphenated.get(`${l}-${r}`) ?? 0) > 0) return true;
+  if (hyphenChar === "\u00AD" || softHyphens.has(`${l}\0${r}`)) return false;
 
-  if (l === r) return true;
-  if (UPPER_START.test(right)) return true;
-  if (HYPHEN_PREFIXES.has(l) && !SOLID_SUFFIXES.test(r) && r.length >= 2) return true;
-  if (HYPHEN_SUFFIXES.has(r) && l.length >= 3 && !SOLID_PREFIXES.has(l)) return true;
-  if (SOLID_PREFIXES.has(l) || SOLID_SUFFIXES.test(r)) return false;
+  // Subtract the split halves themselves from words.plain so only occurrences elsewhere count.
+  const minCount = l === r ? 2 : 1;
+  const leftElsewhere = l.length >= 2 && (words.plain.get(l) ?? 0) > minCount;
+  const rightElsewhere = r.length >= 2 && (words.plain.get(r) ?? 0) > minCount;
+  if (leftElsewhere && rightElsewhere) return true;
 
-  // Subtract 1 because the split halves themselves were scanned into words.plain.
-  const leftSeen = (words.plain.get(l) ?? 0) - 1 > 0;
-  const rightSeen = (words.plain.get(r) ?? 0) - 1 > 0;
-  if (leftSeen && rightSeen && !STOPWORDS.has(l) && !STOPWORDS.has(r)) return true;
-  if (
-    leftSeen &&
-    !STOPWORDS.has(l) &&
-    l.length >= 4 &&
-    r.length >= 4 &&
-    !BOUND_RIGHT_END.test(r) &&
-    hasVowelOrNonLatin(r)
-  ) {
-    return true;
-  }
-  if (
-    rightSeen &&
-    !STOPWORDS.has(r) &&
-    r.length >= 3 &&
-    !BOUND_RIGHT_END.test(r) &&
-    l.length >= 3 &&
-    !STOPWORDS.has(l) &&
-    hasVowelOrNonLatin(l)
-  ) {
-    return true;
-  }
   return false;
 }
 
-function joinBlockText(prev: string, next: string, getWords: () => DocWords): string {
+function resolveInlineHyphens(
+  text: string,
+  getWords: () => DocWords,
+  softHyphens: ReadonlySet<string>,
+): string {
+  if (!text.includes("\n") || isVerseBlock(text)) return text;
+  if (!/[-\u2010\u00AD][ \t]*\n/.test(text)) return text;
+  return text.replace(IN_BLOCK_HYPHEN, (_full, left: string, hyphen: string, right: string) =>
+    keepHyphen(left, right, hyphen, getWords(), softHyphens) ? `${left}-${right}` : `${left}${right}`,
+  );
+}
+
+function joinBlockText(
+  prev: string,
+  next: string,
+  getWords: () => DocWords,
+  softHyphens: ReadonlySet<string>,
+): string {
   const a = prev.trimEnd();
   const b = next.trimStart();
   const hm = !a.endsWith("--") ? TRAILING_HYPHEN.exec(a) : null;
   const wm = hm ? LEADING_WORD.exec(b) : null;
   if (hm && wm) {
-    const keep = hm[2] === "\u00AD" ? false : keepHyphen(hm[1], wm[1], hm[2], getWords());
+    const keep = keepHyphen(hm[1], wm[1], hm[2], getWords(), softHyphens);
     return keep ? `${a.slice(0, -1)}-${b}` : `${a.slice(0, -1)}${b}`;
   }
   return `${a} ${b}`;
@@ -322,6 +556,7 @@ interface JoinContext {
   samePage: boolean;
   inShortRun: boolean;
   afterHeaderOrStart: boolean;
+  edge?: EdgeEvidence;
 }
 
 function shouldJoin(prev: FlowBlock, next: FlowBlock, ctx: JoinContext): boolean {
@@ -331,11 +566,21 @@ function shouldJoin(prev: FlowBlock, next: FlowBlock, ctx: JoinContext): boolean
   if (!a || !b) return false;
   if (LIST_LEAD.test(b)) return false;
   if (isTrailingNote(prev) || isTrailingNote(next)) return false;
-  if (endsSentence(a)) return false;
   if (isVerseBlock(a) || isVerseBlock(b)) return false;
 
   const hasHyphen = endsWithBreakHyphen(a);
   const nextLower = startsLower(b);
+  if (STRUCTURAL_LABEL.test(a) && !nextLower) return false;
+
+  if (ctx.edge) {
+    if (ctx.edge.firstIndented) return false;
+    if (ctx.edge.lastFull || hasHyphen) return true;
+    if (endsSentence(a)) return false;
+    if (nextLower) return true;
+    return !ctx.samePage && !isLikelyHeadingOrByline(a, ctx.afterHeaderOrStart);
+  }
+
+  if (endsSentence(a)) return false;
   const nextUpper = startsUpper(b);
 
   if (ctx.samePage) {
@@ -351,10 +596,8 @@ function shouldJoin(prev: FlowBlock, next: FlowBlock, ctx: JoinContext): boolean
     return true;
   }
 
-  // Across a page end: guard against joining an untagged title/byline onto a new paragraph.
-  if (isShortStandaloneLine(a) && nextUpper) return false;
-  if (STRUCTURAL_LABEL.test(a) && !nextLower) return false;
-  if (ctx.afterHeaderOrStart && isShortStandaloneLine(a) && countWords(a) <= 2 && !nextLower && !hasHyphen) {
+  // Across a page end without layout positions: a capital at the top is not proof of a new paragraph.
+  if (!nextLower && !hasHyphen && isLikelyHeadingOrByline(a, ctx.afterHeaderOrStart)) {
     return false;
   }
   return true;
@@ -362,7 +605,7 @@ function shouldJoin(prev: FlowBlock, next: FlowBlock, ctx: JoinContext): boolean
 
 function shortRunFlags(blocks: FlowBlock[]): boolean[] {
   const short = blocks.map(
-    (b) => b.kind === "text" && !isTrailingNote(b) && !b.text.includes("\n") && b.text.trim().length <= 75 && !endsWithBreakHyphen(b.text),
+    (b) => b.kind === "text" && !b.text.includes("\n") && b.text.trim().length <= 75 && !endsWithBreakHyphen(b.text),
   );
   const flags = new Array<boolean>(blocks.length).fill(false);
   let i = 0;
@@ -381,23 +624,108 @@ function shortRunFlags(blocks: FlowBlock[]): boolean[] {
   return flags;
 }
 
-function joinWithinPage(blocks: FlowBlock[], getWords: () => DocWords): FlowBlock[] {
-  const shortRuns = shortRunFlags(blocks);
+const LIGATURES: Record<string, string> = {
+  "\uFB00": "ff",
+  "\uFB01": "fi",
+  "\uFB02": "fl",
+  "\uFB03": "ffi",
+  "\uFB04": "ffl",
+  "\uFB05": "st",
+  "\uFB06": "st",
+};
+const LIGATURE_RE = /[\uFB00-\uFB06]/g;
+
+function checkWordsOf(text: string): string[] {
+  return (
+    text
+      .replace(/\u00AD/g, "")
+      .replace(LIGATURE_RE, (ch) => LIGATURES[ch] ?? ch)
+      .normalize("NFC")
+      .toLowerCase()
+      .match(CHECK_WORD_SCAN) ?? []
+  );
+}
+
+function edgeWordsMatch(blockWords: string[], targetWords: string[], side: "head" | "tail"): boolean {
+  const target = targetWords.flatMap((w) => checkWordsOf(w));
+  if (target.length === 0 || blockWords.length === 0) return false;
+  const take = Math.min(target.length, blockWords.length, 4);
+  const slice = side === "head" ? blockWords.slice(0, take) : blockWords.slice(-take);
+  const want = side === "head" ? target.slice(0, take) : target.slice(-take);
+  let hits = 0;
+  for (let i = 0; i < take; i += 1) {
+    if (slice[i] === want[i]) hits += 1;
+  }
+  return take === 1 ? hits === 1 : hits >= Math.ceil(take * 0.6);
+}
+
+function findColumnEdge(
+  prevText: string,
+  nextText: string,
+  columns: ColumnEvidence[] | undefined,
+  textBlockIndex: number,
+  totalTextBlocks: number,
+): EdgeEvidence | undefined {
+  if (!columns || columns.length < 2) return undefined;
+  const prevWords = checkWordsOf(prevText);
+  const nextWords = checkWordsOf(nextText);
+  for (let c = 0; c < columns.length - 1; c += 1) {
+    const colA = columns[c];
+    const colB = columns[c + 1];
+    if (colA.lastWords?.length && colB.firstWords?.length) {
+      if (edgeWordsMatch(prevWords, colA.lastWords, "tail") && edgeWordsMatch(nextWords, colB.firstWords, "head")) {
+        return { lastFull: colA.lastFull, firstIndented: colB.firstIndented };
+      }
+    } else if (!colA.lastWords && !colB.firstWords && columns.length === 2 && totalTextBlocks === 2 && textBlockIndex === 1) {
+      return { lastFull: colA.lastFull, firstIndented: colB.firstIndented };
+    }
+  }
+  return undefined;
+}
+
+function joinWithinPage(
+  blocks: FlowBlock[],
+  getWords: () => DocWords,
+  softHyphens: ReadonlySet<string>,
+  columns?: ColumnEvidence[],
+): FlowBlock[] {
+  const cleaned = blocks.map((b) =>
+    b.kind === "text" ? { kind: "text" as const, text: resolveInlineHyphens(b.text, getWords, softHyphens) } : b,
+  );
+  const shortRuns = shortRunFlags(cleaned);
+  const totalTextBlocks = cleaned.filter((b) => b.kind === "text").length;
+  let seenTextBlocks = 0;
   const merged: FlowBlock[] = [];
-  for (let i = 0; i < blocks.length; i += 1) {
-    const block = blocks[i];
+
+  for (let i = 0; i < cleaned.length; i += 1) {
+    const block = cleaned[i];
+    const textIdx = block.kind === "text" ? seenTextBlocks : -1;
+    if (block.kind === "text") seenTextBlocks += 1;
     const prev = merged[merged.length - 1];
     const beforePrev = merged[merged.length - 2];
     const afterHeaderOrStart = merged.length === 1 || beforePrev?.kind === "heading";
+    const edge =
+      prev?.kind === "text" && block.kind === "text"
+        ? findColumnEdge(prev.text, block.text, columns, textIdx, totalTextBlocks)
+        : undefined;
     if (
       prev &&
       shouldJoin(prev, block, {
         samePage: true,
         inShortRun: shortRuns[i - 1] || shortRuns[i],
         afterHeaderOrStart,
+        edge,
       })
     ) {
-      merged[merged.length - 1] = { kind: "text", text: joinBlockText((prev as { kind: "text"; text: string }).text, (block as { kind: "text"; text: string }).text, getWords) };
+      merged[merged.length - 1] = {
+        kind: "text",
+        text: joinBlockText(
+          (prev as { kind: "text"; text: string }).text,
+          (block as { kind: "text"; text: string }).text,
+          getWords,
+          softHyphens,
+        ),
+      };
     } else {
       merged.push(block);
     }
@@ -405,7 +733,7 @@ function joinWithinPage(blocks: FlowBlock[], getWords: () => DocWords): FlowBloc
   return merged;
 }
 
-function serializePage(pageNum: number, flowBlocks: FlowBlock[]): BookPage {
+function serializePage(pageNum: number, flowBlocks: FlowBlock[], warning?: string): BookPage {
   const chunks: string[] = [];
   const blocks: PageBlock[] = [];
   let cursor = 0;
@@ -426,14 +754,14 @@ function serializePage(pageNum: number, flowBlocks: FlowBlock[]): BookPage {
       chunks.push(text);
       cursor += text.length;
       blocks.push({ kind: "heading", range: [start, cursor], level: block.level });
-    } else if (block.kind === "text") {
+    } else if (block.kind === "text" || block.kind === "note") {
       const text = block.text.trim();
       if (!text) continue;
       sep();
       const start = cursor;
       chunks.push(text);
       cursor += text.length;
-      blocks.push({ kind: "text", range: [start, cursor] });
+      blocks.push({ kind: block.kind, range: [start, cursor] });
     } else if (block.kind === "list") {
       const items = block.items.map((item) => item.trim()).filter(Boolean);
       if (items.length === 0) continue;
@@ -484,24 +812,49 @@ function serializePage(pageNum: number, flowBlocks: FlowBlock[]): BookPage {
     page: pageNum,
     text,
     ...(blocks.length > 0 && blocks.length <= MAX_BLOCKS_PER_PAGE ? { blocks } : {}),
+    ...(warning ? { warning } : {}),
   };
+}
+
+function toEvidenceMap(
+  evidence?: readonly PageEvidence[] | ReadonlyMap<number, PageEvidence>,
+): { byPage: Map<number, PageEvidence>; softHyphens: Set<string> } {
+  const byPage = new Map<number, PageEvidence>();
+  const softHyphens = new Set<string>();
+  if (!evidence) return { byPage, softHyphens };
+  const list = evidence instanceof Map ? [...evidence.values()] : evidence;
+  for (const ev of list) {
+    byPage.set(ev.page, ev);
+    for (const [l, r] of ev.softHyphens ?? []) {
+      softHyphens.add(`${l.toLowerCase()}\0${r.toLowerCase()}`);
+    }
+  }
+  return { byPage, softHyphens };
 }
 
 /**
  * Strips repeating running heads/footers and rejoins paragraphs broken across column or page ends.
- * Each rejoined paragraph stays on the page where it began; pages that empty out are omitted, and
- * surviving pages keep their original page numbers with exact block ranges.
+ * Uses PDF text-layer layout evidence when provided and falls back to punctuation and casing otherwise.
  */
-export function joinPages(pages: BookPage[]): BookPage[] {
+export function joinPages(
+  pages: BookPage[],
+  evidence?: readonly PageEvidence[] | ReadonlyMap<number, PageEvidence>,
+): BookPage[] {
   if (pages.length === 0) return [];
-  const working = pages.map((page) => ({ page: page.page, blocks: extractBlocks(page) }));
+  const { byPage, softHyphens } = toEvidenceMap(evidence);
+  const working = pages.map((page) => ({
+    page: page.page,
+    blocks: extractBlocks(page),
+    warning: page.warning,
+  }));
   stripRunningEdges(working);
   let cachedWords: DocWords | null = null;
   const getWords = () => (cachedWords ??= collectDocWords(working));
 
-  const out: { page: number; blocks: FlowBlock[] }[] = [];
+  const out: { page: number; lastSourcePage: number; blocks: FlowBlock[]; warning?: string }[] = [];
   for (const current of working) {
-    const blocks = joinWithinPage(current.blocks, getWords);
+    const currEv = byPage.get(current.page);
+    const blocks = joinWithinPage(current.blocks, getWords, softHyphens, currEv?.columns);
     if (blocks.length === 0) continue;
 
     if (out.length > 0) {
@@ -523,12 +876,29 @@ export function joinPages(pages: BookPage[]): BookPage[] {
         const prevBlock = prevPage.blocks[bodyIdx];
         const beforePrev = bodyIdx > 0 ? prevPage.blocks[bodyIdx - 1] : undefined;
         const afterHeaderOrStart = bodyIdx === 0 || beforePrev?.kind === "heading";
+        const prevEv = byPage.get(prevPage.lastSourcePage);
+        const prevCol = prevEv?.columns[prevEv.columns.length - 1];
+        const nextCol = currEv?.columns[0];
+        let edge: EdgeEvidence | undefined;
+        if (prevCol && nextCol && prevBlock?.kind === "text" && blocks[0]?.kind === "text") {
+          const nextAligned =
+            !nextCol.firstWords?.length || edgeWordsMatch(checkWordsOf(blocks[0].text), nextCol.firstWords, "head");
+          const hasTrailingNote = bodyIdx < prevPage.blocks.length - 1;
+          const prevAligned =
+            !prevCol.lastWords?.length || edgeWordsMatch(checkWordsOf(prevBlock.text), prevCol.lastWords, "tail");
+          if (nextAligned && (prevAligned || !hasTrailingNote)) {
+            edge = { lastFull: prevCol.lastFull, firstIndented: nextCol.firstIndented };
+          } else if (nextAligned && nextCol.firstIndented) {
+            edge = { lastFull: false, firstIndented: true };
+          }
+        }
         if (
           prevBlock &&
           shouldJoin(prevBlock, blocks[0], {
             samePage: false,
             inShortRun: false,
             afterHeaderOrStart,
+            edge,
           })
         ) {
           prevPage.blocks[bodyIdx] = {
@@ -537,19 +907,125 @@ export function joinPages(pages: BookPage[]): BookPage[] {
               (prevBlock as { kind: "text"; text: string }).text,
               (blocks[0] as { kind: "text"; text: string }).text,
               getWords,
+              softHyphens,
             ),
           };
           blocks.shift();
+          if (blocks.every(isTrailingNote)) {
+            prevPage.lastSourcePage = current.page;
+          }
+          if (blocks.length === 0 && current.warning && !prevPage.warning) {
+            prevPage.warning = current.warning;
+          }
         }
       }
     }
 
-    if (blocks.length > 0) out.push({ page: current.page, blocks });
+    if (blocks.length > 0) {
+      out.push({ page: current.page, lastSourcePage: current.page, blocks, warning: current.warning });
+    }
   }
 
   return out
-    .map(({ page, blocks }) => serializePage(page, blocks))
+    .map(({ page, blocks, warning }) => serializePage(page, blocks, warning))
     .filter((page) => page.text.length > 0);
+}
+
+/** Exact LCS length via Hunt-Szymanski patience sort, with two-row DP fallback for repetitive inputs. */
+function lcsLength(a: readonly string[], b: readonly string[]): number {
+  let lo = 0;
+  let hiA = a.length;
+  let hiB = b.length;
+  while (lo < hiA && lo < hiB && a[lo] === b[lo]) lo += 1;
+  while (hiA > lo && hiB > lo && a[hiA - 1] === b[hiB - 1]) {
+    hiA -= 1;
+    hiB -= 1;
+  }
+  const fixed = lo + (a.length - hiA);
+  const m = hiA - lo;
+  const n = hiB - lo;
+  if (m === 0 || n === 0) return fixed;
+
+  const needed = new Set<string>();
+  for (let i = lo; i < hiA; i += 1) needed.add(a[i]);
+
+  const positions = new Map<string, number[]>();
+  for (let j = hiB - 1; j >= lo; j -= 1) {
+    const word = b[j];
+    if (!needed.has(word)) continue;
+    const list = positions.get(word);
+    if (list) list.push(j - lo);
+    else positions.set(word, [j - lo]);
+  }
+
+  let pairs = 0;
+  for (let i = lo; i < hiA; i += 1) {
+    pairs += positions.get(a[i])?.length ?? 0;
+  }
+  if (pairs === 0) return fixed;
+
+  if (pairs <= MAX_SPARSE_LCS_PAIRS) {
+    const tails: number[] = [];
+    for (let i = lo; i < hiA; i += 1) {
+      const list = positions.get(a[i]);
+      if (!list) continue;
+      for (let k = 0; k < list.length; k += 1) {
+        const idx = list[k];
+        let left = 0;
+        let right = tails.length;
+        while (left < right) {
+          const mid = (left + right) >>> 1;
+          if (tails[mid] < idx) left = mid + 1;
+          else right = mid;
+        }
+        if (left === tails.length) tails.push(idx);
+        else tails[left] = idx;
+      }
+    }
+    return fixed + tails.length;
+  }
+
+  let prev = new Uint32Array(n + 1);
+  let curr = new Uint32Array(n + 1);
+  for (let i = 1; i <= m; i += 1) {
+    const aw = a[lo + i - 1];
+    curr[0] = 0;
+    for (let j = 1; j <= n; j += 1) {
+      curr[j] = aw === b[lo + j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], curr[j - 1]);
+    }
+    const swap = prev;
+    prev = curr;
+    curr = swap;
+  }
+  return fixed + prev[n];
+}
+
+function normalizeLayerWords(layerWords: readonly string[]): string[] {
+  const merged: string[] = [];
+  for (let i = 0; i < layerWords.length; i += 1) {
+    const raw = layerWords[i];
+    if (!raw) continue;
+    if (i + 1 < layerWords.length && endsWithBreakHyphen(raw) && LEADING_WORD.test(layerWords[i + 1])) {
+      merged.push(raw.trimEnd().slice(0, -1) + layerWords[i + 1].trimStart());
+      i += 1;
+    } else {
+      merged.push(raw);
+    }
+  }
+  return merged.flatMap((w) => checkWordsOf(w));
+}
+
+/**
+ * Counts how many words from a page's text layer (without running heads) appear in our text in order.
+ * Pages below 97% are retried once by themselves before warning the reader.
+ */
+export function checkPageWords(layerWords: readonly string[], ourText: string): PageCheckResult {
+  const expected = normalizeLayerWords(layerWords);
+  if (expected.length === 0) return { ratio: 1, matched: 0, total: 0, below: false };
+  const actual = checkWordsOf(ourText.replace(IN_BLOCK_HYPHEN, "$1$3"));
+  const matched = lcsLength(expected, actual);
+  const ratio = matched / expected.length;
+  return { ratio, matched, total: expected.length, below: ratio < PAGE_CHECK_MIN_MATCH };
 }
 
 const MAX_FRONT_LINES = 3;
@@ -615,7 +1091,7 @@ export function frontMatterOf(
       foundProse = true;
       break;
     }
-    if (block.kind === "list" || block.kind === "table") break;
+    if (block.kind === "list" || block.kind === "table" || block.kind === "note") break;
     if (block.kind === "heading") {
       if (block.level === 3 || (titleNorm.length > 0 && plainKey(text) === titleNorm)) {
         frontIndices.add(i);

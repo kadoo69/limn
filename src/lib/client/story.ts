@@ -62,10 +62,6 @@ const marksOf = (book: BookGraph, parts: Part[], part: Part) =>
 /** The reader turned the page at the end of a part, so all of it has been read. */
 export const passPart = (book: BookGraph, parts: Part[], part: Part) => marksOf(book, parts, part).forEach((mark) => passLine(book.id, mark));
 
-/** What a reader who comes back is told of the part right before this one, or null when they have not read it. */
-export const recapBefore = ({ recaps }: Told, parts: Part[], part: Part | null) =>
-  recaps.findLast((one) => part !== null && parts.indexOf(one.part) < parts.indexOf(part)) ?? null;
-
 export interface Met { person: StoryPerson; /** The sentence they first appear in. */ at: string | null }
 export interface Told { recaps: { part: Part; recap: string }[]; people: Met[] }
 

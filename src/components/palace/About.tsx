@@ -10,7 +10,7 @@ export function About({ told, away }: { told: boolean; away: boolean }) {
   const open = asked ?? told;
   if (away) return null;
   return (
-    <aside className={s.about} data-open={open}>
+    <aside className={s.about} data-open={open} data-over={open && !told}>
       <h2><button type="button" data-tour="about" aria-expanded={open} onClick={() => setAsked(!open)}>{tell.about}</button></h2>
       {open && <><p>{tell.aboutOld}</p><p>{tell.aboutHere}</p></>}
     </aside>

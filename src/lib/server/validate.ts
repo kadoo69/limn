@@ -88,6 +88,11 @@ const TextBlockSchema = z.object({
   range: TextRangeSchema,
 });
 
+const NoteBlockSchema = z.object({
+  kind: z.literal("note"),
+  range: TextRangeSchema,
+});
+
 const ListBlockSchema = z.object({
   kind: z.literal("list"),
   range: TextRangeSchema,
@@ -104,6 +109,7 @@ const TableBlockSchema = z.object({
 const RawPageBlockSchema = z.union([
   HeadingBlockSchema,
   TextBlockSchema,
+  NoteBlockSchema,
   ListBlockSchema,
   TableBlockSchema,
 ]);
@@ -203,13 +209,16 @@ export const BookPageSchema = z
     page: z.number().int().min(1).max(MAX_PAGE_NUMBER),
     text: z.string().max(MAX_CHAPTER_CHARS),
     blocks: z.array(z.unknown()).max(500).optional(),
+    warning: z.string().max(240).optional(),
   })
   .transform((page): BookPage => {
     const blocks = sanitizePageBlocks(page.text, page.blocks);
+    const warning = page.warning?.trim();
     return {
       page: page.page,
       text: page.text,
       ...(blocks.length > 0 ? { blocks } : {}),
+      ...(warning ? { warning } : {}),
     };
   });
 
