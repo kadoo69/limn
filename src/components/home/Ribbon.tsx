@@ -32,7 +32,7 @@ function lay(main: HTMLElement): Laid | null {
   let spots: Spot[];
   let [from, bend] = [city.top + city.height * CARPET.ends, city.top + city.height * CARPET.bends];
   if (phone) {
-    // The sheet hides the way it takes under it, so it comes out at the right, beside the headline. Then it runs down the margin, and passes behind the page and the whole bookcase.
+    // The first screen lies over its beginning, so it comes out at the right, beside the headline. Then it runs down the margin, and passes behind the page and the whole bookcase.
     from = bend = free - 28;
     const margin = w - 9;
     spots = [[w * 0.86, from], [w * 0.9, together.top + 44], [margin, together.top + 128], [margin - 1, together.top + 330], [w * 0.62, together.bottom - 60], [w * 0.5, stories.top], [w * 0.5, end.top - 30], [w * 0.62, end.top + 26], [margin, end.top + 150], [margin - 2, end.top + (night.top - end.top) * 0.72], [w * 0.62, night.top + night.height * 0.66]];

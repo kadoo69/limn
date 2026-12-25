@@ -1,4 +1,4 @@
-/* The first screen: the city of the books at dusk, and a sheet of paper on which somebody says a thing and a book answers. */
+/* The first screen: the city of the books at dusk, and one line to write on. Paper comes with the answer. */
 .hero {
   --px: 0; --py: 0; --ink: #2b1710; --ink-soft: #6a4a36;
   position: relative; display: grid; align-items: start; --tall: clamp(700px, 100svh, 980px); min-height: var(--tall); padding: calc(var(--bar) + clamp(10px, 11svh - 26px, 90px)) var(--edge) 26px; overflow: clip; color: var(--ink);
@@ -23,20 +23,18 @@
 .motto { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 12px; text-align: center; font: 300 25px/1.15 var(--book); letter-spacing: -0.02em; }
 
 .words { position: relative; z-index: 1; width: min(600px, 44vw); }
-.words h1 { max-width: 7.6em; font: 300 clamp(44px, 4.3vw, 66px)/0.98 var(--book); letter-spacing: -0.035em; }
+.words h1 { max-width: 7.6em; font: 300 clamp(48px, 5vw, 78px)/0.98 var(--book); letter-spacing: -0.035em; }
 .words h1 em { font-style: italic; }
-.words h1 + p { max-width: 33em; margin-top: 12px; font-size: 17px; line-height: 1.45; color: #4d2f1f; }
+.words h1 + p { max-width: 33em; margin-top: 16px; font-size: 19px; line-height: 1.45; color: #4d2f1f; }
 
 .sheet {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .14 0 0 0 .17 -.055'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
-  position: relative; margin: 28px 0 0 -30px; padding: 26px 30px 18px;
+  position: relative; margin: 28px 0 0 -30px; padding: 26px 30px 18px; min-height: 306px; outline: none;
 }
 /* The paper itself. A strip of it at first, that unrolls when somebody answers. */
 .sheet::before {
   content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: 50% 0; border-radius: 3px; background: linear-gradient(100deg, transparent 60%, rgb(255 232 178 / 0.5)), var(--grain), #fffaf1; box-shadow: 0 0 1px rgb(var(--shade) / 0.6), 0 2px 3px rgb(var(--shade) / 0.14), 0 26px 44px -18px rgb(84 38 14 / 0.6);
 }
-/* As high as the example, so nothing moves while the next answer is on its way. */
-.exchange { min-height: 226px; }
 .who { font: 400 16.5px/1.3 var(--ui); color: var(--ink-soft); }
 .answer h2.who { font: 300 30px/1.2 var(--book); letter-spacing: -0.022em; }
 .who strong { font-weight: 500; color: var(--ink); }
@@ -59,54 +57,45 @@
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 10px; }
 .actions :global(.press) { min-height: 46px; background: #b8370f; color: #fff8ee; }
 .actions :global(.press):hover { background: #9d2d0a; }
-.actions .quiet { font-weight: 400; font-size: 15px; color: var(--ink-soft); }
+/* The one other thing there is to do, wherever it stands. */
+.quiet { font-weight: 400; font-size: 16px; color: #5b3a27; text-decoration: underline 1px rgb(74 34 14 / 0.3); text-underline-offset: 5px; }
+.quiet:hover { color: var(--ink); }
 .waits { font: 400 18px/1.4 var(--book); }
 .own h2.silent { font: 300 30px/1.22 var(--book); letter-spacing: -0.02em; }
 .looking { font: italic 400 19px/1.4 var(--book); color: var(--ink-soft); animation: come 300ms 700ms backwards; }
 
-.ask { margin-top: 18px; }
-/* The line to write on, and the light to speak to at the end of it. */
-.row { display: flex; align-items: flex-end; gap: 16px; border-bottom: 1px solid rgb(var(--shade) / 0.42); }
-.row:has(textarea:focus-visible) { border-color: var(--light); box-shadow: 0 1px 0 var(--light); }
+/* The line to write on, and the light to speak to at the end of it. It stands on the evening itself, so its ink is dark. */
+.ask { margin-top: clamp(26px, 5svh, 52px); max-width: 540px; }
+.row { display: flex; align-items: flex-end; gap: 16px; border-bottom: 1.5px solid rgb(74 34 14 / 0.6); }
+.row:has(textarea:focus-visible) { border-color: #b8370f; }
 .field { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 54px; }
-.field textarea { flex: 1; min-width: 0; padding: 8px 0 6px; resize: none; field-sizing: content; max-height: 116px; font: 400 27px/1.25 var(--font-hand), var(--font-hand-hindi), var(--book); color: #5b2614; caret-color: var(--light); background: none; border: 0; outline: none; }
-.field textarea::placeholder { font: italic 300 25px/1.35 var(--book); letter-spacing: -0.014em; color: var(--ink-soft); opacity: 1; }
+.field textarea { flex: 1; min-width: 0; padding: 8px 0 6px; resize: none; field-sizing: content; max-height: 116px; font: 400 29px/1.25 var(--font-hand), var(--font-hand-hindi), var(--book); color: #5b2614; caret-color: var(--light); background: none; border: 0; outline: none; }
+.field textarea::placeholder { font: italic 300 29px/1.35 var(--book); letter-spacing: -0.018em; color: #5b3a27; opacity: 1; }
 /* A pen that waits, where nobody is writing yet. */
 .field i { flex: none; width: 2px; height: 27px; margin-right: -2px; background: var(--light); animation: blink 1.1s steps(1) 8; }
-.field:has(textarea:focus) i, .field:has(textarea:not(:placeholder-shown)) i, .hero[data-own="true"] .field i { display: none; }
+.field:has(textarea:focus) i, .field:has(textarea:not(:placeholder-shown)) i { display: none; }
 .talk { min-height: 54px; font: 500 17px/1 var(--ui); }
-.notice:not(:empty) { margin-top: 10px; font-size: 16px; line-height: 1.4; color: #9d2d0a; }
+.notice:not(:empty) { margin-top: 10px; font-size: 16px; line-height: 1.4; color: #872607; }
 /* One place for whatever comes after the line, so that nothing moves when it changes. */
-.next { display: flex; align-items: center; min-height: 60px; margin-top: 6px; }
+.next { display: flex; align-items: center; min-height: 60px; margin-top: 8px; }
 .next :global(.press) { background: #b8370f; color: #fff8ee; }
 .next :global(.press):hover:not(:disabled) { background: #9d2d0a; }
-/* One thing to press at a time. While somebody writes, that is their own question. */
-.sheet:has(.next :global(.press)) .actions :global(.press) { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-.lang { display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--ink-soft); }
+.lang { display: flex; align-items: center; gap: 8px; font-size: 16px; color: #5b3a27; }
 .lang select { appearance: none; min-height: 44px; padding: 0 18px 0 0; font-size: 16px; font-weight: 500; color: var(--ink); background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 5px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 0 center / 5px 5px no-repeat; border: 0; }
-.sayings, .others { display: flex; flex-wrap: wrap; gap: 0 28px; }
-.sayings button { min-height: 44px; text-align: left; font: italic 400 17.5px/1.3 var(--book); color: var(--ink-soft); text-decoration: underline 1px rgb(var(--shade) / 0.24); text-underline-offset: 5px; transition: color 200ms, text-decoration-color 200ms; }
-.sayings button:lang(hi) { font-style: normal; font-size: 16.5px; }
-.sayings button:hover:not(:disabled) { color: #b8370f; text-decoration-color: currentColor; }
-
 /* Somebody who comes back finds their own book here, from the first moment on. */
-.back, .other { display: none; }
+.back { display: none; min-height: 0; }
 .back .line { margin-top: 10px; }
 .back .line:lang(en) { font-size: clamp(30px, 2.5vw, 36px); line-height: 1.14; }
 .back .actions { margin-top: 20px; }
 .other { margin-top: 6px; }
-.other :global(.link) { font-weight: 400; color: var(--ink-soft); }
-.other :global(.link):hover { color: var(--ink); }
-:global(html[data-back]) .other { display: block; }
-:global(html[data-back]) .next:has(.sayings) { display: none; }
 @media (min-width: 901px) { :global(html[data-back]) .words { padding-top: clamp(0px, 9svh - 40px, 56px); } }
 :global(html[data-back]) .hero:not([data-turned]) .back { display: block; }
-:global(html[data-back]) .hero:not([data-turned]) :is(.example, .ask), :global(html[data-back]) .words > h1 + p { display: none; }
-:global(html[data-back]) .hero:not([data-turned]) .exchange { min-height: 0; }
+:global(html[data-back]) .hero:not([data-turned]) .ask, :global(html[data-back]) .words > h1 + p { display: none; }
 
 @keyframes come { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes unroll { from { transform: scaleY(var(--strip, 0.18)); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(16px); } }
+@keyframes unroll { from { transform: scaleY(var(--strip, 0.36)); } }
 @keyframes drift { from { transform: translateX(calc(var(--wide) * var(--far) / -2)); } to { transform: translateX(calc(var(--wide) * var(--far) / 2)); } }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -114,40 +103,40 @@
   .sky b { animation: drift var(--pace) calc(var(--pace) * -0.38) ease-in-out infinite alternate; animation-play-state: var(--drift, running); }
   .hero[data-away] { --drift: paused; --evening: paused; }
   /* While the example plays, one window lights, and nothing else in the city stirs. */
-  :global(html:not([data-back])) .hero[data-play] { --evening: paused; }
+  .hero[data-play] { --evening: paused; }
+  /* The paper arrives, and the ink on it. */
+  .sheet:not(.back) { animation: arrive 620ms var(--soft) backwards; }
   /* What the reader says themselves. */
   .own [data-written] span span { animation: come 90ms var(--at) backwards; }
   .own .answer > *, .own .silent { animation: rise 620ms 120ms var(--soft) backwards; }
   .own .answer > .line { animation-delay: 260ms; }
   .own .answer > .after { animation-delay: 620ms; }
-  /* The example: a belief is written, a window lights, the author answers, and then it is the reader's turn. */
-  :global(html:not([data-back])) .hero[data-play] { --when: 1.95s; }
-  :global(html:not([data-back])) .hero[data-play] .example [data-written] span span { animation: come 90ms calc(300ms + var(--at)) backwards; }
-  :global(html:not([data-back])) .hero[data-play] .sheet::before { animation: unroll 800ms 2.15s cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
-  :global(html:not([data-back])) .hero[data-play] .answer > * { animation: rise 700ms 2.35s var(--soft) backwards; }
-  :global(html:not([data-back])) .hero[data-play] .answer > .line { animation-delay: 2.5s; }
-  :global(html:not([data-back])) .hero[data-play] .answer > .after { animation-delay: 3.2s; }
-  :global(html:not([data-back])) .hero[data-play] .ask { animation: come 500ms 4.1s var(--soft) backwards; }
-  :global(html:not([data-back])) .hero[data-play] .field i { animation-delay: 4.6s; }
+  /* The example: a belief is written on a strip of paper, a window lights, the paper unrolls and the author answers. */
+  .hero[data-play] { --when: 1.7s; }
+  .hero[data-play] .example [data-written] span span { animation: come 90ms calc(400ms + var(--at)) backwards; }
+  .hero[data-play] .sheet::before { animation: unroll 800ms 1.9s cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+  .hero[data-play] .answer > * { animation: rise 700ms 2.1s var(--soft) backwards; }
+  .hero[data-play] .answer > .line { animation-delay: 2.25s; }
+  .hero[data-play] .answer > .after { animation-delay: 2.95s; }
 }
 
 @media (min-width: 901px) and (max-width: 1240px) { .belief, .belief[data-long="true"] { font-size: 23px; } }
 @media (min-width: 901px) and (max-height: 820px) {
   .hero { --tall: max(640px, 100svh); padding-bottom: 18px; padding-top: calc(var(--bar) + clamp(0px, 56svh - 386px, 62px)); }
-  .words h1 { font-size: clamp(42px, 3.9vw, 54px); }
-  .words h1 + p { margin-top: 8px; font-size: 16.5px; }
+  .words h1 { font-size: clamp(44px, 4.4vw, 60px); }
+  .words h1 + p { margin-top: 10px; font-size: 17.5px; }
   .sheet { margin-top: 18px; padding-block: 20px 12px; }
-  .exchange { min-height: 206px; }
+  .sheet:not(.back) { min-height: 282px; }
   .line[data-size="large"] { font-size: clamp(32px, 2.7vw, 38px); }
-  .ask { margin-top: 12px; }
 }
 /* On a phone the city stands under the words, and the sheet lies over the foot of its book. */
 @media (max-width: 900px) {
   /* The spire begins clear of the words above it, however large they are set. */
   .hero, .sky { --wide: 100vw; --title: clamp(38px, 11vw, 60px); --motto: 42px; --spire: calc(var(--bar) + 1.96 * var(--title) + 58px + var(--motto)); }
-  .hero { display: block; min-height: 0; padding: calc(var(--bar) - 8px) 0 28px; }
+  /* The ribbon comes out from under the ground of the city, so nothing red lies beside the line. */
+  .hero { z-index: 2; display: block; min-height: 0; padding: calc(var(--bar) - 8px) 0 28px; }
   .sky { background: linear-gradient(#efb06c, #f6c88c 170px, #fbdfb4 360px); }
-  .sky::after { top: calc(var(--spire) + var(--wide) * 0.6); }
+  .sky::after { top: calc(var(--spire) + var(--wide) * 0.6); background: linear-gradient(#e0a771, #e6b27d 60%, #d9a06a); }
   .sky::before { right: calc(50vw - 330px); top: 90px; width: 660px; height: 660px; }
   .words { width: auto; }
   .words h1 { max-width: calc(7.6em + 2 * var(--edge)); padding-inline: var(--edge); font-size: var(--title); }
@@ -158,21 +147,21 @@
   :global(html[data-back]) .hero, :global(html[data-back]) .sky { --spire: calc(var(--bar) + 1.96 * var(--title) + 14px + var(--motto)); }
   /* It begins under the lowest row of houses, so any window that lights can be seen. */
   .sheet { margin: calc(var(--wide) * 0.62 + 18px + var(--motto)) 10px 0; padding: 14px 18px 16px; }
+  .sheet:not(.back) { min-height: 268px; }
   .sheet::before { background: linear-gradient(rgb(255 232 178 / 0.55), transparent 90px), var(--grain), #fffaf1; }
-  .exchange { min-height: 0; }
-  .hero { --strip: 0.215; }
   .belief, .belief[data-long="true"] { font-size: 25px; line-height: 1.12; margin-bottom: 5px; }
   .line[data-size="large"] { font-size: 32px; }
   .line[data-size="middle"], .back .line:lang(en) { font-size: 27px; }
   .line[data-size="small"] { font-size: 23px; }
   .where { margin-top: 5px; font-size: 16px; }
-  .ask { margin-top: 10px; }
+  /* Under the whole town, where the ground is light enough to write on. */
+  .ask { max-width: none; margin: calc(var(--wide) * 0.7234 + 26px + var(--motto)) var(--edge) 0; }
   .row { gap: 10px; }
-  .field textarea::placeholder { font-size: 21px; }
+  .field textarea { font-size: 26px; }
+  .field textarea::placeholder { font-size: 25px; }
   .talk { font-size: 16px; }
   .next { margin-top: 4px; }
   .next :global(.press), .back .actions :global(.press) { flex: 1; min-height: 50px; }
-  .sayings, .others { flex-direction: column; }
 }
 /* On a low phone the city is smaller, so that the answer can still be read without scrolling. */
 @media (max-width: 480px) and (max-height: 780px) { .hero, .sky { --wide: 78vw; --motto: 0px; } .motto { display: none; } }

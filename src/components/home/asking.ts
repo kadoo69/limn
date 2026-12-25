@@ -66,12 +66,9 @@ export interface AskState {
   phase: "writing" | "listening" | "hearing" | "sent";
   /** What is in the field now. */
   text: string;
-  /** What was last sent to the shelf, and what came back. Empty while the page still shows its own example. */
+  /** What was last sent to the shelf, and what came back. Empty until the reader has said something. */
   said: string;
   replies: Reply[];
-  at: number;
-  /** Lines the reader said missed the point. */
-  passed: number[];
   /** No book speaks to it. */
   silent: boolean;
   notice: string | null;
@@ -80,7 +77,7 @@ export interface AskState {
   lang: SpeechLang;
 }
 
-const EMPTY: AskState = { phase: "writing", text: "", said: "", replies: [], at: 0, passed: [], silent: false, notice: null, live: null, lang: "en-IN" };
+const EMPTY: AskState = { phase: "writing", text: "", said: "", replies: [], silent: false, notice: null, live: null, lang: "en-IN" };
 const { mic, noWords, silent } = wordsFor("en-IN");
 const NO_KEY = "The books cannot answer here, because this copy of Limn has no Sarvam key. You can still read every one of them.";
 
@@ -124,7 +121,7 @@ export class Asking {
     this.halt();
     const { signal } = this.calls;
     const before = this.state;
-    this.set({ phase: "sent", text: "", said: text, notice: null, replies: [], at: 0, passed: [], silent: false });
+    this.set({ phase: "sent", text: "", said: text, notice: null, replies: [], silent: false });
     try {
       const own = ownLinesForHome();
       const { kind, line, others } = await api.answer({ text, ...(own.length > 0 ? { own } : {}) }, signal);
@@ -135,19 +132,15 @@ export class Asking {
       if (signal.aborted) return;
       const off = error instanceof ApiError && error.code === "NO_KEY";
       // Their words go back into the field, and the page to what it showed before.
-      const { said, replies, at, passed, silent } = before;
-      this.set({ phase: "writing", text, said, replies, at, passed, silent, notice: off ? NO_KEY : explainError(error), ...(off ? { live: false } : {}) });
+      const { said, replies, silent } = before;
+      this.set({ phase: "writing", text, said, replies, silent, notice: off ? NO_KEY : explainError(error), ...(off ? { live: false } : {}) });
     }
   };
 
-  show = (at: number) => this.set({ at });
-
-  /** The next book that also speaks to it, or back to the reader's own words. */
-  missed = () => {
-    const passed = [...this.state.passed, this.state.at];
-    const next = this.state.replies.findIndex((_, i) => !passed.includes(i));
-    if (next >= 0) this.set({ passed, at: next });
-    else this.set({ text: this.state.said, notice: "No other book on this shelf speaks to that. Try saying it another way." });
+  /** Back to the empty line. */
+  clear = () => {
+    this.halt();
+    this.set({ phase: "writing", text: "", said: "", replies: [], silent: false, notice: null });
   };
 
   listen = async () => {
