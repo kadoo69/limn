@@ -13,8 +13,9 @@ import { ink, n, type Cut } from "./tones";
 
 /** What a window looks like from outside. */
 export type Light = "shut" | "empty" | "out" | "dim" | "bright";
-export function lightOf({ open, object, lamps }: SceneRoom): Light {
+export function lightOf({ open, object, lamps, read }: SceneRoom): Light {
   if (!open) return "shut";
+  if (read) return "bright";
   // A friend's lantern may hang here already. The window itself waits for the reader.
   if (!object) return "empty";
   return lamps.some((l) => l.lit === "bright") ? "bright" : lamps.some((l) => l.lit === "dim") ? "dim" : "out";

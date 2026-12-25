@@ -50,7 +50,7 @@ const GLOW = { bright: 1, dim: 0.4, out: 0, empty: 0.09, shut: 0 };
 const NEXT = 0.5;
 /** Before one window, those above and below it burn low, so that they do not shine through the words. */
 const ASIDE = 0.1;
-const lookOf = (room: SceneRoom, next: string | null): RoomLook => { const light = lightOf(room); return { light: room.nodeId === next ? Math.max(NEXT, GLOW[light]) : GLOW[light], look: light === "shut" ? "shut" : room.object ? "thing" : "bare" }; };
+const lookOf = (room: SceneRoom, next: string | null): RoomLook => { const light = lightOf(room); return { light: room.nodeId === next ? Math.max(NEXT, GLOW[light]) : GLOW[light], look: light === "shut" ? "shut" : room.object || room.read ? "thing" : "bare" }; };
 const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The same place in depth, behind the buttons. Null until the reader stands in it, and "flat" where it can only be drawn. */
@@ -178,7 +178,7 @@ export function Citadel({ citadel: whole, onRoom, chosen, gate = false, taken = 
           )}
           {seen && (
             <p className={s.card} aria-hidden="true" style={{ "--x": part(seen.x, w), top: part(seen.y, h) } as CSSProperties}>
-              <b lang={langOfText(seen.room.title, "en-IN")}>{seen.room.title}</b><span data-open={seen.room.open}>{promise!(seen.room.nodeId)}</span>
+              {seen.room.title && <b lang={langOfText(seen.room.title, "en-IN")}>{seen.room.title}</b>}<span data-open={seen.room.open}>{promise!(seen.room.nodeId)}</span>
             </p>
           )}
         </div>

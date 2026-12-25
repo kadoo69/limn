@@ -24,7 +24,7 @@ export function ExamplePalace({ shelf, way }: { shelf: PalaceBook[]; way: Way })
   const own = <Link className="press" href={cityPath(false)}>{tell.exampleOut}</Link>;
   return (
     <>
-      <Grounds books={photographed} open={here ? way.bookId : null} way={way} foot={<Foot does={own}>{tell.example}</Foot>}>
+      <Grounds told books={photographed} open={here ? way.bookId : null} way={way} foot={<Foot does={own}>{tell.example}</Foot>}>
         {(straight) => here && <Inside key={way.bookId} book={here.book} scene={here.scene} rooms={rooms} walked={walked} way={way} straight={straight} foot={<Foot does={own}>{tell.example}</Foot>} onAnswer={(nodeId, had) => setAnswered({ ...answered, [nodeId]: had })} />}
       </Grounds>
       {here && (way.room !== null || way.view !== null) && <p className={s.example}>{tell.example}</p>}
@@ -35,4 +35,4 @@ export function ExamplePalace({ shelf, way }: { shelf: PalaceBook[]; way: Way })
 
 /** The same city with only these windows lit, and nobody's lamp beside them. */
 const only = (scene: SceneCitadel, lit: string[]): SceneCitadel =>
-  ({ ...scene, towers: scene.towers.map((t) => ({ ...t, rooms: t.rooms.map((r) => ({ ...r, lamps: [{ tint: 0, lit: lit.includes(r.nodeId) ? "bright" as const : "out" as const }] })) })) });
+  ({ ...scene, towers: scene.towers.map((t) => ({ ...t, rooms: t.rooms.map((r) => ({ ...r, read: undefined, lamps: [{ tint: 0, lit: lit.includes(r.nodeId) ? "bright" as const : "out" as const }] })) })) });

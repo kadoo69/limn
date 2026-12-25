@@ -31,6 +31,8 @@ import { blocksOfNode } from "./pageLayout";
 import { checkStickies, keepGuesses, keepStickies, MOST, placeOfSticky, readMargins, sentenceOfQuote, type Pad, type Sticky } from "./stickies";
 import { nextPart, partOfNode, partsOf, topicOfNode, type Part } from "./sittings";
 import { dropSession, keepSession, readSession } from "./storage";
+import { isStory, nextInStory, passPart, type Met } from "./story";
+import { passedIn } from "./passed";
 import { findRange } from "./textRange";
 import { VoicePlayer } from "./voicePlayer";
 import { troubleWords, type Words } from "./words";
@@ -114,6 +116,8 @@ export class Reader {
   /** Where the reader was when they asked to skip, so they can go back. */
   /** The book was opened at the line where the reader stopped. */
   cameBack = false;
+  /** What is kept in this browser is looked at only once the page is there, so the first drawing is the same on the server. */
+  private here = false;
   private leftAt: { part: string | null; y: number } | null = null;
 
   /** What happens to a note of the reader's own when it is stuck down or thrown away, for friends who can see it. */
@@ -167,21 +171,23 @@ export class Reader {
   /** Next keeps hidden routes mounted, so everything that makes noise or listens stops here. */
   mount = () => {
     this.calls = new AbortController();
+    this.here = true;
+    const story = isStory(this.book);
     void api.health().then(
       ({ live }) => this.setLive(live),
       () => this.setLive(false),
     );
-    const kept = readSession(this.book.id);
+    const kept = story ? null : readSession(this.book.id);
     const session = kept ? decodeState(kept, this.book) : null;
     if (session && session.turn > 0 && !this.state.session) this.dispatch({ type: "saved", session });
-    const due = dueToday(this.book.id).filter((id) => nodeById(this.book, id));
+    const due = (story ? [] : dueToday(this.book.id)).filter((id) => nodeById(this.book, id));
     if (due.length > 0 && !this.state.session) this.dispatch({ type: "due", ids: due });
     const place = readPlace(this.book.id);
     if (place && findTopic(this.book, place)) this.dispatch({ type: "place", topicId: place });
     this.dispatch({ type: "stopped", stopped: lastTime(this.book, this.parts, readStop(this.book.id)) });
     this.dispatch({ type: "text-size", size: readTextSize() });
     this.hearAt(readSpeed());
-    this.dispatch({ type: "known", known: readKnown(this.book) });
+    this.dispatch({ type: "known", known: story ? null : readKnown(this.book) });
     this.dispatch({ type: "belief", belief: readBelief(this.book.id) });
     const margins = readMargins(this.book, this.parts);
     this.dispatch({ type: "stickies", stickies: margins.notes });
@@ -229,8 +235,9 @@ export class Reader {
     return this.state.saved ?? this.state.session ?? newSession(this.book);
   }
 
-  /** The part to read next, or null when every part has been said back. */
+  /** The part to read next, or null when every part has been said back, or read when it is a story. */
   upcoming = (): Part | null => {
+    if (isStory(this.book)) return nextInStory(this.parts, this.here ? passedIn(this.book.id) : [], this.state.place);
     const { place, session, saved, phase } = this.state;
     const now = saved ?? session;
     const left = phase === "contents" ? this.parts.find((p) => p.topic.id === place) : undefined;
@@ -273,6 +280,7 @@ export class Reader {
 
   /** The reader says what they already know, and the chapter marks itself. */
   know = async (words: string) => {
+    if (isStory(this.book)) return;
     const text = words.trim().slice(0, MAX_ANSWER);
     if (!text || this.state.busy !== "idle") return;
     if (!this.state.live) return this.say(this.t.noAnswers);
@@ -309,6 +317,34 @@ export class Reader {
   partAfter = (): Part | null => {
     const at = this.parts.findIndex((p) => p.topic.id === this.state.part);
     return at < 0 ? null : (this.parts[at + 1] ?? null);
+  };
+
+  /** From the end of a part of a story straight into the next one. */
+  turnTo = (next: Part) => {
+    const read = this.parts.find((p) => p.topic.id === this.state.part);
+    if (read) passPart(this.book, this.parts, read);
+    this.cameBack = false;
+    this.read(next.topic.id);
+  };
+
+  /** Goes to the page where somebody in the story first came in, and remembers the way back. */
+  visit = ({ at, person }: Met) => {
+    const { phase, part, visiting, stopped } = this.state;
+    const from = phase === "reading" ? (visiting ?? { part, y: window.scrollY }) : stopped && { part: stopped.part, y: null };
+    this.keepStop();
+    if (at) this.goTo(at);
+    else this.readPage(person.page);
+    this.dispatch({ type: "visiting", from });
+  };
+
+  comeBack = () => {
+    const { visiting: from, part } = this.state;
+    if (!from) return;
+    this.dispatch({ type: "visiting", from: null });
+    const { y } = from;
+    if (y === null) return this.carryOn();
+    if (from.part !== part) this.read(from.part);
+    this.onceDrawn(() => window.scrollTo({ top: y, behavior: "instant" }));
   };
 
   /** React draws the page first, and the flight of the book lets go of the scroll. */
@@ -663,8 +699,9 @@ export class Reader {
 
   /** Keeps the sentence near the top of the window. At the end of a part there is nothing to come back to. */
   keepStop = () => {
-    const { phase, part } = this.state;
-    if (phase !== "reading" || !this.chapterEl || window.scrollY < 80) return;
+    const { phase, part, visiting } = this.state;
+    // Somebody who only looks back has not moved their place.
+    if (visiting || phase !== "reading" || !this.chapterEl || window.scrollY < 80) return;
     const end = document.querySelector(".page-end")?.getBoundingClientRect().top ?? Infinity;
     if (end < window.innerHeight * 0.8) {
       return this.keepNext();
@@ -710,6 +747,13 @@ export class Reader {
       this.focus(range);
       void pause(FOUND_MS, signal).then(() => !signal.aborted && !this.state.aloud && !this.state.dive && !this.state.skip && this.focus(null));
     });
+  };
+
+  /** Reads out what a reader who comes back to a story is told. */
+  hearRecap = (recap: string) => {
+    this.voice.unlock();
+    if (this.state.muted) this.toggleSound();
+    void this.pen.run([{ op: "say", text: recap }], langOfText(recap, this.book.language));
   };
 
   hearLastTime = () => {
@@ -1327,6 +1371,8 @@ export class Reader {
   }
 
   private begin(session: SessionState, how: { reviewing?: string; bySitting: boolean }) {
+    // Whatever led here, a story is never closed to ask about it.
+    if (isStory(this.book)) return;
     this.promised = [];
     if (session.topicId) this.met.add(session.topicId);
     this.leave();

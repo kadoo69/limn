@@ -14,6 +14,8 @@ import { MoreWays } from "./MoreWays";
 import { AsYouSaid } from "./ReadAgain";
 import { ListenHere } from "./ReadingBar";
 import { SkipAhead } from "./SkipAhead";
+import { StorySoFar } from "./story/StorySoFar";
+import { useTold } from "./story/useTold";
 
 /** The page on the left. It is cut open on the place the book is about, and under the opening stand the part, its title and one sentence on what it is about. */
 export function Facing({ book, reader, state }: { book: BookGraph; reader: Reader; state: ReaderState }) {
@@ -26,32 +28,43 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
   const away = state.dive !== null || state.skip !== null;
   const [asked, setAsked] = useState(false);
   const more = asked && !away;
+  const told = useTold(reader, t);
+  const name = part && told.named(part);
+  /** A name the reader has not come to yet is only a number, and that need not be said twice. */
+  const unnamed = part !== null && name !== part.topic.title;
+  const before = told.recaps.filter((one) => part !== null && parts.indexOf(one.part) < at);
+  const soFar = state.soFar && !away;
   const way = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
     setAsked(false);
     // The page under the slip can be used again only after it has been drawn.
     requestAnimationFrame(() => way.current?.focus({ preventScroll: true }));
   }, []);
-  const gist = gistOf(book, reader.stopsHere());
+  const gist = told.story ? null : gistOf(book, reader.stopsHere());
+  const recap = reader.cameBack ? before.at(-1)?.recap : undefined;
   return (
     <header className="facing">
       <div className="facing-in" data-diving={away}>
         <div className="facing-hole" aria-hidden="true" />
-        <div className="facing-rest" inert={away || more}>
+        <div className="facing-rest" inert={away || more || soFar}>
           <CutEdge />
           <div className="page-head">
-            <p className="quiet">{part ? `${t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : book.author}</p>
-            <h1 lang={book.language} data-repeated={repeated}>{part ? part.topic.title : book.title}</h1>
+            <p className="quiet">{part ? `${unnamed ? book.title : t.partOf(at + 1, parts.length)}, ${t.minutes(part.minutes)}` : book.author}</p>
+            <h1 lang={book.language} data-repeated={repeated}>{name ?? book.title}</h1>
             {gist && <p className="facing-gist" lang={langOfText(gist.keyMechanism, book.language)}>{gist.keyMechanism}</p>}
+            {recap && <><p className="quiet facing-was">{t.whereWeWere}</p><p className="facing-gist" lang={langOfText(recap, book.language)}>{recap}</p></>}
           </div>
+          {state.visiting && <button type="button" className="link facing-back" onClick={reader.comeBack}>{t.boredBack}</button>}
           {reader.cameBack && <AsYouSaid words={t} />}
           {state.aloud && <ListenHere reader={reader} state={state} />}
           <div className="facing-ways">
             {!state.aloud && state.live && <button type="button" className="link facing-read" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
+            {(before.length > 0 || told.people.length > 0) && <button type="button" className="link" aria-expanded={soFar} onClick={() => reader.dispatch({ type: "so-far", open: true })}>{t.soFar}</button>}
             <button type="button" ref={way} className="link facing-more" aria-expanded={more} onClick={() => setAsked(!more)}>{t.more}</button>
           </div>
         </div>
         {more && <MoreWays book={book} reader={reader} state={state} close={close} />}
+        {soFar && <StorySoFar book={book} reader={reader} state={state} />}
         <Dive book={book} reader={reader} state={state} />
         <SkipAhead book={book} reader={reader} state={state} />
       </div>

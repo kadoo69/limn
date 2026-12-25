@@ -56,13 +56,16 @@ export function Inside({ book, scene, rooms, walked, way, straight, notice, onAn
   const walking = way.view === "walk" && walked.length > 0;
   const withFriends = way.view === "friends" && friends !== undefined;
   const open = new Set(scene.towers.flatMap((t) => t.rooms.filter((r) => r.open).map((r) => r.nodeId)));
-  const room = way.view === null ? rooms.find((r) => r.nodeId === way.room && open.has(r.nodeId) && (r.mine || onKeep)) : undefined;
+  // Nothing is kept in the windows of a story. They lead to the page.
+  const story = book.plan.kind === "story";
+  const room = way.view === null && !story ? rooms.find((r) => r.nodeId === way.room && open.has(r.nodeId) && (r.mine || onKeep)) : undefined;
   const chosen = room?.nodeId ?? null;
   const filling = room !== undefined && (!room.mine || changing === chosen);
   const over = turned === chosen && chosen !== null && !filling;
 
   /** Back is always the place the reader came from. */
   const stepBack = () => { setTurned(null); setChanging(null); if (way.fromPage) history.back(); else goBack(home); };
+  const readOn = () => router.push(`/read/${encodeURIComponent(bookId)}?on`);
   const toPage = (nodeId: string) => router.push(`/read/${bookId}?at=${encodeURIComponent(nodeId)}`);
 
   const stepBackNow = useRef(stepBack);
@@ -113,13 +116,13 @@ export function Inside({ book, scene, rooms, walked, way, straight, notice, onAn
                 {friends.people.length > 0 && friends.people.map(({ name, tint }) => <span key={tint}><LanternMark tint={tint} />{name}</span>)}
               </Way>
             )}
-            <Way does={tell.readOn} how={tell.readOnHow(rooms.find((r) => !open.has(r.nodeId))?.page ?? null)} href={`/read/${bookId}`} />
+            <Way does={tell.readOn} how={tell.readOnHow(story ? null : rooms.find((r) => !open.has(r.nodeId))?.page ?? null)} href={`/read/${bookId}`} />
           </nav>
         </>
       )}
       <Citadel citadel={shown} chosen={chosen} taken={over} hush={withFriends} bare next={shut ? null : next} onShut={setShut}
-        promise={(nodeId) => { const it = rooms.find((r) => r.nodeId === nodeId); return !open.has(nodeId) ? tell.opensAt(it?.page ?? null) : it?.mine || !onKeep ? tell.look : tell.light; }}
-        onRoom={(nodeId) => goIn(roomPath(way.example, bookId, nodeId))}
+        promise={(nodeId) => { const it = rooms.find((r) => r.nodeId === nodeId); if (story) return open.has(nodeId) ? tell.readPage(it?.page ?? null) : tell.notRead; return !open.has(nodeId) ? tell.opensAt(it?.page ?? null) : it?.mine || !onKeep ? tell.look : tell.light; }}
+        onRoom={(nodeId) => (story ? toPage(nodeId) : goIn(roomPath(way.example, bookId, nodeId)))}
       >
         {room && (
           <Room
@@ -147,7 +150,9 @@ export function Inside({ book, scene, rooms, walked, way, straight, notice, onAn
         )}
         {withFriends && friends.view}
       </Citadel>
-      {!room && !withFriends && (dark
+      {!room && !withFriends && (dark && story
+        ? <Foot does={<button type="button" className="press" onClick={readOn}>{tell.readOn}</button>}>{tell.notRead}</Foot>
+        : dark
         ? <Foot does={<button type="button" className="press" onClick={() => toPage(dark.nodeId)}>{tell.readPage(dark.page)}</button>}><i lang={langOfText(dark.title, "en-IN")}>{dark.title}</i>. {tell.opensAt(dark.page)}</Foot>
         : step)}
     </div>

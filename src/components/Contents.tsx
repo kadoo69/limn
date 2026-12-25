@@ -18,11 +18,17 @@ import { Leaves } from "./Leaves";
 import { YourNotes } from "./notes/YourNotes";
 import { PasteState } from "./PasteState";
 import { AsYouSaid } from "./ReadAgain";
+import { isStory } from "@/lib/client/story";
+import { StoryContents } from "./story/StoryContents";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState }
 
+export function Contents(props: Props) {
+  return isStory(props.book) ? <StoryContents {...props} /> : <IdeaContents {...props} />;
+}
+
 /** The doorstep of the book: its place, the book itself, one obvious next thing, and the parts as a road. */
-export function Contents({ book, reader, state }: Props) {
+function IdeaContents({ book, reader, state }: Props) {
   const t = state.words;
   const session = state.saved ?? state.session;
   const back = Boolean(session && session.turn > 0);

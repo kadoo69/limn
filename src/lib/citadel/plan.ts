@@ -1,6 +1,6 @@
 import { topicsOf } from "@/lib/graph/topics";
 import type { BookGraph } from "@/lib/types";
-import type { Plan } from "./types";
+import type { Plan, PlanTower } from "./types";
 
 /**
  * The place, worked out from the book and nothing else, so the same book always gives the same citadel.
@@ -16,7 +16,10 @@ export function planOf(book: BookGraph, between: { from: string; to: string }[] 
   };
 
   const topics = topicsOf(book);
-  const towers = topics.map((t) => ({ topicId: t.id, title: t.title, rooms: t.nodeIds.flatMap(place) }));
+  const story = book.kind === "story";
+  const towers = topics.map((t, i): PlanTower => ({
+    topicId: t.id, title: t.title, rooms: t.nodeIds.flatMap(place), ...(story && !t.fromBook && { unread: book.language === "hi-IN" ? `भाग ${i + 1}` : `Part ${i + 1}` }),
+  }));
 
   // An idea that no part claims goes on top of the part it is printed in, where it moves nothing below it.
   for (const { id, pageNumber } of book.nodes) {
@@ -32,5 +35,5 @@ export function planOf(book: BookGraph, between: { from: string; to: string }[] 
     joined.add(pair);
     return [{ from, to }];
   });
-  return { bookId: book.id, towers: towers.filter((t) => t.rooms.length > 0), joins };
+  return { bookId: book.id, ...(story && { kind: "story" as const }), towers: towers.filter((t) => t.rooms.length > 0), joins };
 }

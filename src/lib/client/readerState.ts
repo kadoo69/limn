@@ -111,6 +111,10 @@ export interface ReaderState {
   skip: (Skip & { at: number; over: boolean }) | null;
   /** Where the reader stopped on an earlier visit, or before going back to the contents. */
   stopped: LastTime | null;
+  /** Where the reader was before they went to look at the page somebody in the story first came in on. */
+  visiting: { part: string | null; /** Null when they came from the contents, and go back to the line they stopped at. */ y: number | null } | null;
+  /** The slip with the story so far is out. */
+  soFar: boolean;
   /** What the reader guessed on the book's notes. Kept in this browser, and never counted. */
   guesses: KeptGuess[];
   /** The reader's own notes, in book order. Kept in this browser. */
@@ -134,6 +138,8 @@ export type ReaderAction =
   | { type: "dive"; dive: Dive | null }
   | { type: "skip"; skip: ReaderState["skip"] }
   | { type: "stopped"; stopped: LastTime | null }
+  | { type: "visiting"; from: ReaderState["visiting"] }
+  | { type: "so-far"; open: boolean }
   | { type: "guesses"; guesses: KeptGuess[] }
   | { type: "stickies"; stickies: Sticky[] }
   | { type: "pad"; pad: Pad | null }
@@ -180,7 +186,7 @@ export function initialState(book: BookGraph): ReaderState {
     words: wordsFor(book.language), phase: "contents", session: null, saved: null, live: null, lang: book.language, muted: false, busy: "idle", slow: false,
     heard: "", draft: "", lines: [], last: null, passageId: null, openPage: null, said: null, answered: 0, due: [], note: null, cardId: null, view: "list", opened: [],
     part: null, place: null, bySitting: true, reviewing: null, topicStart: 0, provisional: [], fading: [], handsFree: "off",
-    translations: {}, notice: null, textSize: 0, speed: 1, known: null, belief: null, aloud: null, dive: null, skip: null, stopped: null, guesses: [], stickies: [], pad: null, tryAgain: false, checks: NO_CHECKS,
+    translations: {}, notice: null, textSize: 0, speed: 1, known: null, belief: null, aloud: null, dive: null, skip: null, stopped: null, visiting: null, soFar: false, guesses: [], stickies: [], pad: null, tryAgain: false, checks: NO_CHECKS,
   };
 }
 
@@ -220,10 +226,14 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
     case "open-book":
       return {
         ...state, phase: "reading", part: action.part, bySitting: action.bySitting, place: action.part ?? state.place, view: "list",
-        cardId: null, note: null, ...SHUT, busy: "idle", notice: null, due: [],
+        cardId: null, note: null, ...SHUT, busy: "idle", notice: null, due: [], visiting: null, soFar: false,
       };
+    case "visiting":
+      return { ...state, visiting: action.from, soFar: false };
+    case "so-far":
+      return { ...state, soFar: action.open };
     case "contents":
-      return { ...state, phase: "contents", view: "list", cardId: null, note: null, ...SHUT, busy: "idle", notice: null };
+      return { ...state, phase: "contents", view: "list", cardId: null, note: null, ...SHUT, busy: "idle", notice: null, visiting: null };
     case "place":
       return { ...state, place: action.topicId };
     case "provisional":

@@ -25,7 +25,8 @@ export const withRoom = (scene: SceneCitadel, nodeId: string, change: (room: Sce
 export function printFrom(books: { book: PalaceBook; scene: SceneCitadel }[]): string[] {
   const each = books.map(({ book, scene }) => {
     const open = new Set(scene.towers.flatMap((t) => t.rooms.filter((r) => r.open).map((r) => r.nodeId)));
-    return book.print.toSorted((a, b) => Number(open.has(b.nodeId)) - Number(open.has(a.nodeId))).map((p) => p.line);
+    // A line of a story is only printed once it has been read.
+    return book.print.filter((p) => book.plan.kind !== "story" || open.has(p.nodeId)).toSorted((a, b) => Number(open.has(b.nodeId)) - Number(open.has(a.nodeId))).map((p) => p.line);
   }).filter((lines) => lines.length > 0);
   return each.length > 1 ? each.slice(0, 2).map((lines) => lines[0]) : (each[0] ?? []).slice(0, 2);
 }

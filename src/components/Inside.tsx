@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { partOfNode, type Part } from "@/lib/client/sittings";
 import { pullOf } from "@/lib/client/readOn";
 import type { Reader } from "@/lib/client/reader";
@@ -9,6 +9,7 @@ import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { excerpt } from "./home/excerpt";
 import s from "./Inside.module.css";
+import { useTold } from "./story/useTold";
 
 /** From here the list is set tighter. */
 const MANY = 9;
@@ -33,14 +34,15 @@ function bend(side: number, first: boolean, whole: boolean): string {
   return whole ? `${from}C${out} 68 ${50 + side * SWING * 0.68} 85 50 100` : from;
 }
 
-/** The parts as a road, with the ribbon of the book laid along it as far as the reader has come. Beside it, a line from whichever part you look at. */
-export function Inside({ book, reader, state, next }: { book: BookGraph; reader: Reader; state: ReaderState; next: string | null }) {
+/** The parts as a road, with the ribbon of the book laid along it as far as the reader has come. Beside it, a line from whichever part you look at. A story gives no line away, and has something else beside it. */
+export function Inside({ book, reader, state, next, beside }: { book: BookGraph; reader: Reader; state: ReaderState; next: string | null; beside?: ReactNode }) {
   const t = state.words;
   const { parts } = reader;
+  const { named } = useTold(reader, t);
   const [seen, setSeen] = useState<string | null>(null);
   const shown = parts.find((p) => p.topic.id === (seen ?? next)) ?? parts[0];
   if (!shown) return null;
-  const line = lineOf(book, parts, shown);
+  const line = beside ? null : lineOf(book, parts, shown);
   const now = parts.findIndex((p) => p.topic.id === next);
   return (
     <section className={`parts ${s.parts}`} aria-labelledby="inside-title">
@@ -66,11 +68,11 @@ export function Inside({ book, reader, state, next }: { book: BookGraph; reader:
               </svg>
               <i className={s.stop} aria-hidden="true" />
               <button
-                type="button" aria-label={[t.readPart(topic.title), here && t.nextUp, t.pageLong(page), t.minutes(minutes), says].filter(Boolean).join(", ")}
+                type="button" aria-label={[t.readPart(named(part)), here && t.nextUp, t.pageLong(page), t.minutes(minutes), says].filter(Boolean).join(", ")}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setSeen(topic.id)} onFocus={() => setSeen(topic.id)} onClick={() => reader.read(topic.id)}
               >
                 <span className={s.row}>
-                  <strong lang={book.language}>{topic.title}</strong>
+                  <strong lang={book.language}>{named(part)}</strong>
                   <i />
                   <b>{page}</b>
                 </span>
@@ -83,6 +85,7 @@ export function Inside({ book, reader, state, next }: { book: BookGraph; reader:
           );
         })}
       </ol>
+      {beside && <div className={s.beside}>{beside}</div>}
       {line && (
         <div className={s.says} aria-hidden="true">
           <figure key={shown.topic.id}>

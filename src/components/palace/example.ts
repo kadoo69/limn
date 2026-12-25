@@ -1,5 +1,5 @@
 import type { PalaceBook } from "@/lib/citadel/book";
-import { nodeIdsOf } from "@/lib/citadel/rooms";
+import { nodeIdsOf, sceneOf } from "@/lib/citadel/rooms";
 import type { Friend, Light, Rooms, SceneCitadel } from "@/lib/citadel/types";
 
 // Made up, so that somebody can see a finished palace before they have one. It is only shown at /palace/example, which always says so, and nothing here is ever saved.
@@ -93,6 +93,8 @@ export interface ExampleBook { book: PalaceBook; scene: SceneCitadel; mine: Room
 /** One book as it stands in the example. answered: what was said on a walk through it, which lasts until the page is left. */
 export function exampleBook(book: PalaceBook, order: number, answered: Record<string, boolean>): ExampleBook {
   const { plan, ideas } = book;
+  // In a story there is nothing to put into a window. All of it has been read.
+  if (plan.kind === "story") return { book, scene: sceneOf(plan, { passed: nodeIdsOf(plan), rooms: {}, lamps: {} }, 0, [], 0), mine: {}, friends: [] };
   const { you, ...others } = WRITTEN[plan.bookId] ?? { you: null };
   const mine = you ? roomsOf(you) : Object.fromEntries(nodeIdsOf(plan).flatMap((id) => { const { object, why } = ideas[id]; return object && why ? [[id, { object, words: why }]] : []; }));
   const friends = Object.entries(others as Record<string, Said>).map(([name, said], i) => ({ name, tint: i + 1, rooms: roomsOf(said) }));

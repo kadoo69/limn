@@ -3,6 +3,7 @@ import { palaceBook, type PalaceBook } from "@/lib/citadel/book";
 import { topicsOf } from "@/lib/graph/topics";
 import type { BookGraph } from "@/lib/types";
 import { api } from "./api";
+import { isStory } from "./story";
 import { dropFurnishing, keepFurnishing, readFurnishing, readShelf } from "./storage";
 
 /** A chapter that could not be furnished after this many tries keeps its plain choice. */
@@ -14,6 +15,8 @@ const asked = new Set<string>();
  * answer, and a palace that is on the screen does not change: it is there the next time the page is loaded.
  */
 export async function furnishOnce(book: BookGraph): Promise<void> {
+  // The windows of a story light by themselves, so nothing is put in them.
+  if (isStory(book)) return;
   const before = readFurnishing(book.id);
   if (asked.has(book.id) || before?.done || (before?.tries ?? 0) >= TRIES) return;
   asked.add(book.id);

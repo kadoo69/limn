@@ -105,7 +105,7 @@ export function ChapterText({ book, reader, state, company, shared, hard, onInvi
   // While the book is being read to someone, or dived into, the notes step back.
   const away = state.dive !== null || (state.skip !== null && !state.skip.over) || listening;
   const text = useRef<HTMLDivElement | null>(null);
-  usePassing(text, book, blocks);
+  usePassing(text, book, reader.parts, blocks);
   usePointing(text);
 
   // ---- Reading together
