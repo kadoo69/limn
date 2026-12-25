@@ -35,7 +35,6 @@ import { troubleWords, type Words } from "./words";
 
 const SLOW_MS = 6_000;
 const GAIN_MS = 1_800;
-const TEXT_SIZES = 3;
 const FOLLOW_BAR = 0.5;
 /** A point comes up when Prism is this sure of it twice in a row. */
 const HEARD_BAR = 0.7;
@@ -103,6 +102,15 @@ export class Reader {
   /** Where the reader was when they asked to skip, so they can go back. */
   private leftAt: { part: string | null; y: number } | null = null;
 
+  /** What happens to a note of the reader's own when it is stuck down or thrown away, for friends who can see it. */
+  private shares: { share: (note: Sticky, fresh: boolean) => void; unshare: (id: string) => void } | null = null;
+  shareWith = (friends: NonNullable<Reader["shares"]>) => {
+    this.shares = friends;
+    return () => {
+      this.shares = null;
+    };
+  };
+
   /** cloth: the colour the book is bound in, for the book that flies between screens. */
   constructor(readonly book: BookGraph, steady = false, private readonly cloth = "") {
     this.state = initialState(book);
@@ -150,7 +158,10 @@ export class Reader {
     this.dispatch({ type: "guesses", guesses: margins.guesses });
     const asked = new URLSearchParams(location.search);
     const at = asked.get("at");
-    if (at !== null || asked.has("start") || asked.has("on")) history.replaceState(history.state, "", location.pathname);
+    if (at !== null || asked.has("start") || asked.has("on")) {
+      const rest = new URLSearchParams([...asked].filter(([name]) => !["at", "start", "on"].includes(name)));
+      history.replaceState(history.state, "", location.pathname + (rest.size > 0 ? `?${rest}` : ""));
+    }
     // The line that answered a belief on Home, or "Start" on a chapter that was just added.
     const { belief } = this.state;
     if (at && nodeById(this.book, at)) this.openAt(at, belief?.kind === "against" && belief.line.nodeId === at ? "red" : "ink");
@@ -272,9 +283,8 @@ export class Reader {
     requestAnimationFrame(() => requestAnimationFrame(() => !signal.aborted && then()));
   }
 
-  /** Three sizes of print, one after the other. */
-  nextTextSize = () => {
-    const size = (this.state.textSize + 1) % TEXT_SIZES;
+  /** size: 0, 1 or 2. */
+  setTextSize = (size: number) => {
     keepTextSize(size);
     this.dispatch({ type: "text-size", size });
   };
@@ -691,7 +701,10 @@ export class Reader {
     if (this.state.busy === "listening") this.dropRecording();
     const { id, at, line, text, tint } = pad;
     const others = stickies.filter((s) => s.id !== id);
-    this.keepStickies(text.trim() ? [...others, { id, at, line, text: text.trim(), tint }] : others);
+    const note = text.trim() ? { id, at, line, text: text.trim(), tint } : null;
+    this.keepStickies(note ? [...others, note] : others);
+    if (note) this.shares?.share(note, pad.fresh);
+    else this.shares?.unshare(id);
     this.dispatch({ type: "pad", pad: null });
   };
 
@@ -699,15 +712,35 @@ export class Reader {
     if (this.state.busy === "listening") this.dropRecording();
     this.dispatch({ type: "pad", pad: null });
     this.keepStickies(this.state.stickies.filter((s) => s.id !== id));
+    this.shares?.unshare(id);
   };
 
   /** Opens the book at the sentence a note is stuck to. */
   openSticky = (id: string) => {
     const sticky = this.state.stickies.find((s) => s.id === id);
-    const place = sticky && placeOfSticky(this.parts, sticky);
+    if (sticky) this.goTo(sticky.at);
+  };
+
+  /** Goes to a sentence, in the part it is printed in. In the open part the page only glides there. */
+  goTo = (at: string) => {
+    const place = placeOfSticky(this.parts, { at });
     if (!place) return;
-    this.read(place.part);
-    this.onceDrawn(() => this.glideTo(this.chapterEl?.querySelector(`[data-sentence="${sticky.at}"]`) ?? null));
+    this.stopAloud();
+    this.stopDive(true);
+    this.stopSkip();
+    const { phase, part } = this.state;
+    if (phase !== "reading" || (part !== null && part !== place.part)) this.read(place.part);
+    // A long sentence is shown from its first line.
+    this.onceDrawn(() => {
+      const sentence = this.chapterEl?.querySelector(`[data-sentence="${at}"]`);
+      if (!sentence) return;
+      const first = document.createTreeWalker(sentence, NodeFilter.SHOW_TEXT).nextNode();
+      if (!first) return;
+      const line = document.createRange();
+      line.setStart(first, 0);
+      line.setEnd(first, 1);
+      this.glideTo(line);
+    });
   };
 
   private keepGuesses(guesses: ReaderState["guesses"]) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { ExampleAnswer } from "@/lib/client/chapter";
 import { levelOf } from "@/lib/client/levels";
 import { Reader } from "@/lib/client/reader";
@@ -16,6 +16,10 @@ import { ReadingBar } from "./ReadingBar";
 import { Facing } from "./Facing";
 import { Place } from "./Place";
 import { FinishHead, FinishRest } from "./Receipt";
+import { Company } from "./together/company";
+import { Invited } from "./together/Invited";
+import { Readers } from "./together/Readers";
+import { togetherWords } from "./together/words";
 import { useQuiet } from "./useQuiet";
 
 const NONE: ExampleAnswer[] = [];
@@ -23,10 +27,55 @@ const NONE: ExampleAnswer[] = [];
 export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examples?: ExampleAnswer[] }) {
   const [reader] = useState(() => new Reader(book, false, clothOf(book.id).cloth));
   const state = useSyncExternalStore(reader.subscribe, reader.getState, reader.getState);
+  // Whoever reads along. Its connection opens before the reader looks at the address, so an example can begin at its line.
+  const [company] = useState(() => new Company(book));
+  const shared = useSyncExternalStore(company.subscribe, company.get, company.getOnServer);
+  const [invitation, setInvitation] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);
+  const invite = useCallback(() => setAsked(true), []);
+  useEffect(() => {
+    const close = company.open();
+    const alone = reader.shareWith(company);
+    const address = new URLSearchParams(location.search);
+    if (address.has("example")) company.meetExample();
+    const link = address.get("with");
+    const known = company.get().id;
+    for (const done of ["example", ...(link === known ? ["with"] : [])]) address.delete(done);
+    history.replaceState(history.state, "", location.pathname + (address.size > 0 ? `?${address}` : ""));
+    if (link && link !== known) startTransition(() => setInvitation(link));
+    return () => {
+      close();
+      alone();
+    };
+  }, [company, reader]);
   useEffect(() => reader.mount(), [reader]);
   const { phase, session, words } = state;
   const open = phase === "recall" && (state.passageId !== null || state.openPage !== null);
   const quiet = useQuiet((phase === "reading" && !state.note && state.aloud !== "paused") || state.busy === "listening", phase === "reading");
+  // Somebody who came by a friend's link starts where that friend is reading, or else at the beginning.
+  const [arriving, setArriving] = useState(false);
+  const cameIn = (joined: boolean) => {
+    setInvitation(null);
+    setArriving(joined);
+    history.replaceState(history.state, "", location.pathname);
+  };
+  const friendAt = shared.mates.find((m) => m.place?.at)?.place?.at ?? null;
+  useEffect(() => {
+    if (!arriving) return;
+    const go = () => {
+      setArriving(false);
+      if (friendAt) return reader.goTo(friendAt);
+      const first = reader.upcoming();
+      if (first && reader.getState().phase !== "reading") reader.read(first.topic.id);
+    };
+    // The friend's place comes a moment after the door has opened.
+    const timer = setTimeout(go, friendAt ? 60 : 2_500);
+    return () => clearTimeout(timer);
+  }, [arriving, friendAt, reader]);
+  // Away from the text, friends no longer see a marker.
+  useEffect(() => {
+    if (phase !== "reading") company.at({ part: null, at: null, writing: null });
+  }, [company, phase]);
   // Marks beside the list step aside while the book is open over it.
   useEffect(() => reader.pen.refresh(), [reader, open]);
 
@@ -67,7 +116,10 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
     >
       {phase !== "reading" && phase !== "contents" && <div className="dawn" style={{ "--dawn": dawn } as CSSProperties} aria-hidden="true" />}
       <Place reader={reader} state={state} />
-      <ReaderHeader book={book} reader={reader} state={state} />
+      <ReaderHeader book={book} reader={reader} state={state}>
+        {(phase === "reading" || phase === "contents") && <Readers company={company} shared={shared} reader={reader} state={state} asked={asked} onAsked={setAsked} />}
+      </ReaderHeader>
+      {invitation && <Invited id={invitation} company={company} words={togetherWords(words.lang)} onDone={cameIn} />}
       {/* Keyed by part, so turning to the next one starts at its first line. */}
       <main className="desk" key={place} ref={main} tabIndex={-1}>
         {phase === "contents" && <Contents book={book} reader={reader} state={state} />}
@@ -76,7 +128,7 @@ export function ReaderScreen({ book, examples = NONE }: { book: BookGraph; examp
             <i className="bar-from" aria-hidden="true" />
             <div className="open-book">
               <Facing book={book} reader={reader} state={state} />
-              <ChapterText book={book} reader={reader} state={state} />
+              <ChapterText book={book} reader={reader} state={state} company={company} shared={shared} onInvite={invite} />
             </div>
             <div className="depth" aria-hidden="true" />
             <LampLight aloud={state.aloud === "reading"} />

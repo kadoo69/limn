@@ -41,7 +41,7 @@ export function Facing({ book, reader, state }: { book: BookGraph; reader: Reade
           <div className="facing-ways">
             {!state.aloud && deep && <button type="button" className="facing-dive" onClick={() => void reader.dive()}><DiveIcon />{t.dive}</button>}
             {!state.aloud && !deep && state.live && <button type="button" className="facing-dive" onClick={() => void reader.readAloud()}><PlayIcon />{t.readToMe}</button>}
-            <button type="button" ref={way} className="facing-more" aria-expanded={more} aria-label={t.more} title={t.more} onClick={() => setAsked(!more)}><MoreIcon /></button>
+            <button type="button" ref={way} className="facing-more" aria-expanded={more} onClick={() => setAsked(!more)}><MoreIcon />{t.more}</button>
           </div>
         </div>
         {more && <MoreWays book={book} reader={reader} state={state} close={close} />}
