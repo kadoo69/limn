@@ -1,12 +1,41 @@
 .city { --lit: var(--lit-large); position: relative; }
 .picture { display: block; width: 100%; height: auto; }
-.light, .light > * { position: absolute; pointer-events: none; }
-.light, .beam { inset: 0; }
+.evening, .light, .evening > *, .light > * { position: absolute; pointer-events: none; }
+.evening, .light, .beam { inset: 0; }
 .beam { width: 100%; height: 100%; overflow: visible; opacity: 0.75; filter: blur(9px); }
 .down { display: none; }
-.house, .pane { background-image: var(--lit); background-repeat: no-repeat; }
+.house, .pane, .home { background-image: var(--lit); background-repeat: no-repeat; }
 .house { --soft-edge: transparent, #000 9%, #000 91%, transparent; -webkit-mask: linear-gradient(90deg, var(--soft-edge)), linear-gradient(var(--soft-edge)); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, var(--soft-edge)), linear-gradient(var(--soft-edge)); mask-composite: intersect; }
 .glow { width: 17%; aspect-ratio: 1; margin: -8.5% 0 0 -8.5%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 238 190 / 0.95), rgb(255 206 122 / 0.5) 22%, rgb(255 180 90 / 0.16) 56%, transparent); }
+
+/* The evening. A light that breathes lies over the painted one, and is not there at all for somebody who wants no movement. */
+.evening > * { opacity: 0; }
+.twinkle { width: 6.4%; aspect-ratio: 1; margin: -3.2% 0 0 -3.2%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 236 184 / 0.85), rgb(255 204 122 / 0.42) 26%, rgb(255 176 88 / 0.14) 60%, transparent); }
+/* Both pairs of one flight: a soft round light on each of the four lamps. */
+.lamps { --lamp: radial-gradient(closest-side, rgb(255 226 160 / 0.8), rgb(255 190 104 / 0.34) 30%, transparent); width: 6.2%; margin: 0 0 0 -3.1%; }
+.lamps::before, .lamps::after { content: ""; position: absolute; left: 0; right: 0; aspect-ratio: 2; background: var(--lamp) 0 50% / 50% 100% no-repeat, var(--lamp) 100% 50% / 50% 100% no-repeat; }
+.lamps::before { top: 0; transform: translateY(-50%); }
+.lamps::after { bottom: 0; transform: translateY(50%); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Written out, because the minifier loses "infinite" in a short form without a name. */
+  .evening > * { animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-play-state: var(--evening, running); }
+  .twinkle { animation-name: twinkle; }
+  .twinkle:nth-child(3n) { animation-name: twinkle-late; }
+  .lamps { animation-name: breathe; }
+  .lamps:nth-child(1) { animation-duration: 8.3s; }
+  .lamps:nth-child(2) { animation-duration: 9s; animation-delay: 2.1s; }
+  .lamps:nth-child(3) { animation-duration: 7.7s; animation-delay: 1.2s; }
+  .lamps:nth-child(4) { animation-duration: 8.8s; animation-delay: 3.4s; }
+  .lamps:nth-child(5) { animation-duration: 8s; animation-delay: 0.6s; }
+  .home { animation-name: home; animation-duration: 54s; animation-delay: 4s; }
+  .home:nth-last-child(2) { animation-delay: 22s; }
+  .home:last-child { animation-delay: 40s; }
+}
+/* None of them ever goes out, and none starts with a jump. */
+@keyframes twinkle { 24% { opacity: 0.62; } 41% { opacity: 0.36; } 63% { opacity: 0.8; } 82% { opacity: 0.3; } }
+@keyframes twinkle-late { 18% { opacity: 0.26; } 46% { opacity: 0.74; } 64% { opacity: 0.44; } 79% { opacity: 0.6; } }
+@keyframes breathe { 50% { opacity: 0.6; } }
+@keyframes home { 7%, 40% { opacity: 1; } 48% { opacity: 0; } }
 
 /* The window first, then the light that falls from it, then the whole house. */
 @media (prefers-reduced-motion: no-preference) {

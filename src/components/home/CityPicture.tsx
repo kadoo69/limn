@@ -14,6 +14,17 @@ const PLACES: Record<string, Place> = places;
 /** Room around a house, for its light on the street. */
 const AROUND = 0.018;
 const PANE = { width: 0.016, height: 0.032 };
+
+/** Windows that burn like a candle seen from far away, each at its own pace in seconds. */
+const TWINKLES: [bookId: string, nodeId: string, pace: number][] = [
+  ["william-james-habit", "wasted-feeling", 7.3], ["bacon-essays", "scorners-of-money", 5.9], ["marcus-aurelius-meditations", "revenge-by-difference", 8.6],
+  ["premchand-sahitya-ka-uddeshya", "kaal-pratibimb", 6.7], ["thoreau-walden", "morning-is-wakefulness", 7.9], ["gandhi-hind-swaraj", "machinery-impoverishes", 8.9],
+];
+/** Dark windows in which somebody comes home now and then, one after the other. */
+const EVENINGS: [bookId: string, nodeId: string][] = [["franklin-autobiography", "reading-repairs-schooling"], ["thoreau-walden", "luxury-as-hindrance"], ["tagore-nationalism", "limits-keep-health"]];
+/** The five flights of the road, each with two pairs of lamps: the middle of the road, and the height of both pairs. Read off city-dusk-1800.webp, so look at them again when the city is drawn anew. */
+const FLIGHTS = [[0.5, 0.338, 0.396], [0.4256, 0.46, 0.52], [0.5875, 0.583, 0.642], [0.5, 0.704, 0.763], [0.5, 0.876, 0.911]];
+
 const percent = (v: number) => `${(v * 100).toFixed(2)}%`;
 
 /** One piece of the lit picture, laid exactly over the same piece of the dusky one. */
@@ -24,15 +35,38 @@ const piece = (left: number, top: number, width: number, height: number) => ({
 
 export interface Light { bookId: string; nodeId?: string }
 
-/** The city of the books on the shelf at dusk, as a still picture. The house of the book that speaks lights up, its window first. */
-export function CityPicture({ className, light }: { className: string; light: Light | null }) {
+const windowAt = (bookId: string, nodeId: string) => {
+  const at = PLACES[bookId]?.windows[nodeId];
+  if (!at) throw new Error(`The city has no window for ${bookId} ${nodeId}.`);
+  return at;
+};
+const paneAt = (x: number, y: number) => piece(x - PANE.width / 2, y - PANE.height / 2, PANE.width, PANE.height);
+
+/** What lives in the city while nobody asks it anything. It never changes, so it is made once. */
+const EVENING = (
+  <div className={s.evening}>
+    {FLIGHTS.map(([x, high, low], i) => <i key={i} className={s.lamps} style={{ left: percent(x), top: percent(high), height: percent(low - high) }} />)}
+    {TWINKLES.map(([bookId, nodeId, pace]) => {
+      const [x, y] = windowAt(bookId, nodeId);
+      return <i key={nodeId} className={s.twinkle} style={{ left: percent(x), top: percent(y), animationDuration: `${pace}s` }} />;
+    })}
+    {EVENINGS.map(([bookId, nodeId]) => {
+      const [x, y] = windowAt(bookId, nodeId);
+      return <i key={nodeId} className={s.home} style={paneAt(x, y)} />;
+    })}
+  </div>
+);
+
+/** The city of the books on the shelf at dusk, as a still picture in which a few lights breathe. The house of the book that speaks lights up, its window first. */
+export function CityPicture({ light }: { light: Light | null }) {
   const place = light && PLACES[light.bookId];
   const [left, top, width, height] = place?.box ?? [];
   const pane = place && light.nodeId ? place.windows[light.nodeId] : undefined;
   const [x, y] = pane ?? [left + width / 2, top + height / 2];
   return (
-    <div className={`${s.city} ${className}`} aria-hidden="true" style={{ "--lit-large": `url(${litLarge.src})`, "--lit-small": `url(${litSmall.src})` } as CSSProperties}>
+    <div className={s.city} aria-hidden="true" style={{ "--lit-large": `url(${litLarge.src})`, "--lit-small": `url(${litSmall.src})` } as CSSProperties}>
       <img className={s.picture} src={large.src} srcSet={`${small.src} 1000w, ${large.src} 1800w`} sizes="(max-width: 900px) 100vw, 60vw" width={large.width} height={large.height} alt="" fetchPriority="high" />
+      {EVENING}
       {place && (
         <div key={`${light.bookId} ${light.nodeId}`} className={s.light}>
           <svg className={s.beam} viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -44,7 +78,7 @@ export function CityPicture({ className, light }: { className: string; light: Li
             <path className={s.down} fill="url(#beam-down)" d={`M${x * 100 - 0.6} ${y * 100}L14 104H66L${x * 100 + 0.6} ${y * 100}Z`} />
           </svg>
           <i className={s.house} style={piece(left - AROUND, top - AROUND, width + 2 * AROUND, height + 2 * AROUND)} />
-          {pane && <i className={s.pane} style={piece(x - PANE.width / 2, y - PANE.height / 2, PANE.width, PANE.height)} />}
+          {pane && <i className={s.pane} style={paneAt(x, y)} />}
           <i className={s.glow} style={{ left: percent(x), top: percent(y) }} />
         </div>
       )}

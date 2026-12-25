@@ -112,7 +112,8 @@ for (const k of ["dusk", "lit"]) for (const wide of [1000, 1800]) {
   const out = await sharp(png[k]).extract(box).resize(wide).webp({ quality: 80, alphaQuality: 88, effort: 6 }).toFile(ART + "city-" + k + "-" + wide + ".webp");
   console.log(k, out.width, out.height, Math.round(out.size / 1024) + " KB");
 }
-const air = await sharp(png.clouds).trim({ threshold: 1 }).resize(1400).webp({ quality: 74, effort: 6 }).toFile(ART + "clouds.webp");
+// The clouds are paper in the last sun, a little lighter than over the palace. Hero.module.css cuts the four of them out of this one picture.
+const air = await sharp(png.clouds).trim({ threshold: 1 }).resize(1400).recomb([[1.36, 0, 0], [0, 1.33, 0], [0, 0, 1.12]]).webp({ quality: 74, effort: 6 }).toFile(ART + "clouds.webp");
 console.log("clouds", air.width, air.height, Math.round(air.size / 1024) + " KB");
 const share = (v) => Math.round(v * 1e4) / 1e4;
 const across = (x) => share((x * SHARP - box.left) / box.width);
