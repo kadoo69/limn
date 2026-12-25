@@ -33,6 +33,10 @@ export function shelved<T extends { id: string }>(books: T[]): T[] {
   return [...books].sort((a, b) => place(a) - place(b));
 }
 
-/** Names for an English sentence, where the title page has them in another script. */
-const NAMES: Record<string, string> = { "premchand-sahitya-ka-uddeshya": "Premchand" };
+/** What people call a writer in a sentence, where the title page has more names or another script. */
+const NAMES: Record<string, string> = {
+  "premchand-sahitya-ka-uddeshya": "Premchand", "emerson-self-reliance": "Emerson", "seneca-shortness-of-life": "Seneca", "tagore-nationalism": "Tagore",
+  "thoreau-walden": "Thoreau", "wollstonecraft-rights-of-woman": "Wollstonecraft", "mill-on-liberty": "Mill", "gandhi-hind-swaraj": "Gandhi",
+  "franklin-autobiography": "Franklin", "bacon-essays": "Bacon",
+};
 export const nameOf = ({ bookId, author, title }: BookLine) => NAMES[bookId] ?? (author || title);
