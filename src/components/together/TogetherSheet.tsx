@@ -114,15 +114,17 @@ function Sending({ company, shared, words: t, onDone }: Omit<Props, "stickies">)
     <div className={s.told}>
       <h2>{names.length ? t.withTitle(names) : t.sendTitle}</h2>
       {shared.phase === "away" && <p role="status">{t.away}</p>}
-      <p>{full ? t.full : t.sendHow}</p>
-      {!full && (
+      {full ? <p>{t.full}</p> : names.length === 0 && <p>{t.sendHow}</p>}
+      {/* With somebody here the link is only for one more. */}
+      {!full && names.length > 0 && <div className={s.more}><p>{t.roomFor(MAX_PEOPLE - 1 - names.length)}</p><button type="button" className="link" onClick={() => void copy("link")}>{copied === "link" ? t.copied : t.copy}</button></div>}
+      {!full && names.length === 0 && (
         <div className={s.name}>
           {/* A field, so that the link can still be taken by hand where the browser will not copy it. */}
           <input readOnly value={link} aria-label={t.link} onFocus={(e) => e.target.select()} />
           <button type="button" className="press" onClick={() => void copy("link")}>{copied === "link" ? t.copied : t.copy}</button>
         </div>
       )}
-      {!full && left > 0 && <button type="button" className="link" onClick={() => void copy("with")}>{copied === "with" ? t.copied : t.copyWith(left)}</button>}
+      {names.length === 0 && left > 0 && <button type="button" className="link" onClick={() => void copy("with")}>{copied === "with" ? t.copied : t.copyWith(left)}</button>}
       <LanguageOfNotes page={book.language} words={t} />
       <p className={s.fine}>{t.startWhat}</p>
       <button type="button" className="link" onClick={() => setLeaving(true)}>{t.leave}</button>

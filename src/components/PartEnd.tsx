@@ -10,9 +10,10 @@ import type { Part } from "@/lib/client/sittings";
 import { typeset } from "@/lib/client/typeset";
 import type { BookGraph } from "@/lib/types";
 import { roomPath } from "./palace/way";
+import { Corner } from "./Corner";
 import { StillThink } from "./StillThink";
 import type { CompanyState } from "./together/company";
-import { Waiting } from "./together/Waiting";
+import { firstWaiting, Waiting } from "./together/Waiting";
 import type { TogetherWords } from "./together/words";
 
 interface Props { book: BookGraph; reader: Reader; state: ReaderState; part: Part | null; shared: CompanyState; words: TogetherWords }
@@ -23,6 +24,7 @@ const NOBODY: string[] = [];
 export function PartEnd({ book, reader, state, part, shared, words }: Props) {
   const t = state.words;
   const next = reader.partAfter();
+  const waiting = next && firstWaiting(next, shared);
   const pull = next && pullOf(book, reader.parts, next);
   const at = part ? reader.parts.indexOf(part) : -1;
   // An idea can be kept once its line has been read, and only one from this part.
@@ -44,7 +46,7 @@ export function PartEnd({ book, reader, state, part, shared, words }: Props) {
                 <p className="page-next" lang={book.language}>{next.topic.title}</p>
                 <button type="button" className="press" onClick={() => reader.read(next.topic.id)}>{t.readNext}</button>
               </div>
-              <Waiting next={next} shared={shared} words={words} onOpen={() => reader.read(next.topic.id)} />
+              {waiting && <Waiting first={waiting} words={words} onOpen={() => reader.read(next.topic.id)} />}
             </div>
             <ul className="end-ways">
               {keep && <Way name={t.keepOne} does={kept} href={keep} />}
@@ -63,6 +65,7 @@ export function PartEnd({ book, reader, state, part, shared, words }: Props) {
             </ul>
           </>
         )}
+        {next && <Corner label={t.turnPage} friend={waiting && waiting.mate} onTurn={() => reader.read(next.topic.id)} />}
       </div>
     </footer>
   );

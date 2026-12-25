@@ -1,0 +1,6 @@
+/* A sliver of the same paper, just large enough for a dozen words. */
+.meaning { position: absolute; z-index: 5; width: max-content; max-width: min(270px, calc(100vw - 40px)); padding: 9px 14px 11px; border-radius: 3px; font: 400 16px/1.4 var(--ui); color: var(--ink); text-wrap: balance; background: color-mix(in srgb, #ffe9d2 62%, var(--sheet)); box-shadow: 0 0 0.8px rgb(var(--shade) / 0.7), 0 1px 2px rgb(var(--shade) / 0.18), 0 12px 20px -8px rgb(var(--shade) / 0.42); animation: under 160ms var(--soft); }
+.meaning span:lang(hi) { line-height: 1.6; }
+:global(:root[data-lamp="on"]) .meaning { background: #56402f; }
+@keyframes under { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .meaning { animation: none; } }

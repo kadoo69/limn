@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OwnChapter } from "@/components/OwnChapter";
 import { ReaderScreen } from "@/components/ReaderScreen";
-import { listSamples, sampleExamples } from "../samples";
+import { listSamples, sampleExamples, sampleWords } from "../samples";
 
 export async function generateStaticParams() {
   const samples = await listSamples();
@@ -28,5 +28,6 @@ async function Chapter({ params }: Pick<PageProps<"/read/[bookId]">, "params">) 
   const { bookId } = await params;
   const book = (await listSamples()).find((b) => b.id === bookId);
   if (!book) return <OwnChapter key={bookId} bookId={bookId} />;
-  return <ReaderScreen key={book.id} book={book} examples={await sampleExamples(book.id)} />;
+  const [examples, hard] = await Promise.all([sampleExamples(book.id), sampleWords(book.id)]);
+  return <ReaderScreen key={book.id} book={book} examples={examples} hard={hard} />;
 }

@@ -1,0 +1,11 @@
+/* The paper is folded over at 45 degrees, so one square holds both: its upper half is the back of this page, its lower half the page beneath. It only ever scales from the corner. */
+.corner { position: absolute; right: 0; bottom: 0; z-index: 4; width: 56px; height: 56px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.fold { position: absolute; right: 0; bottom: 0; width: 300px; height: 300px; transform: scale(0.02); transform-origin: 100% 100%; will-change: transform; pointer-events: none; }
+.beneath { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, rgb(var(--shade) / 0.34) 50%, rgb(var(--shade) / 0.1) 60%, transparent 76%), var(--sheet); }
+.under { position: absolute; inset: 0; transform-origin: 100% 100%; }
+/* The edge of a friend's folded note. Its words are beside the button above. */
+.note { position: absolute; right: 9px; bottom: 12px; display: grid; place-items: center; width: 62px; height: 40px; border-radius: 2px; background: linear-gradient(transparent 74%, rgb(var(--shade) / 0.12)), var(--hl); box-shadow: 0 1px 2px rgb(var(--shade) / 0.3), 0 6px 10px -6px rgb(var(--shade) / 0.5); transform: rotate(-5deg); }
+.flap { position: absolute; inset: 0; border-radius: 14px 0 0; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, color-mix(in srgb, var(--ink) 5%, var(--sheet)), color-mix(in srgb, #fff 45%, var(--sheet)) 30%, color-mix(in srgb, var(--ink) 9%, var(--sheet)) 43%, color-mix(in srgb, var(--ink) 24%, var(--sheet)) 50%); }
+.fold::before { content: ""; position: absolute; inset: 0; border-radius: 14px 0 0; box-shadow: -10px -8px 34px -4px rgb(var(--shade) / 0.42); }
+:global(:root[data-lamp="on"]) .flap { background: linear-gradient(135deg, #3b2f27, #4e3e32 30%, #33281f 43%, #1d1510 50%); }
+@media (prefers-reduced-motion: reduce) { .corner { display: none; } }

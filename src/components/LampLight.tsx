@@ -1,41 +1,34 @@
 "use client";
 
-import { animate, motionValue, styleEffect } from "motion";
-import { useEffect, useRef } from "react";
-import { springs } from "@/lib/client/springs";
+import { useSyncExternalStore } from "react";
+import { lampStore, turnLamp } from "@/lib/client/lamp";
+import s from "./Lamp.module.css";
 
-/** The pool of light on the page at night. It drifts after the hand, or after the words being read aloud. */
-export function LampLight({ aloud }: { aloud: boolean }) {
-  const pool = useRef<HTMLDivElement>(null);
-  const place = useRef<{ x: ReturnType<typeof motionValue<number>>; y: ReturnType<typeof motionValue<number>> } | null>(null);
-  useEffect(() => {
-    if (!pool.current) return;
-    const x = motionValue(window.innerWidth / 2);
-    const y = motionValue(window.innerHeight * 0.42);
-    place.current = { x, y };
-    return styleEffect(pool.current, { x, y });
-  }, []);
-  useEffect(() => {
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const go = (x: number, y: number) => {
-      const at = place.current;
-      if (!at || still) return;
-      // It leans towards the hand sideways, so the whole line stays lit.
-      animate(at.x, window.innerWidth / 2 + (x - window.innerWidth / 2) * 0.25, springs.light);
-      animate(at.y, Math.min(window.innerHeight * 0.8, Math.max(window.innerHeight * 0.2, y)), springs.light);
-    };
-    if (aloud) {
-      const follow = () => {
-        const lit = document.querySelector("[data-lit]")?.getBoundingClientRect();
-        if (lit && lit.height > 0) go(window.innerWidth / 2, lit.top + lit.height / 2);
-      };
-      follow();
-      const timer = window.setInterval(follow, 400);
-      return () => clearInterval(timer);
-    }
-    const moved = (e: PointerEvent) => e.pointerType === "mouse" && go(e.clientX, e.clientY);
-    window.addEventListener("pointermove", moved, { passive: true });
-    return () => window.removeEventListener("pointermove", moved);
-  }, [aloud]);
-  return <div className="lamplight" aria-hidden="true"><div ref={pool} /></div>;
+/** The lamp beside the book, partly out of the picture. All the light on the page comes from it. Pressing it lights it or puts it out. */
+export function Lamp({ on: onLabel, off: offLabel }: { on: string; off: string }) {
+  const on = useSyncExternalStore(lampStore.subscribe, lampStore.get, lampStore.getOnServer);
+  const label = on ? offLabel : onLabel;
+  return (
+    <button type="button" className={s.lamp} data-lit-lamp={on} aria-label={label} title={label} onClick={(e) => turnLamp(e.currentTarget.querySelector("[data-bulb]") ?? e.currentTarget)}>
+      <svg viewBox="0 0 190 230" width="190" height="230" aria-hidden="true">
+        <g className={s.arm}>
+          <path d="M118 48 L204 156" />
+          <path d="M106 62 L192 170" />
+          <circle cx="110" cy="56" r="11" />
+        </g>
+        <g transform="translate(110 56) rotate(38)">
+          <ellipse className={s.bulb} data-bulb cx="0" cy="76" rx="19" ry="17" />
+          <path className={s.inner} d="M-50 74 Q0 92 50 74 Q0 60 -50 74Z" />
+          <path className={s.shade} d="M-15 -8 Q0 -14 15 -8 L50 74 Q0 60 -50 74Z" />
+          <path className={s.lit} d="M-15 -8 Q-9 -11 -4 -11.5 L-24 66.5 Q-38 69 -50 74Z" />
+          <path className={s.cap} d="M-11 -24 Q0 -29 11 -24 L15 -6 Q0 -12 -15 -6Z" />
+        </g>
+      </svg>
+    </button>
+  );
+}
+
+/** What the lamp does to the page: bright beside it, dusk at the far corner. Two still washes that nothing moves. */
+export function LampLight() {
+  return <div className="lamplight" aria-hidden="true" />;
 }
