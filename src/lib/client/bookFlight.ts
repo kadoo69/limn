@@ -24,6 +24,9 @@ const bookNow = () => onScreen("[data-book]");
 /** The book lies shut on this screen, so a page opens out of it. */
 export const isShut = () => bookNow() !== null;
 
+/** A page is still turning or opening, so its boxes on the screen are not where they will rest. */
+export const isFlying = () => flying !== null;
+
 let flying: (() => void) | null = null;
 
 /** A shut book taken from the screen: a copy of it, and how the real one stands. */

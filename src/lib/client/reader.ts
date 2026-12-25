@@ -13,7 +13,7 @@ import { dueToday, forgetTomorrow } from "./again";
 import { breathsOf, type Breath } from "./aloud";
 import { api, ApiError, refOf, refWith } from "./api";
 import { keepBelief, readBelief } from "./belief";
-import { closeOver, isShut, openFrom, turnOver } from "./bookFlight";
+import { closeOver, isFlying, isShut, openFrom, turnOver } from "./bookFlight";
 import { sentencesOf } from "./chapter";
 import { recede } from "./focus";
 import { EXPLAINED, isDisputed, langOfText, levelOf, nodeById, replyLang, wasAsked, weakest } from "./levels";
@@ -90,6 +90,8 @@ export class Reader {
   /** The state the screen still shows while the book sets off, and what waits until the page is there. */
   private behind: ReaderState | null = null;
   private drawn: (() => void)[] = [];
+  /** Done once the page that was opened last lies still. */
+  private lies: Promise<void> = Promise.resolve();
   private readonly voice = new VoicePlayer();
   private capture: VoiceCapture | null = null;
   private calls = new AbortController();
@@ -100,6 +102,8 @@ export class Reader {
   private diveRun = 0;
   /** How close the page is. 1 is where it lies when nobody is diving. */
   private near = 1;
+  /** The light the glow is on its way to. */
+  private glows = 0;
   private movedAt = -Infinity;
   private gliding: { stop: () => void } | null = null;
   private slowTimer = 0;
@@ -232,10 +236,10 @@ export class Reader {
     this.leave();
     const setsOff = !this.behind && isShut();
     if (setsOff) this.behind = this.state;
-    else if (!this.behind) void turnOver();
+    else if (!this.behind) this.lies = turnOver();
     this.dispatch({ type: "open-book", part: topicId, bySitting: topicId !== null });
     if (topicId) keepPlace(this.book.id, topicId);
-    if (setsOff) void openFrom(this.cloth, this.show);
+    if (setsOff) this.lies = openFrom(this.cloth, this.show);
     else if (!this.behind) window.scrollTo({ top: 0, behavior: "instant" });
   };
 
@@ -393,7 +397,15 @@ export class Reader {
   /** Opens the book at the page of one idea. */
   openAt = (nodeId: string, tone: "ink" | "red" = "ink") => {
     this.read((partOfNode(this.book, this.parts, nodeId)?.topic ?? topicOfNode(this.book, nodeId))?.id ?? null);
-    this.onceDrawn(() => this.showOnPage(nodeId, tone));
+    const node = nodeById(this.book, nodeId);
+    if (!node) return;
+    // The book opens at the line, and the pen comes to it once the page lies still.
+    this.onceDrawn(() => {
+      const page = this.pages.get(node.pageNumber ?? this.book.pages[0]?.page);
+      this.glideTo(page ? findRange(page, firstLineOf(node)) : null);
+    });
+    const { signal } = this.calls;
+    void this.lies.then(() => !signal.aborted && this.state.phase === "reading" && this.showOnPage(nodeId, tone));
   };
 
   /** Bulbul reads the open part. The page follows, and only the words being said keep their full ink. */
@@ -838,10 +850,12 @@ export class Reader {
     if (!place) return;
     let { top: at, height } = place.getBoundingClientRect();
     at += window.scrollY;
-    // Where it rests on the page. While the book is being opened, its box on the screen is small and on its way.
-    if (place instanceof HTMLElement) {
-      [at, height] = [0, place.offsetHeight];
-      for (let el: Element | null = place; el instanceof HTMLElement; el = el.offsetParent) at += el.offsetTop;
+    // Where it rests on the page. While the book is being opened, its box on the screen is small and on its way, so words are found by the sentence they stand in.
+    const words = place instanceof Range && isFlying() ? place.startContainer.parentElement?.closest("[data-sentence]") : null;
+    const rests = words ?? place;
+    if (rests instanceof HTMLElement) {
+      [at, height] = [0, words ? 0 : rests.offsetHeight];
+      for (let el: Element | null = rests; el instanceof HTMLElement; el = el.offsetParent) at += el.offsetTop;
     }
     const target = Math.max(0, at - (block === "start" ? 96 : Math.max(96, (window.innerHeight - height) * 0.4)));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return window.scrollTo({ top: target, behavior: "instant" });
@@ -1320,9 +1334,9 @@ export class Reader {
 
   /** Light answers a voice at once and lets go of it slowly. */
   private glow(level: number) {
-    const now = this.volume.get();
-    if (level === now && !this.volume.isAnimating()) return;
-    const rising = level > now;
+    if (level === this.glows) return;
+    this.glows = level;
+    const rising = level > this.volume.get();
     animate(this.volume, level, { type: "spring", visualDuration: rising ? 0.06 : 0.38, bounce: 0 });
   }
 
