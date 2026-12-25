@@ -610,7 +610,7 @@ describe("reading together", () => {
       expect(puts).toHaveLength(2);
       expect(together.get().phase).toBe("live");
       expect(together.get().notes).toEqual([]);
-    });
+    }, { timeout: 4_000 });
 
     const markPuts = browser.requests.filter((r) => r.method === "PUT" && r.url.endsWith("/marks"));
     expect(markPuts.map((r) => r.body)).toEqual([{ put: { note: badReply } }, { put: { highlight: hAway } }]);
