@@ -69,10 +69,19 @@ export function checkObjects(nodes: { id: string }[], given: { id: string; objec
   return Object.fromEntries(given.filter(({ id, object }) => ids.has(id) && Object.hasOwn(SENSES, object)).map(({ id, object }) => [id, object]));
 }
 
-const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
-/** How well an object suits an idea: a word of one begins like a word of the other. */
-function suits(object: string, words: string[]): number {
-  return SENSES[object].split(" ").filter((sense) => words.some((w) => w === sense || (sense.length > 3 && w.startsWith(sense)))).length;
+const SENSED = new Map<string, string[]>();
+for (const id of IDS) for (const sense of SENSES[id].split(" ")) SENSED.set(sense, [...(SENSED.get(sense) ?? []), id]);
+
+/** How well each object suits an idea: a word of the idea begins like a word of the object. */
+function suits(text: string): Map<string, number> {
+  const senses = new Set<string>();
+  for (const word of text.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []) {
+    if (SENSED.has(word)) senses.add(word);
+    for (let n = 4; n < word.length; n++) if (SENSED.has(word.slice(0, n))) senses.add(word.slice(0, n));
+  }
+  const by = new Map<string, number>();
+  for (const sense of senses) for (const id of SENSED.get(sense)!) by.set(id, (by.get(id) ?? 0) + 1);
+  return by;
 }
 
 /**
@@ -98,11 +107,11 @@ export function objectsFor(book: BookGraph, given: Record<string, string> = {}):
   parts.forEach((ids, p) => ids.forEach((id) => {
     if (chosen[id]) return;
     const node = nodes.get(id)!;
-    const words = wordsOf(`${node.title} ${node.keyMechanism} ${node.verbatimPassage}`);
+    const by = suits(`${node.title} ${node.keyMechanism} ${node.verbatimPassage}`);
     const free = round.filter((o) => !inPart[p].has(o));
     const least = Math.min(...(free.length ? free : round).map((o) => used.get(o)!));
     const open = (free.length ? free : round).filter((o) => used.get(o)! <= least);
-    take(id, open.reduce((best, o) => (suits(o, words) > suits(best, words) ? o : best)), inPart[p]);
+    take(id, open.reduce((best, o) => ((by.get(o) ?? 0) > (by.get(best) ?? 0) ? o : best)), inPart[p]);
   }));
   return chosen;
 }

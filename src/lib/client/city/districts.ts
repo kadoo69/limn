@@ -10,6 +10,8 @@ export interface District {
   /** A chimney or a steeple that rises above the rest, and would stand before the windows behind it on a narrow hill. */
   mast?: number;
   wide: number; build: (m: Model, parts: Part[]) => void;
+  /** The same building in pieces, for a book so large that the page needs a turn in between. */
+  pieces?: (m: Model, parts: Part[]) => (() => void)[];
 }
 
 /** A gable with shoulders cut in curves, as on a Dutch street. */

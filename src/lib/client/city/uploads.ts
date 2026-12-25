@@ -67,33 +67,36 @@ export function uploadWide(bookId: string, parts: Part[]) {
 
 export const uploadDistrict = (bookId: string): District => {
   const look = designOf(bookId);
-  return { tall: 0.5 + (look.seed % 5) * 0.03, wide: 0, build(m, parts) {
+  const pieces = (m: Model, parts: Part[]) => {
     const lay = layOf(bookId, parts);
-    m.at(0, 0, 0, () => stand(m, look, lay), 0, lay.size);
-  } };
+    return standing(m, look, lay).map((piece) => () => m.at(0, 0, 0, piece, 0, lay.size));
+  };
+  return { tall: 0.5 + (look.seed % 5) * 0.03, wide: 0, pieces, build: (m, parts) => pieces(m, parts).forEach((piece) => piece()) };
 };
 
-function stand(m: Model, look: Design, { ranks, wide, mark }: Lay) {
-  for (const { houses, y, z, from, to } of ranks.toReversed()) {
-    if (y) {
-      m.box(from - 1.4, to + 1.4, 0, y - 0.8, z - 4.6, z + 4.6, "clay");
-      m.box(from - 2, to + 2, y - 0.8, y, z - 5, z + 5.2, "straw");
-      const bays = Math.round((to - from) / 5);
-      for (let i = 0; i < bays; i++) m.card([opening("round", from + ((i + 0.5) * (to - from)) / bays, y - 9, 2.9, 6.6)], z + 4.6, "umber", undefined, 0.25);
-    }
-    for (const h of houses) {
-      const wall: Paper = look.walls[h.index % 3];
-      const b = house(m, h.part, { x: h.x, y, z: z + h.z, cols: h.cols, head: look.head, paper: wall, trim: look.trim, base: h.base, brow: BROW, side: SIDE, deep: 8 });
-      band(m, { ...b, top: 0 }, y, 1, wall === "clay" || wall === "rust" ? "umber" : "clay", 0.35);
-      crown(m, b, Math.min(0.68, Math.max(0.5, h.wide / 17.6)) * (h.main ? 1.12 : 1), h.main, look, wall);
-    }
-  }
-  if (mark) markOf(look)?.(m, mark.x, mark.z, mark.y, MARK, mark.h, look);
-  const green = GREEN[look.tree];
-  green(m, -wide / 2 - 2, -2, 11 + (look.seed % 4));
-  if (look.seed % 2) green(m, wide / 2 + 2, -3, 9 + (look.seed % 5));
-  bush(m, wide / 2 + 1.6, 2, 1.9);
-  bush(m, -wide / 2 - 1.2, 3, 1.4, "rust");
+function standing(m: Model, look: Design, { ranks, wide, mark }: Lay): (() => void)[] {
+  const terrace = ({ y, z, from, to }: Rank) => () => {
+    if (!y) return;
+    m.box(from - 1.4, to + 1.4, 0, y - 0.8, z - 4.6, z + 4.6, "clay");
+    m.box(from - 2, to + 2, y - 0.8, y, z - 5, z + 5.2, "straw");
+    const bays = Math.round((to - from) / 5);
+    for (let i = 0; i < bays; i++) m.card([opening("round", from + ((i + 0.5) * (to - from)) / bays, y - 9, 2.9, 6.6)], z + 4.6, "umber", undefined, 0.25);
+  };
+  const one = (h: House, { y, z }: Rank) => () => {
+    const wall: Paper = look.walls[h.index % 3];
+    const b = house(m, h.part, { x: h.x, y, z: z + h.z, cols: h.cols, head: look.head, paper: wall, trim: look.trim, base: h.base, brow: BROW, side: SIDE, deep: 8 });
+    band(m, { ...b, top: 0 }, y, 1, wall === "clay" || wall === "rust" ? "umber" : "clay", 0.35);
+    crown(m, b, Math.min(0.68, Math.max(0.5, h.wide / 17.6)) * (h.main ? 1.12 : 1), h.main, look, wall);
+  };
+  const round = () => {
+    if (mark) markOf(look)?.(m, mark.x, mark.z, mark.y, MARK, mark.h, look);
+    const green = GREEN[look.tree];
+    green(m, -wide / 2 - 2, -2, 11 + (look.seed % 4));
+    if (look.seed % 2) green(m, wide / 2 + 2, -3, 9 + (look.seed % 5));
+    bush(m, wide / 2 + 1.6, 2, 1.9);
+    bush(m, -wide / 2 - 1.2, 3, 1.4, "rust");
+  };
+  return [...ranks.toReversed().flatMap((rank) => [terrace(rank), ...rank.houses.map((h) => one(h, rank))]), round];
 }
 
 /** How high on the hill it stands: a large book near the top, with nothing behind it that it could hide. */
