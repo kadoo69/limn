@@ -243,21 +243,26 @@ const roomOf = (tall: boolean, count: number) => (tall || count > 7 ? 19 : 30);
 
 /** Moves every slip a little along its own wall of earth, so that it covers no window and no other slip. letter: how wide one is, in pixels. */
 function settle(places: Place[], lines: string[][], panes: Float32Array, letter: number): Place[] {
-  const laid: { x: number; y: number; w: number; h: number }[] = [];
-  return places.map((place, i) => {
-    const [w, h] = [Math.max(...lines[i].map((line) => line.length)) * letter + 20, lines[i].length * 15 + 8];
-    const wide = Math.max(20, place.width * 0.38);
+  const laid = places.map((place, i) => ({ x: place.middle, y: place.foot, w: Math.max(...lines[i].map((line) => line.length)) * letter + 20, h: lines[i].length * 15 + 8 }));
+  // The first ones make room for the last ones only when everybody has been asked more than once.
+  for (let round = 0; round < 8; round++) places.forEach((place, i) => {
+    const { w, h } = laid[i];
+    const wide = Math.max(26, place.width * 0.38);
     let best = { cost: Infinity, x: place.middle, y: place.foot };
-    for (const down of [0, 5, -5, 10, -10, 15]) for (const along of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1, -1]) {
+    for (const down of [0, 5, -5, 10, -10, 15, -15, 20, 25]) for (const along of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1, -1, 1.2, -1.2, 1.4, -1.4]) {
       const [x, y] = [place.middle + along * wide, place.foot + down];
       let cost = Math.abs(along) * 1.1 + Math.abs(down) * 0.07;
       for (let p = 0; p < panes.length; p += 2) if (Math.abs(panes[p] - x) < w / 2 + 4 && Math.abs(panes[p + 1] - y) < h / 2 + 6) cost += 3;
-      for (const one of laid) if (Math.abs(one.x - x) < (one.w + w) / 2 + 5 && Math.abs(one.y - y) < (one.h + h) / 2 + 3) cost += 40;
+      for (const one of laid) {
+        const [across, over] = [(one.w + w) / 2 + 5 - Math.abs(one.x - x), (one.h + h) / 2 + 3 - Math.abs(one.y - y)];
+        // The deeper it lies under another, the worse, so that two that cannot part at once still move apart.
+        if (one !== laid[i] && across > 0 && over > 0) cost += 20 + Math.min(across, over) * 4;
+      }
       if (cost < best.cost) best = { cost, x, y };
     }
-    laid.push({ x: best.x, y: best.y, w, h });
-    return { ...place, middle: best.x, foot: best.y };
+    Object.assign(laid[i], { x: best.x, y: best.y });
   });
+  return places.map((place, i) => ({ ...place, middle: laid[i].x, foot: laid[i].y }));
 }
 
 /** Two houses whose names would lie under the slip of the one that has come forward. */

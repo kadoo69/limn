@@ -226,6 +226,114 @@ const QUARTERS: Record<string, Quarter> = {
       for (const x of main ? halves : [out]) flue(m, x * (H - 2.2), -2, y + h, main ? 5 : 6.6, "rust", "cream", 3, 4);
     },
   },
+  "dostoevsky-white-nights": {
+    head: "flat", trim: "cream", walls: ["sand", "clay", "straw", "cream"], edge: "fence", green: round("umber"),
+    // The even fronts of one street, under one line of roofs.
+    roof(m, { index }) {
+      band(m, ALL, 0, 0.9, "cream", 0.5);
+      for (let i = 0; i < 9; i++) m.box(-H + i * 2.12, -H + i * 2.12 + 0.7, 0.9, 1.7, F - 0.3, F + 0.9, "cream");
+      band(m, ALL, 1.7, 0.8, "cream", 1.1);
+      m.hip(-H, H, -F, F, 2.5, 4.2, index % 2 ? "umber" : "rust", 11, 0.6);
+      flue(m, index % 2 ? 5.4 : -5.4, -2, 3.4, 6, "clay", "cream", 2, 3);
+    },
+    // The gilded needle over the river.
+    behind(m, towers, high) {
+      const x = (towers.length > 1 ? (towers[0].x + towers[1].x) / 2 : -14) * 1.13;
+      m.box(x - 4.6, x + 4.6, 0, high - 10, -25, -16, "cream");
+      m.box(x - 5.2, x + 5.2, high - 10, high - 8.8, -25.6, -15.4, "straw");
+      columns(m, x - 4.2, x + 4.2, -16.8, high - 8.8, 7, 5, "cream", 0.5);
+      m.box(x - 2.8, x + 2.8, high - 8.8, high - 1.8, -23.4, -18.2, "sand");
+      m.box(x - 4.9, x + 4.9, high - 1.8, high - 0.8, -25.2, -15.8, "cream");
+      cap(m, BOWL, x, -20.5, high - 0.8, 4, "umber", 12);
+      m.turned(x, -20.5, [[1.5, high + 2.6], [1.5, high + 4.6], [0.9, high + 5.2], [0, high + 22]], 8, "straw");
+    },
+    // A bridge over the canal, with nobody else on it.
+    court(m) {
+      m.at(-14, 0, 11, () => {
+        const over = (r: number, y: number): Loop => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 - i / 12); return [Math.cos(a) * r, y + Math.sin(a) * r * 0.42, 1]; });
+        m.card([[...over(6.4, 0.6), [6.4, 0, 1], ...over(3.9, 0).toReversed(), [-6.4, 0, 1]]], 0, "cream", undefined, 1.6);
+        m.card([[...over(6.4, 2.4), ...over(6.4, 1.9).toReversed()]], 0.2, "umber", undefined, 0.3);
+        for (let i = 1; i < 12; i++) { const a = Math.PI * (1 - i / 12); const [x, y] = [Math.cos(a) * 6.4, Math.sin(a) * 2.69]; m.box(x - 0.1, x + 0.1, y + 0.5, y + 2.1, 0.1, 0.3, "umber"); }
+      }, 0.1, 0.95);
+    },
+  },
+  "austen-pride-and-prejudice": {
+    head: "flat", trim: "cream", walls: ["sand", "cream", "straw", "sand"], edge: "fence", green: round("clay"),
+    roof(m, { main, out }) {
+      band(m, ALL, 0, 0.9, "cream", 0.5);
+      if (main) {
+        columns(m, -H + 0.6, H - 0.6, F - 0.6, 0.9, 6.6, 4, "cream", 0.72);
+        m.box(-H + 0.6, H - 0.6, 0.9, 7.5, -F, 3, "sand");
+        m.box(-1.5, 1.5, 0.9, 5.6, 3, 3.2, "umber");
+        m.box(-H - 0.6, H + 0.6, 7.5, 8.5, -F, F + 0.6, "cream");
+        m.gable(-H, H, -F, F + 0.3, 8.5, 4.8, "umber", "z", "cream", 0.8);
+        return eye(m, 10.2, 0.95, F + 0.3);
+      }
+      m.hip(-H, H, -F, F, 0.9, 5.6, "umber", 9, 0.9);
+      flue(m, out * 4.6, -1.6, 3, 7.4, "clay", "cream", 3, 3.4);
+    },
+  },
+  "wilde-dorian-gray": {
+    head: "low", trim: "cream", walls: ["rust", "clay", "rust", "clay"], edge: "wall", green: round("straw"),
+    roof(m, { main, out, index, wall }) {
+      band(m, ALL, 0, 0.9, "cream", 0.5);
+      if (main) {
+        // The studio, with its great window to the north.
+        m.box(-H, H, 0.9, 9.8, -F, F - 0.6, "rust");
+        m.card([box(-7.6, 1.6, 7.6, 9.2)], F - 0.5, "cream", undefined, 0.4);
+        m.card([box(-7, 2.2, 7, 8.6)], F - 0.1, "straw", undefined, 0.3);
+        for (let i = 1; i < 6; i++) m.box(-7 + (i * 14) / 6 - 0.16, -7 + (i * 14) / 6 + 0.16, 2.2, 8.6, F, F + 0.4, "umber");
+        for (const y of [4.2, 6.3]) m.box(-7, 7, y, y + 0.3, F, F + 0.4, "umber");
+        m.box(-H - 0.6, H + 0.6, 9.8, 10.6, F - 1.4, F + 0.6, "cream");
+        return m.slope([-H - 0.6, 10.6, F + 0.4], [H + 0.6, 10.6, F + 0.4], [H + 0.6, 14, -F], [-H - 0.6, 14, -F], "umber");
+      }
+      if (index % 2) { m.hip(-H, H, -F, F, 0.9, 6.6, "umber", 6, 0.9); return flue(m, out * 6, -2.4, 2, 8.4, "rust", "cream", 2, 3); }
+      m.gable(-H, H, -F, F + 0.4, 0.9, 8, "umber", "z", "clay", 0.9);
+      eye(m, 4, 1.15, F + 0.4);
+      spire(m, out * (H + 1), 2, 2.7, -wall, 3, 10, "clay", "umber", 8, 0.7);
+      finial(m, out * (H + 1), 2, 13.2, 0.9);
+    },
+  },
+  "fitzgerald-great-gatsby": {
+    head: "round", trim: "straw", walls: ["cream", "sand", "cream", "straw", "cream"], edge: "wall", green: cypress,
+    roof(m, { main, index }) {
+      band(m, ALL, 0, 1, "straw", 0.7);
+      const [h, k, f] = [main ? 10.5 : 6.6, main ? 2.8 : 2, F + 0.4];
+      if (index === 0) {
+        // The tower on one side.
+        teeth(m, ALL, 1, "cream", 1.5);
+        spire(m, 0, 0, 5, 1, 7.4, 13, "cream", "umber", 12, 1);
+        return finial(m, 0, 0, 20.4, 1.1);
+      }
+      m.slope([-H, 1, f], [H, 1, f], [H - k, 1 + h, f - k], [-H + k, 1 + h, f - k], "umber");
+      m.quad([H, 1, f], [H, 1, -F], [H - k, 1 + h, -F + k], [H - k, 1 + h, f - k], "umber");
+      m.quad([-H, 1, -F], [-H, 1, f], [-H + k, 1 + h, f - k], [-H + k, 1 + h, -F + k], "umber");
+      m.box(-H + k - 0.3, H - k + 0.3, 1 + h, 1.7 + h, -F + k - 0.3, f - k + 0.3, "straw");
+      for (const x of main ? halves : [0]) {
+        m.box(x * 3.4 - 1.7, x * 3.4 + 1.7, 1.8, 5.6, f - 3.4, f, "cream");
+        m.card([[[x * 3.4 - 1, 2.4, 1], [x * 3.4 + 1, 2.4, 1], [x * 3.4 + 1, 4.4, 1], [x * 3.4, 5.2], [x * 3.4 - 1, 4.4, 1]]], f + 0.05, "dark", undefined, 0.2);
+        m.gable(x * 3.4 - 1.7, x * 3.4 + 1.7, f - 3.4, f, 5.6, 1.7, "straw", "z", "cream", 0.4, 0.4);
+      }
+      if (main) for (const x of halves) finial(m, x * 5, 0, h + 2, 1.4);
+      else flue(m, index % 2 ? 5.4 : -5.4, -2, h, 5, "sand", "cream", 2, 3);
+    },
+  },
+  "shelley-frankenstein": {
+    head: "pointed", trim: "clay", walls: ["straw", "sand", "clay", "straw"], edge: "teeth", green: pine,
+    roof(m, { main, out }) {
+      const h = main ? 19 : 13;
+      m.gable(-H, H, -F, F + 0.4, 0, h, "umber", "z", main ? "sand" : "straw", 1);
+      // The beams in the gable, and one round window at the top of the house.
+      m.box(-H + 0.6, H - 0.6, 0, 0.7, F + 0.4, F + 0.9, "umber");
+      const beam = h * 0.3;
+      const half = H * (1 - beam / h) - 0.3;
+      m.box(-half, half, beam, beam + 0.6, F + 0.4, F + 0.9, "umber");
+      for (const x of [-3.6, 0, 3.6]) m.box(x - 0.3, x + 0.3, 0.7, beam, F + 0.4, F + 0.85, "umber");
+      eye(m, beam + (main ? 4.4 : 2.7), main ? 2.1 : 1.1, F + 0.4, main ? "red" : "dark");
+      if (main) return rod(m, h - 0.4, 8);
+      flue(m, out * 5.6, -3, 2, h - 2, "clay", "straw", 1, 2.6);
+    },
+  },
 };
 
 export const quarterOf = (bookId: string): Quarter => QUARTERS[bookId] ?? uploadQuarter(bookId);
