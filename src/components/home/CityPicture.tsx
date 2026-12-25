@@ -16,7 +16,7 @@ const PLACES: Record<string, Place> = places;
 
 /** Room around a house, for its light on the street. */
 const AROUND = 0.018;
-const PANE = { width: 0.016, height: 0.032 };
+const PANE = { width: 0.013, height: 0.028 };
 
 /** Windows that burn like a candle seen from far away, each at its own pace in seconds. */
 const TWINKLES: [bookId: string, nodeId: string, pace: number][] = [
@@ -30,8 +30,8 @@ const EVENINGS: [bookId: string, nodeId: string, pace: number, from: number][] =
   ["adam-smith-division-of-labour", "self-interest", 20, 0.72], ["wollstonecraft-rights-of-woman", "one-rule-of-right", 17, 0.24], ["emerson-self-reliance", "foolish-consistency", 22, 0.9],
   ["thoreau-walden", "luxury-as-hindrance", 16, 0.43], ["gandhi-hind-swaraj", "majority-can-be-wrong", 19, 0.57], ["gandhi-hind-swaraj", "cure-without-control", 23, 0.16],
 ];
-/** The five flights of the road, each with two pairs of lamps: the middle of the road, and the height of both pairs. Read off city-dusk-1800.webp, so look at them again when the city is drawn anew. */
-const FLIGHTS = [[0.5, 0.338, 0.396], [0.4256, 0.46, 0.52], [0.5875, 0.583, 0.642], [0.5, 0.704, 0.763], [0.5, 0.876, 0.911]];
+/** The six flights of the road, each with two pairs of lamps: the middle of the road, and the height of both pairs. Read off city-dusk-1800.webp, so look at them again when the city is drawn anew. */
+const FLIGHTS = [[0.5, 0.289, 0.343], [0.5596, 0.396, 0.447], [0.5, 0.502, 0.555], [0.5, 0.609, 0.663], [0.5, 0.716, 0.769], [0.5, 0.86, 0.909]];
 
 export interface Light { bookId: string; nodeId?: string }
 

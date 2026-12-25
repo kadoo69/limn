@@ -237,6 +237,103 @@ function PastThePillars({ line, accent }: Inks) {
   );
 }
 
+/** Dostoevsky: a bridge that closes to a ring in the still canal, and somebody at the rail. */
+function BridgeByNight({ line, accent }: Inks) {
+  const [cx, cy, r] = [150, 176, 74];
+  return (
+    <g fill="none" stroke={line} strokeLinecap="round">
+      {[0, 7, 14].map((d) => <path key={d} d={`M${cx - r - d} ${cy}A${r + d} ${r + d} 0 0 1 ${cx + r + d} ${cy}`} strokeWidth={d ? 0.9 : 1.8} />)}
+      <path d="M14 104Q150 66 286 104M14 96Q150 58 286 96" strokeWidth={1.6} />
+      <path d="M14 68Q150 30 286 68" strokeWidth={1.2} />
+      {Array.from({ length: 23 }, (_, i) => { const x = 18 + i * 12; const y = 96 - 19 * (1 - ((x - 150) / 136) ** 2); return <path key={i} d={`M${x} ${n(y)}v-27`} strokeWidth={0.8} />; })}
+      {[34, 266].map((x) => <path key={x} d={`M${x} 70V22M${x - 7} 22H${x + 7}L${x + 5} 6H${x - 5}Z`} strokeWidth={1.4} />)}
+      {Array.from({ length: 13 }, (_, i) => {
+        const y = 184 + i * 8;
+        const half = Math.sqrt(Math.max(0, r * r - (y - cy) ** 2));
+        const [a, b] = [22 + ((i * 29) % 34), 278 - ((i * 41) % 38)];
+        return <path key={y} d={half > 4 ? `M${a} ${y}H${n(cx - half - 5)}M${n(cx + half + 5)} ${y}H${b}` : `M${a} ${y}H${b}`} strokeWidth={1} />;
+      })}
+      <path d="M182 79C182 64 186 58 189 54H199C202 58 206 64 206 79ZM194 38a7 7 0 1 1 0.100 0Z" fill={accent} stroke="none" />
+    </g>
+  );
+}
+
+/** Austen: the figure of a country dance as a dancing master would draw it, and the one who sits it out. */
+function CountryDance({ line, accent }: Inks) {
+  const way = (side: 1 | -1, out: number) => `M${Array.from({ length: 111 }, (_, i) => 40 + i * 2).map((y) => `${n(122 + side * (44 + out) * Math.cos(((y - 40) / 44) * Math.PI))} ${y}`).join("L")}`;
+  return (
+    <g fill="none" stroke={line} strokeLinecap="round">
+      <path d="M28 10H272V290H28Z" strokeWidth={1.8} /><path d="M35 17H265V283H35Z" strokeWidth={0.8} />
+      {([1, -1] as const).flatMap((side) => [-5, 0, 5].map((out) => <path key={`${side} ${out}`} d={way(side, out)} strokeWidth={out ? 0.7 : 1.3} />))}
+      {[40, 84, 128, 172, 216, 260].flatMap((y) => [78, 166].map((x) => <circle key={`${x} ${y}`} cx={x} cy={y} r="6.5" fill={line} stroke="none" />))}
+      <path d="M222 132V168M222 132H238M222 168H238M238 128V172" strokeWidth={1.4} />
+      <circle cx="231" cy="150" r="7.5" fill={accent} stroke="none" />
+    </g>
+  );
+}
+
+/** Wilde: the sitter is left empty, and one side of him is already breaking up. The painter's name is in the corner, in long letters of vermilion. */
+function Sitter({ line, accent }: Inks) {
+  /** Half the width of head, neck and shoulders at one height. */
+  const half = (y: number) => (y < 78 ? 0 : y > 154 ? Math.min(66, 14 + (y - 154) ** 0.62 * 4.6) : Math.max(11, 27 * Math.sqrt(Math.max(0, 1 - ((y - 110) / 33) ** 2))));
+  return (
+    <g fill="none" stroke={line} strokeLinecap="round">
+      {[0, 5, 14, 18].map((d, i) => <path key={d} d={`M${46 + d} ${12 + d}H${254 - d}V${288 - d}H${46 + d}Z`} strokeWidth={i % 3 ? 0.8 : 1.8} />)}
+      {[[46, 12], [254, 12], [46, 288], [254, 288]].map(([x, y]) => <path key={`${x} ${y}`} d={`M${x} ${y}L${x < 150 ? x + 18 : x - 18} ${y < 150 ? y + 18 : y - 18}`} strokeWidth={0.8} />)}
+      {Array.from({ length: 46 }, (_, i) => 38 + i * 5).map((y, i) => {
+        const w = half(y);
+        const [l, r] = [y > 240 ? 118 : 70, 230];
+        if (!w) return <path key={y} d={`M${l} ${y}H${r}`} strokeWidth={1} />;
+        // The far side of him lets the dark through.
+        const cracks = i % 2 ? [0.2, 0.52, 0.8].map((at, k) => `M${n(150 + w * at + ((i * 7 + k * 5) % 9) - 4)} ${y}h${2 + ((i + k) % 3) * 2}`).join("") : "";
+        return <path key={y} d={`M${l} ${y}H${n(Math.max(l, 150 - w))}M${n(150 + w)} ${y}H${r}${cracks}`} strokeWidth={1} />;
+      })}
+      <path d="M72 262C74 242 80 240 78 260C84 244 88 246 86 259C90 252 94 252 92 259C98 236 102 238 98 259C103 252 107 254 112 256" stroke={accent} strokeWidth={2.4} />
+    </g>
+  );
+}
+
+/** Fitzgerald: one small light at the end of a dock, and all the water between. */
+function LightAcross({ line, accent }: Inks) {
+  return (
+    <g fill="none" stroke={line} strokeLinecap="round">
+      {Array.from({ length: 33 }, (_, i) => {
+        const a = Math.PI + ((i + 0.5) / 33) * Math.PI;
+        const far = i % 2 ? 104 : 134;
+        return <path key={i} d={`M${n(150 + 26 * Math.cos(a))} ${n(142 + 26 * Math.sin(a))}L${n(150 + far * Math.cos(a))} ${n(142 + far * Math.sin(a))}`} strokeWidth={i % 2 ? 0.8 : 1.3} />;
+      })}
+      <path d="M14 152H286M14 157H286" strokeWidth={1.6} />
+      {Array.from({ length: 12 }, (_, i) => {
+        const y = 166 + i * 7 + i * i * 0.34;
+        const gap = 8 + i * 2.6 + (i % 3) * 3;
+        const [l, r] = [16 + ((i * 37) % 30), 284 - ((i * 23) % 30)];
+        return <g key={i}><path d={`M${l} ${n(y)}H${n(150 - gap)}M${n(150 + gap)} ${n(y)}H${r}`} strokeWidth={0.9 + i * 0.05} /><path d={`M${n(150 - gap * 0.45)} ${n(y)}H${n(150 + gap * 0.45)}`} stroke={accent} strokeWidth={2.2} /></g>;
+      })}
+      <circle cx="150" cy="140" r="8" fill={accent} stroke="none" />
+    </g>
+  );
+}
+
+/** Shelley: the eye opens. */
+function EyeOpens({ line, accent }: Inks) {
+  return (
+    <g fill="none" stroke={line} strokeLinecap="round">
+      {[0, 11, 21, 30, 38].map((d, i) => <path key={d} d={`M${18 + d * 0.5} ${156 - d * 0.9}Q${150 - d * 0.2} ${44 - d * 1.5} ${282 - d * 0.5} ${156 - d * 0.9}`} strokeWidth={i ? 0.9 : 2.2} />)}
+      {[0, 10, 19, 27].map((d, i) => <path key={d} d={`M${18 + d * 2.4} ${156 + d}Q150 ${250 + d * 1.7} ${282 - d * 2.4} ${156 + d}`} strokeWidth={i ? 0.9 : 1.8} />)}
+      {Array.from({ length: 72 }, (_, i) => {
+        const a = (i / 72) * Math.PI * 2;
+        const [near, far] = [i % 3 ? 27 : 21, i % 2 ? 42 : 46];
+        return <path key={i} d={`M${n(150 + near * Math.cos(a))} ${n(151 + near * Math.sin(a))}L${n(150 + far * Math.cos(a))} ${n(151 + far * Math.sin(a))}`} strokeWidth={1} />;
+      })}
+      <circle cx="150" cy="151" r="46" strokeWidth={1.8} />
+      {[36, 47, 58, 69, 80, 91].map((x, i) => <path key={x} d={`M${x} ${n(156 - i * 2.4)}H${n(x + 6)}M${300 - x} ${n(156 - i * 2.4)}H${n(294 - x)}`} strokeWidth={0.8} />)}
+      {/* Where he was sewn. */}
+      <path d="M226 20C232 46 246 64 268 78M222 34L236 28M229 50L242 42M240 64L250 53M254 76L262 64" strokeWidth={1.4} />
+      <path d="M153 131L140 154H149L145 173L162 147H152Z" fill={accent} stroke="none" />
+    </g>
+  );
+}
+
 const ENGRAVINGS: Record<string, (inks: Inks) => React.ReactNode> = {
   "william-james-habit": WornPath,
   "adam-smith-division-of-labour": DividedPins,
@@ -251,6 +348,11 @@ const ENGRAVINGS: Record<string, (inks: Inks) => React.ReactNode> = {
   "gandhi-hind-swaraj": Charkha,
   "franklin-autobiography": Virtues,
   "bacon-essays": PastThePillars,
+  "dostoevsky-white-nights": BridgeByNight,
+  "austen-pride-and-prejudice": CountryDance,
+  "wilde-dorian-gray": Sitter,
+  "fitzgerald-great-gatsby": LightAcross,
+  "shelley-frankenstein": EyeOpens,
 };
 
 /** Drawn in a 300 by 300 field. A chapter without an engraving gets none. */

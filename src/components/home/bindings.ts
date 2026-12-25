@@ -6,17 +6,22 @@ export interface Binding { tall: number; back?: string; by?: string }
 // In the order they stand on the shelf, so a dark cloth is always beside a light one.
 const BINDINGS: Record<string, Binding> = {
   "william-james-habit": { tall: 150, back: "Principles of Psychology" },
-  "seneca-shortness-of-life": { tall: 138 },
+  "dostoevsky-white-nights": { tall: 137 },
   "adam-smith-division-of-labour": { tall: 147 },
   "emerson-self-reliance": { tall: 140 },
+  "wilde-dorian-gray": { tall: 146, back: "Dorian Gray" },
+  "seneca-shortness-of-life": { tall: 138 },
   "tagore-nationalism": { tall: 145 },
   "premchand-sahitya-ka-uddeshya": { tall: 139 },
   "thoreau-walden": { tall: 149 },
-  "wollstonecraft-rights-of-woman": { tall: 144, back: "Rights of Woman" },
+  "austen-pride-and-prejudice": { tall: 141 },
   "mill-on-liberty": { tall: 140 },
   "marcus-aurelius-meditations": { tall: 148, by: "Marcus Aurelius" },
+  "wollstonecraft-rights-of-woman": { tall: 144, back: "Rights of Woman" },
+  "fitzgerald-great-gatsby": { tall: 150 },
   "gandhi-hind-swaraj": { tall: 137, back: "Hind Swaraj" },
   "franklin-autobiography": { tall: 149, back: "Autobiography" },
+  "shelley-frankenstein": { tall: 143 },
   "bacon-essays": { tall: 142, back: "Essays" },
 };
 export const PLAIN: Binding = { tall: 141 };

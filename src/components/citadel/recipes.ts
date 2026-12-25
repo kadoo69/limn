@@ -47,6 +47,16 @@ const RECIPES: Record<string, Recipe> = {
   "wollstonecraft-rights-of-woman": { rise: "centre", roofs: ["curved", "cupola", "curved"], head: "round", walls: ["clay", "cream", "clay"], trim: "cream", top: "rust", front: "rails", tree: "round" },
   /* A college hall with its clock. */
   "william-james-habit": { rise: "centre", roofs: ["crested", "clock", "clock", "crested"], head: "pointed", walls: ["clay", "sand", "sand", "clay"], trim: "umber", top: "umber", front: "merlons" },
+  /* Petersburg: tall fronts beside the water, and the needle of the Admiralty. */
+  "dostoevsky-white-nights": { rise: "centre", roofs: ["fronts", "needle", "needle", "fronts"], head: "flat", walls: ["straw", "cream", "cream", "sand"], trim: "cream", top: "umber", front: "rails", water: true },
+  /* A house in its park, with a pediment and rows of chimneys. */
+  "austen-pride-and-prejudice": { rise: "centre", roofs: ["portico", "portico", "portico", "portico"], head: "flat", walls: ["cream", "sand", "sand", "cream"], trim: "straw", top: "umber", front: "columns", tree: "round" },
+  /* A painter's house in London, with the north window of the studio at the top. */
+  "wilde-dorian-gray": { rise: "wings", roofs: ["studio", "scrolled", "scrolled", "studio"], head: "low", walls: ["rust", "clay", "clay", "rust"], trim: "cream", top: "umber", front: "rails", tree: "round" },
+  /* A town hall from Normandy, set down on a lawn beside the water. */
+  "fitzgerald-great-gatsby": { rise: "wings", roofs: ["normandy", "mansion", "mansion", "mansion", "normandy"], head: "round", walls: ["cream", "sand", "cream", "sand", "cream"], trim: "straw", top: "umber", front: "columns", water: true },
+  /* Old steep houses in Ingolstadt, and the garret with its light. */
+  "shelley-frankenstein": { rise: "centre", roofs: ["steep", "garret", "garret", "steep"], head: "pointed", walls: ["clay", "sand", "sand", "clay"], trim: "umber", top: "umber", front: "merlons", tree: "pine" },
 };
 
 /** The roof beside the great one, for a book somebody added. */

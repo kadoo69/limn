@@ -6,6 +6,7 @@ import { field, put, s, type Sheet } from "./sheets";
  * It stands on the left page, in the field of the thing in the middle. All are drawn around their own foot, at 0 0.
  */
 
+const ring = (x: number, y: number, r: number) => `${disc(x, y, r)}M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}`;
 const flame = (x: number, y: number, k = 1) => put([s("red", "M0 -18C8 -10 8 0 0 2C-8 0 -8 -10 0 -18Z")], x, y, k)[0].d;
 const star = (x: number, y: number, r: number) => `M${x} ${y - r}Q${x + r * 0.14} ${y - r * 0.14} ${x + r} ${y}Q${x + r * 0.14} ${y + r * 0.14} ${x} ${y + r}Q${x - r * 0.14} ${y + r * 0.14} ${x - r} ${y}Q${x - r * 0.14} ${y - r * 0.14} ${x} ${y - r}Z`;
 const home = (x: number, w: number, ink: "umber" | "rust" | "clay" = "umber") => { const h = house(x - w / 2, 0, w); return [s(ink, h.walls + h.roof), s("lamp", h.window)]; };
@@ -87,6 +88,37 @@ const FINDS: Record<string, Sheet[]> = {
     // Riches that come by sea. Then the arrow that flies in the dark.
     field(0.34, ...put(ship, 120, 184, 0.3), ...put(ship, 226, 188, 0.4)),
     field(0.2, ...put(arrows, 170, 118, 0.8)),
+  ],
+  "dostoevsky-white-nights": [
+    // The knotted stick he raises for her. Then two who go home arm in arm. Then the star he sees when she has turned the corner.
+    field(0.62, s("umber", "M96 300L128 196L133 198L101 302Z" + disc(131, 194, 6) + disc(121, 222, 4) + disc(111, 254, 4.4))),
+    field(0.3, s("rust", "M300 240L303 222Q308 214 313 222L316 240ZM317 240L319 224Q323 217 327 224L333 240Z" + disc(308, 211, 4.4) + disc(323, 212, 4) + box(311, 224, 10, 2.4))),
+    field(0.05, s("cream", star(196, 60, 13) + star(240, 34, 6) + star(150, 36, 5) + star(286, 74, 7))),
+  ],
+  "austen-pride-and-prejudice": [
+    // The hat that is being trimmed. The carriage before the door. The fiddle that plays for the dance.
+    field(0.62, ...put([s("cream", "M44 300C44 286 70 284 72 282C74 254 118 254 120 282C122 284 148 286 148 300C130 308 62 308 44 300Z"), s("red", "M71 283C84 290 108 290 121 283L122 275C108 282 84 282 70 275ZM120 280L142 292L136 296L118 286Z")], 90, 22)),
+    field(0.24, s("umber", "M196 200C194 178 200 168 216 168H242C250 168 252 178 252 188H262V192H252C250 200 240 204 226 204C210 204 198 206 196 200Z"), s("dark", ring(208, 206, 10) + ring(246, 207, 9), { line: 2.4 }), s("lamp", box(212, 174, 11, 13) + box(228, 174, 11, 13))),
+    field(0.62, ...put([s("rust", "M58 262C50 270 54 282 62 284C58 296 74 308 86 298C98 288 90 272 78 274C78 264 66 254 58 262Z"), s("dark", "M72 280L112 226L116 229L76 283ZM110 226L118 218L122 222L116 230Z"), s("umber", "M48 236L120 296", { line: 2 })], 90, 24)),
+  ],
+  "wilde-dorian-gray": [
+    // The bee in the garden. The glass he sees himself in. The tea, and the knife beside it.
+    field(0.6, s("dark", "M66 128C74 120 90 120 96 130C90 140 74 140 66 130Z"), s("straw", "M75 123.500H79V137H75ZM84 123.500H88V137H84Z"), s("cream", "M80 124C70 104 84 98 88 122ZM86 124C92 104 106 108 92 126Z")),
+    field(0.6, s("umber", "M290 170C312 170 318 200 316 222C314 246 304 256 290 256C276 256 266 246 264 222C262 200 268 170 290 170ZM286 254H294V300H286ZM272 298H308V304H272Z"), s("cream", "M290 177C306 177 311 202 309 222C307 240 300 249 290 249C280 249 273 240 271 222C269 202 274 177 290 177Z")),
+    field(0.62, s("umber", box(248, 268, 88, 6) + box(256, 274, 5, 40) + box(322, 274, 5, 40)), s("cream", "M270 268C258 258 262 240 276 238H296C308 240 312 256 302 268ZM282 238C282 230 290 230 290 238ZM305 248L320 238L322 242L308 258Z"), s("red", "M314 266L334 258L336 262L320 268Z")),
+  ],
+  "fitzgerald-great-gatsby": [
+    // The great house next door, with its tower. The rosy room, where everything is blowing. Candles, and the telephone. The stars, when he has driven home.
+    field(0.56, s("rust", "M274 292V226H282V178L292 156L302 178V226H362V292ZM276 226L286 210H360L364 226Z"), s("lamp", [288, 310, 330, 350].map((x) => arch(x - 4, 240, 8, 18)).join("") + arch(288, 188, 8, 18))),
+    field(0.4, s("cream", "M20 60C60 74 36 118 78 124C52 140 66 172 30 178C40 140 12 110 20 60ZM324 52C288 72 312 108 268 118C296 130 284 168 318 176C308 138 336 104 324 52Z")),
+    field(0.62, s("dark", "M282 300H322V294H314V262H306V244H298V262H290V294H282ZM290 236H314V244H290ZM276 226C288 216 316 216 328 226L326 236H318L314 230H290L286 236H278Z"), s("cream", box(40, 262, 6, 38) + box(58, 252, 6, 48) + box(76, 264, 6, 36)), s("red", flame(43, 260, 0.7) + flame(61, 250, 0.7) + flame(79, 262, 0.7))),
+    field(0.05, s("cream", star(88, 50, 9) + star(128, 84, 5) + star(206, 40, 11) + star(236, 76, 5) + star(168, 62, 6) + star(290, 52, 7))),
+  ],
+  "shelley-frankenstein": [
+    // The moon through the shutters. The coach that brings a face from home. A letter, and buds on the branch at the window.
+    field(0.05, s("cream", disc(250, 86, 22))),
+    field(0.22, s("umber", "M116 206C112 180 120 172 134 172H166C176 172 180 184 178 200L170 208H122Z"), s("dark", ring(128, 208, 11) + ring(168, 208, 11), { line: 2.6 }), s("lamp", box(130, 179, 13, 13) + box(150, 179, 13, 13))),
+    field(0.42, s("umber", "M60 60C90 72 110 96 150 92M96 78C104 62 118 56 132 58M118 90C126 104 138 110 146 118", { line: 3 }), s("straw", disc(150, 91, 5) + disc(133, 57, 5) + disc(147, 120, 5) + disc(108, 66, 4) + disc(76, 66, 4))),
   ],
 };
 

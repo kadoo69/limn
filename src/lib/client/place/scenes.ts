@@ -504,6 +504,192 @@ const plain: Draw = (v) => {
   };
 };
 
+/** Somebody in a long gown, as cut from paper. */
+const lady = (x: number, foot: number, k: number) => {
+  const at = (dx: number, up: number) => `${(x + dx * k).toFixed(1)} ${(foot - up * k).toFixed(1)}`;
+  return `${disc(x, foot - 62 * k, 7.4 * k)}${disc(x - 5 * k, foot - 67 * k, 4 * k)}M${at(-20, 0)}C${at(-15, 18)} ${at(-8, 34)} ${at(-7, 42)}L${at(-9, 51)}Q${at(0, 57)} ${at(9, 51)}L${at(7, 42)}C${at(8, 34)} ${at(15, 18)} ${at(20, 0)}Z`;
+};
+
+/** Dostoevsky: a bridge over a canal in a night that does not get dark. He comes nearer to the girl at the rail as the part is read. */
+const canal: Draw = (v) => {
+  const { l, r, wide } = v.f;
+  const facades = (step: number, foot: number, low: number, seed: number) => {
+    const random = v.random(seed);
+    return Array.from({ length: Math.ceil((r - l) / step) + 2 }, (_, i) => ({ x: l - 20 + i * step, w: step - 1, h: low + random() * low * 0.5, foot, lit: random() }));
+  };
+  type Front = ReturnType<typeof facades>[number];
+  const walls = (all: Front[]) => all.map(({ x, w, h, foot }) => box(x, foot - h, w, h) + box(x - 2, foot - h, w + 4, 4)).join("");
+  const panes = (all: Front[], which: (lit: number) => boolean) => all.map(({ x, w, h, foot, lit }) => [0, 1, 2].flatMap((c) => [0, 1, 2].filter((row) => 16 + row * 19 < h - 14).map((row) => (which((lit * 7 + c * 0.31 + row * 0.47) % 1) ? box(x + w * (0.16 + c * 0.27), foot - h + 14 + row * 19, w * 0.13, 10) : ""))).join("")).join("");
+  const far = facades(46, 196, 50, 1);
+  const near = facades(66, 226, 74, 2).filter(({ x }) => x < 26 || x > 262);
+  const rail = wide ? 446 : 314;
+  const glint = (y: number, seed: number) => v.along(110, seed, (x, random) => { const w = 24 + random() * 54; const at = y + random() * 20; return `M${x} ${at}q${w / 2} -2.400 ${w} 0q${-w / 2} 2.400 ${-w} 0Z`; });
+  const lamp = (x: number, foot: number, h: number) => `${box(x - 2.4, foot - h, 4.8, h)}${box(x - 7, foot - 12, 14, 12)}${box(x - 9, foot - h, 18, 3)}M${x - 10} ${foot - h - 24}L${x} ${foot - h - 36}L${x + 10} ${foot - h - 24}Z`;
+  const glass = (x: number, foot: number, h: number) => `M${x - 6} ${foot - h}L${x - 9} ${foot - h - 24}H${x + 9}L${x + 6} ${foot - h}Z`;
+  const posts = wide ? [l + v.beside(70, 30), r - v.beside(74, 30)] : [];
+  return {
+    sheets: [
+      ...v.sky(40),
+      // The needle of the Admiralty, and a dome.
+      sheet(0.08, s("sand", "M66 196V128H98V112H104L108 36L112 112H118V128H150V196ZM236 196V142H300V196ZM240 142C240 104 296 104 296 142ZM266 112V92H270V112Z")),
+      sheet(0.15, s("straw", walls(far)), s("lamp", panes(far, (lit) => lit < 0.16)), s("sand", panes(far, (lit) => lit >= 0.16))),
+      sheet(0.26, s("clay", walls(near)), s("lamp", panes(near, (lit) => lit < 0.2)), s("rust", panes(near, (lit) => lit >= 0.2))),
+      sheet(0.32, v.land("straw", () => 214), s("cream", glint(220, 4))),
+      sheet(0.42, v.land("clay", v.hill(250, 2, 40, 5)), s("straw", glint(262, 6))),
+      field(0.5, s("rust", "M-30 262V222Q172 150 374 222V262H262C258 172 86 172 82 262Z"), s("clay", "M-30 226Q172 154 374 226V219Q172 147 -30 219ZM82 262C86 172 258 172 262 262H252C246 186 98 186 92 262Z")),
+      field(0.53, s("umber", Array.from({ length: 26 }, (_, i) => { const x = 10 + i * 13; const y = 222 - 36 * (1 - ((x - 172) / 202) ** 2); return box(x, y - 26, 1.8, 26); }).join("") + "M-4 193Q172 126 348 193V189Q172 122 -4 189Z")),
+      field(0.54, s("dark", lamp(60, 206, 66) + lamp(286, 206, 66)), s("lamp", glass(60, 206, 66) + glass(286, 206, 66))),
+      sheet(0.6, v.land("rust", v.hill(290, 2.4, 44, 7)), s("clay", glint(300, 8))),
+      ...(posts.length ? [sheet(0.8, s("umber", posts.map((x) => lamp(x, 580, 380)).join("")), s("lamp", posts.map((x) => glass(x, 580, 380)).join("")))] : []),
+      // The granite of the bank on this side, with its iron rail.
+      sheet(0.9, s("umber", box(l - 60, rail, r - l + 120, 7) + box(l - 60, rail + 62, r - l + 120, 900) + Array.from({ length: Math.ceil((r - l) / 17) + 2 }, (_, i) => box(l - 8 + i * 17, rail, 3, 64)).join(""))),
+      sheet(1, s("dark", box(l - 60, wide ? 640 : rail + 78, r - l + 120, 900) + Array.from({ length: Math.ceil((r - l) / 190) + 1 }, (_, i) => box(l + 30 + i * 190, wide ? 610 : rail + 62, 56, 60)).join(""))),
+    ],
+    moving: [
+      { over: "mid", shapes: [s("dark", man(70, 210, 0.94) + "M58 156H82V152H77V138H63V152H58Z")], x: [-34, 58], y: [6, -18] },
+      { over: "mid", shapes: [s("red", lady(196, 190, 0.92))] },
+    ],
+    sun: v.sun(32, [232, 104], 176),
+  };
+};
+
+/** Austen: the assembly rooms on the night of the ball. One of them crosses the floor as the part is read. */
+const ballroom: Draw = (v) => {
+  const { l, r, t, wide } = v.f;
+  const bays = Array.from({ length: Math.ceil((r - l) / 118) + 3 }, (_, i) => 113 + (Math.floor((l - 113) / 118) + i) * 118);
+  const lawn = v.hill(196, 8, 110, 2);
+  const pairs = (foot: number, k: number, step: number, seed: number, clear?: [number, number]) => v.along(step, seed, (x) => man(x, foot, k) + lady(x + 27 * k, foot, k) + box(x + 6 * k, foot - 43 * k, 16 * k, 4 * k), clear);
+  const [left, leftFolds] = curtain(l - 6, t - 40, v.floor, wide ? Math.min(170, v.f.bl - l + 6) : 46, -1);
+  const [right, rightFolds] = curtain(r + 6, t - 40, v.floor, wide ? Math.min(170, r - v.f.br + 6) : 46, 1);
+  const candles = [-74, -44, -14, 14, 44, 74];
+  return {
+    sheets: [
+      ...v.sky(30, true),
+      sheet(0.1, v.land("sand", v.hill(168, 14, 130, 1))),
+      sheet(0.18, v.land("straw", lawn), s("clay", v.along(70, 3, (x, random) => tree(x, lawn(x) + 6, 56 + random() * 40, random)))),
+      sheet(0.32, s("sand", `${box(l - 60, t - 60, r - l + 120, v.floor - t + 80)}${bays.map((x) => arch(x, 66, 62, 150)).join("")}`, { holes: true }), s("sand", bays.map((x) => box(x + 29.5, 66, 3, 150) + box(x, 112, 62, 3) + box(x, 160, 62, 3)).join(""))),
+      sheet(0.36, s("cream", bays.map((x) => `${arch(x - 7, 58, 76, 162)}${arch(x, 66, 62, 150)}`).join(""), { holes: true }), s("cream", box(l - 60, 34, r - l + 120, 7) + box(l - 60, 226, r - l + 120, 5))),
+      sheet(0.42, s("clay", box(l - 60, 262, r - l + 120, 900))),
+      sheet(0.44, s("clay", pairs(272, 0.86, 74, 5, [74, 262]))),
+      field(0.5, s("umber", "M171 -400H173V48H171ZM98 74C98 104 246 104 246 74H240C240 96 104 96 104 74ZM128 60C128 78 216 78 216 60H211C211 72 133 72 133 60ZM166 46H178L182 92L172 104L162 92Z"), s("cream", candles.map((x) => box(172 + x - 2, Math.abs(x) > 50 ? 62 : 56, 4, 13)).join("")), s("lamp", candles.map((x) => disc(172 + x, Math.abs(x) > 50 ? 56 : 50, 4)).join(""))),
+      sheet(0.62, s("rust", box(l - 60, 300, r - l + 120, 900) + pairs(312, 1.2, 108, 6, [30, 314]))),
+      sheet(0.72, s("rust", left + right), s("umber", leftFolds + rightFolds)),
+      sheet(0.86, s("umber", box(l - 60, wide ? 452 : 330, r - l + 120, 900))),
+      sheet(1, s("dark", box(l - 60, wide ? 640 : 354, r - l + 120, 900) + (wide ? pairs(652, 3, 330, 9, [v.f.bl - 60, v.f.br + 60]) : ""))),
+    ],
+    moving: [
+      // He stands and will not dance.
+      { over: "mid", shapes: [s("dark", man(256, 300, 1.34)), s("cream", "M252 246H260L256 262Z")] },
+      { over: "mid", shapes: [s("red", lady(96, 304, 1.3))], x: [-14, 96], y: [0, -6] },
+    ],
+    sun: v.sun(30, [232, 104], 160),
+  };
+};
+
+/** Wilde: the studio with its door open on the garden. The painter writes his name across the corner of the picture as the part is read. */
+const easel: Draw = (v) => {
+  const { l, r, t, wide } = v.f;
+  const wall = [[42, 34, 260, 210], ...(wide ? [[-300, 34, 250, 210], [394, 34, 250, 210], [-640, 34, 250, 210], [736, 34, 250, 210]] : [])];
+  const lawn = v.hill(202, 6, 100, 2);
+  const blossom = v.random(4);
+  // Laburnum hangs down in chains.
+  const chains = v.along(23, 7, (x, random) => { const long = 34 + random() * 58; return Array.from({ length: Math.round(long / 7) }, (_, i) => disc(x + Math.sin(i + x) * 1.6, 30 + i * 7, 4.6 * (1 - (i * 7) / (long * 1.5)))).join(""); });
+  const [left, leftFolds] = curtain(l - 6, t - 40, v.floor, wide ? Math.min(210, v.f.bl - l + 14) : 48, -1);
+  const [right, rightFolds] = curtain(r + 6, t - 40, v.floor, wide ? Math.min(210, r - v.f.br + 14) : 48, 1);
+  return {
+    sheets: [
+      ...v.sky(30),
+      sheet(0.1, v.land("sand", v.hill(162, 14, 120, 1))),
+      sheet(0.2, v.land("straw", lawn), s("clay", v.along(56, 3, (x, random) => tree(x, lawn(x) + 8, 60 + random() * 50, random)))),
+      sheet(0.26, s("cream", v.along(20, 8, (x) => disc(x, 214 + blossom() * 22, 3.6)))),
+      sheet(0.3, s("straw", chains)),
+      sheet(0.38, s("clay", `${box(l - 60, t - 60, r - l + 120, v.floor - t + 80)}${wall.map(([x, y, w, h]) => box(x, y, w, h)).join("")}`, { holes: true }), s("sand", wall.map(([x, y, w, h]) => box(x + w / 3 - 2, y, 4, h) + box(x + (w * 2) / 3 - 2, y, 4, h) + box(x, y + 54, w, 4)).join(""))),
+      sheet(0.42, s("umber", box(l - 60, 244, r - l + 120, 10)), s("rust", box(l - 60, 254, r - l + 120, 900))),
+      // The easel, and the young man on it at full length.
+      field(0.52, s("umber", "M168 38H176V70H168ZM118 292L150 70H158L128 292ZM216 292L186 70H194L226 292ZM168 230H176V286H168Z")),
+      field(0.56, s("dark", box(108, 62, 128, 172)), s("sand", box(114, 68, 116, 160)), s("clay", box(114, 188, 116, 40)), s("umber", box(100, 234, 144, 8))),
+      field(0.58, s("cream", disc(178, 100, 11)), s("straw", "M166 98C164 82 192 82 190 98C186 90 172 90 166 98Z"), s("dark", "M162 216L165 150C160 132 164 116 178 114C192 116 196 132 191 150L194 216H181L178 168L175 216Z"), s("cream", "M173 114H183L178 130Z")),
+      sheet(0.8, s("rust", left + right), s("umber", leftFolds + rightFolds)),
+      sheet(0.72, s("rust", box(l - 60, wide ? 500 : 330, r - l + 120, 900))),
+      sheet(1, s("dark", box(l - 60, wide ? 650 : 354, r - l + 120, 900))),
+    ],
+    moving: [
+      { over: "mid", shapes: [s("red", "M120 221C120 203 126 202 124 218C130 205 134 207 132 218C136 211 141 212 138 219C146 196 150 200 145 219C151 212 156 214 160 217", { line: 3 })], scale: [0.12, 1], about: [120, 220] },
+      { over: "mid", shapes: [s("dark", man(72, 312, 1.5) + "M80 256L122 226L125 231L88 268Z"), s("cream", "M121 225L134 216L125 231Z")], x: [0, 26], y: [0, -3] },
+    ],
+    sun: v.sun(36, [100, 100], 178),
+  };
+};
+
+/** Fitzgerald: the lawn at night, the water, and one light at the end of a dock. He walks down to it as the part is read, and it burns brighter. */
+const dock: Draw = (v) => {
+  const { l, r, wide } = v.f;
+  const water = (y: number, seed: number) => v.hill(y, 1.8, 46, seed);
+  const glint = (y: number, seed: number) => v.along(120, seed, (x, random) => { const w = 24 + random() * 64; const at = y + random() * 18; return `M${x} ${at}q${w / 2} -2 ${w} 0q${-w / 2} 2 ${-w} 0Z`; }, [146, 198]);
+  // White palaces along the other shore.
+  const palaces = (random: () => number, x: number) => { const w = 34 + random() * 30; const h = 12 + random() * 10; return { wall: box(x, 176 - h, w, h) + `M${x - 3} ${176 - h}L${x + 6} ${168 - h}H${x + w - 6}L${x + w + 3} ${176 - h}Z` + box(x + w * 0.3, 160 - h, 4, 10), lit: [0.18, 0.44, 0.7].map((at) => box(x + w * at, 176 - h + 4, 3, 4.4)).join("") }; };
+  const random = v.random(2);
+  const shore = Array.from({ length: Math.ceil((r - l) / 92) + 1 }, (_, i) => palaces(random, l + i * 92 + random() * 26));
+  const lawn = v.hill(wide ? 370 : 300, 8, 130, 7, 60);
+  return {
+    sheets: [
+      ...v.sky(40),
+      sheet(0.1, v.land("sand", v.hill(158, 8, 150, 1, 24)), s("sand", v.along(38, 5, (x, rnd) => tree(x, 172, 26 + rnd() * 24, rnd)))),
+      sheet(0.16, s("cream", shore.map((p) => p.wall).join("")), s("lamp", shore.map((p) => p.lit).join("")), v.land("straw", () => 176)),
+      sheet(0.24, v.land("straw", water(184, 3)), s("cream", glint(190, 4))),
+      sheet(0.34, v.land("clay", water(212, 5)), s("straw", glint(218, 6))),
+      sheet(0.44, v.land("clay", water(240, 8)), s("straw", glint(246, 9))),
+      // Their dock, on the far side.
+      field(0.3, s("umber", "M150 186H196V190H150ZM154 190H157V200H154ZM170 190H173V200H170ZM188 190H191V200H188ZM171 150H174V186H171Z")),
+      // His own.
+      field(0.5, s("umber", "M150 236H194L226 322H118Z"), s("rust", [244, 254, 266, 280, 296].map((y, i) => box(149 - (y - 236) * 0.36, y, 46 + (y - 236) * 0.72, 1.6 + i * 0.4)).join("")), s("dark", box(143, 222, 5, 46) + box(196, 222, 5, 46) + box(124, 250, 7, 66) + box(213, 250, 7, 66))),
+      sheet(0.6, v.land("rust", lawn), s("umber", v.along(84, 10, (x) => disc(x, lawn(x) - 8, 22) + box(x - 2, lawn(x) - 6, 4, 20), [84, 260]))),
+      sheet(0.8, s("umber", v.sides(9, (x, foot, h, _, rnd) => tree(x, foot, h, rnd), { tall: 450, step: 150, foot: 570 }))),
+      ...v.fore("grass"),
+    ],
+    moving: [
+      { over: "mid", shapes: [s("red", "M164 200H181L179 203H166ZM166 209H179L177 212H168ZM163 219H182L180 222H165ZM167 229H178L176 232H169Z")], scaleY: [0.4, 1], about: [172, 198] },
+      { over: "mid", shapes: [s("red", disc(172.5, 144, 9)), s("lamp", disc(172.5, 144, 4))], scale: [0.7, 1.5], about: [172.5, 144] },
+      // His arms are held out to the dark water.
+      { over: "mid", shapes: [s("dark", man(172, 326, 1.3) + "M160 284L140 252L145 249L170 276ZM184 284L204 252L199 249L174 276Z")], y: [-12, -60], scale: [1, 0.62], about: [172, 326] },
+    ],
+    sun: v.sun(30, [250, 92], 150),
+  };
+};
+
+/** Shelley: the room at the top of the house, and the candle nearly burnt out. It burns down as the part is read. */
+const attic: Draw = (v) => {
+  const { l, r, t, wide } = v.f;
+  const random = v.random(2);
+  const roofs = Array.from({ length: Math.ceil((r - l) / 50) + 2 }, (_, i) => { const x = l - 20 + i * 50 + random() * 12; const w = 40 + random() * 16; const h = 40 + random() * 40; return `M${x} 240V${216 - h * 0.4}L${x + w / 2} ${200 - h}L${x + w} ${216 - h * 0.4}V240Z`; }).join("");
+  const wall = [[54, 40, 236, 176], ...(wide ? [[-320, 40, 236, 176], [428, 40, 236, 176], [-694, 40, 236, 176], [802, 40, 236, 176]] : [])];
+  const flask = (x: number, foot: number, k: number) => `M${x - 4 * k} ${foot - 44 * k}H${x + 4 * k}V${foot - 26 * k}C${x + 20 * k} ${foot - 20 * k} ${x + 18 * k} ${foot} ${x + 8 * k} ${foot}H${x - 8 * k}C${x - 18 * k} ${foot} ${x - 20 * k} ${foot - 20 * k} ${x - 4 * k} ${foot - 26 * k}Z`;
+  const jar = (x: number, foot: number, k: number) => box(x - 9 * k, foot - 34 * k, 18 * k, 34 * k) + box(x - 11 * k, foot - 40 * k, 22 * k, 5 * k);
+  const shelves = wide ? v.sides(5, (x, foot, h, side) => [0, 1, 2].map((i) => { const y = foot - h * 0.66 + i * 96; const at = x - (side < 0 ? 40 : 90); return box(at, y, 130, 8) + jar(at + 18, y, 1.2) + flask(at + 58, y, 1.2) + jar(at + 100, y, 0.9); }).join(""), { step: 170, tall: 470 }) : "";
+  return {
+    sheets: [
+      ...v.sky(40, true),
+      sheet(0.1, s("straw", "M196 240V120L206 60L216 120V240Z" + "M96 240V136L102 96L108 136V240Z"), v.land("sand", () => 206)),
+      sheet(0.18, s("clay", roofs)),
+      sheet(0.24, s("cream", v.along(15, 6, (x, rnd) => { const y = 34 + rnd() * 150; return `M${x} ${y}L${x - 5} ${y + 19}L${x - 3.6} ${y + 19}L${x + 1.4} ${y}Z`; }))),
+      sheet(0.36, s("rust", `${box(l - 60, t - 60, r - l + 120, v.floor - t + 80)}${wall.map(([x, y, w, h]) => `M${x} ${y + h}V${y + 60}L${x + 60} ${y}H${x + w - 60}L${x + w} ${y + 60}V${y + h}Z`).join("")}`, { holes: true }), s("rust", wall.map(([x, y, w, h]) => [1, 2, 3].map((i) => box(x + (w * i) / 4 - 2, y, 4, h)).join("") + box(x, y + 58, w, 4) + box(x, y + 116, w, 4)).join(""))),
+      sheet(0.46, s("umber", box(l - 60, 262, r - l + 120, 900))),
+      // What lies on the table has a sheet over it.
+      field(0.54, s("dark", "M44 236H306V246H44ZM60 246H70V312H60ZM280 246H290V312H280Z"), s("cream", "M66 236C66 214 78 204 92 206C104 208 108 216 118 214C140 200 176 200 200 210C226 214 244 212 262 208C274 206 280 214 282 236V262L272 252L258 266L240 252L222 264L204 252L184 266L164 252L144 264L124 252L104 264L86 252L66 262Z"), s("sand", "M118 216C126 226 132 232 134 238H128C126 230 122 224 118 216ZM200 212C204 222 210 230 214 238H207C204 230 202 222 200 212Z")),
+      field(0.58, s("clay", flask(318, 236, 0.9)), s("dark", box(300, 236, 60, 8) + box(304, 244, 6, 70) + box(350, 244, 6, 70))),
+      sheet(0.72, s("umber", box(l - 60, wide ? 470 : 326, r - l + 120, 900))),
+      ...(shelves ? [sheet(0.8, s("umber", shelves))] : []),
+      sheet(1, s("dark", box(l - 60, wide ? 640 : 350, r - l + 120, 900) + v.along(150, 8, (x, rnd) => (rnd() > 0.5 ? flask(x, wide ? 642 : 352, wide ? 1.8 : 0.8) : jar(x, wide ? 642 : 352, wide ? 1.6 : 0.7))))),
+    ],
+    moving: [
+      { over: "mid", shapes: [s("dark", "M20 236H56V230H44V224H32V230H20Z" + box(6, 236, 44, 10) + box(12, 246, 6, 66))] },
+      { over: "mid", shapes: [s("cream", box(33, 158, 10, 68))], scaleY: [1, 0.24], about: [38, 226] },
+      { over: "mid", shapes: [s("red", "M38 122C48 136 48 152 38 156C28 152 28 136 38 122Z"), s("lamp", "M38 138C42 144 42 151 38 153C34 151 34 144 38 138Z")], y: [0, 51] },
+    ],
+    sun: v.sun(28, [214, 92], 170),
+  };
+};
+
 const PLACES: Record<string, Draw> = {
   "william-james-habit": path,
   "adam-smith-division-of-labour": pins,
@@ -518,6 +704,11 @@ const PLACES: Record<string, Draw> = {
   "gandhi-hind-swaraj": charkha,
   "franklin-autobiography": press,
   "bacon-essays": pillars,
+  "dostoevsky-white-nights": canal,
+  "austen-pride-and-prejudice": ballroom,
+  "wilde-dorian-gray": easel,
+  "fitzgerald-great-gatsby": dock,
+  "shelley-frankenstein": attic,
 };
 
 /** The place a book is about, as it stands at one moment. A chapter the reader brought gets the plain one. */

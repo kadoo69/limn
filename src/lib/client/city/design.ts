@@ -2,7 +2,7 @@ import { seedOf } from "./seed";
 
 /*
  * The look of a book somebody added. It comes from its id and nothing else, so the same book is always the same building.
- * None of these places is among the thirteen books that come with the app.
+ * None of these places is among the books that come with the app.
  */
 
 /** An observatory, a tower of eaves, a lighthouse, a windmill, hanging gardens, a glass hall, a stave hall, stone cones, and wind towers. */

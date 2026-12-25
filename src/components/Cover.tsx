@@ -3,7 +3,7 @@ import { Engraving } from "./engravings";
 
 export interface Cloth { cloth: string; deep: string; line: string; accent: string }
 
-/** Paper, ink, clay and rust: thirteen cloths from one dye house, so any row of them looks like a set. */
+/** Paper, ink, clay and rust: all the cloths come from one dye house, so any row of them looks like a set. */
 const CLOTHS: Record<string, Cloth> = {
   "william-james-habit": { cloth: "#c8451f", deep: "#8f2c0e", line: "#fdeee2", accent: "#2a1a12" },
   "adam-smith-division-of-labour": { cloth: "#31251f", deep: "#17100c", line: "#efe4d8", accent: "#ff7a4d" },
@@ -18,6 +18,11 @@ const CLOTHS: Record<string, Cloth> = {
   "gandhi-hind-swaraj": { cloth: "#f0e4d0", deep: "#c2ae8f", line: "#4a372a", accent: "#c93c18" },
   "franklin-autobiography": { cloth: "#8f3b20", deep: "#571d0c", line: "#fbe9da", accent: "#ffc3a0" },
   "bacon-essays": { cloth: "#8a6248", deep: "#543825", line: "#fbeee0", accent: "#ffc3a0" },
+  "dostoevsky-white-nights": { cloth: "#e2bfa9", deep: "#a87a62", line: "#33201a", accent: "#c0320f" },
+  "austen-pride-and-prejudice": { cloth: "#a34d3c", deep: "#672a1e", line: "#fdeee2", accent: "#ffc9a8" },
+  "wilde-dorian-gray": { cloth: "#45201c", deep: "#220d0b", line: "#eed9c8", accent: "#ff6a3c" },
+  "fitzgerald-great-gatsby": { cloth: "#211714", deep: "#0c0706", line: "#ecdccb", accent: "#ff6a3c" },
+  "shelley-frankenstein": { cloth: "#e6d5c6", deep: "#b19a87", line: "#2e211b", accent: "#c93c18" },
 };
 const BLANK: Cloth = { cloth: "#f9f4ec", deep: "#d8cab7", line: "#6b5b50", accent: "#c93c18" };
 export const clothOf = (bookId: string | null): Cloth => (bookId && CLOTHS[bookId]) || BLANK;
