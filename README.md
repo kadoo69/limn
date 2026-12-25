@@ -4,6 +4,8 @@
 
 Every other app reads you a book. This one reads you back.
 
+Limn is a new project made for the Sarvam Year-End Hackathon. The first commits are from 24 December 2026, the day before kickoff, and the build continues through the hackathon.
+
 Limn is a reading app for real books in English and Indian languages, built on Sarvam AI for the Year-End Hackathon (track: Read More Books, 25 to 30 December 2026). The books are real, every quoted line is checked against the page it came from, and there is nothing to sign up for.
 
 ## Five moments
