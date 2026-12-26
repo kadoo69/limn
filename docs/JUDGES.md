@@ -4,6 +4,7 @@ Every claim below names the code that does it and the test that checks it, so it
 
 **In one sentence:** Limn helps people read more and remember it, by letting real books answer what the reader believes, keeping the page quiet while they read, and turning each idea they keep into a lit window in a paper city.
 
+- Live: https://limn-nu.vercel.app (nothing to sign up for)
 - Film: https://youtu.be/VTYgy_1L8OI (2:22)
 - Track: Resolution 01, Read More Books
 - Stack: Next.js 16, React 19, TypeScript, three.js for the city, Sarvam for every model call the app makes

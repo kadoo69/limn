@@ -2,6 +2,7 @@
 
 > A reading app for real books in English and Indian languages, built on Sarvam AI for the Year-End Hackathon (Resolution 01, Read More Books). A reader says what they believe, an author answers with an exact line and its page, and what the reader keeps becomes a lit window in a paper city.
 
+Live: https://limn-nu.vercel.app
 Film: https://youtu.be/VTYgy_1L8OI
 
 ## Start here

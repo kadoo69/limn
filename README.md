@@ -4,7 +4,7 @@
 
 [![Watch the film of Limn, 2 minutes 22](docs/pictures/home.jpg)](https://youtu.be/VTYgy_1L8OI)
 
-**[Watch the film (2:22)](https://youtu.be/VTYgy_1L8OI)** · **[Guide for judges and their AI tools](docs/JUDGES.md)** · [Run it](#run-it)
+**[Open Limn](https://limn-nu.vercel.app)** · **[Watch the film (2:22)](https://youtu.be/VTYgy_1L8OI)** · **[Guide for judges and their AI tools](docs/JUDGES.md)** · [Run it](#run-it)
 
 Limn is a calm reading app for real books in English and Indian languages. It is made for the Sarvam Year-End Hackathon, track **Resolution 01, Read More Books**: "Build something that helps people read more and remember it." There is nothing to sign up for.
 
