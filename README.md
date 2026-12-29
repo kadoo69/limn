@@ -2,13 +2,27 @@
 
 **The first book that reads you, and then leaves you alone to read.**
 
-A book can now become a summary, a podcast, a video or a chat. Each is easier than reading, and each one takes the reading away. Limn protects it. Say something you believe, and a real author answers in their own words. The book opens at that line. After that, the page is yours.
+Say something you believe. A real author answers in their own words, and the book opens at that line. After that, the page is yours.
 
 [![You say "Yaar, news toh roz follow karna zaroori hai." Thoreau disagrees, from page 8 of Walden.](docs/pictures/belief.gif)](https://youtu.be/nZl7T3e4LOM)
 
 **[Open Limn](https://limn-nu.vercel.app)** (no sign-up) · **[Watch the demo, 2:23](https://youtu.be/nZl7T3e4LOM)** · **[Guide for judges](docs/JUDGES.md)** · [Run it](#run-it)
 
 <sub>Sarvam Year-End Hackathon · Resolution 01, Read More Books · Team Caelion. The clip is from our demo: a synthesised voice speaks the belief, Saaras hears it, Prism finds Thoreau's line. The wait is shortened.</sub>
+
+## Who did the reading?
+
+Ask this of any app that promises to help you read more.
+
+| | What you end up doing | Who did the reading? |
+|---|---|---|
+| A summary | Reading something shorter | The model |
+| A podcast or a video | Listening or watching | A voice |
+| A chat with a book | Asking questions about it | The model |
+| Streaks and points | Keeping a number alive | You, for the number |
+| **Limn** | **Reading the author's own page** | **You, because you want to know** |
+
+The first three are useful, and they replace the reading. Limn is built to cause it. It can read aloud and explain too, but only when you ask, and always beside the author's own text.
 
 ## The problem
 

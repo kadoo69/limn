@@ -14,6 +14,18 @@ Every claim below names the code that does it and the test that checks it, so it
 
 The track asks for something that helps people read more and remember it. It is tempting to answer with something other than reading: a summary, a podcast, a video, a chat about the book. Limn is built on the opposite idea, that **the reading itself is the thing worth protecting**. It gives a person a reason to open a real page, and then it gets out of the way.
 
+One question separates Limn from other ways of using AI on a book: **who did the reading?**
+
+| | What you end up doing | Who did the reading? |
+|---|---|---|
+| A summary | Reading something shorter | The model |
+| A podcast or a video | Listening or watching | A voice |
+| A chat with a book | Asking questions about it | The model |
+| Streaks and points | Keeping a number alive | You, for the number |
+| **Limn** | **Reading the author's own page** | **You, because you want to know** |
+
+Limn can read aloud and explain too, but only when asked, and always beside the author's own text.
+
 - **Read more.** A reader says what they think, and an author answers. That gives them a reason to open the book, at the page where the answer is. If they drift, the book tells them what is next.
 - **Remember it.** At the end of a part they keep one idea in their own words. It comes back after 1, 3, 7 and 21 days, as a window that needs lighting again.
 - **Sarvam all the way through.** The belief can be Hinglish, the book English and the friend's note Tamil. Seven Sarvam products carry that, and each has a job of its own.
