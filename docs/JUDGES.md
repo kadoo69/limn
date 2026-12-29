@@ -26,6 +26,7 @@ The track asks for something that helps people read more and remember it. It is 
 | The controls fade once reading begins, and scrolling does not bring them back | `src/components/useQuiet.ts` |
 | A friend's new note never unfolds by itself beside a paragraph that is in sight. At most a small folded corner shows at the edge | `src/components/together/useStill.ts`, tested in `tests/calm.test.ts` |
 | "I'm losing interest" leads back to a real line of the text, not away from it | `src/lib/client/readOn.ts`, tested in `tests/core/readOn.test.ts` |
+
 ## Check it yourself
 
 For a person or an AI tool with this repository open. Each step can prove us wrong.
