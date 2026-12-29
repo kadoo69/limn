@@ -1,6 +1,8 @@
 # Limn
 
-**The first book that reads you.** Say something you believe. A real author answers in their own words, and the book opens at that line.
+**The first book that reads you, and then leaves you alone to read.**
+
+A book can now become a summary, a podcast, a video or a chat. Each is easier than reading, and each one takes the reading away. Limn protects it. Say something you believe, and a real author answers in their own words. The book opens at that line. After that, the page is yours.
 
 [![You say "Yaar, news toh roz follow karna zaroori hai." Thoreau disagrees, from page 8 of Walden.](docs/pictures/belief.gif)](https://youtu.be/nZl7T3e4LOM)
 
@@ -18,9 +20,24 @@ People do not stop reading because they lack books. They stop for three plain re
 | "I lost the thread." | **The book helps you back in.** Press **I'm losing interest** and it says what comes next, then opens at the next key line. Tomorrow it opens where you stopped. |
 | "I forgot it all." | **You keep one idea.** Put it in your own words and a window lights in your paper city. It dims when it is time to look again. |
 
+## The page comes first
+
+Reading is one person, one page and time to think. It is easy to add features to that until no reading is left. So the most important work in Limn is what we kept off the page.
+
+| What would be easy to add | What Limn does |
+|---|---|
+| A summary to read instead | Shows the author's own words, unchanged |
+| Buttons and panels around the text | The controls fade once you start to read, and stay away while you scroll ([`useQuiet.ts`](src/components/useQuiet.ts)) |
+| Live activity from friends | A friend's new note never unfolds beside the lines you are looking at. At most a small folded corner shows at the edge, until you press it or move on ([`useStill.ts`](src/components/together/useStill.ts)) |
+| Streaks, badges and notifications | There are none, anywhere in the code |
+| A voice that starts by itself | The page is silent until you ask to be read to |
+| An AI that always has something to say | It speaks when you press a sentence, and says so when no author fits |
+
+Everything else stands before the page or after it. The argument brings you to the book. The acted stories have a room of their own. The paper city waits until a part is finished.
+
 ## Why Limn stands out
 
-- **It starts with the reader.** Most reading tools read a book to you or shorten it. Limn gives you a reason to open it.
+- **It gives you a reason to read.** An author has just disagreed with you, and the answer is on the page.
 - **It never invents a quote.** A model picks the idea. Plain code matches the quote to the page and shows the page's own text. No match, no quote.
 - **It knows when to say nothing.** Tell it "Pineapple belongs on pizza." and it says that no author here has written about that.
 - **It works in the language you think in.** Say a belief in Hinglish and Thoreau answers. A friend leaves a note in Hindi and you read it in Tamil, at the same line.

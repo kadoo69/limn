@@ -5,6 +5,9 @@
 Live: https://limn-nu.vercel.app
 Film: https://youtu.be/nZl7T3e4LOM
 
+## The idea
+A book can now become a summary, a podcast, a video or a chat. Limn protects the reading itself: it gives a person a reason to open a real page, and then it gets out of the way. The controls fade, friends' notes never unfold by themselves beside the lines in sight, and there are no streaks, badges or notifications. "Check it yourself" in docs/JUDGES.md has steps that test these claims.
+
 ## Start here
 - [README](README.md): what it does, in pictures
 - [Guide for judges and AI tools](docs/JUDGES.md): each claim with its code, its test and its limits

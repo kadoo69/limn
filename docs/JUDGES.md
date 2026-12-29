@@ -12,12 +12,32 @@ Every claim below names the code that does it and the test that checks it, so it
 
 ## The case for Limn
 
-The track asks for something that helps people read more and remember it.
+The track asks for something that helps people read more and remember it. It is tempting to answer with something other than reading: a summary, a podcast, a video, a chat about the book. Limn is built on the opposite idea, that **the reading itself is the thing worth protecting**. It gives a person a reason to open a real page, and then it gets out of the way.
 
 - **Read more.** A reader says what they think, and an author answers. That gives them a reason to open the book, at the page where the answer is. If they drift, the book tells them what is next.
 - **Remember it.** At the end of a part they keep one idea in their own words. It comes back after 1, 3, 7 and 21 days, as a window that needs lighting again.
 - **Sarvam all the way through.** The belief can be Hinglish, the book English and the friend's note Tamil. Seven Sarvam products carry that, and each has a job of its own.
 - **Safe to believe.** No line is shown as an author's own unless plain code has found it on the page. When nothing fits, Limn says so.
+
+## The quiet page, in code
+
+| What we promise | Where it is kept |
+|---|---|
+| The controls fade once reading begins, and scrolling does not bring them back | `src/components/useQuiet.ts` |
+| A friend's new note never unfolds by itself beside a paragraph that is in sight. At most a small folded corner shows at the edge | `src/components/together/useStill.ts`, tested in `tests/calm.test.ts` |
+| "I'm losing interest" leads back to a real line of the text, not away from it | `src/lib/client/readOn.ts`, tested in `tests/core/readOn.test.ts` |
+## Check it yourself
+
+For a person or an AI tool with this repository open. Each step can prove us wrong.
+
+1. **The tests pass without a key.** `npm install && npm test`
+2. **The quotes are real.** Take any `verbatimPassage` in `data/samples` and find it in the page text of the same file. `tests/content/content.test.ts` does this for every book.
+3. **An author answers.** Send a belief to the live app:
+   `curl -X POST https://limn-nu.vercel.app/api/answer -H "Content-Type: application/json" -d '{"text":"I never have enough time."}'`
+4. **It can stay silent.** Send `Pineapple belongs on pizza.` the same way. The reply is `"kind":"silent"`.
+5. **Nothing nags.** No streaks, leaderboards, badges or notifications. This finds nothing:
+   `grep -rniE "streak|leaderboard|badge|requestPermission" src --include="*.ts" --include="*.tsx"`
+6. **The limits are written down.** Read [what is not done](#what-is-not-done-or-not-proven) before you believe the rest.
 
 ## Try it in one minute
 
