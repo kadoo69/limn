@@ -5,10 +5,19 @@ Every claim below names the code that does it and the test that checks it, so it
 **In one sentence:** Limn helps people read more and remember it, by letting real books answer what the reader believes, keeping the page quiet while they read, and turning each idea they keep into a lit window in a paper city.
 
 - Live: https://limn-nu.vercel.app (nothing to sign up for)
-- Film: https://youtu.be/VTYgy_1L8OI (2:22)
+- Demo: https://youtu.be/nZl7T3e4LOM (2:23)
 - Track: Resolution 01, Read More Books
 - Stack: Next.js 16, React 19, TypeScript, three.js for the city, Sarvam for every model call the app makes
 - The ideas marked in the 18 shelf books were prepared beforehand with Claude and checked against the text by code. The app says so under **About this text**. Books you add are mapped by Sarvam 105B
+
+## The case for Limn
+
+The track asks for something that helps people read more and remember it.
+
+- **Read more.** A reader says what they think, and an author answers. That gives them a reason to open the book, at the page where the answer is. If they drift, the book tells them what is next.
+- **Remember it.** At the end of a part they keep one idea in their own words. It comes back after 1, 3, 7 and 21 days, as a window that needs lighting again.
+- **Sarvam all the way through.** The belief can be Hinglish, the book English and the friend's note Tamil. Seven Sarvam products carry that, and each has a job of its own.
+- **Safe to believe.** No line is shown as an author's own unless plain code has found it on the page. When nothing fits, Limn says so.
 
 ## Try it in one minute
 
@@ -54,19 +63,21 @@ The Sarvam key stays on the server. A model's reply reaches the reader only thro
 | An uploaded book is checked again on the server | `src/lib/server/resolveBook.ts` | `tests/services/server.test.ts` |
 | A turn scored as cheating earns no credit. In our 6 live probes, none did | `src/lib/verify/antiCheat.ts` | `tests/core/engine.test.ts`, `docs/EVAL-RESULTS.md` |
 
-Run them all with `npm install && npm test`. No key is needed.
+Run them all with `npm install && npm test`: 483 tests in 53 files. No key is needed.
 
-## Where each Sarvam product earns its place
+## Where each Sarvam product is used
 
-| Product | Without it |
-|---|---|
-| **Prism** | No book could answer a belief while the reader is still curious. Median round trip in our scoring check: 135 ms. |
-| **Sarvam 105B** | An added chapter would have no topics, a hard sentence no plain explanation, and two friends could not read each other's notes in different languages. |
-| **Saaras** | A reader could not say a belief or a note aloud in Hindi or Hinglish. |
-| **Bulbul** | The page could not be read aloud. |
-| **Mayura** | Lines of the book could not be read in another language, and friends' notes would have no second translator. |
-| **Document AI** | Scans and photos of a page could not become a book. |
-| **Sarvam's latest TTS model** (early access) | The characters of the three scenes would not be acted. Recorded once and played back, and the recording script is left out because the model is not public. |
+| Product | Model | What it does | Where |
+|---|---|---|---|
+| **Prism** | `sarvam-prism` | Matches a belief to the shelf, marks a chapter against what you already know, scores the optional recall turns, follows live speech, and tells a voice command from an answer | `src/lib/sarvam/match.ts`, `prism.ts`, `act.ts` |
+| **Sarvam 105B** | `sarvam-105b`, `sarvam-105b-conversations` | Turns a chapter into topics and points with a strict JSON schema, explains a sentence or a hard word, and carries a friend's note into your language | `src/lib/sarvam/llm.ts`, `note.ts`, `words.ts` |
+| **Saaras** | `saaras:v4` | Hears 10 Indian languages, English and Hinglish, with up to 50 key terms and one retry on empty output | `src/lib/sarvam/saaras.ts` |
+| **Bulbul** | `bulbul:v4-flash` | Reads the page aloud at 48 kHz. Nine languages have a narrator of their own; Malayalam and Odia borrow one | `src/lib/sarvam/bulbul.ts` |
+| **Mayura** | `mayura:v1` | Translates lines between the supported languages, and is the second translator for friends' notes | `src/lib/sarvam/translate.ts` |
+| **Document AI** | `sarvam-vision-v1` | Reads PDFs and photos, keeping headings, lists, tables and reading order | `src/lib/sarvam/documentAi.ts` |
+| **Sarvam's latest TTS model** | early access | Acted the characters of the three scenes. Recorded once and played back; the recording script is left out because the model is not public | `public/voices`, `data/voices` |
+
+Shared rules (time limits, error handling, one controlled retry, measured round trips) are in `src/lib/sarvam/client.ts`.
 
 ## Decisions worth knowing
 

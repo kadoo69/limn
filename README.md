@@ -1,95 +1,119 @@
 # Limn
 
-**The first book that reads you.** Every other app reads you a book. This one reads you back.
+**The first book that reads you.** Say something you believe. A real author answers in their own words, and the book opens at that line.
 
-[![Watch the film of Limn, 2 minutes 22](docs/pictures/home.jpg)](https://youtu.be/VTYgy_1L8OI)
+[![You say "Yaar, news toh roz follow karna zaroori hai." Thoreau disagrees, from page 8 of Walden.](docs/pictures/belief.gif)](https://youtu.be/nZl7T3e4LOM)
 
-**[Open Limn](https://limn-nu.vercel.app)** · **[Watch the film (2:22)](https://youtu.be/VTYgy_1L8OI)** · **[Guide for judges and their AI tools](docs/JUDGES.md)** · [Run it](#run-it)
+**[Open Limn](https://limn-nu.vercel.app)** (no sign-up) · **[Watch the demo, 2:23](https://youtu.be/nZl7T3e4LOM)** · **[Guide for judges](docs/JUDGES.md)** · [Run it](#run-it)
 
-Limn is a calm reading app for real books in English and Indian languages. It is made for the Sarvam Year-End Hackathon, track **Resolution 01, Read More Books**: "Build something that helps people read more and remember it." There is nothing to sign up for.
+<sub>Sarvam Year-End Hackathon · Resolution 01, Read More Books · Team Caelion. The clip is from our demo: a synthesised voice speaks the belief, Saaras hears it, Prism finds Thoreau's line. The wait is shortened.</sub>
 
-People stop reading for three plain reasons: the book does not seem to be about them, they lose the thread, and a month later nothing is left. Limn has one answer for each.
+## The problem
+
+People do not stop reading because they lack books. They stop for three plain reasons, and Limn answers each one.
 
 | Why people stop | What Limn does |
 |---|---|
-| "This is not about me." | Say something you believe. An author answers with a real, exact line and its page, and the book opens there. |
-| "I lost the thread." | Press **I'm losing interest**. The book says what comes next and opens at the next key line. Come back another day and it opens at the sentence where you stopped. |
-| "I forgot it all." | Keep one idea in your own words and a window lights in your paper city. It dims when it is time to look again. |
+| "This is not about me." | **You speak first.** Say what you believe and an author agrees or argues, with an exact line and its page. Now you have a reason to read on. |
+| "I lost the thread." | **The book helps you back in.** Press **I'm losing interest** and it says what comes next, then opens at the next key line. Tomorrow it opens where you stopped. |
+| "I forgot it all." | **You keep one idea.** Put it in your own words and a window lights in your paper city. It dims when it is time to look again. |
 
-## Five moments
+## Why Limn stands out
+
+- **It starts with the reader.** Most reading tools read a book to you or shorten it. Limn gives you a reason to open it.
+- **It never invents a quote.** A model picks the idea. Plain code matches the quote to the page and shows the page's own text. No match, no quote.
+- **It knows when to say nothing.** Tell it "Pineapple belongs on pizza." and it says that no author here has written about that.
+- **It works in the language you think in.** Say a belief in Hinglish and Thoreau answers. A friend leaves a note in Hindi and you read it in Tamil, at the same line.
+- **It works today.** It is live, needs no account, and 483 tests pass from a clean clone with no API key.
+
+## What you can do
 
 | | |
 |---|---|
-| <img src="docs/pictures/answer.jpg" alt="An author answers a belief with an exact line" width="460"> | **1. A book answers you.** Tell Limn "I never have enough time" and Seneca disagrees in his own words, with the page. If no book speaks clearly to it, the shelf stays silent. |
-| <img src="docs/pictures/page.jpg" alt="The reading page" width="460"> | **2. The page stays quiet.** Nothing asks, counts or interrupts while you read. Press any sentence to highlight it, add a note or ask what it means. Bulbul can read it to you. |
-| <img src="docs/pictures/stories.jpg" alt="Stories to step into" width="460"> | **3. Step into a story.** Take a part in *Idgah*, *Alice* or *The Cabuliwallah* and the others answer in acted voices. No word of the author is changed. |
-| <img src="docs/pictures/together.jpg" alt="Reading together" width="460"> | **4. Read with a friend, each in your own language.** A note left for you waits folded on a page ahead, and opens when you read to it. No scores and no winners. |
-| <img src="docs/pictures/palace.jpg" alt="The palace, a paper city of what you remember" width="460"> | **5. What you remember becomes a city.** Each book is a building, and each idea you keep is a lit window. |
+| <img src="docs/pictures/answer.jpg" alt="An author answers a belief with an exact line" width="460"> | **Argue with a book.** 13 books of ideas, from Seneca to Gandhi, Tagore and Premchand, are ready to answer. |
+| <img src="docs/pictures/page.jpg" alt="The reading page" width="460"> | **Read in peace.** Nothing asks, counts or interrupts. Press any sentence to highlight it, add a note, ask what it means, or have the page read aloud. |
+| <img src="docs/pictures/stories.jpg" alt="Stories to step into" width="460"> | **Step into a story.** Be Hamid in *Idgah*. The others answer in acted voices, and Premchand's words stay as he wrote them. |
+| <img src="docs/pictures/together.jpg" alt="Reading together" width="460"> | **Read with a friend, each in your own language.** A note waits folded on a page ahead and opens when you reach it. |
+| <img src="docs/pictures/palace.jpg" alt="The palace, a paper city of what you remember" width="460"> | **See what you kept.** Each book is a building, and each idea is a lit window. |
 
-It also takes **your own PDF, photos or text**, marks a chapter against what you already know, and shows a newcomer around one control at a time. The shelf holds 18 public-domain books: 13 for ideas and 5 stories that are only read, never tested, with nothing ahead given away.
+You can also bring **your own PDF, photos or text**, and Limn makes a book of it.
 
-## How each Sarvam product is used
+## Try it in one minute
 
-| Sarvam product | Model | What it does in Limn | Where |
-|---|---|---|---|
-| Document AI | `sarvam-vision-v1` | Reads uploaded PDFs and images (PNG, JPEG, TIFF, up to 20 pages per job), keeping headings, lists, tables, and reading order. | `src/lib/sarvam/documentAi.ts` (`POST /api/ingest/start`, `GET /api/ingest/status`) |
-| Sarvam 105B | `sarvam-105b`, `sarvam-105b-conversations` | Turns a chapter into topics, points, and questions with strict JSON schema. Explains a sentence, explains hard words, and carries a friend's note into your language. | `src/lib/sarvam/llm.ts`, `note.ts`, `words.ts` (`POST /api/compile`, `/api/ask`, `/api/explain`, `/api/note`, `/api/words`) |
-| Saaras | `saaras:v4` | Hears your voice in 11 Indian languages plus Hinglish (`hi-IN` in `codemix` mode), with up to 50 keyterms and an auto-detect retry on empty output. | `src/lib/sarvam/saaras.ts` (`POST /api/transcribe`) |
-| Sarvam Prism | `sarvam-prism` | Matches your belief to the shelf (`POST /api/answer`), marks a whole chapter against what you already know (`POST /api/know`), scores optional recall turns and tracks live speech (`POST /api/turn`, `POST /api/follow`), checks if a passage question asks for a quiz (`POST /api/explain`), and separates voice commands from answers (`POST /api/act`). | `src/lib/sarvam/match.ts`, `src/lib/sarvam/prism.ts`, `src/lib/sarvam/act.ts` |
-| Bulbul | `bulbul:v4-flash` | Reads the page aloud as 48 kHz MP3, in 11 languages. Nine have a narrator of their own, and Malayalam and Odia borrow one. Scene lines fall back to it if a recording does not load. | `src/lib/sarvam/bulbul.ts`, `src/lib/stageVoices.ts` (`POST /api/speak`) |
-| Sarvam's latest TTS model | early access | Acted the characters of the three scenes, once. The app plays the recordings, so nobody waits for them. The recording script is left out of this repository because the model is not public yet. | `public/voices`, `data/voices` |
-| Mayura | `mayura:v1` | Translates lines between any two of the 11 supported languages. Tries `formal` mode first and falls back once to `modern-colloquial` if Devanagari vowel signs look broken. | `src/lib/sarvam/translate.ts` (`POST /api/translate`) |
+1. Open [Limn](https://limn-nu.vercel.app), type **I never have enough time.** and press **See who answers**. Seneca disagrees.
+2. Press **Read on from here**. The book opens at his line.
+3. Press any sentence and ask what it means.
+4. Go back to Home and type **Pineapple belongs on pizza.** Limn stays silent and says so.
 
-Shared client rules live in `src/lib/sarvam/client.ts`: model IDs, timeouts, error mapping, one controlled retry on HTTP 429 (except `seat_budget_exhausted_error`) and 503 with SDK silent retries off (`maxRetries: 0`), and measured round-trip times on every call.
+## Built on Sarvam
 
-## Why you can trust a line in Limn
+Every model call the app makes goes to Sarvam. Seven products, each with a job of its own.
+
+| Sarvam product | Its job in Limn | Without it |
+|---|---|---|
+| **Prism** `sarvam-prism` | Finds the one idea on the shelf that answers your belief, or none | No book could answer you |
+| **Sarvam 105B** `sarvam-105b`, `sarvam-105b-conversations` | Explains a sentence, maps an added chapter, carries a friend's note into your language | No plain answers, and no shared reading across languages |
+| **Saaras** `saaras:v4` | Hears beliefs and notes, including Hinglish | You could only type |
+| **Bulbul** `bulbul:v4-flash` | Reads the page aloud | The page would be silent |
+| **Mayura** `mayura:v1` | Translates lines of the book, and backs up friends' notes | The book would stay in one language |
+| **Document AI** `sarvam-vision-v1` | Turns scans and photos into a readable book | Paper pages could not come in |
+| **Sarvam's latest TTS model** (early access) | Acted the characters of three stories, recorded once | The stories would have no cast |
+
+Limn works in 10 Indian languages and English. The file behind each product is in the [guide for judges](docs/JUDGES.md#where-each-sarvam-product-is-used).
+
+## How it works
 
 Models propose. Plain code decides.
 
-- **An author's words are always exact.** Every quoted passage is matched to its page in code and replaced with the page's own text. What does not match is dropped (`src/lib/verify/grounding.ts`).
-- **Silence is an answer.** Below a set confidence the shelf says nothing (`src/lib/sarvam/match.ts`).
-- **Nothing from later in a story is told early.** Recaps and people come only from parts already read (`tests/core/story.test.ts`).
-- **Your notes are yours.** There are no accounts. Highlights and notes made alone stay in your browser. What you ask, say or upload goes through our server to Sarvam.
+```mermaid
+flowchart LR
+  R["You: a belief, a question, a page"] --> A["Limn server"]
+  A --> S["Sarvam models propose"]
+  S --> C{"Plain code checks the quote and the page"}
+  C -->|exact match| B["The author's own words, with the page"]
+  C -->|no match| N["Dropped, or silence"]
+```
 
-The full list is in [docs/DETAILS.md](docs/DETAILS.md).
+- **Quotes** are matched to the source page and replaced with the page's exact text ([`grounding.ts`](src/lib/verify/grounding.ts)).
+- **Weak matches** are refused below a set confidence ([`match.ts`](src/lib/sarvam/match.ts)).
+- **Stories** never give away what is ahead ([`story.test.ts`](tests/core/story.test.ts)).
+- **Your key and your notes** are kept apart: the Sarvam key stays on the server, and notes you make alone stay in your browser.
+
+Built with Next.js 16, React 19, TypeScript and three.js.
 
 ## What we measured
 
-| Check | Result | Read it as |
-|---|---|---|
-| 40 everyday beliefs in English, Hindi and Hinglish ([list](docs/SHELF-CHECK.md)) | 32 of 32 that a book speaks to got a line (30 fit, 2 weak). 8 of 8 others got silence. | We wrote them, and one reader judged them. Run with 13 books, before the 5 stories. |
-| 30 explanations scored by Prism ([results](docs/EVAL-RESULTS.md)) | 30 of 30, against 15 of 30 for a keyword baseline | A small set written by Claude: a check, not a benchmark. It covers the optional quiz only. |
-| 6 attempts to cheat the scorer | 5 blocked, 0 earned credit | The sixth was not blocked, and still earned nothing. |
-| Prism round trip, 36 calls | median 135 ms, p90 239 ms | From the machine that ran it. |
+| Check | Result |
+|---|---|
+| 32 everyday beliefs a book speaks to, in English, Hindi and Hinglish | **32 got a real line.** 30 fit well, 2 were weak |
+| 8 things no book speaks to | **8 of 8 got silence** |
+| Prism scoring a reader's answer, 36 calls | **median 135 ms**, p90 239 ms. Searching the whole shelf for a belief takes longer |
+| Automated tests | **483 pass**, no key needed |
+
+These are our own small checks, not a study: we wrote the beliefs, one reader judged them, and the shelf had 13 books then. We do not claim that Limn improves memory. See [all 40 answers](docs/SHELF-CHECK.md) and [what is not done](docs/JUDGES.md#what-is-not-done-or-not-proven).
 
 ## Run it
 
-You need Node 22.13 or later and a Sarvam API key from https://indus.sarvam.ai/key-management.
+You need Node 22.13 or later and a [Sarvam API key](https://indus.sarvam.ai/key-management).
 
 ```bash
+git clone https://github.com/kadoo69/limn.git && cd limn
 npm install
 cp .env.example .env.local   # add SARVAM_API_KEY
-npm run build
-npm start                    # http://localhost:3000
+npm run build && npm start   # http://localhost:3000
+npm test                     # needs no key
 ```
 
 Without a key the books, the acted stories and the palace still open. Only live answers, voice and translation are off.
 
-```bash
-npm test && npm run typecheck && npm run lint
-npm run eval                 # asks Sarvam again and rewrites docs/EVAL-RESULTS.md
-```
+**On Vercel:** import the repository and set `SARVAM_API_KEY`. Reading together also needs a free Upstash Redis store, from the Storage tab.
 
-**On Vercel:** import the repository, set `SARVAM_API_KEY`, connect a free Upstash Redis store from the Storage tab, and redeploy. Without the store everything works except reading together.
+## Team Caelion
 
-## Where to look
+**Aarav Mahajan** ([@kadoo69](https://github.com/kadoo69)) and **Pratyaksh Gulati** ([@pratyakshrunsoncaffeine](https://github.com/pratyakshrunsoncaffeine))
 
-| File | What it holds |
-|---|---|
-| [docs/JUDGES.md](docs/JUDGES.md) | Each claim, the code behind it, the test that checks it, and what is not done |
-| [docs/DETAILS.md](docs/DETAILS.md) | How honesty is kept, own PDFs, data and limits |
-| [docs/TEAM.md](docs/TEAM.md) | For people and coding agents who work on Limn |
-| [docs/SARVAM-FEEDBACK-NOTES.md](docs/SARVAM-FEEDBACK-NOTES.md) | What we learned about the Sarvam APIs while building |
-| [docs/CREDITS.md](docs/CREDITS.md) | Every text, library, font and earlier work |
+## Read more
 
-The first commits are from 24 December 2026, the day before kickoff, and the build goes on through the hackathon.
+[Guide for judges](docs/JUDGES.md): each claim with its code and test · [Details](docs/DETAILS.md): checks, data and limits · [What we learned about the Sarvam APIs](docs/SARVAM-FEEDBACK-NOTES.md) · [Credits](docs/CREDITS.md) · [Working on Limn](docs/TEAM.md)
+
+<sub>The first commits are from 24 December 2026, the day before kickoff. The ideas marked in the shelf books were prepared beforehand with Claude and checked against the text by code.</sub>
